@@ -99,7 +99,39 @@ after = conn.execute("SELECT id, closed_unix FROM work_session WHERE attendance_
 check("refresh leaves an attested day's session untouched", [tuple(r) for r in after],
       [tuple(r) for r in before])
 
+# 7. Answering by row id is not safe across a refresh. Found live: a 4-minute gap was
+#    answered, the hourly refresh ran, and the answer landed on a 37-minute gap. The refresh
+#    re-inserts human answers FIRST, so ids shuffle; (attendance_day, start_unix) does not.
+d7 = "2026-11-10"
+T7 = lambda h, m: datetime(2026, 11, 10, h, m)
+runs7 = [(T7(9, 0), T7(10, 0)), (T7(10, 4), T7(11, 0)), (T7(11, 37), T7(12, 30))]
+conn.execute("INSERT INTO day_class(day,kind,pay_affecting,target_minutes) VALUES(?,?,?,?)",
+             (d7, "working", 1, 480))
+conn.commit()
+aw.workdays = lambda _ev, _lo=(): [{"day": d7, "open": runs7[0][0], "close": runs7[-1][1],
+                                    "present_seconds": 3600, "runs": runs7}]
+aw.write(conn, refresh_day=d7)
+gap = lambda t: conn.execute("SELECT id, category, confirmed FROM deduction WHERE attendance_day=?"
+                             " AND start_unix=?", (d7, int(t.timestamp()))).fetchone()
+short, long_ = T7(10, 0), T7(11, 0)                      # the 4-minute and the 37-minute gap
+held_id = gap(short)["id"]                               # what a caller holding an id would keep
+interactive.answer_gap(conn, gap(long_)["id"], "washroom"); conn.commit()
+aw.write(conn, refresh_day=d7)                           # the hourly refresh
+check("refresh renumbered the rows (else this test proves nothing)",
+      gap(short)["id"] != held_id, True)
+interactive.answer_gap_at(conn, d7, int(short.timestamp()), "lunch"); conn.commit()
+check("natural key answers the 4-minute gap", (gap(short)["category"], gap(short)["confirmed"]),
+      ("lunch", 1))
+check("and leaves the 37-minute gap as it was", (gap(long_)["category"], gap(long_)["confirmed"]),
+      ("washroom", 1))
+for label, key in (("no such gap", int(T7(3, 0).timestamp())),):
+    try:
+        interactive.answer_gap_at(conn, d7, key, "lunch")
+        fails.append(f"{label}: answer_gap_at did not refuse")
+    except LookupError:
+        pass
+
 if fails:
     print("aw-gap FAILED:"); [print("  " + f) for f in fails]; raise SystemExit(1)
-print("aw-gap ok (6 scenarios)")
+print("aw-gap ok (7 scenarios)")
 PY

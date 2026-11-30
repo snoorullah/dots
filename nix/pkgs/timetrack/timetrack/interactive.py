@@ -122,6 +122,34 @@ def answer_gap(conn, gap_id, choice, provenance=PROVENANCE):
             " WHERE id = ?", (choice, provenance, gap_id))
 
 
+class GapKeyError(LookupError):
+    """(attendance_day, start_unix) named no gap, or more than one."""
+
+
+def answer_gap_at(conn, day, start_unix, choice, provenance=PROVENANCE):
+    """Answer a gap by its natural key (attendance_day, start_unix), not a row id.
+
+    `deduction.id` is NOT stable: the AW refresh deletes and re-derives the day, carrying
+    human answers across by re-inserting them first, so ids shuffle. A caller that holds an
+    id over a refresh (the UI, a later command) answers the wrong gap -- a 4-minute gap's
+    answer once landed on a 37-minute one. The start of a gap is preserved by the refresh.
+
+    Resolves the key to the CURRENT row and answers it. Raises GapKeyError (a LookupError)
+    when the key matches zero rows or more than one: refusing beats guessing which gap the
+    human meant. Arithmetic rows (hotkey:overlap, hotkey:covered) are not gaps and never
+    match. Returns the row id it answered. Use answer_gap for in-process loops that never
+    span a refresh.
+    """
+    rows = conn.execute(
+        "SELECT id FROM deduction WHERE attendance_day = ? AND start_unix = ?"
+        " AND provenance NOT IN ('hotkey:overlap', 'hotkey:covered')",
+        (day, int(start_unix))).fetchall()
+    if len(rows) != 1:
+        raise GapKeyError(f"{len(rows)} gap(s) at {day} start_unix={start_unix}; want exactly 1")
+    answer_gap(conn, rows[0][0], choice, provenance)
+    return rows[0][0]
+
+
 def resolve_gaps(conn, month):
     rows = pending_gaps(conn, month)
     if not rows:
