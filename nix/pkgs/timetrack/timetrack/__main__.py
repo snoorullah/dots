@@ -70,6 +70,9 @@ def cmd_ingest_aw(a):
     if rep["skipped_existing"]:
         # never silently overwrite a higher-confidence source
         print(f"skipped {len(rep['skipped_existing'])} day(s) that already have a session")
+    if rep["skipped_settled"]:
+        # zero-target (weekend/holiday/leave) or attested: a human has settled these
+        print(f"skipped {len(rep['skipped_settled'])} day(s) with no target or already signed off")
     return 0
 
 
