@@ -200,7 +200,7 @@ def week_summary(conn, day, today=None):
         rows.append({"day": d.isoformat(), "weekday": d.strftime("%a"), "kind": r["kind"] if r else "-",
                      "target_minutes": t, "worked_minutes": w})
     remaining = [x for x in rows if x["target_minutes"] > 0 and x["day"] >= today.isoformat()
-                 and x["kind"] != "leave_paid"]   # credited already; nothing left to work
+                 and x["kind"] not in derive.CREDITED]   # credited already; nothing left to work
     left = target - worked
     return {
         "monday": monday.isoformat(), "sunday": days[-1].isoformat(), "days": rows,

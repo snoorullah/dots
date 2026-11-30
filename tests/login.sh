@@ -194,9 +194,20 @@ check("leave week worked", w["worked_minutes"], 480 + 420 + 480)
 check("leave week left", (w["left_minutes"], w["remaining_working_days"]), (1020, 2))
 check("leave month shortfall", m["shortfall_to_date_minutes"], 60)
 
+# 13. a day worked away from this machine is credited a full day, more if hours were typed
+with dbs.open_work() as c:
+    c.execute("UPDATE day_class SET kind='worked_unlogged' WHERE day='2026-11-04'")
+    c.commit()
+with dbs.open_work() as c:
+    w = login.week_summary(c, date(2026, 11, 5), today=date(2026, 11, 5))
+    m = derive.month_summary(c, "2026-11", today=date(2026, 11, 5))
+check("wfh week worked", w["worked_minutes"], 480 + 420 + 480 + 480)
+check("wfh month shortfall", m["shortfall_to_date_minutes"], 60)
+check("wfh not projected", "2026-11-04" in m["remaining_days"], False)
+
 if fails:
     print("login FAILED:")
     for f in fails: print("  " + f)
     raise SystemExit(1)
-print("login ok (12 scenarios)")
+print("login ok (13 scenarios)")
 PY
