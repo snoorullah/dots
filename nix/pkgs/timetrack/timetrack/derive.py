@@ -10,6 +10,8 @@ from datetime import date, datetime
 
 from . import config
 
+CREDITED = ("leave_paid", "worked_unlogged")   # basis() credits these a full day
+
 
 def _rates(working_days):
     """(daily, hourly) from monthly gross. The employer divides by WORKING days, so the
@@ -36,6 +38,12 @@ def basis(r, calib=None):
         # Paid leave (sick/casual) is owed nothing: it is credited at its target, or the
         # week and month report a paid day as a full day's shortfall.
         return int(r["target_minutes"] or 0), "leave"
+    if r["kind"] == "worked_unlogged":
+        # Worked away from this machine (WFH, on site): nothing here could record it, so
+        # it is credited a full day. Hours typed in later only count if they exceed it.
+        rec = dict(r)
+        rec["kind"] = "working"
+        return max(int(r["target_minutes"] or 0), basis(rec, calib)[0]), "wfh"
     if r["net_minutes"] is not None:
         # An unconfirmed gap is a GUESS about what the absence was. Deducting it is the
         # conservative choice -- an offline meeting is worked time, so the true figure
@@ -67,7 +75,7 @@ def month_summary(conn, month, today=None):
     # paid leave ahead is already credited by basis(); projecting a day's work onto it too
     # would count it twice
     remaining = [r for r in working if date.fromisoformat(r["attendance_day"]) >= today
-                 and r["kind"] != "leave_paid"]
+                 and r["kind"] not in CREDITED]
 
     span_working = sum(r["span_minutes"] for r in working)
     span_other = sum(r["span_minutes"] for r in rows if r["target_minutes"] == 0)
