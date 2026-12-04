@@ -466,8 +466,8 @@ def close_texts(p):
     return " ".join(p["timePg"]["texts"])
 
 
-def check_close():
-    """Time > Close against tst/fixtures/close-* (TIMETRACK_STATE_DIR points the tab at one)."""
+def close_open():
+    """An open month (tst/fixtures/close-open; TIMETRACK_STATE_DIR points the tab at a fixture dir)."""
     p = probe("time-close")
     c = p["cl"]
     report(c["tab"] and c["state"] == "ok" and c["kind"] == "open" and c["path"].endswith("/fixtures/close-open/close.json"), "close: the sub-tab reads close.json from TIMETRACK_STATE_DIR, not the overview dir", str((c["tab"], c["state"], c["path"])))
@@ -484,7 +484,10 @@ def check_close():
     report(Img("time-close").count(is_green) == 0, "close: no green")
     n = probe("time-close-nofigure")["cl"]
     report(n["rows"] == 4 and n["figure"] == [], "close: no figure in the file means no figure line, not zeros", str(n["figure"]))
-    # the other states each say something real
+
+
+def close_states():
+    """Ready, frozen, month null, no file, a broken file and a newer version each say something real."""
     r = probe("time-close-ready")["cl"]
     report(r["kind"] == "ready" and r["rows"] == 0 and r["stateCard"] == 1 and r["scroll"] == [] and r["stateText"] == ["This month is ready to close. Nothing blocks it."], "close: a ready month says so and lists nothing", str(r["stateText"]))
     report(r["submit"] == ["timetrack submit --month 2025-09 --yes"] and r["figure"] == ["Worked 150:00 of 160:00, behind by 10:00 (net+wfh)"], "close: ready shows the submit command as text to copy, and the figure", str((r["submit"], r["figure"])))
@@ -500,16 +503,23 @@ def check_close():
     report(i["state"] == "invalid" and "not valid" in i["noData"][0] and "timetrack close --refresh" in i["noData"][0], "close: a broken file says it is invalid and how it is rewritten", str(i["noData"]))
     v = probe("time-close-newer")["cl"]
     report(v["state"] == "version" and v["rows"] == 0 and "version 2" in v["noData"][0] and "version 1" in v["noData"][0], "close: a newer version shows the empty state, not its items", str(v["noData"]))
-    for tag in ("time-close-ready", "time-close-frozen", "time-close-none", "time-close-missing", "time-close-invalid", "time-close-newer", "time-close-nofigure", "time-close-many"):
+    for tag in ("time-close-ready", "time-close-frozen", "time-close-none", "time-close-missing", "time-close-invalid", "time-close-newer", "time-close-nofigure"):
         q = probe(tag)["timePg"]
         report(not q["out"], "close: %s: no text runs outside its box" % tag, str(q["out"][:2]))
-    # a long list scrolls inside its card and keeps the selected row in view
+
+
+def close_long():
+    """A long list scrolls inside its card and keeps the selected row in view."""
     q = probe("time-close-many")
+    report(not q["timePg"]["out"], "close: time-close-many: no text runs outside its box", str(q["timePg"]["out"][:2]))
     s = q["cl"]["scroll"]
     report(q["cl"]["rows"] >= 8 and s and s[0]["contentH"] > s[0]["h"] and s[0]["y"] > 0, "close: a long list scrolls, and G scrolls to the last item", str(s))
     q = probe("time-close-many-short")["cl"]
     report(q["scroll"] and q["scroll"][0]["y"] > 0 and q["ks"]["row"] == 16 and q["rowMeta"][-1] == "read only", "close: at 640 high G still reaches the last item and the list scrolls to it", str((q["scroll"], q["ks"])))
-    # keyboard
+
+
+def close_keys():
+    """Moving, clamping and answering."""
     a = probe("keys-time-close-move")
     report(a["k"]["tks"]["row"] == 1 and a["k"]["tks"]["col"] == 2 and [x["on"] for x in a["cl"]["choices"]] == [False, False, True, False, False], "keys: Close: j l l selects the second item's third answer", str((a["k"]["tks"], a["cl"]["choices"])))
     a = probe("keys-time-close-reset")
@@ -525,6 +535,10 @@ def check_close():
     report("Enter send" in hint and "r refresh" in hint and "p P" not in hint, "keys: Close: the footer hint names this page's keys, not the period key it lacks", hint)
     st = probe("keys-time-close-answer")["cl"]["status"]
     report(st and st[0].startswith('Sent "meeting" for Tue 30 Sep, 23:00-23:40, 40 min.'), "keys: Close: the status line says what was sent", str(st))
+
+
+def close_guards():
+    """What the keys must not do: answer a read-only row, send on stray letters, freeze."""
     a = probe("keys-time-close-invariant")
     report(execs("keys-time-close-invariant") == [REFRESH] and a["cl"]["choices"] == [] and any("a gap escaped deduction" in t for t in a["cl"]["fix"] + a["cl"]["status"]), "keys: Close: Enter on an invariant sends nothing and shows its fix", str((execs("keys-time-close-invariant"), a["cl"]["fix"], a["cl"]["status"])))
     report(a["cl"]["status"] and a["cl"]["status"][0].startswith("Nothing to answer here. a gap escaped deduction."), "keys: Close: the status line carries the fix text", str(a["cl"]["status"]))
@@ -538,8 +552,20 @@ def check_close():
     report("r|Refresh" in rows and not any(re.search(r"freeze|submit", x, re.I) for x in rows), "keys: Close: the help lists r Refresh and no freeze key", str([x for x in rows if x.startswith("r|")]))
     report(execs("keys-time-close-enter") == [REFRESH], "close: arriving from another sub-tab asks for a refresh", str(execs("keys-time-close-enter")))
     report(execs("keys-time-close-leave") == [REFRESH], "close: leaving the sub-tab asks for nothing more", str(execs("keys-time-close-leave")))
+
+
+def close_registry():
     k = probe("time")["k"]
     report(k["tabs"] == TIME_TABS and [k["subLabels"][i] for i in TIME_IDS] == TIME_TABS and list(k["subLabels"].keys()) == TIME_IDS, "time: TimePage.tabs and CcState.subLabels both list the sub-tabs in registry order, Close after Report", str((k["tabs"], list(k["subLabels"].items()))))
+
+
+def check_close():
+    """Time > Close. Each part reports on its own, so one missing scene does not hide the rest."""
+    for part in (close_open, close_states, close_long, close_keys, close_guards, close_registry):
+        try:
+            part()
+        except Exception as e:
+            report(False, part.__name__, "%s: %s" % (type(e).__name__, e))
 
 
 def check_time():
