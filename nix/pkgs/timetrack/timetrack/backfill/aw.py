@@ -196,8 +196,14 @@ def write(conn, since=None, until=None, refresh_day=None):
     tz = datetime.now().astimezone().tzinfo
     logouts = [datetime.fromtimestamp(r[0], tz) for r in conn.execute("SELECT ts_unix FROM logout")]
     days = workdays(not_afk(since, until), logouts)
+    # A day a human has settled is not the ingest's to write on. Same two signals
+    # calendar_.seed_month already honours: a target of 0 (weekend, holiday, unpaid leave --
+    # a session there double-counts time the user moved elsewhere) and attested_unix (a
+    # signed-off figure must not be re-derived under them).
+    settled = {r["day"] for r in conn.execute(
+        "SELECT day FROM day_class WHERE target_minutes = 0 OR attested_unix IS NOT NULL")}
     kept = {}
-    if refresh_day:
+    if refresh_day and refresh_day not in settled:
         kept[refresh_day] = _answers(conn, refresh_day)
         _drop_day(conn, refresh_day)
     # A hand-recorded interval does not claim the day. Counting it here made AW skip the
@@ -211,8 +217,11 @@ def write(conn, since=None, until=None, refresh_day=None):
         "SELECT DISTINCT attendance_day FROM work_session WHERE provenance NOT IN (%s)"
         % ",".join("?" * len(not_owning)), not_owning)}
 
-    written, skipped = [], []
+    written, skipped, skipped_settled = [], [], []
     for d in days:
+        if d["day"] in settled:
+            skipped_settled.append(d["day"])
+            continue
         if d["day"] in existing:
             skipped.append(d["day"])
             continue
@@ -311,7 +320,8 @@ def write(conn, since=None, until=None, refresh_day=None):
             prev = b
         written.append({"day": d["day"], "gaps": gaps, "to_classify": asked})
     conn.commit()
-    return {"written": written, "skipped_existing": skipped}
+    return {"written": written, "skipped_existing": skipped,
+            "skipped_settled": skipped_settled}
 
 
 def compare(conn, month):

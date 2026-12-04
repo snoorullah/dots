@@ -15,14 +15,49 @@ import time
 from datetime import date
 from pathlib import Path
 
-from . import (attest, calendar_, config, dbs, derive, doctor, export_csv, hotkey,
-               interactive, migrate, submission)
+from . import (attest, calendar_, closing, config, dbs, derive, doctor, export_csv,
+               hotkey, interactive, migrate, submission)
+
+
+_month_noted = False
 
 
 def _month(arg):
+    """The month a command acts on: --month when given, else this month.
+
+    R3: every month-scoped command defaulted to the current month in silence, so on 1 Dec
+    `submit --yes`, `attest --all`, `export` and `doctor` all targeted December while
+    November was still open -- and `attest --all` reported December fully signed off, which
+    read as success. The default is unchanged on purpose; what changes is that the
+    assumption now says itself. Here, so every command says the same line once.
+    """
     if arg:
         return arg
-    return date.today().strftime("%Y-%m")
+    month = date.today().strftime("%Y-%m")
+    global _month_noted
+    if not _month_noted:
+        _month_noted = True
+        _note_open_month(month)
+    return month
+
+
+def _note_open_month(month):
+    """Print the open-month note on stderr, or nothing at all.
+
+    Every failure is swallowed: work.db may not exist yet (before `migrate`) or may be busy,
+    and a note must never be the reason the command it annotates did not run. stderr keeps it
+    out of anything piping a command's stdout.
+    """
+    try:
+        conn = dbs.open_work(readonly=True)
+        try:
+            note = closing.month_note(month, closing.month_to_close(conn))
+        finally:
+            conn.close()
+    except Exception:
+        return
+    if note:
+        print(note, file=sys.stderr)
 
 
 def cmd_migrate(a):
@@ -70,6 +105,9 @@ def cmd_ingest_aw(a):
     if rep["skipped_existing"]:
         # never silently overwrite a higher-confidence source
         print(f"skipped {len(rep['skipped_existing'])} day(s) that already have a session")
+    if rep["skipped_settled"]:
+        # zero-target (weekend/holiday/leave) or attested: a human has settled these
+        print(f"skipped {len(rep['skipped_settled'])} day(s) with no target or already signed off")
     return 0
 
 
@@ -383,7 +421,7 @@ def cmd_status(a):
 
 def cmd_doctor(a):
     """Exit 1 on any fail. A warn alone exits 0 -- it is worth saying, not worth blocking."""
-    results = doctor.run(month=a.month)
+    results = doctor.run(month=_month(a.month))
     mark = {"ok": "ok  ", "warn": "WARN", "fail": "FAIL"}
     for r in results:
         print(f"  {mark[r['status']]}  {r['check']:22} {r['detail']}")
