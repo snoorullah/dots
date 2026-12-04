@@ -259,7 +259,7 @@ Singleton {
   readonly property var taskViews: ["Today", "Board", "All"]
   readonly property var snoozeLabels: ["30 minutes", "After this task", "Tonight", "Tomorrow"]
   readonly property var subLabels: ({ today: "Today", week: "Week", days: "Days", heatmap: "Heatmap", zones: "Focus zones",
-                                      progress: "Progress", report: "Report", screen: "Screen and health", reminders: "Reminders", agents: "Agents" })
+                                      progress: "Progress", report: "Report", close: "Close", screen: "Screen and health", reminders: "Reminders", agents: "Agents" })
   readonly property string needle: filterText.trim().toLowerCase()
   function has(hay) { return needle === "" || String(hay).toLowerCase().indexOf(needle) >= 0 }
 

@@ -105,7 +105,7 @@ print("missing from CcIcons.qml: " + ", ".join(missing)) if missing else None
 sys.exit(1 if missing or not names else 0)
 PY
 then ok "3 every Queue.js icon name is registered in CcIcons.qml"; else bad "3 Queue.js names an icon that CcIcons.qml does not list"; fi
-for f in Queue; do
+for f in Queue Close; do
   grep -q 'SPDX-License-Identifier: MIT' "$cc/js/$f.js" && grep -q 'Copyright (c) 2026 Shaik Noorullah Shareef' "$cc/js/$f.js" && ok "3 js/$f.js carries the MIT header" || bad "3 js/$f.js lacks the MIT header"
 done
 spec_lines="$(wc -l < "$root/docs/shell/specs/cc.md")"
