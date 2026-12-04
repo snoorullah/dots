@@ -42,6 +42,24 @@ Singleton {
         Quickshell.execDetached(["dots-overview", "report"])
     }
 
+    // Month close (docs/contracts/close-json.md). timetrack owns the answer; this only asks.
+    // ref is a day (YYYY-MM-DD) or a gap key (YYYY-MM-DDT<digits>), key a choice key
+    // (lowercase letters and underscores). Both patterns exclude a leading "-" and every shell
+    // metacharacter, and neither is ever built from a title or summary. Freezing is not here:
+    // `timetrack submit --yes` stays a command the user types.
+    function closeAnswer(ref, key) {
+        if (typeof ref !== "string" || typeof key !== "string") return false   // String(null) would pass as "null"
+        if (!/^[0-9]{4}-[0-9]{2}-[0-9]{2}(T[0-9]+)?$/.test(ref)) return false
+        if (!/^[a-z_]+$/.test(key)) return false
+        Quickshell.execDetached(["timetrack", "close", "answer", ref, key])
+        return true
+    }
+
+    function closeRefresh() {
+        Quickshell.execDetached(["timetrack", "close", "--refresh"])
+        return true
+    }
+
     // action: start | stop | break
     function focus(action) {
         if (action !== "start" && action !== "stop" && action !== "break") return false

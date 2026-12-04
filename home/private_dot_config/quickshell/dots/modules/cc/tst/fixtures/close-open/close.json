@@ -1,0 +1,121 @@
+{
+  "v": 1,
+  "ts": 1761599880,
+  "today": "2025-10-27",
+  "month": "2025-09",
+  "state": "open",
+  "figure": {
+    "workedMin": 9000,
+    "targetMin": 9600,
+    "deltaMin": -600,
+    "basis": "net+wfh"
+  },
+  "items": [
+    {
+      "kind": "gap",
+      "day": "2025-09-30",
+      "ref": "2025-09-30T1759273200",
+      "summary": "23:00-23:40, 40 min",
+      "blocking": true,
+      "choices": [
+        {
+          "key": "working",
+          "label": "not a break: I was working"
+        },
+        {
+          "key": "meeting",
+          "label": "meeting"
+        },
+        {
+          "key": "salah",
+          "label": "salah"
+        },
+        {
+          "key": "washroom",
+          "label": "washroom / pantry"
+        },
+        {
+          "key": "walk",
+          "label": "walk / short break"
+        },
+        {
+          "key": "lunch",
+          "label": "lunch / long break"
+        },
+        {
+          "key": "dinner",
+          "label": "dinner"
+        },
+        {
+          "key": "call_personal",
+          "label": "personal call"
+        },
+        {
+          "key": "other",
+          "label": "other"
+        }
+      ]
+    },
+    {
+      "kind": "day_kind",
+      "day": "2025-09-12",
+      "ref": "2025-09-12",
+      "summary": "working day with no activity",
+      "blocking": true,
+      "choices": [
+        {
+          "key": "worked_unlogged",
+          "label": "worked but not logged"
+        },
+        {
+          "key": "leave_paid",
+          "label": "paid leave (sick/casual)"
+        },
+        {
+          "key": "leave_unpaid",
+          "label": "unpaid leave (reduces target)"
+        },
+        {
+          "key": "holiday",
+          "label": "public holiday"
+        },
+        {
+          "key": "absent",
+          "label": "absent (shortfall stands)"
+        }
+      ]
+    },
+    {
+      "kind": "attest",
+      "day": "2025-09-30",
+      "ref": "2025-09-30",
+      "summary": "net 2h40m of target 8h00m",
+      "blocking": true,
+      "choices": [
+        {
+          "key": "confirmed",
+          "label": "Confirm the figure"
+        },
+        {
+          "key": "disputed",
+          "label": "Dispute it"
+        }
+      ]
+    },
+    {
+      "kind": "invariant",
+      "day": null,
+      "ref": "aw:lower-bound",
+      "summary": "2025-09-24 AW-sourced net 440 > measured 320",
+      "blocking": true,
+      "choices": [],
+      "fix": "a gap escaped deduction"
+    }
+  ],
+  "counts": {
+    "gap": 1,
+    "day_kind": 1,
+    "attest": 1,
+    "invariant": 1
+  }
+}

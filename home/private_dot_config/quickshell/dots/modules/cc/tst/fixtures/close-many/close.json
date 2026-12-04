@@ -1,0 +1,706 @@
+{
+  "v": 1,
+  "ts": 1761599880,
+  "today": "2025-10-27",
+  "month": "2025-09",
+  "state": "open",
+  "figure": {
+    "workedMin": 9000,
+    "targetMin": 9600,
+    "deltaMin": -600,
+    "basis": "net+wfh"
+  },
+  "items": [
+    {
+      "kind": "gap",
+      "day": "2025-09-01",
+      "ref": "2025-09-01T1759270001",
+      "summary": "10:10-10:50, 40 min",
+      "blocking": true,
+      "choices": [
+        {
+          "key": "working",
+          "label": "not a break: I was working"
+        },
+        {
+          "key": "meeting",
+          "label": "meeting"
+        },
+        {
+          "key": "salah",
+          "label": "salah"
+        },
+        {
+          "key": "washroom",
+          "label": "washroom / pantry"
+        },
+        {
+          "key": "walk",
+          "label": "walk / short break"
+        },
+        {
+          "key": "lunch",
+          "label": "lunch / long break"
+        },
+        {
+          "key": "dinner",
+          "label": "dinner"
+        },
+        {
+          "key": "call_personal",
+          "label": "personal call"
+        },
+        {
+          "key": "other",
+          "label": "other"
+        }
+      ]
+    },
+    {
+      "kind": "gap",
+      "day": "2025-09-02",
+      "ref": "2025-09-02T1759270002",
+      "summary": "11:10-11:50, 40 min",
+      "blocking": true,
+      "choices": [
+        {
+          "key": "working",
+          "label": "not a break: I was working"
+        },
+        {
+          "key": "meeting",
+          "label": "meeting"
+        },
+        {
+          "key": "salah",
+          "label": "salah"
+        },
+        {
+          "key": "washroom",
+          "label": "washroom / pantry"
+        },
+        {
+          "key": "walk",
+          "label": "walk / short break"
+        },
+        {
+          "key": "lunch",
+          "label": "lunch / long break"
+        },
+        {
+          "key": "dinner",
+          "label": "dinner"
+        },
+        {
+          "key": "call_personal",
+          "label": "personal call"
+        },
+        {
+          "key": "other",
+          "label": "other"
+        }
+      ]
+    },
+    {
+      "kind": "gap",
+      "day": "2025-09-03",
+      "ref": "2025-09-03T1759270003",
+      "summary": "12:10-12:50, 40 min",
+      "blocking": true,
+      "choices": [
+        {
+          "key": "working",
+          "label": "not a break: I was working"
+        },
+        {
+          "key": "meeting",
+          "label": "meeting"
+        },
+        {
+          "key": "salah",
+          "label": "salah"
+        },
+        {
+          "key": "washroom",
+          "label": "washroom / pantry"
+        },
+        {
+          "key": "walk",
+          "label": "walk / short break"
+        },
+        {
+          "key": "lunch",
+          "label": "lunch / long break"
+        },
+        {
+          "key": "dinner",
+          "label": "dinner"
+        },
+        {
+          "key": "call_personal",
+          "label": "personal call"
+        },
+        {
+          "key": "other",
+          "label": "other"
+        }
+      ]
+    },
+    {
+      "kind": "gap",
+      "day": "2025-09-04",
+      "ref": "2025-09-04T1759270004",
+      "summary": "13:10-13:50, 40 min",
+      "blocking": true,
+      "choices": [
+        {
+          "key": "working",
+          "label": "not a break: I was working"
+        },
+        {
+          "key": "meeting",
+          "label": "meeting"
+        },
+        {
+          "key": "salah",
+          "label": "salah"
+        },
+        {
+          "key": "washroom",
+          "label": "washroom / pantry"
+        },
+        {
+          "key": "walk",
+          "label": "walk / short break"
+        },
+        {
+          "key": "lunch",
+          "label": "lunch / long break"
+        },
+        {
+          "key": "dinner",
+          "label": "dinner"
+        },
+        {
+          "key": "call_personal",
+          "label": "personal call"
+        },
+        {
+          "key": "other",
+          "label": "other"
+        }
+      ]
+    },
+    {
+      "kind": "gap",
+      "day": "2025-09-05",
+      "ref": "2025-09-05T1759270005",
+      "summary": "14:10-14:50, 40 min",
+      "blocking": true,
+      "choices": [
+        {
+          "key": "working",
+          "label": "not a break: I was working"
+        },
+        {
+          "key": "meeting",
+          "label": "meeting"
+        },
+        {
+          "key": "salah",
+          "label": "salah"
+        },
+        {
+          "key": "washroom",
+          "label": "washroom / pantry"
+        },
+        {
+          "key": "walk",
+          "label": "walk / short break"
+        },
+        {
+          "key": "lunch",
+          "label": "lunch / long break"
+        },
+        {
+          "key": "dinner",
+          "label": "dinner"
+        },
+        {
+          "key": "call_personal",
+          "label": "personal call"
+        },
+        {
+          "key": "other",
+          "label": "other"
+        }
+      ]
+    },
+    {
+      "kind": "gap",
+      "day": "2025-09-06",
+      "ref": "2025-09-06T1759270006",
+      "summary": "15:10-15:50, 40 min",
+      "blocking": true,
+      "choices": [
+        {
+          "key": "working",
+          "label": "not a break: I was working"
+        },
+        {
+          "key": "meeting",
+          "label": "meeting"
+        },
+        {
+          "key": "salah",
+          "label": "salah"
+        },
+        {
+          "key": "washroom",
+          "label": "washroom / pantry"
+        },
+        {
+          "key": "walk",
+          "label": "walk / short break"
+        },
+        {
+          "key": "lunch",
+          "label": "lunch / long break"
+        },
+        {
+          "key": "dinner",
+          "label": "dinner"
+        },
+        {
+          "key": "call_personal",
+          "label": "personal call"
+        },
+        {
+          "key": "other",
+          "label": "other"
+        }
+      ]
+    },
+    {
+      "kind": "gap",
+      "day": "2025-09-07",
+      "ref": "2025-09-07T1759270007",
+      "summary": "16:10-16:50, 40 min",
+      "blocking": true,
+      "choices": [
+        {
+          "key": "working",
+          "label": "not a break: I was working"
+        },
+        {
+          "key": "meeting",
+          "label": "meeting"
+        },
+        {
+          "key": "salah",
+          "label": "salah"
+        },
+        {
+          "key": "washroom",
+          "label": "washroom / pantry"
+        },
+        {
+          "key": "walk",
+          "label": "walk / short break"
+        },
+        {
+          "key": "lunch",
+          "label": "lunch / long break"
+        },
+        {
+          "key": "dinner",
+          "label": "dinner"
+        },
+        {
+          "key": "call_personal",
+          "label": "personal call"
+        },
+        {
+          "key": "other",
+          "label": "other"
+        }
+      ]
+    },
+    {
+      "kind": "gap",
+      "day": "2025-09-08",
+      "ref": "2025-09-08T1759270008",
+      "summary": "09:10-09:50, 40 min",
+      "blocking": true,
+      "choices": [
+        {
+          "key": "working",
+          "label": "not a break: I was working"
+        },
+        {
+          "key": "meeting",
+          "label": "meeting"
+        },
+        {
+          "key": "salah",
+          "label": "salah"
+        },
+        {
+          "key": "washroom",
+          "label": "washroom / pantry"
+        },
+        {
+          "key": "walk",
+          "label": "walk / short break"
+        },
+        {
+          "key": "lunch",
+          "label": "lunch / long break"
+        },
+        {
+          "key": "dinner",
+          "label": "dinner"
+        },
+        {
+          "key": "call_personal",
+          "label": "personal call"
+        },
+        {
+          "key": "other",
+          "label": "other"
+        }
+      ]
+    },
+    {
+      "kind": "gap",
+      "day": "2025-09-09",
+      "ref": "2025-09-09T1759270009",
+      "summary": "10:10-10:50, 40 min",
+      "blocking": true,
+      "choices": [
+        {
+          "key": "working",
+          "label": "not a break: I was working"
+        },
+        {
+          "key": "meeting",
+          "label": "meeting"
+        },
+        {
+          "key": "salah",
+          "label": "salah"
+        },
+        {
+          "key": "washroom",
+          "label": "washroom / pantry"
+        },
+        {
+          "key": "walk",
+          "label": "walk / short break"
+        },
+        {
+          "key": "lunch",
+          "label": "lunch / long break"
+        },
+        {
+          "key": "dinner",
+          "label": "dinner"
+        },
+        {
+          "key": "call_personal",
+          "label": "personal call"
+        },
+        {
+          "key": "other",
+          "label": "other"
+        }
+      ]
+    },
+    {
+      "kind": "gap",
+      "day": "2025-09-10",
+      "ref": "2025-09-10T1759270010",
+      "summary": "11:10-11:50, 40 min",
+      "blocking": true,
+      "choices": [
+        {
+          "key": "working",
+          "label": "not a break: I was working"
+        },
+        {
+          "key": "meeting",
+          "label": "meeting"
+        },
+        {
+          "key": "salah",
+          "label": "salah"
+        },
+        {
+          "key": "washroom",
+          "label": "washroom / pantry"
+        },
+        {
+          "key": "walk",
+          "label": "walk / short break"
+        },
+        {
+          "key": "lunch",
+          "label": "lunch / long break"
+        },
+        {
+          "key": "dinner",
+          "label": "dinner"
+        },
+        {
+          "key": "call_personal",
+          "label": "personal call"
+        },
+        {
+          "key": "other",
+          "label": "other"
+        }
+      ]
+    },
+    {
+      "kind": "gap",
+      "day": "2025-09-11",
+      "ref": "2025-09-11T1759270011",
+      "summary": "12:10-12:50, 40 min",
+      "blocking": true,
+      "choices": [
+        {
+          "key": "working",
+          "label": "not a break: I was working"
+        },
+        {
+          "key": "meeting",
+          "label": "meeting"
+        },
+        {
+          "key": "salah",
+          "label": "salah"
+        },
+        {
+          "key": "washroom",
+          "label": "washroom / pantry"
+        },
+        {
+          "key": "walk",
+          "label": "walk / short break"
+        },
+        {
+          "key": "lunch",
+          "label": "lunch / long break"
+        },
+        {
+          "key": "dinner",
+          "label": "dinner"
+        },
+        {
+          "key": "call_personal",
+          "label": "personal call"
+        },
+        {
+          "key": "other",
+          "label": "other"
+        }
+      ]
+    },
+    {
+      "kind": "gap",
+      "day": "2025-09-12",
+      "ref": "2025-09-12T1759270012",
+      "summary": "13:10-13:50, 40 min",
+      "blocking": true,
+      "choices": [
+        {
+          "key": "working",
+          "label": "not a break: I was working"
+        },
+        {
+          "key": "meeting",
+          "label": "meeting"
+        },
+        {
+          "key": "salah",
+          "label": "salah"
+        },
+        {
+          "key": "washroom",
+          "label": "washroom / pantry"
+        },
+        {
+          "key": "walk",
+          "label": "walk / short break"
+        },
+        {
+          "key": "lunch",
+          "label": "lunch / long break"
+        },
+        {
+          "key": "dinner",
+          "label": "dinner"
+        },
+        {
+          "key": "call_personal",
+          "label": "personal call"
+        },
+        {
+          "key": "other",
+          "label": "other"
+        }
+      ]
+    },
+    {
+      "kind": "gap",
+      "day": "2025-09-13",
+      "ref": "2025-09-13T1759270013",
+      "summary": "14:10-14:50, 40 min",
+      "blocking": true,
+      "choices": [
+        {
+          "key": "working",
+          "label": "not a break: I was working"
+        },
+        {
+          "key": "meeting",
+          "label": "meeting"
+        },
+        {
+          "key": "salah",
+          "label": "salah"
+        },
+        {
+          "key": "washroom",
+          "label": "washroom / pantry"
+        },
+        {
+          "key": "walk",
+          "label": "walk / short break"
+        },
+        {
+          "key": "lunch",
+          "label": "lunch / long break"
+        },
+        {
+          "key": "dinner",
+          "label": "dinner"
+        },
+        {
+          "key": "call_personal",
+          "label": "personal call"
+        },
+        {
+          "key": "other",
+          "label": "other"
+        }
+      ]
+    },
+    {
+      "kind": "gap",
+      "day": "2025-09-14",
+      "ref": "2025-09-14T1759270014",
+      "summary": "15:10-15:50, 40 min",
+      "blocking": true,
+      "choices": [
+        {
+          "key": "working",
+          "label": "not a break: I was working"
+        },
+        {
+          "key": "meeting",
+          "label": "meeting"
+        },
+        {
+          "key": "salah",
+          "label": "salah"
+        },
+        {
+          "key": "washroom",
+          "label": "washroom / pantry"
+        },
+        {
+          "key": "walk",
+          "label": "walk / short break"
+        },
+        {
+          "key": "lunch",
+          "label": "lunch / long break"
+        },
+        {
+          "key": "dinner",
+          "label": "dinner"
+        },
+        {
+          "key": "call_personal",
+          "label": "personal call"
+        },
+        {
+          "key": "other",
+          "label": "other"
+        }
+      ]
+    },
+    {
+      "kind": "day_kind",
+      "day": "2025-09-12",
+      "ref": "2025-09-12",
+      "summary": "working day with no activity",
+      "blocking": true,
+      "choices": [
+        {
+          "key": "worked_unlogged",
+          "label": "worked but not logged"
+        },
+        {
+          "key": "leave_paid",
+          "label": "paid leave (sick/casual)"
+        },
+        {
+          "key": "leave_unpaid",
+          "label": "unpaid leave (reduces target)"
+        },
+        {
+          "key": "holiday",
+          "label": "public holiday"
+        },
+        {
+          "key": "absent",
+          "label": "absent (shortfall stands)"
+        }
+      ]
+    },
+    {
+      "kind": "attest",
+      "day": "2025-09-30",
+      "ref": "2025-09-30",
+      "summary": "net 2h40m of target 8h00m",
+      "blocking": true,
+      "choices": [
+        {
+          "key": "confirmed",
+          "label": "Confirm the figure"
+        },
+        {
+          "key": "disputed",
+          "label": "Dispute it"
+        }
+      ]
+    },
+    {
+      "kind": "invariant",
+      "day": null,
+      "ref": "aw:lower-bound",
+      "summary": "2025-09-24 AW-sourced net 440 > measured 320",
+      "blocking": true,
+      "choices": [],
+      "fix": "a gap escaped deduction"
+    }
+  ],
+  "counts": {
+    "gap": 14,
+    "day_kind": 1,
+    "attest": 1,
+    "invariant": 1
+  }
+}

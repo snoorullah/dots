@@ -93,6 +93,9 @@ if grep -rInE 'execDetached\(' "$cc" --include='*.qml' | grep -v '/tst/' | grep 
 if grep -rInE '"(sh|bash|zsh)"|-c"|Process *\{|SplitParser|StdioCollector|XMLHttpRequest|WebSocket' "$cc" --include='*.qml' | grep -v '/tst/'; then bad "3 a shell, Process or network call (nothing is ever sent)"; else ok "3 no shell, Process or network"; fi
 if grep -rInE 'Quickshell\.exec\(|Qt\.openUrlExternally' "$cc" --include='*.qml' | grep -v '/tst/'; then bad "3 a non-argv launch"; else ok "3 no string launches"; fi
 if grep -rInEi 'pnow|proficient|kaarbaaz|websleak|[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}' "$cc" "$root/docs/shell/specs/cc.md" "$root/tests/cc-ui.sh" | grep -v 'example.invalid'; then bad "3 a company name or address in a public file"; else ok "3 no company names or addresses"; fi
+# Close prepares a month. Freezing is `timetrack submit --yes`, typed by the user: no write, key or button may build it.
+if grep -rInE '"(submit|freeze)"' "$dots/modules/overview/Actions.qml" "$cc" --include='*.qml' --include='*.js' | grep -v '/tst/'; then bad "3 a write that could freeze a month (timetrack submit stays a typed command)"; else ok "3 nothing execs timetrack submit"; fi
+if grep -InE 'Btn|Actions\.' "$cc/pages/time/CloseTab.qml"; then bad "3 CloseTab.qml has a button or calls Actions (the tab only draws; TimePage owns the two writes)"; else ok "3 CloseTab.qml has no button and no write"; fi
 # every icon named in js/Queue.js is listed in parts/CcIcons.qml (that is what feeds the icon registry)
 if python3 -I - "$cc" <<'PY'
 import re, sys
@@ -105,7 +108,7 @@ print("missing from CcIcons.qml: " + ", ".join(missing)) if missing else None
 sys.exit(1 if missing or not names else 0)
 PY
 then ok "3 every Queue.js icon name is registered in CcIcons.qml"; else bad "3 Queue.js names an icon that CcIcons.qml does not list"; fi
-for f in Queue; do
+for f in Queue Close; do
   grep -q 'SPDX-License-Identifier: MIT' "$cc/js/$f.js" && grep -q 'Copyright (c) 2026 Shaik Noorullah Shareef' "$cc/js/$f.js" && ok "3 js/$f.js carries the MIT header" || bad "3 js/$f.js lacks the MIT header"
 done
 spec_lines="$(wc -l < "$root/docs/shell/specs/cc.md")"
@@ -113,10 +116,13 @@ spec_lines="$(wc -l < "$root/docs/shell/specs/cc.md")"
 
 # ---- 4. scenes -----------------------------------------------------------------------------
 mkdir -p "$work/bin" "$work/home"
-for c in dots-overview dots-jump xdg-open hyprctl; do
+for c in dots-overview dots-jump xdg-open hyprctl timetrack; do
   printf '#!/bin/sh\n{ printf "%%s" "%s"; for a in "$@"; do printf "\\t%%s" "$a"; done; printf "\\n"; } >> "$STUB_LOG"\n' "$c" > "$work/bin/$c"
   chmod +x "$work/bin/$c"
 done
+# safety: timetrack writes a real database, so a scene must never reach the real one. The stub has
+# to win on PATH before any scene starts.
+[ "$(PATH="$work/bin:$PATH" command -v timetrack)" = "$work/bin/timetrack" ] && ok "4 timetrack resolves to the stub in every scene" || bad "4 timetrack does not resolve to the stub (a scene could run the real one)"
 
 # scene TAG FIXTURE [VAR=value ...]  -> $out/TAG.{png,json,log}
 scene() {
@@ -187,6 +193,18 @@ scene time-screen-short board TAB=time TIMETAB="Screen and health" WIN_H=640
 scene time-reminders board TAB=time TIMETAB="Reminders"
 scene time-reminders-wide board TAB=time TIMETAB="Reminders" WIN_W=1920 WIN_H=1080
 scene time-reminders-short board TAB=time TIMETAB="Reminders" WIN_H=640
+scene time-close board TAB=time TIMETAB="Close" TIMETRACK_STATE_DIR="$tst/fixtures/close-open"
+scene time-close-wide board TAB=time TIMETAB="Close" TIMETRACK_STATE_DIR="$tst/fixtures/close-open" WIN_W=1920 WIN_H=1080
+scene time-close-short board TAB=time TIMETAB="Close" TIMETRACK_STATE_DIR="$tst/fixtures/close-open" WIN_H=640
+scene time-close-many board TAB=time TIMETAB="Close" TIMETRACK_STATE_DIR="$tst/fixtures/close-many" STEPS=keys:Tab.G
+scene time-close-many-short board TAB=time TIMETAB="Close" TIMETRACK_STATE_DIR="$tst/fixtures/close-many" WIN_H=640 STEPS=keys:Tab.G
+scene time-close-nofigure board TAB=time TIMETAB="Close" TIMETRACK_STATE_DIR="$tst/fixtures/close-nofigure"
+scene time-close-ready board TAB=time TIMETAB="Close" TIMETRACK_STATE_DIR="$tst/fixtures/close-ready"
+scene time-close-frozen board TAB=time TIMETAB="Close" TIMETRACK_STATE_DIR="$tst/fixtures/close-frozen"
+scene time-close-none board TAB=time TIMETAB="Close" TIMETRACK_STATE_DIR="$tst/fixtures/close-none"
+scene time-close-missing board TAB=time TIMETAB="Close" TIMETRACK_STATE_DIR="$tst/fixtures/close-missing"
+scene time-close-invalid board TAB=time TIMETAB="Close" TIMETRACK_STATE_DIR="$tst/fixtures/close-invalid"
+scene time-close-newer board TAB=time TIMETAB="Close" TIMETRACK_STATE_DIR="$tst/fixtures/close-newer"
 scene time-agents extra TAB=time TIMETAB="Agents"
 scene time-agents-wide extra TAB=time TIMETAB="Agents" WIN_W=1920 WIN_H=1080
 scene time-agents-short extra TAB=time TIMETAB="Agents" WIN_H=640
@@ -290,7 +308,22 @@ scene keys-time-agents-o extra TAB=time TIMETAB=Agents STEPS=keys:Tab.o
 scene keys-time-agents-help extra TAB=time TIMETAB=Agents STEPS=keys:Tab.'?'
 scene keys-time-agents-sub extra TAB=time STEPS=keys:'['
 scene keys-agents-time extra TAB=agents STEPS=keys:t
-check extra; check queue; check groups; check inbox; check compose; check empty; check stale; check agents; check work; check work-layout; check time; check time-layout; check agents-time; check keys
+scene keys-time-close-move board TAB=time TIMETAB=Close TIMETRACK_STATE_DIR="$tst/fixtures/close-open" STEPS=keys:Tab.j.l.l
+scene keys-time-close-reset board TAB=time TIMETAB=Close TIMETRACK_STATE_DIR="$tst/fixtures/close-open" STEPS=keys:Tab.l.l.l.j
+scene keys-time-close-clamp-high board TAB=time TIMETAB=Close TIMETRACK_STATE_DIR="$tst/fixtures/close-open" STEPS=keys:Tab.l.l.l.l.l.l.l.l.l.l.l.l.Enter
+scene keys-time-close-clamp-low board TAB=time TIMETAB=Close TIMETRACK_STATE_DIR="$tst/fixtures/close-open" STEPS=keys:Tab.l.h.h.h.Enter
+scene keys-time-close-answer board TAB=time TIMETAB=Close TIMETRACK_STATE_DIR="$tst/fixtures/close-open" STEPS=keys:Tab.l.Enter
+scene keys-time-close-answer-day board TAB=time TIMETAB=Close TIMETRACK_STATE_DIR="$tst/fixtures/close-open" STEPS=keys:Tab.j.l.l.Enter
+scene keys-time-close-answer-attest board TAB=time TIMETAB=Close TIMETRACK_STATE_DIR="$tst/fixtures/close-open" STEPS=keys:Tab.j.j.Enter
+scene keys-time-close-invariant board TAB=time TIMETAB=Close TIMETRACK_STATE_DIR="$tst/fixtures/close-open" STEPS=keys:Tab.G.l.Enter
+scene keys-time-close-refresh board TAB=time TIMETAB=Close TIMETRACK_STATE_DIR="$tst/fixtures/close-open" STEPS=keys:Tab.r
+scene keys-time-close-nofreeze board TAB=time TIMETAB=Close TIMETRACK_STATE_DIR="$tst/fixtures/close-open" STEPS=keys:Tab.s.y.f.c.p.x.o.d
+scene keys-time-close-ready board TAB=time TIMETAB=Close TIMETRACK_STATE_DIR="$tst/fixtures/close-ready" STEPS=keys:Tab.Enter.y.s.f.l.j
+scene keys-time-close-digit board TAB=time TIMETAB=Close TIMETRACK_STATE_DIR="$tst/fixtures/close-open" STEPS=keys:Tab.2
+scene keys-time-close-help board TAB=time TIMETAB=Close TIMETRACK_STATE_DIR="$tst/fixtures/close-open" STEPS=keys:Tab.'?'
+scene keys-time-close-enter board TAB=time TIMETAB=Report TIMETRACK_STATE_DIR="$tst/fixtures/close-open" STEPS=keys:']'
+scene keys-time-close-leave board TAB=time TIMETAB=Report TIMETRACK_STATE_DIR="$tst/fixtures/close-open" STEPS=keys:']'.']'
+check close; check extra; check queue; check groups; check inbox; check compose; check empty; check stale; check agents; check work; check work-layout; check time; check time-layout; check agents-time; check keys
 
 # ---- 5. actions: argv only, stubs do nothing -----------------------------------------------
 scene act-local board STEPS=pick:a1,act:"Open pane",pick:b1,"act:Open review","act:Break down & start"
@@ -310,6 +343,17 @@ check argv-meta
 [ ! -e "$work/pwned" ] && ok "5 a ref full of shell metacharacters stayed one inert argument" || bad "5 the shell ran something"
 scene act-back board STEPS=back
 check back
+# Close: the two writes, and what they refuse. CLOSE_CASES is a JSON list of [ref, key].
+scene act-close board STEPS=closeanswer,closerefresh CLOSE_CASES='[["2026-11-30T1764521444","working"],["2026-11-12","leave_paid"]]'
+check argv-close
+scene act-close-refused board STEPS=closeanswer CLOSE_CASES='[
+  ["2026-11-30; touch \"$PWN\"","working"],["2026-11-30","working; touch \"$PWN\""],["$(touch $PWN)","working"],["2026-11-30","$(touch $PWN)"],
+  ["-2026-11-30","working"],["2026-11-30","-working"],["--refresh","working"],["2026-11-30","--help"],
+  ["2026-11-30 2026-11-12","working"],["2026-11-30","two words"],["2026-11-30 ","working"],["2026-11-30","working "],
+  ["2026-11-30\n","working"],["2026-11-30","working\n"],["2026-11-30T","working"],["2026-11-30Tabc","working"],["2026-11","working"],["aw:lower-bound","working"],
+  ["","working"],["2026-11-30",""],["2026-11-30","Working"],["2026-11-30","work1"],["2026-11-30","a/b"],["2026-11-30","a`id`"],[null,"working"],["2026-11-30",null],[null,null]]'
+check argv-close-refused
+[ ! -e "$work/pwned" ] && ok "5 a close ref or key full of shell metacharacters stayed inert" || bad "5 the shell ran something for a close argument"
 
 if grep -aE 'ERROR|Type .* unavailable|is not a type|ReferenceError|TypeError|Cannot read|binding loop|Unable to assign' "$out"/*.log 2>/dev/null | head -8 | grep .; then bad "4 QML errors in a scene log"; else ok "4 no QML errors in any scene log"; fi
 
