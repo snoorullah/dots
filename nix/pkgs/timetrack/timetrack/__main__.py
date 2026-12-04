@@ -15,7 +15,7 @@ import time
 from datetime import date
 from pathlib import Path
 
-from . import (attest, calendar_, closing, config, dbs, derive, doctor, export_csv,
+from . import (attest, calendar_, close, closing, config, dbs, derive, doctor, export_csv,
                hotkey, interactive, migrate, submission)
 
 
@@ -340,6 +340,39 @@ def cmd_attest(a):
     return 0
 
 
+def cmd_close(a):
+    """Prepare a month's close: list what blocks it, answer one item at a time.
+
+    Prepares only. Freezing stays `submit --yes`, which a human runs.
+    """
+    with dbs.open_work() as conn:
+        # contract: the default month is month_to_close(), not the calendar month, so
+        # `_month` (which assumes the calendar month and then warns) is not used here
+        month = a.month or closing.month_to_close(conn)
+        if getattr(a, "verb", None) == "answer":
+            if not month:
+                print("timetrack: nothing needs closing; pass --month to answer anyway",
+                      file=sys.stderr)
+                return 1
+            try:
+                item = close.answer(conn, month, a.ref, a.key)
+            except close.Refused as e:
+                print(f"timetrack: {e}", file=sys.stderr)
+                return 1
+            doc = close.refresh(conn, month)
+            print(f"{item.kind} {item.ref} -> {a.key}; {doc['state']}, "
+                  f"{len(doc['items'])} item(s) left")
+            return 0
+        doc = close.refresh(conn, month) if a.refresh else close.document(conn, month)
+    if a.json:
+        print(json.dumps(doc, indent=2))
+    elif a.refresh:
+        print(f"wrote {close.path()}")
+    else:
+        print(close.render(doc))
+    return 0
+
+
 def cmd_panic(a):
     """Layer 3. A convenience around `touch`; the file is the interface, not this."""
     if a.state == "status":
@@ -608,6 +641,17 @@ def main(argv=None):
     s.add_argument("--verdict", choices=["confirmed", "disputed"],
                    help="answer without prompting")
     s.set_defaults(fn=cmd_attest)
+
+    s = sub.add_parser("close", help="list what blocks a month's close; answer one item")
+    s.add_argument("--month", help="YYYY-MM, default the month still to close")
+    s.add_argument("--json", action="store_true", help="print the close.json document")
+    s.add_argument("--refresh", action="store_true", help="rewrite close.json")
+    verbs = s.add_subparsers(dest="verb")
+    v = verbs.add_parser("answer", help="answer one item by its ref")
+    v.add_argument("ref", help="an item's ref, as listed")
+    v.add_argument("key", help="one of the item's choice keys")
+    v.add_argument("--month", default=argparse.SUPPRESS, help="YYYY-MM")
+    s.set_defaults(fn=cmd_close)
 
     s = sub.add_parser("panic", help="disable all enforcement (collection continues)")
     s.add_argument("state", nargs="?", default="status", choices=["on", "off", "status"])
