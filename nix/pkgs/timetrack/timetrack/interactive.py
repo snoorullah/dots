@@ -173,6 +173,31 @@ def resolve_gaps(conn, month):
     return answered
 
 
+# An unpaid day and a public holiday are not owed, so answering one drops the target.
+# Every other kind leaves it as seeded: leave_paid and worked_unlogged are credited AT the
+# target by derive.basis, and absent is a shortfall that must stay visible.
+CLEARS_TARGET = ("leave_unpaid", "holiday")
+
+
+def answer_day(conn, day, kind):
+    """Record what a working day with no session was. Returns True when the target was cleared.
+
+    The one writer of an answered day's kind: `resolve_days` and the month-close registry
+    both come through here. It does not commit; the caller owns the transaction.
+    `worked_unlogged` needs no hours: derive.basis credits it max(target, recorded), so
+    setting the kind is the whole answer.
+    """
+    if kind not in {c[2] for c in DAY_CHOICES} - {"SKIP"}:
+        raise ValueError(f"unknown day kind: {kind!r}")
+    clears = kind in CLEARS_TARGET
+    cur = conn.execute(
+        "UPDATE day_class SET kind = ?, target_minutes = CASE WHEN ? THEN 0"
+        " ELSE target_minutes END WHERE day = ?", (kind, clears, day))
+    if cur.rowcount != 1:
+        raise LookupError(f"{day} is not classified")
+    return clears
+
+
 def resolve_days(conn, month):
     rows = pending_days(conn, month)
     if not rows:
@@ -208,12 +233,8 @@ def resolve_days(conn, month):
                      PROVENANCE, config.RULESET, CONFIDENCE))
             print(f"    -> {hours}h recorded as attested")
         else:
-            # leave_unpaid drops the target: an unpaid day is not owed
-            target = 0 if choice in ("leave_unpaid", "holiday") else d["target_minutes"]
-            conn.execute(
-                "UPDATE day_class SET kind = ?, target_minutes = ? WHERE day = ?",
-                (choice, target, d["attendance_day"]))
-            print(f"    -> {choice}" + (" (target cleared)" if target == 0 else ""))
+            cleared = answer_day(conn, d["attendance_day"], choice)
+            print(f"    -> {choice}" + (" (target cleared)" if cleared else ""))
         answered += 1
     conn.commit()
     return answered
