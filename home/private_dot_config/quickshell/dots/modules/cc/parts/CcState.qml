@@ -292,7 +292,7 @@ Singleton {
       if (zone === "detail") return acts.concat(["h back", "? help"]).join(" · ")
       return "j k move · Enter open · / filter · [ ] source · ? help"
     }
-    if (pageId === "time") return zone === "tabs" ? "h l sub-tab · j or Enter into the page · ? help · 1-5 tabs" : (subId === "today" ? "j k scroll · p P group · s focus · b break · ? help · Esc tabs" : "j k move · h l column · p P period · ? help · Esc tabs")
+    if (pageId === "time") return zone === "tabs" ? "h l sub-tab · j or Enter into the page · ? help · 1-5 tabs" : (subId === "today" ? "j k scroll · p P group · s focus · b break · ? help · Esc tabs" : subId === "close" ? "j k item · h l answer · Enter send · r refresh · ? help · Esc tabs" : "j k move · h l column · p P period · ? help · Esc tabs")
     return ["j k move"].concat(acts, ["/ filter", "? help"]).join(" · ")
   }
 

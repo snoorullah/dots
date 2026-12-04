@@ -1,0 +1,20 @@
+{
+  "v": 1,
+  "ts": 1761599880,
+  "today": "2025-10-27",
+  "month": "2025-09",
+  "state": "frozen",
+  "figure": {
+    "workedMin": 9000,
+    "targetMin": 9600,
+    "deltaMin": -600,
+    "basis": "net+wfh"
+  },
+  "items": [],
+  "counts": {
+    "gap": 0,
+    "day_kind": 0,
+    "attest": 0,
+    "invariant": 0
+  }
+}
