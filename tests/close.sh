@@ -258,7 +258,127 @@ attempt("a frozen month is not re-offered, even with a new gap", lambda: close()
 attempt("and cannot be answered", lambda: refused(f"{GAPDAY}T{g0 + 7200}", "lunch"),
         f"{prev} is frozen; nothing to answer")
 
+# 9. The document. Shape and key names are the contract's; a missing source omits its key
+#    (rule 4) rather than writing 0. Checked against the schema with the same stdlib checker
+#    the other contracts use, so the schema cannot drift from what is written.
+import contextlib
+import io
+import json
+import os
+import stat
+import sys
+from pathlib import Path
+
+sys.path.insert(0, os.environ["ROOT"] + "/nix/pkgs/dots-overview/tests")
+import schema as jsonschema_subset
+
+from timetrack import closing, config
+from timetrack.__main__ import main as cli
+
+SCHEMA = lambda: jsonschema_subset.load("close")     # lazy: a missing schema is a failed assertion
+valid = lambda doc: jsonschema_subset.errors(doc, SCHEMA())
+def month_back(n):
+    idx = y * 12 + (m - 1) - n
+    return f"{idx // 12:04d}-{idx % 12 + 1:02d}"
+
+attempt("document keys, in the contract's order",
+        lambda: list(close().document(conn, pm)),
+        ["v", "ts", "today", "month", "state", "figure", "items", "counts"])
+attempt("document validates against close.schema.json", lambda: valid(close().document(conn, pm)), [])
+attempt("schema kinds are the registry's kinds", lambda: (
+    SCHEMA()["properties"]["items"]["items"]["properties"]["kind"]["enum"],
+    list(SCHEMA()["properties"]["counts"]["properties"])), (list(close().KINDS),) * 2)
+attempt("counts name every kind, zero included",
+        lambda: close().document(conn, pm)["counts"],
+        {"gap": 0, "day_kind": 0, "attest": 1, "invariant": 0})
+attempt("a month with nothing classified has no figure",
+        lambda: "figure" in close().document(conn, "2099-01"), False)
+real_mtc = closing.month_to_close
+closing.month_to_close = lambda *a, **k: None
+attempt("nothing to close: month null, no state, no figure, valid",
+        lambda: (lambda d: (d["month"], "state" in d, "figure" in d, d["items"], valid(d)))(
+            close().document(conn)), (None, False, False, [], []))
+closing.month_to_close = real_mtc
+
+# 10. close.json is written atomically with mode 0600: the month's hours are private, and a
+#     reader must never see half a file.
+dest = Path(os.environ["TIMETRACK_STATE_DIR"]) / "close.json"
+dest.parent.mkdir(parents=True, exist_ok=True); dest.write_text("stale"); os.chmod(dest, 0o644)
+attempt("path is under the state dir", lambda: close().path(), dest)
+attempt("write replaces a stale file", lambda: (close().write(close().document(conn, pm)),
+        json.loads(dest.read_text())["month"])[1], pm)
+attempt("mode 0600", lambda: stat.S_IMODE(dest.stat().st_mode), 0o600)
+attempt("no temp file left behind", lambda: sorted(p.name for p in dest.parent.glob("close.json*")),
+        ["close.json"])
+attempt("what is on disk validates", lambda: valid(json.loads(dest.read_text())), [])
+
+# 11. The CLI. Its own month with its own doctor: a gap, a day with no session, and one
+#     failing invariant. Argv-only verbs, each of which prepares and none of which freezes.
+pc = month_back(2)
+G, K0, X = f"{pc}-10", f"{pc}-12", f"{pc}-14"
+working(G); working(K0); working(X)
+conn.execute("UPDATE day_class SET attested_unix = 1 WHERE day IN (?, ?)", (G, X))
+sid = session(G, 9, 17); session(X, 9, 17)
+c0 = int(datetime.fromisoformat(f"{G}T12:00:00").timestamp())
+conn.execute("INSERT INTO deduction(session_id,attendance_day,start_unix,end_unix,category,"
+             "minutes,confirmed,provenance) VALUES(?,?,?,?,'misc',37,0,'aw')",
+             (sid, G, c0, c0 + 37 * 60))
+conn.commit()
+CREF = f"{G}T{c0}"
+doctor.run = lambda month=None: [{"check": "aw:lower-bound", "status": "fail",
+                                  "detail": "a day over its measured presence", "fix": "answer the gaps"}]
+
+def run(*argv):
+    out, err = io.StringIO(), io.StringIO()
+    with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+        try:
+            rc = cli(list(argv))
+        except SystemExit as e:
+            rc = e.code
+    return rc, out.getvalue(), err.getvalue()
+ondisk = lambda: json.loads(dest.read_text())
+kinds_left = lambda: [i["kind"] for i in ondisk()["items"]] if dest.exists() else "no close.json"
+
+attempt("close --json prints the document",
+        lambda: [i["ref"] for i in json.loads(run("close", "--month", pc, "--json")[1])["items"]],
+        [CREF, K0, "aw:lower-bound"])
+attempt("close prints a summary naming the item and the verb",
+        lambda: (lambda o: (CREF in o, "timetrack close answer <ref> <key>" in o))(
+            run("close", "--month", pc)[1]), (True, True))
+dest.unlink()
+attempt("plain close and --json write nothing", lambda: dest.exists(), False)
+attempt("close --refresh writes close.json",
+        lambda: (run("close", "--month", pc, "--refresh")[0], kinds_left()),
+        (0, ["gap", "day_kind", "invariant"]))
+attempt("answer by ref (args after the verb), then close.json is rewritten",
+        lambda: (run("close", "answer", CREF, "dinner", "--month", pc)[0], kinds_left()),
+        (0, ["day_kind", "invariant"]))
+attempt("and the answer reached the gap", lambda: conn.execute(
+    "SELECT category, confirmed FROM deduction WHERE attendance_day=? AND start_unix=?",
+    (G, c0)).fetchone()[:], ("dinner", 1))
+snapshot = dest.read_text() if dest.exists() else None
+attempt("unknown ref: non-zero, says why, writes nothing",
+        lambda: (lambda r: (r[0], f"no item {G}T1 in {pc}" in r[2], (dest.read_text() if dest.exists() else None) == snapshot))(
+            run("close", "answer", f"{G}T1", "lunch", "--month", pc)), (1, True, True))
+attempt("invariant: non-zero, read-only",
+        lambda: (lambda r: (r[0], "read-only" in r[2]))(
+            run("close", "answer", "aw:lower-bound", "working", "--month", pc)), (1, True))
+attempt("answer by ref (--month before the verb)",
+        lambda: (run("close", "--month", pc, "answer", K0, "leave_paid")[0], kinds_left()),
+        (0, ["invariant"]))
+attempt("the CLI froze nothing", lambda: conn.execute(
+    "SELECT COUNT(*) FROM monthly_submission WHERE month=?", (pc,)).fetchone()[0], 0)
+closing.month_to_close = lambda *a, **k: pc
+attempt("no --month: the month still to close, not the calendar month",
+        lambda: json.loads(run("close", "--json")[1])["month"], pc)
+closing.month_to_close = lambda *a, **k: None
+attempt("no --month and nothing to close: says so",
+        lambda: run("close")[1].strip(), "nothing needs closing")
+attempt("answering with nothing to close refuses",
+        lambda: run("close", "answer", "x", "y")[0], 1)
+closing.month_to_close = real_mtc
+
 if fails:
     print("close FAILED:"); [print("  " + f) for f in fails]; raise SystemExit(1)
-print("close ok (1 scenario)")
+print("close ok (11 scenarios)")
 PY

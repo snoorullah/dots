@@ -15,11 +15,16 @@ refresh, and an id held across one answers the wrong gap.
 monthly_submission row each time a document is built, which is why this is a registry and
 not a state machine: a stored state would be one more thing to disagree with the data.
 """
+import json
+import os
+import time
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import date, datetime
 from typing import Callable, Optional
 
-from . import attest, derive, doctor, interactive, submission
+from . import attest, closing, config, derive, doctor, interactive, submission
+
+VERSION = 1
 
 
 @dataclass(frozen=True)
@@ -187,3 +192,95 @@ def answer(conn, month, ref, key):
     except LookupError as e:        # the gap moved between listing and answering
         raise Refused(str(e))
     return item
+
+
+# --- the document -------------------------------------------------------------
+def _figure(conn, month):
+    """The month's headline, or None. Rule 4: with nothing classified there is no figure,
+    and a zero would read as a measured one."""
+    if not conn.execute("SELECT 1 FROM day_class WHERE day LIKE ? LIMIT 1",
+                        (month + "-%",)).fetchone():
+        return None
+    s = derive.month_summary(conn, month)
+    fig = {"workedMin": s["worked_minutes"], "targetMin": s["target_minutes"],
+           "deltaMin": s["worked_minutes"] - s["target_minutes"]}
+    if s["basis"] != "none":
+        fig["basis"] = s["basis"]
+    return fig
+
+
+def _wire(item):
+    out = {"kind": item.kind, "day": item.day, "ref": item.ref, "summary": item.summary,
+           "blocking": item.blocking, "choices": item.choices}
+    if item.fix:
+        out["fix"] = item.fix
+    return out
+
+
+def document(conn, month=None, now=None, today=None):
+    """The close.json document for `month` (default: the month to close, else null)."""
+    if month is None:
+        month = closing.month_to_close(conn)
+    doc = {"v": VERSION, "ts": int(now or time.time()),
+           "today": (today or date.today()).isoformat(), "month": month}
+    items = collect(conn, month) if month else []
+    if month:
+        doc["state"] = state(conn, month, items)
+        figure = _figure(conn, month)
+        if figure:
+            doc["figure"] = figure
+    doc["items"] = [_wire(i) for i in items]
+    doc["counts"] = {k: sum(1 for i in items if i.kind == k) for k in KINDS}
+    return doc
+
+
+def path():
+    return config.STATE_DIR / "close.json"
+
+
+def write(doc):
+    """Atomic, mode 0600: a reader never sees half a file, and nobody else sees it at all."""
+    dest = path()
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    tmp = dest.with_name(f"{dest.name}.{os.getpid()}.tmp")
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    try:
+        with os.fdopen(fd, "w") as f:
+            json.dump(doc, f, indent=2)
+            f.write("\n")
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp, dest)
+    except BaseException:
+        tmp.unlink(missing_ok=True)
+        raise
+    return dest
+
+
+def refresh(conn, month=None, now=None, today=None):
+    """Rebuild the document and write it. Returns the document."""
+    doc = document(conn, month, now, today)
+    write(doc)
+    return doc
+
+
+def render(doc):
+    """The human summary: what is blocking, and the one command that answers each item."""
+    if not doc["month"]:
+        return "nothing needs closing"
+    lines = [f"{doc['month']}  {doc['state']}"]
+    fig = doc.get("figure")
+    if fig:
+        lines[0] += (f"  worked {derive.hhmm(fig['workedMin'])} of"
+                     f" {derive.hhmm(fig['targetMin'])} ({derive.hhmm(fig['deltaMin'])})")
+    for i in doc["items"]:
+        lines.append(f"  {i['kind']:<9} {i['ref']}  {i['summary']}")
+        if i["choices"]:
+            lines.append("            answer: " + ", ".join(c["key"] for c in i["choices"]))
+        elif i.get("fix"):
+            lines.append(f"            fix: {i['fix']}")
+    if doc["items"]:
+        lines.append("answer one: timetrack close answer <ref> <key>")
+    if doc["state"] == "ready":
+        lines.append(f"ready. freezing is yours: timetrack submit --month {doc['month']} --yes")
+    return "\n".join(lines)
