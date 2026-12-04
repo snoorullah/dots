@@ -549,6 +549,21 @@ def check_argv_meta():
                [["dots-overview", "breakdown", ref, "--start"], ["dots-jump", ref]])
 
 
+def check_argv_close():
+    check_argv("Close: closeAnswer and closeRefresh exec the exact argv, one detached call each", "act-close",
+               [["timetrack", "close", "answer", "2026-11-30T1764521444", "working"], ["timetrack", "close", "answer", "2026-11-12", "leave_paid"],
+                ["timetrack", "close", "--refresh"]])
+    got = probe("act-close")["closeRes"]
+    report(got == [True, True, True], "Close: the writes report that they ran", str(got))
+
+
+def check_argv_close_refused():
+    p = probe("act-close-refused")
+    res = p["closeRes"]
+    report(len(res) == 27 and not any(res), "Close: a ref or key with shell metacharacters, a leading dash, spaces, a newline, an invariant ref, an empty or non-string value is refused", str(res))
+    report(execs("act-close-refused") == [], "Close: nothing is exec'd for a refused answer", str(execs("act-close-refused")))
+
+
 def check_back():
     p = probe("act-back")
     report(p["closes"] == 1, "Back to task asks to close (Ui.toggleCc)", str(p["closes"]))
@@ -712,7 +727,7 @@ def check_keys_reach():
 CHECKS = {
     "queue": check_queue, "groups": check_groups, "inbox": check_inbox, "compose": check_compose, "empty": check_empty,
     "agents-time": check_agents_time, "extra": check_extra, "agent-jump": check_agent_jump, "stale": check_stale, "agents": check_agents, "work": check_work, "work-layout": check_work_layout, "time-layout": check_time_layout, "time": check_time,
-    "argv-local": check_argv_local, "argv-stub": check_argv_stub, "hide": check_hide, "undo": check_undo,
+    "argv-local": check_argv_local, "argv-close": check_argv_close, "argv-close-refused": check_argv_close_refused, "argv-stub": check_argv_stub, "hide": check_hide, "undo": check_undo,
     "keys": check_keys, "snooze": check_snooze, "argv-meta": check_argv_meta, "back": check_back,
 }
 

@@ -113,10 +113,13 @@ spec_lines="$(wc -l < "$root/docs/shell/specs/cc.md")"
 
 # ---- 4. scenes -----------------------------------------------------------------------------
 mkdir -p "$work/bin" "$work/home"
-for c in dots-overview dots-jump xdg-open hyprctl; do
+for c in dots-overview dots-jump xdg-open hyprctl timetrack; do
   printf '#!/bin/sh\n{ printf "%%s" "%s"; for a in "$@"; do printf "\\t%%s" "$a"; done; printf "\\n"; } >> "$STUB_LOG"\n' "$c" > "$work/bin/$c"
   chmod +x "$work/bin/$c"
 done
+# safety: timetrack writes a real database, so a scene must never reach the real one. The stub has
+# to win on PATH before any scene starts.
+[ "$(PATH="$work/bin:$PATH" command -v timetrack)" = "$work/bin/timetrack" ] && ok "4 timetrack resolves to the stub in every scene" || bad "4 timetrack does not resolve to the stub (a scene could run the real one)"
 
 # scene TAG FIXTURE [VAR=value ...]  -> $out/TAG.{png,json,log}
 scene() {
@@ -310,6 +313,17 @@ check argv-meta
 [ ! -e "$work/pwned" ] && ok "5 a ref full of shell metacharacters stayed one inert argument" || bad "5 the shell ran something"
 scene act-back board STEPS=back
 check back
+# Close: the two writes, and what they refuse. CLOSE_CASES is a JSON list of [ref, key].
+scene act-close board STEPS=closeanswer,closerefresh CLOSE_CASES='[["2026-11-30T1764521444","working"],["2026-11-12","leave_paid"]]'
+check argv-close
+scene act-close-refused board STEPS=closeanswer CLOSE_CASES='[
+  ["2026-11-30; touch \"$PWN\"","working"],["2026-11-30","working; touch \"$PWN\""],["$(touch $PWN)","working"],["2026-11-30","$(touch $PWN)"],
+  ["-2026-11-30","working"],["2026-11-30","-working"],["--refresh","working"],["2026-11-30","--help"],
+  ["2026-11-30 2026-11-12","working"],["2026-11-30","two words"],["2026-11-30 ","working"],["2026-11-30","working "],
+  ["2026-11-30\n","working"],["2026-11-30","working\n"],["2026-11-30T","working"],["2026-11-30Tabc","working"],["2026-11","working"],["aw:lower-bound","working"],
+  ["","working"],["2026-11-30",""],["2026-11-30","Working"],["2026-11-30","work1"],["2026-11-30","a/b"],["2026-11-30","a`id`"],[null,"working"],["2026-11-30",null],[null,null]]'
+check argv-close-refused
+[ ! -e "$work/pwned" ] && ok "5 a close ref or key full of shell metacharacters stayed inert" || bad "5 the shell ran something for a close argument"
 
 if grep -aE 'ERROR|Type .* unavailable|is not a type|ReferenceError|TypeError|Cannot read|binding loop|Unable to assign' "$out"/*.log 2>/dev/null | head -8 | grep .; then bad "4 QML errors in a scene log"; else ok "4 no QML errors in any scene log"; fi
 

@@ -16,6 +16,7 @@ ShellRoot {
     readonly property string tag: Quickshell.env("TAG") || "main"
     readonly property string steps: Quickshell.env("STEPS") || ""
     property int closes: 0
+    property var closeRes: []
 
     function walk(item, fn) {
         if (!item) return
@@ -107,6 +108,7 @@ ShellRoot {
         m.heatCells = find("cell").filter(vis).length
         m.staleMark = find("staleMark").filter(vis).length
         m.closes = sc.closes
+        m.closeRes = sc.closeRes
         m.k = measureKeys()
         m.hidden = Object.keys(CcState.hidden).sort().join(",")
         m.sel = CcState.effId
@@ -250,6 +252,8 @@ ShellRoot {
         else if (op === "snooze") CcState.snooze(arg)
         else if (op === "jumprow") { var jr = find("agentJump").filter(vis)[Number(arg)]; if (jr) jr.clicked(); else console.log("NOJUMP " + arg) }
         else if (op === "keys") arg.split(".").forEach(function (t) { if (t !== "") sc.press(t === "Dot" ? "." : t) })
+        else if (op === "closeanswer") sc.closeRes = sc.closeRes.concat(JSON.parse(Quickshell.env("CLOSE_CASES") || "[]").map(function (c) { return Actions.closeAnswer(c[0], c[1]) }))
+        else if (op === "closerefresh") sc.closeRes = sc.closeRes.concat([Actions.closeRefresh()])
         else if (op === "back") find("backBtn")[0].clicked()
         else if (op === "click") { var b = find(arg)[0]; if (b) b.clicked(); else console.log("NOBUTTON " + arg) }
         else console.log("BADSTEP " + s)
