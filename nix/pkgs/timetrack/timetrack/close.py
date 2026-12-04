@@ -19,7 +19,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Callable, Optional
 
-from . import attest, derive, doctor, interactive
+from . import attest, derive, doctor, interactive, submission
 
 
 @dataclass(frozen=True)
@@ -102,14 +102,88 @@ def find_invariants(conn, month):
             for r in doctor.run(month) if r["status"] == "fail"]
 
 
+# --- answer -----------------------------------------------------------------
+def _value(table, key):
+    return next(v for k, _, v in table if k == key)
+
+
+def answer_gap(conn, item, key):
+    # By natural key, never by row id: the AW refresh renumbers ids (rule 1). The picker's
+    # `None` (meeting) and WORKED values are what answer_gap understands; GAP maps the
+    # stable key back to them.
+    start = int(item.ref.rsplit("T", 1)[1])
+    interactive.answer_gap_at(conn, item.day, start, _value(GAP, key))
+    conn.commit()
+
+
+def answer_day(conn, item, key):
+    interactive.answer_day(conn, item.day, _value(DAY, key))
+    conn.commit()
+
+
+def answer_attest(conn, item, key):
+    attest.confirm(conn, item.day, _value(ATTEST, key))      # commits
+
+
+# The table. An invariant has no answer: it clears when what is beneath it is answered.
 KINDS = {
-    "gap": Kind(find_gaps),
-    "day_kind": Kind(find_day_kinds),
-    "attest": Kind(find_attests),
+    "gap": Kind(find_gaps, answer_gap),
+    "day_kind": Kind(find_day_kinds, answer_day),
+    "attest": Kind(find_attests, answer_attest),
     "invariant": Kind(find_invariants),
 }
 
 
 def collect(conn, month):
-    """Every item blocking `month`, in KINDS order, oldest day first within a kind."""
+    """Every item blocking `month`, in KINDS order, oldest day first within a kind.
+
+    A frozen month has none. The figure was handed over and can no longer change, so
+    offering a question about it would invite an answer that cannot take effect.
+    """
+    if submission.existing(conn, month):
+        return []
     return [i for kind in KINDS.values() for i in kind.find(conn, month)]
+
+
+def state(conn, month, items):
+    """frozen | ready | open, derived from the data every time and stored nowhere."""
+    if submission.existing(conn, month):
+        return "frozen"
+    return "open" if any(i.blocking for i in items) else "ready"
+
+
+class Refused(Exception):
+    """Raised instead of writing. The message is shown to the user verbatim."""
+
+
+def _a(word):
+    return ("an " if word[0] in "aeiou" else "a ") + word
+
+
+def answer(conn, month, ref, key):
+    """Answer the one item `ref` names with `key`. Refuses rather than guesses.
+
+    Returns the item answered. Never freezes: reaching `ready` is as far as this goes.
+    """
+    if submission.existing(conn, month):
+        raise Refused(f"{month} is frozen; nothing to answer")
+    hits = [i for i in collect(conn, month) if i.ref == ref]
+    if not hits:
+        raise Refused(f"no item {ref} in {month}; `timetrack close` lists them")
+    if len(hits) > 1:
+        raise Refused(f"{ref} names {len(hits)} items ({', '.join(i.kind for i in hits)});"
+                      " refusing to guess")
+    item = hits[0]
+    kind = KINDS[item.kind]
+    if kind.answer is None:
+        raise Refused(f"{ref} is {_a(item.kind)}: read-only. Fix its cause; it clears when"
+                      " the gaps and day kinds beneath it are answered")
+    offered = [c["key"] for c in item.choices]
+    if key not in offered:
+        raise Refused(f"{ref}: {key!r} is not an answer for {_a(item.kind)} item"
+                      f" ({', '.join(offered)})")
+    try:
+        kind.answer(conn, item, key)
+    except LookupError as e:        # the gap moved between listing and answering
+        raise Refused(str(e))
+    return item

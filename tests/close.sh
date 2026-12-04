@@ -155,6 +155,109 @@ attempt("every choice is exactly {key, label}",
 attempt("invariant offers no choices", lambda: by_kind()["invariant"].choices, [])
 attempt("invariant carries doctor's fix", lambda: by_kind()["invariant"].fix, FAKE[0]["fix"])
 
+# 5. A gap answered BY REF survives an AW refresh that renumbers rows. Found live: a
+#    4-minute gap was answered, the hourly refresh ran, and the answer landed on a 37-minute
+#    gap. The ref is (day, start_unix), which the refresh preserves; the row id is not.
+#    Its own month, so the item lists asserted elsewhere stay exact.
+from timetrack.backfill import aw
+y2, m2 = (y, m - 1) if m > 1 else (y - 1, 12)
+pm = f"{y2:04d}-{m2:02d}"
+d5 = f"{pm}-10"
+T5 = lambda h, mi: datetime.fromisoformat(f"{d5}T{h:02d}:{mi:02d}:00")
+runs5 = [(T5(9, 0), T5(10, 0)), (T5(10, 4), T5(11, 0)), (T5(11, 37), T5(12, 30))]
+conn.execute("INSERT INTO day_class(day,kind,pay_affecting,target_minutes) VALUES(?,?,?,?)",
+             (d5, "working", 1, 480)); conn.commit()
+aw.not_afk = lambda *a, **k: []
+aw.workdays = lambda _ev, _lo=(): [{"day": d5, "open": runs5[0][0], "close": runs5[-1][1],
+                                    "present_seconds": 3600, "runs": runs5}]
+aw.write(conn, refresh_day=d5)
+gap5 = lambda t: conn.execute("SELECT id, category, confirmed FROM deduction WHERE"
+                              " attendance_day=? AND start_unix=?", (d5, int(t.timestamp()))).fetchone()
+short5, long5 = T5(10, 0), T5(11, 0)                    # the 4-minute and the 37-minute gap
+ref_short = f"{d5}T{int(short5.timestamp())}"
+attempt("the 4-minute gap is an item, keyed by its start",
+        lambda: [(i.ref, i.summary.rsplit(", ", 1)[1]) for i in close().collect(conn, pm)
+                 if i.kind == "gap"],
+        [(ref_short, "4 min"), (f"{d5}T{int(long5.timestamp())}", "37 min")])
+held_id = gap5(short5)["id"]
+interactive.answer_gap(conn, gap5(long5)["id"], "washroom"); conn.commit()
+aw.write(conn, refresh_day=d5)                          # the hourly refresh
+check("refresh renumbered the rows (else this test proves nothing)",
+      gap5(short5)["id"] != held_id, True)
+attempt("answer by ref lands on the 4-minute gap",
+        lambda: (close().answer(conn, pm, ref_short, "lunch"),
+                 (gap5(short5)["category"], gap5(short5)["confirmed"]))[1], ("lunch", 1))
+check("and leaves the 37-minute gap as it was",
+      (gap5(long5)["category"], gap5(long5)["confirmed"]), ("washroom", 1))
+
+# 6. Answering is refused, loudly, and changes nothing, when the ref or the key is wrong. A
+#    guess at which item the human meant is how the mislabel above happened.
+before = [tuple(r) for r in conn.execute("SELECT * FROM deduction ORDER BY id")]
+def refused(ref, key, month=prev):
+    try:
+        close().answer(conn, month, ref, key)
+    except close().Refused as e:
+        return str(e)
+    except Exception as e:                              # noqa: BLE001
+        return f"raised {type(e).__name__}: {e}"
+    return "accepted"
+attempt("unknown ref refused", lambda: refused(f"{D(3)}T1", "lunch"),
+        f"no item {D(3)}T1 in {prev}; `timetrack close` lists them")
+attempt("a key the kind does not offer is refused", lambda: refused(ATTDAY, "dinner"),
+        f"{ATTDAY}: 'dinner' is not an answer for an attest item (confirmed, disputed)")
+attempt("an invariant has no answer path", lambda: refused("aw:lower-bound", "confirmed"),
+        "aw:lower-bound is an invariant: read-only. Fix its cause; it clears when the"
+        " gaps and day kinds beneath it are answered")
+attempt("a skipped choice is not an answer", lambda: refused(GAPREF, "SKIP"),
+        f"{GAPREF}: 'SKIP' is not an answer for a gap item ("
+        + ", ".join(c[0] for c in close().GAP) + ")")
+check("refusals changed nothing", [tuple(r) for r in conn.execute("SELECT * FROM deduction ORDER BY id")], before)
+check("refusals signed nothing off", conn.execute(
+    "SELECT attested_unix FROM day_class WHERE day=?", (ATTDAY,)).fetchone()[0], None)
+
+# 7. Two items sharing a ref are ambiguous and refused, not resolved by taking the first. It
+#    is also the proof a new kind of blocker is one table entry: this one has no other code.
+close().KINDS["probe"] = close().Kind(lambda c, mo: [close().CloseItem("probe", None, ATTDAY, "x")])
+try:
+    attempt("ambiguous ref refused", lambda: refused(ATTDAY, "confirmed"),
+            f"{ATTDAY} names 2 items (attest, probe); refusing to guess")
+finally:
+    del close().KINDS["probe"]
+
+# 8. state is DERIVED, and the whole close can be walked without ever freezing. open while
+#    anything blocks; ready when nothing does; frozen when a monthly_submission row exists.
+#    A frozen month's items are not re-offered: the figure was handed over, and asking again
+#    would invite a change to a number that can no longer change.
+state = lambda: close().state(conn, prev, close().collect(conn, prev))
+attempt("open while anything blocks", state, "open")
+attempt("meeting key maps back to None: minutes returned, durable record kept",
+        lambda: (close().answer(conn, prev, GAPREF, "meeting"), tuple(conn.execute(
+            "SELECT minutes, confirmed, provenance FROM deduction WHERE attendance_day=? AND"
+            " start_unix=?", (GAPDAY, g0)).fetchone()))[1], (0, 1, "manual:meeting"))
+attempt("day_kind unpaid leave clears the target",
+        lambda: (close().answer(conn, prev, KINDDAY, "leave_unpaid"), kind(KINDDAY))[1],
+        ("leave_unpaid", 0))
+attempt("attest confirmed stamps the day",
+        lambda: (close().answer(conn, prev, ATTDAY, "confirmed"), conn.execute(
+            "SELECT attested_unix IS NOT NULL FROM day_class WHERE day=?", (ATTDAY,)).fetchone()[0])[1], 1)
+attempt("answered items are gone; the invariant remains",
+        lambda: [i.kind for i in close().collect(conn, prev)], ["invariant"])
+attempt("an invariant still blocks: open, not ready", state, "open")
+FAKE.clear()                                            # doctor passes once the cause is fixed
+attempt("nothing blocking: ready", state, "ready")
+attempt("walking the whole close froze nothing", lambda: conn.execute(
+    "SELECT COUNT(*) FROM monthly_submission").fetchone()[0], 0)
+conn.execute("INSERT INTO monthly_submission(month,submitted_unix,target_minutes,worked_minutes,"
+             "delta_minutes,basis,ruleset,input_digest,export_path)"
+             " VALUES(?,0,0,0,0,'net+wfh','v1','x','/dev/null')", (prev,))
+conn.execute("INSERT INTO deduction(attendance_day,start_unix,end_unix,category,minutes,confirmed,"
+             "provenance) VALUES(?,?,?,'misc',9,0,'aw')", (GAPDAY, g0 + 7200, g0 + 7740))
+conn.commit()
+attempt("frozen once a submission row exists", lambda: state(), "frozen")
+attempt("a frozen month is not re-offered, even with a new gap", lambda: close().collect(conn, prev), [])
+attempt("and cannot be answered", lambda: refused(f"{GAPDAY}T{g0 + 7200}", "lunch"),
+        f"{prev} is frozen; nothing to answer")
+
 if fails:
     print("close FAILED:"); [print("  " + f) for f in fails]; raise SystemExit(1)
 print("close ok (1 scenario)")
