@@ -245,17 +245,24 @@ attempt("answered items are gone; the invariant remains",
 attempt("an invariant still blocks: open, not ready", state, "open")
 FAKE.clear()                                            # doctor passes once the cause is fixed
 attempt("nothing blocking: ready", state, "ready")
+# the last blocker is cleared by an answer, which is the moment an auto-freeze would fire
+conn.execute("INSERT INTO deduction(attendance_day,start_unix,end_unix,category,minutes,confirmed,"
+             "provenance) VALUES(?,?,?,'misc',9,0,'aw')", (GAPDAY, g0 + 7200, g0 + 7740))
+conn.commit()
+attempt("a new gap re-opens the month", state, "open")
+attempt("answering the last blocker leaves it ready, not frozen",
+        lambda: (close().answer(conn, prev, f"{GAPDAY}T{g0 + 7200}", "lunch"), state())[1], "ready")
 attempt("walking the whole close froze nothing", lambda: conn.execute(
     "SELECT COUNT(*) FROM monthly_submission").fetchone()[0], 0)
 conn.execute("INSERT INTO monthly_submission(month,submitted_unix,target_minutes,worked_minutes,"
              "delta_minutes,basis,ruleset,input_digest,export_path)"
              " VALUES(?,0,0,0,0,'net+wfh','v1','x','/dev/null')", (prev,))
 conn.execute("INSERT INTO deduction(attendance_day,start_unix,end_unix,category,minutes,confirmed,"
-             "provenance) VALUES(?,?,?,'misc',9,0,'aw')", (GAPDAY, g0 + 7200, g0 + 7740))
+             "provenance) VALUES(?,?,?,'misc',9,0,'aw')", (GAPDAY, g0 + 10800, g0 + 11340))
 conn.commit()
 attempt("frozen once a submission row exists", lambda: state(), "frozen")
 attempt("a frozen month is not re-offered, even with a new gap", lambda: close().collect(conn, prev), [])
-attempt("and cannot be answered", lambda: refused(f"{GAPDAY}T{g0 + 7200}", "lunch"),
+attempt("and cannot be answered", lambda: refused(f"{GAPDAY}T{g0 + 10800}", "lunch"),
         f"{prev} is frozen; nothing to answer")
 
 # 9. The document. Shape and key names are the contract's; a missing source omits its key
@@ -339,13 +346,13 @@ def run(*argv):
 ondisk = lambda: json.loads(dest.read_text())
 kinds_left = lambda: [i["kind"] for i in ondisk()["items"]] if dest.exists() else "no close.json"
 
+if dest.exists(): dest.unlink()                         # so "writes nothing" below means nothing
 attempt("close --json prints the document",
         lambda: [i["ref"] for i in json.loads(run("close", "--month", pc, "--json")[1])["items"]],
         [CREF, K0, "aw:lower-bound"])
 attempt("close prints a summary naming the item and the verb",
         lambda: (lambda o: (CREF in o, "timetrack close answer <ref> <key>" in o))(
             run("close", "--month", pc)[1]), (True, True))
-dest.unlink()
 attempt("plain close and --json write nothing", lambda: dest.exists(), False)
 attempt("close --refresh writes close.json",
         lambda: (run("close", "--month", pc, "--refresh")[0], kinds_left()),
