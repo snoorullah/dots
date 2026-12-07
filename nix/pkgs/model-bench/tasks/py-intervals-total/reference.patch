@@ -1,0 +1,15 @@
+diff --git a/nix/pkgs/timetrack/timetrack/intervals.py b/nix/pkgs/timetrack/timetrack/intervals.py
+index 22c7f70..83148e8 100644
+--- a/nix/pkgs/timetrack/timetrack/intervals.py
++++ b/nix/pkgs/timetrack/timetrack/intervals.py
+@@ -20,6 +20,10 @@ def overlap(a, b):
+                 total += (hi - lo).total_seconds()
+     return total
+ 
++def total(spans):
++    """Seconds covered by the union of the spans (overlap and touching spans count once)."""
++    return sum(((e - s).total_seconds() for s, e in merge(spans)), 0.0)
++
+ def subtract(a, b):
+     b = merge(b)
+     out = []

@@ -65,7 +65,7 @@ in {
     # Quickshell desktop (`dots-shell use quickshell`); (gl ...) because this machine is nvidia
     (gl quickshell) matugen gowall cliphist
     grim slurp wl-clipboard playerctl brightnessctl networkmanagerapplet bluetuith libnotify papirus-icon-theme phosphor-icon-theme dots-icon-font
-    (lib.hiPrio taskwarrior3) timewarrior taskwarrior-tui aw-server-rust awatcher dotsAdhanPython timetrack
+    (lib.hiPrio taskwarrior3) timewarrior taskwarrior-tui aw-server-rust awatcher dotsAdhanPython timetrack model-bench
     zsh antidote starship zoxide fzf eza bat ripgrep jq gh neovim git chezmoi
     tmux dotsTmuxPluginFarm inputs.herdr.packages.${pkgs.system}.default
     kubectl k9s openssh bats yq-go

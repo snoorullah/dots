@@ -1,0 +1,93 @@
+# The stack matrix: [[model]] x [[runtime]] x [[agent]] minus [[exclude]]. One cell = one combination.
+# Public file: no hosts, no company names. Machine-specific values (a model-store path, a GGUF path)
+# are plain paths; change them here, the cell id and config hash follow.
+
+[preflight]              # refuse to run when the machine is busy (see `model-bench preflight`)
+max_disk_util = 0.30     # the model disk may be busy at most 30% of the sample window
+ram_factor = 1.15        # MemAvailable must be at least model size x 1.15
+max_load_per_cpu = 0.5   # 1-minute load average per logical CPU
+max_foreign_gpu_mib = 512
+window_s = 3.0           # disk sample window
+strict = true            # a reading that cannot be taken refuses
+
+[sampling]               # requested everywhere the stack lets us; the record says what was in effect
+temperature = 0
+seed = 42
+
+# ---- models. `names` maps a runtime id to the model name (ollama) or GGUF path (llama-server).
+[[model]]
+id = "qwen3-coder-30b"
+quant = "Q4_K_M"
+names = { ollama = "qwen3-coder:30b" }
+
+[[model]]
+id = "qwen3.6-27b-coding"
+quant = "Q4_K_M"
+names = { ollama = "qwen3.6:27b-coding" }
+
+[[model]]
+id = "qwen3.5-27b"
+quant = "Q4_K_M"
+names = { ollama = "qwen3.5:27b" }
+
+# Enable after the GGUF exists (see the model-bench README):
+# [[model]]
+# id = "qwen3.6-35b-a3b"
+# quant = "Q4_K_M"
+# names = { llama-server = "/path/to/Qwen3.6-35B-A3B-Q4_K_M.gguf" }
+
+# ---- runtimes
+[[runtime]]
+id = "ollama"
+kind = "ollama"
+endpoint = "http://127.0.0.1:11434"
+health = "/api/version"
+model_store = "/var/lib/ollama/models"   # the disk preflight watches
+keep_alive = "30m"
+load_timeout_s = 900
+# no `launch`: Ollama runs as a service. The bench loads the model through the API and unloads it after.
+# Context length cannot be set per request on Ollama's OpenAI/Anthropic routes: set OLLAMA_CONTEXT_LENGTH
+# (or the model's Modelfile) and check `ollama ps` before trusting a long-context result.
+
+[[runtime]]
+id = "llama-server"
+kind = "llama-server"
+endpoint = "http://127.0.0.1:{port}"
+health = "/health"       # 503 while loading, 200 when ready
+metrics = "/metrics"     # needs --metrics
+load_timeout_s = 900
+# --jinja: chat template + tool calls. --metrics: the Prometheus counters the bench reads tokens/s from.
+# --temp 0 / --seed 42 are the server defaults for requests that send no sampling of their own.
+launch = ["llama-server", "-m", "{model}", "--host", "127.0.0.1", "--port", "{port}", "-ngl", "all", "-c", "32768",
+          "--jinja", "--metrics", "--temp", "0", "--seed", "42"]
+
+# ---- agents. Flags below were read from `pi --help` (0.85.1) and `claude --help` (2.1.289).
+[[agent]]
+id = "pi"
+kind = "pi"
+version_argv = ["pi", "--version"]
+turns = "pi-json"        # the harness counts `turn_start` events; pi has no --max-turns
+# PI_CODING_AGENT_DIR is set per run to a models.json that points provider "bench" at the endpoint
+# and pins temperature/seed in samplingParams.
+launch = ["pi", "--mode", "json", "--print", "--no-session", "--provider", "bench", "--model", "{model_name}",
+          "--no-approve", "--no-extensions", "--no-skills", "--no-prompt-templates", "--no-context-files",
+          "--offline", "--tools", "read,bash,edit,write", "{prompt}"]
+
+[[agent]]
+id = "claude-code"
+kind = "claude-code"
+version_argv = ["claude", "--version"]
+turns = "claude-stream-json"   # distinct assistant message ids; claude has no --max-turns
+# --bare: no hooks, plugins, CLAUDE.md, keychain (so the repo's own hooks never run; scope is the
+# harness's job). It accepts only ANTHROPIC_API_KEY for auth, so a dummy key; the base URL is local.
+# --verbose is required with -p --output-format stream-json.
+launch = ["claude", "--bare", "-p", "--output-format", "stream-json", "--verbose", "--no-session-persistence",
+          "--model", "{model_name}", "--permission-mode", "dontAsk",
+          "--allowedTools", "Bash", "Edit", "Write", "Read", "Glob", "Grep", "--", "{prompt}"]
+env = { ANTHROPIC_BASE_URL = "{endpoint}", ANTHROPIC_API_KEY = "bench-local" }
+
+# ---- impossible or pointless cells go here, with a reason:
+# [[exclude]]
+# model = "qwen3.5-27b"
+# agent = "claude-code"
+# reason = "superseded model, not worth a long-context agent run"

@@ -1,0 +1,22 @@
+id = "sh-ops-human-secs"
+title = "Add ops_human_secs to the dots-ops shell library"
+repo = "dots"
+base = "a2b400ca44ac6dde037d7579b3d281fc406f6a01"
+spec = """\
+In home/private_dot_local/lib/dots-ops/lib.sh add a bash function `ops_human_secs` that takes one
+argument, a non-negative integer number of seconds, and prints it on one line:
+  under 60 seconds       "<n>s"           42 -> 42s
+  60 to 3599 seconds     "<m>m<ss>s"      125 -> 2m05s, 300 -> 5m00s (seconds zero-padded to two digits)
+  3600 seconds or more   "<h>h<mm>m"      3720 -> 1h02m, 7200 -> 2h00m (minutes zero-padded, seconds dropped)
+Use shell arithmetic only. Put it right after the existing `ops_now` function and give it a one-line
+comment in the same style as its neighbours.
+Change only that file. Check your work by running `bash check_ops_human_secs.sh` from the repository
+root; do not edit that script.
+"""
+allowed_paths = ["home/private_dot_local/lib/dots-ops/lib.sh"]
+forbidden_paths = ["tests/**", "check_*"]
+gate = [["bash", "check_ops_human_secs.sh"]]
+max_diff_lines = 14
+timeout_s = 900
+max_turns = 30
+tags = ["shell", "new-function"]

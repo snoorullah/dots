@@ -173,6 +173,13 @@ def block_device(path: Path) -> Optional[str]:
 
 
 class SysProbe:
+    def vram_used_mib(self) -> Optional[int]:
+        g = _run(["nvidia-smi", "--query-gpu=memory.used", "--format=csv,noheader,nounits"])
+        try:
+            return int(g.strip().splitlines()[0]) if g else None
+        except (ValueError, IndexError):
+            return None
+
     """Takes real readings. Anything it cannot read is left out of the dict."""
 
     def readings(self, model_store: Optional[Path], window_s: float) -> dict:

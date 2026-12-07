@@ -1,0 +1,247 @@
+"""Run cells x tasks x repeats and write one record per run.
+
+Order inside a cell: preflight (refuse = record `refused`, run nothing) -> start the runtime with the
+model (timed) -> per run: probe, fresh worktree at base, agent under harness limits, harness diff,
+scope check, clean second worktree + gate -> record. The agent never computes the diff, never runs the
+gate that counts, and never sees the gate's files as writable.
+"""
+import subprocess
+import threading
+import time
+from pathlib import Path
+from typing import Callable, List, Optional
+
+from . import agent as agentmod
+from . import gitutil, paths, preflight, record, runtime as rtmod
+from .gate import gate_passed, run_gate
+from .matrix import Cell, Matrix
+from .proc import clean_env, run_group
+from .scope import check_scope
+from .task import Task, all_forbidden
+
+
+class VramSampler:
+    """Peak VRAM over a window, from probe.vram_used_mib() once a second. No sample -> no value."""
+
+    def __init__(self, read: Callable[[], Optional[int]], every_s: float = 1.0):
+        self.read, self.every_s, self.peak, self._stop = read, every_s, None, threading.Event()
+        self._t = threading.Thread(target=self._loop, daemon=True)
+
+    def _loop(self):
+        while True:
+            v = self.read()
+            if v is not None:
+                self.peak = v if self.peak is None else max(self.peak, v)
+            if self._stop.wait(self.every_s):
+                return
+
+    def __enter__(self):
+        self._t.start()
+        return self
+
+    def __exit__(self, *a):
+        self._stop.set()
+        self._t.join(timeout=5)
+
+
+def _now() -> str:
+    return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+
+
+def _version(argv: Optional[List[str]]) -> Optional[str]:
+    if not argv:
+        return None
+    try:
+        p = subprocess.run(argv, capture_output=True, text=True, timeout=30, env=clean_env())
+        out = (p.stdout or p.stderr).strip().splitlines()
+        return out[0] if p.returncode == 0 and out else None
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+
+
+class Bench:
+    def __init__(self, matrix: Matrix, probe, out=print, runs_file: Optional[Path] = None):
+        self.m, self.probe, self.out = matrix, probe, out
+        self.runs_file = runs_file or paths.runs_file()
+        self.th = preflight.Thresholds.from_table(matrix.preflight)
+
+    # ------------------------------------------------------------------ one cell
+    def run_cell(self, cell: Cell, tasks: List[Task], repeat: int) -> List[dict]:
+        recs: List[dict] = []
+        cell_dir = paths.state_dir() / "cells" / (cell.id.replace("/", "__") + "-" + record.new_run_id())
+        rt = rtmod.make_runtime(cell.runtime, cell.model_name, self.m.sampling, cell_dir)
+        agent_version = _version([a for a in cell.agent.get("version_argv", [])])
+        load_info: Optional[dict] = None
+        start_error: Optional[str] = None
+        try:
+            try:
+                rt.ensure_server()
+            except rtmod.InfraError as e:
+                start_error = str(e)
+            for task in tasks:
+                for n in range(repeat):
+                    run_id = record.new_run_id()
+                    rdir = paths.run_dir(run_id)
+                    rdir.mkdir(parents=True, exist_ok=True)
+                    base_rec = self._base_record(run_id, cell, task, rt, agent_version, load_info is not None)
+                    if start_error:  # nothing to measure without a runtime: say why, once per run
+                        recs.append(self._finish(base_rec, "infra_error", rdir, reason=start_error))
+                        continue
+                    # 1. preflight, before the model is (re)loaded: a saturated disk must refuse, not slow the run
+                    store = rt.model_store() or (Path(cell.model_name) if cell.runtime["kind"] == "llama-server" else None)
+                    size = self._safe(rt.model_size)
+                    started = load_info is not None
+                    r = self.probe.readings(store, self.th.window_s)
+                    ok, why = preflight.decide(r, self.th, size, rt.own_pids() if started else (),
+                                               rt.gpu_names if started else ())
+                    base_rec["env"] = preflight.env_record(r, own_pids=rt.own_pids() if started else (),
+                                                           allow_names=rt.gpu_names if started else ())
+                    base_rec["preflight"] = {"ok": ok, "reasons": why}
+                    if not ok:
+                        recs.append(self._finish(base_rec, "refused", rdir))
+                        continue
+                    # 2. runtime up (first run of the cell only)
+                    if load_info is None:
+                        try:
+                            load_info = rt.start()
+                            base_rec["metrics"]["model_load_s"] = round(load_info["load_s"], 3)
+                            if "load_s_runtime" in load_info:
+                                base_rec["metrics"]["model_load_s_runtime"] = round(load_info["load_s_runtime"], 3)
+                            self._fill_stack(base_rec, rt)
+                        except rtmod.InfraError as e:
+                            start_error = str(e)
+                            recs.append(self._finish(base_rec, "infra_error", rdir, reason=start_error))
+                            continue
+                    else:
+                        self._fill_stack(base_rec, rt)
+                    try:
+                        recs.append(self._one_run(base_rec, cell, task, rt, rdir, n))
+                    except rtmod.InfraError as e:
+                        recs.append(self._finish(base_rec, "infra_error", rdir, reason=str(e)))
+        finally:
+            rt.stop()   # unloads only what this bench loaded, kills only what it launched
+        return recs
+
+    @staticmethod
+    def _safe(fn):
+        try:
+            return fn()
+        except rtmod.InfraError:
+            return None
+
+    def _base_record(self, run_id, cell, task, rt, agent_version, loaded) -> dict:
+        stack = {"model": cell.model["id"], "model_name": cell.model_name, "quant": cell.model.get("quant", "unknown"),
+                 "runtime": {"id": cell.runtime["id"], "kind": cell.runtime["kind"]},
+                 "agent": {"id": cell.agent["id"], "kind": cell.agent.get("kind", "generic")},
+                 "config_hash": cell.config_hash, "cell": cell.id,
+                 "sampling": {"requested": dict(self.m.sampling)}}
+        if agent_version:
+            stack["agent"]["version"] = agent_version
+        stack.update(self._safe(rt.model_digest) or {})
+        return {"v": 1, "run_id": run_id, "ts": _now(), "task_id": task.id, "task_hash": task.hash, "base": task.base,
+                "stack": stack, "env": {}, "preflight": {"ok": True, "reasons": []},
+                "outcome": {"status": "infra_error", "gates": [], "scope_violations": [], "diff_lines": 0},
+                "metrics": {}, "artifacts": {}}
+
+    def _fill_stack(self, rec, rt) -> None:
+        v = rt.version()
+        if v:
+            rec["stack"]["runtime"]["version"] = v
+        eff = rt.sampling_in_effect()
+        if eff:
+            rec["stack"]["sampling"]["in_effect"] = eff
+
+    def _finish(self, rec: dict, status: str, rdir: Path, reason: Optional[str] = None, **outcome) -> dict:
+        rec["outcome"]["status"] = status
+        rec["outcome"].update(outcome)
+        if reason:
+            rec["outcome"]["reason"] = reason
+        rec["artifacts"]["dir"] = str(rdir)
+        record.append_record(self.runs_file, rec)
+        self.out(f"{rec['run_id']}  {rec['stack']['cell']}  {rec['task_id']}  {status}" + (f"  ({reason})" if reason else ""))
+        return rec
+
+    # ------------------------------------------------------------------ one run
+    def _one_run(self, rec: dict, cell: Cell, task: Task, rt, rdir: Path, n: int) -> dict:
+        repo = task.repo_path
+        work = paths.work_dir() / rec["run_id"]
+        wt_agent, wt_gate = work / "agent", work / "gate"
+        t_total = time.monotonic()
+        try:
+            probe = rt.probe()
+            m = rec["metrics"]
+            if "ttft_s" in probe:
+                m["ttft_s"] = round(probe["ttft_s"], 4)
+            for k, name in (("tokens_per_s", "probe_tokens_per_s"), ("prompt_tokens_per_s", "probe_prompt_tokens_per_s")):
+                if k in probe:
+                    m[name] = round(probe[k], 3)
+            m["probe_source"] = probe["source"]
+
+            base_sha = gitutil.worktree_add(repo, wt_agent, task.base, task.overlay)
+            agent_dir = work / "agent-config"
+            kind = cell.agent.get("kind", "generic")
+            ctx = {"prompt": task.spec, "endpoint": rt.endpoint, "model_name": cell.model_name, "model": cell.model_name,
+                   "port": str(getattr(rt, "port", "")), "host": "127.0.0.1", "agent_dir": str(agent_dir),
+                   "workdir": str(wt_agent), "max_turns": str(task.max_turns),
+                   "temperature": str(self.m.sampling["temperature"]), "seed": str(self.m.sampling["seed"])}
+            agentmod.prepare(kind, agent_dir, rt.endpoint, cell.model_name, self.m.sampling)
+            argv = agentmod.render(cell.agent["launch"], ctx)
+            env = clean_env({k: agentmod.render([v], ctx)[0] for k, v in cell.agent.get("env", {}).items()})
+            if kind == "pi":
+                env["PI_CODING_AGENT_DIR"] = str(agent_dir)
+            counter = agentmod.TurnCounter(cell.agent.get("turns", "none"), task.max_turns)
+            before = rt.counters()
+            with VramSampler(self.probe.vram_used_mib) as vram:
+                try:
+                    res = run_group(argv, wt_agent, env, task.timeout_s, rdir / "transcript.jsonl", rdir / "agent.stderr", counter)
+                except OSError as e:
+                    return self._finish(rec, "agent_error", rdir, reason=f"cannot launch agent: {e}")
+            after = rt.counters()
+
+            m["wall_s"] = round(res.wall_s, 3)
+            if counter.kind != "none":
+                m["turns"] = counter.turns
+            if vram.peak is not None:
+                m["peak_vram_mib"] = vram.peak
+            delta = rtmod.counters_delta(before, after)
+            for k in ("generated_tokens", "prompt_tokens", "tokens_per_s", "prompt_tokens_per_s"):
+                if k in delta:
+                    m[k] = round(delta[k], 3) if isinstance(delta[k], float) else delta[k]
+            if delta:
+                m["tokens_source"] = "llama-server /metrics counters, delta over the agent run"
+
+            # harness-side diff and scope, whatever the agent did or claimed
+            patch, changes = gitutil.harness_diff(wt_agent, base_sha)
+            (rdir / "diff.patch").write_bytes(patch)
+            rec["artifacts"].update(transcript=str(rdir / "transcript.jsonl"), stderr=str(rdir / "agent.stderr"),
+                                    diff=str(rdir / "diff.patch"))
+            if (rt.log_dir / "runtime.log").exists():
+                rec["artifacts"]["runtime_log"] = str(rt.log_dir / "runtime.log")
+            sc = check_scope(changes, task.allowed_paths, all_forbidden(task, wt_agent), task.max_diff_lines)
+            out = {"scope_violations": sc.violations, "diff_lines": sc.diff_lines}
+            if res.killed:
+                rec["outcome"]["limit"] = "max_turns" if res.killed == "turns" else "timeout_s"
+                return self._finish(rec, "timeout", rdir, **out)
+            if res.returncode != 0:
+                return self._finish(rec, "agent_error", rdir, reason=f"agent exited {res.returncode}", **out)
+            err = agentmod.transcript_error(cell.agent.get("turns", "none"), rdir / "transcript.jsonl")
+            if err:
+                return self._finish(rec, "agent_error", rdir, reason=str(err)[:300], **out)
+            if sc.violations:
+                return self._finish(rec, "fail_scope", rdir, **out)
+
+            # clean second worktree: base + the harness's diff, then the gate
+            gitutil.worktree_add(repo, wt_gate, task.base, task.overlay)
+            ok, why = gitutil.apply_patch(wt_gate, patch)
+            if not ok:
+                return self._finish(rec, "infra_error", rdir, reason=f"diff does not apply to a clean base: {why}", **out)
+            results = run_gate(wt_gate, task.gate, task.timeout_s, rdir / "gate")
+            rec["artifacts"]["gate_dir"] = str(rdir / "gate")
+            out["gates"] = results
+            m["total_s"] = round(time.monotonic() - t_total, 3)
+            return self._finish(rec, "pass" if gate_passed(results, task.gate) else "fail_gate", rdir, **out)
+        finally:
+            gitutil.worktree_remove(repo, wt_agent)
+            gitutil.worktree_remove(repo, wt_gate)
+            import shutil
+            shutil.rmtree(work, ignore_errors=True)
