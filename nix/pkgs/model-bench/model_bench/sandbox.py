@@ -1,0 +1,287 @@
+"""The agent sandbox: every real run happens inside `/usr/bin/bwrap`, or it does not happen.
+
+Why this exists: the agents (pi, Claude Code) run a cheap local model with an unrestricted shell, as the
+user. A confused model could delete files in $HOME or `git push` with the user's credentials. So the agent
+may write ONLY its run worktree, sees no secrets, and reaches ONLY the local model endpoint.
+
+`/usr/bin/bwrap` is called by absolute path on purpose. Ubuntu restricts unprivileged user namespaces
+(kernel.apparmor_restrict_unprivileged_userns=1) and only the system binary has an AppArmor profile; a
+bubblewrap from nix on PATH cannot create the namespaces (and neither can `unshare -rn`).
+
+The command that runs (profile = everything before the `--`, hashed into the record):
+
+  /usr/bin/bwrap
+    --unshare-all --die-with-parent --new-session   pid, ipc, uts, net, cgroup, user namespaces; dies with the harness
+    --ro-bind / /                                   the whole filesystem, READ-ONLY
+    --dev /dev --proc /proc                         a minimal /dev and a /proc of the new pid namespace
+    --tmpfs /tmp                                    private scratch; nothing in it reaches the host
+    --tmpfs <hidden root> ...                       $HOME's parent (/home), /run (sockets: docker, ssh-agent, dbus,
+                                                    keyring) and every top-level dir that is not a system dir
+    --dir /tmp/home                                 the fresh, writable, ephemeral $HOME
+    --ro-bind <path> <path> ...                     only what the agent needs to RUN (see RO_REASONS)
+    --bind <worktree> <worktree>                    the ONLY writable bind
+    --remount-ro <hidden root> ...                  nothing can be created in the hidden roots afterwards
+    --clearenv                                      no token or key from the harness environment reaches the agent
+    -- python bridge.py inside --sock S --port P -- <agent argv>
+
+Network: the sandbox has its own, empty network namespace (only `lo`). The model endpoint is bridged: the
+harness forwards a unix socket in the run dir to 127.0.0.1:P; inside, bridge.py listens on 127.0.0.1:P (the
+same port, so the agent's configured URL is unchanged) and connects to that socket. No DNS, no internet, no
+other host port.
+"""
+import hashlib
+import os
+import shutil
+import subprocess
+import sys
+import time
+from contextlib import contextmanager
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Dict, Iterator, List, Optional, Tuple
+
+from .proc import kill_group
+
+BWRAP = "/usr/bin/bwrap"
+BRIDGE_PY = Path(__file__).resolve().with_name("bridge.py")
+# the smoke test: the same kind of namespaces a run needs, doing nothing
+SMOKE = ["--ro-bind", "/", "/", "--unshare-net", "--dev", "/dev", "--proc", "/proc", "true"]
+# top-level directories that are the operating system; every other top-level directory (data disks, other
+# projects, mounts, backups, /root) is hidden behind an empty read-only tmpfs
+SYSTEM_TOP = frozenset({"usr", "etc", "nix", "opt", "var", "sys", "proc", "dev", "run", "tmp", "boot", "home", "snap",
+                        "lib", "lib32", "lib64", "libx32", "bin", "sbin", "lost+found"})
+HOME_IN = "/tmp/home"
+CONFIG_IN = "/tmp/agent-config"   # writable copy of the per-run agent config (pi writes its credential store there)
+# why each kind of path is bound back read-only (the list for one agent is derived, not hand-written, so it
+# follows the binaries; these are the reasons a path can appear for)
+RO_REASONS = {
+    "agent": "the agent's own executable, or for a node bundle the whole package dir (its dist/ and node_modules/)",
+    "interpreter": "the interpreter a script's #! line names, when it lives under a hidden root",
+    "bridge": "bridge.py: the in-sandbox end of the model-endpoint bridge",
+    "python": "the python that runs bridge.py, when it lives under a hidden root",
+    "script": "the script an interpreter runs, when argv[1] is a file under a hidden root",
+    "run": "per-run: the bridge socket dir, the agent config dir (copied to CONFIG_IN), the object stores a shared clone reads from",
+}
+
+
+class SandboxError(RuntimeError):
+    pass
+
+
+@dataclass
+class RunPaths:
+    """Everything that differs between runs: kept out of the profile hash."""
+    worktree: Path                                   # the only writable bind
+    bridge_dir: Path                                 # holds the bridge socket (read-only inside)
+    ro: List[Tuple[Path, str]] = field(default_factory=list)   # (path, reason): per-run read-only extras
+    config: Optional[Path] = None   # the per-run agent config dir: bound read-only, copied to CONFIG_IN for the agent to write to
+
+    def canonical(self) -> "RunPaths":
+        return RunPaths(Path("/run-slot/worktree"), Path("/run-slot/bridge"),
+                        [(Path("/run-slot/ro"), "per-run read-only paths")] if self.ro else [],
+                        Path("/run-slot/config") if self.config else None)
+
+
+@dataclass
+class Wrapped:
+    argv: List[str]
+    env: Dict[str, str]
+
+
+def _under(path: Path, roots) -> bool:
+    return any(path == Path(r) or Path(r) in path.parents for r in roots)
+
+
+def runtime_root(real: Path) -> Path:
+    """What to bind for an executable: a node package is bound whole, anything else is bound as one file."""
+    parts = real.parts
+    if "node_modules" in parts:
+        i = parts.index("node_modules")
+        n = 3 if i + 1 < len(parts) and parts[i + 1].startswith("@") else 2
+        return Path(*parts[:i + n])
+    return real
+
+
+def shebang(real: Path) -> Optional[List[str]]:
+    try:
+        with open(real, "rb") as f:
+            first = f.readline(256)
+    except OSError:
+        return None
+    if not first.startswith(b"#!"):
+        return None
+    return first[2:].decode("utf-8", "replace").split()
+
+
+class Sandbox:
+    def __init__(self, bwrap: str = BWRAP, home: Optional[Path] = None):
+        self.bwrap = bwrap
+        self.home = Path(home) if home else Path.home()
+
+    # ------------------------------------------------------------------ is it usable?
+    def check(self) -> Tuple[bool, str]:
+        """The smoke test. (False, reason) when bwrap is missing or cannot make the namespaces."""
+        if not (os.path.isfile(self.bwrap) and os.access(self.bwrap, os.X_OK)):
+            return False, f"{self.bwrap} is missing or not executable"
+        try:
+            p = subprocess.run([self.bwrap, *SMOKE], capture_output=True, text=True, timeout=15,
+                               env={"PATH": "/usr/bin:/bin"})
+        except (OSError, subprocess.TimeoutExpired) as e:
+            return False, f"bwrap smoke test could not run: {e}"
+        if p.returncode != 0:
+            err = (p.stderr.strip().splitlines() or ["no output"])[0]
+            return False, f"bwrap smoke test failed (exit {p.returncode}): {err}"
+        return True, ""
+
+    def verdict(self) -> List[str]:
+        """Preflight reasons to refuse (empty = go)."""
+        ok, why = self.check()
+        return [] if ok else [f"sandbox unusable: {why}"]
+
+    def version(self) -> Optional[str]:
+        try:
+            p = subprocess.run([self.bwrap, "--version"], capture_output=True, text=True, timeout=10)
+        except (OSError, subprocess.TimeoutExpired):
+            return None
+        out = p.stdout.strip().splitlines()
+        return out[0] if p.returncode == 0 and out else None
+
+    # ------------------------------------------------------------------ what is hidden
+    def hidden_roots(self) -> List[str]:
+        roots = ["/run", "/home" if _under(self.home, ["/home"]) else str(self.home)]
+        try:
+            with os.scandir("/") as it:
+                for e in sorted(it, key=lambda e: e.name):
+                    if e.is_dir(follow_symlinks=False) and e.name not in SYSTEM_TOP and f"/{e.name}" not in roots:
+                        roots.append(f"/{e.name}")
+        except OSError:
+            pass
+        return roots
+
+    # ------------------------------------------------------------------ what the agent needs to run
+    def resolve(self, cmd: List[str]) -> List[str]:
+        """argv[0] as the real file: ~/.nix-profile and ~/.local/bin symlinks live under the hidden $HOME."""
+        exe = cmd[0] if os.sep in cmd[0] else shutil.which(cmd[0])
+        if not exe:
+            raise SandboxError(f"agent executable {cmd[0]!r} not found on PATH")
+        return [os.path.realpath(exe), *cmd[1:]]
+
+    def _tool(self, name: str) -> Optional[Path]:
+        exe = shutil.which(name)
+        return Path(exe) if exe else None
+
+    def runtime(self, cmd: List[str], env: Dict[str, str], run: RunPaths) -> Tuple[List[Tuple[Path, str]], List[str]]:
+        """(static read-only binds with reasons, extra PATH dirs). Only paths under a hidden root need a bind."""
+        hidden = self.hidden_roots()
+        binds: List[Tuple[Path, str]] = []
+        path_dirs: List[str] = []
+        per_run = [run.worktree, run.bridge_dir, *[p for p, _ in run.ro], *([run.config] if run.config else [])]
+
+        def want(p: Path, why: str):
+            p = Path(os.path.realpath(p))
+            if _under(p, hidden) and not _under(p, per_run) and (p, why) not in binds:
+                binds.append((p, why))
+
+        real0 = Path(cmd[0])
+        want(runtime_root(real0), RO_REASONS["agent"])
+        sb = shebang(real0)
+        if sb:
+            interp = Path(sb[0])
+            if interp.name == "env" and len(sb) > 1:
+                tool = self._tool(sb[1])
+                if tool:
+                    d = tool.parent if not _under(tool.parent, hidden) else Path(os.path.realpath(tool)).parent
+                    path_dirs.append(str(d))
+                    want(runtime_root(Path(os.path.realpath(tool))), RO_REASONS["interpreter"])
+            else:
+                want(interp, RO_REASONS["interpreter"])
+        want(BRIDGE_PY, RO_REASONS["bridge"])
+        want(Path(sys.executable), RO_REASONS["python"])
+        if len(cmd) > 1 and not cmd[1].startswith("-") and os.path.isfile(cmd[1]):
+            want(Path(cmd[1]), RO_REASONS["script"])    # `interpreter script.py ...`; nothing else in argv or env is ever bound
+        return binds, path_dirs
+
+    # ------------------------------------------------------------------ the bwrap arguments
+    def options(self, cmd: List[str], env: Dict[str, str], run: RunPaths) -> List[str]:
+        """The filesystem + namespace part of the profile. Deterministic given the machine and the agent."""
+        hidden = self.hidden_roots()
+        binds, _ = self.runtime(cmd, env, run)
+        o = ["--unshare-all", "--die-with-parent", "--new-session", "--ro-bind", "/", "/", "--dev", "/dev", "--proc", "/proc",
+             "--tmpfs", "/tmp"]
+        for h in hidden:
+            o += ["--tmpfs", h]
+        o += ["--dir", HOME_IN]
+        for p, _ in binds:
+            o += ["--ro-bind", str(p), str(p)]
+        for p, _ in [(run.bridge_dir, ""), *run.ro, *([(run.config, "")] if run.config else [])]:
+            o += ["--ro-bind", str(p), str(p)]
+        o += ["--bind", str(run.worktree), str(run.worktree)]
+        for h in hidden:
+            o += ["--remount-ro", h]
+        o += ["--clearenv"]
+        return o
+
+    def profile_hash(self, cmd: List[str], run: RunPaths, env: Optional[Dict[str, str]] = None) -> str:
+        """Hash of the generated arguments with every per-run path replaced by a slot."""
+        o = self.options(self.resolve(cmd), env or {}, run.canonical())
+        return hashlib.sha256("\0".join(o).encode()).hexdigest()
+
+    def stack(self, cmd: List[str], run: RunPaths, env: Optional[Dict[str, str]] = None) -> dict:
+        """The record's stack.sandbox: tool, version, profile_hash. A measurement that cannot be taken is absent."""
+        out: dict = {}
+        if os.path.isfile(self.bwrap):
+            out["tool"] = self.bwrap
+            v = self.version()
+            if v:
+                out["version"] = v
+            try:
+                out["profile_hash"] = self.profile_hash(cmd, run, env)
+            except SandboxError:
+                pass
+        return out
+
+    def wrap(self, cmd: List[str], extra_env: Dict[str, str], run: RunPaths, port: int) -> Wrapped:
+        cmd = self.resolve(cmd)
+        if run.config:  # the agent sees the writable copy where it expects its config
+            cmd = [t.replace(str(run.config), CONFIG_IN) for t in cmd]
+            extra_env = {k: v.replace(str(run.config), CONFIG_IN) for k, v in extra_env.items()}
+        binds, path_dirs = self.runtime(cmd, extra_env, run)
+        host_path = [d for d in os.environ.get("PATH", "").split(os.pathsep) if d and not _under(Path(d), self.hidden_roots())]
+        path = os.pathsep.join(dict.fromkeys([*path_dirs, *host_path, "/usr/bin", "/bin"]))
+        env = {"HOME": HOME_IN, "TMPDIR": "/tmp", "PATH": path, "LANG": os.environ.get("LANG", "C.UTF-8"), "TERM": "dumb",
+               "GIT_AUTHOR_NAME": "model-bench", "GIT_AUTHOR_EMAIL": "bench@localhost",
+               "GIT_COMMITTER_NAME": "model-bench", "GIT_COMMITTER_EMAIL": "bench@localhost", "GIT_TERMINAL_PROMPT": "0",
+               **extra_env}
+        sock = run.bridge_dir / "s"
+        argv = [self.bwrap, *self.options(cmd, extra_env, run)]
+        for k, v in env.items():
+            argv += ["--setenv", k, v]
+        seed = ["--seed", str(run.config), CONFIG_IN] if run.config else []
+        argv += ["--chdir", str(run.worktree), "--", os.path.realpath(sys.executable), str(BRIDGE_PY), "inside",
+                 "--sock", str(sock), "--port", str(port), *seed, "--", *cmd]
+        return Wrapped(argv, {"PATH": "/usr/bin:/bin"})
+
+    # ------------------------------------------------------------------ the model-endpoint bridge (host half)
+    @contextmanager
+    def bridge(self, bridge_dir: Path, port: int) -> Iterator[Path]:
+        bridge_dir.mkdir(parents=True, exist_ok=True)
+        os.chmod(bridge_dir, 0o700)
+        sock = bridge_dir / "s"
+        if len(str(sock)) > 100:
+            raise SandboxError(f"bridge socket path too long for a unix socket: {sock}")
+        p = subprocess.Popen([sys.executable, str(BRIDGE_PY), "host", "--sock", str(sock), "--target", str(port)],
+                             stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                             start_new_session=True)
+        try:
+            for _ in range(100):
+                if sock.exists():
+                    break
+                if p.poll() is not None:
+                    raise SandboxError(f"bridge exited {p.returncode} before it listened")
+                time.sleep(0.05)
+            else:
+                raise SandboxError("bridge did not listen within 5 s")
+            yield sock
+        finally:
+            kill_group(p.pid)      # exact pgid, never a name pattern
+            p.wait()

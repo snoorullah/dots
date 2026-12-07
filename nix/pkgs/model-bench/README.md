@@ -28,12 +28,46 @@ The gate's own files (overlay files and any path a gate argv names) are always f
 
 ## What the bench decides, not the agent
 
-1. One fresh worktree per run at `base`. The agent runs inside it.
+1. One fresh clone per run at `base` (`git clone --shared`, origin removed). The agent runs inside it, in the sandbox below.
 2. After the agent exits the harness computes the diff, checks scope, applies the diff to a second clean
-   worktree and runs the gate there.
+   clone and runs the gate there.
 3. Timeouts and turn limits are enforced by the harness with process-group kills (exact pgid).
-4. Preflight refuses on a busy model disk, short RAM, high load or a foreign GPU process, and records `refused`.
+4. Preflight refuses on a busy model disk, short RAM, high load, a foreign GPU process or a sandbox that does not work, and records `refused`.
 5. A value the bench could not measure is absent from the record. Never 0, never estimated.
+
+## The sandbox (mandatory)
+
+Every agent runs inside `/usr/bin/bwrap` (absolute path: Ubuntu's AppArmor only lets the system binary make user
+namespaces; a nix bubblewrap on PATH cannot). There is no flag to turn it off.
+
+| Property | How |
+|---|---|
+| writes only the run clone | whole filesystem `--ro-bind / /`; the clone is the only `--bind` |
+| no secrets | `/home`, `/run` (docker, ssh-agent, dbus, keyring sockets), `/root` and every non-system top-level dir are empty tmpfs; `--clearenv`; fresh `HOME=/tmp/home` |
+| scratch is private | `--tmpfs /tmp` |
+| no network but the model | `--unshare-all` (empty net namespace); a unix socket in the run dir is bridged to `127.0.0.1:<port>`, and a forwarder inside listens on the same port |
+| dies with the harness | `--die-with-parent`, pid namespace; timeouts and turn limits still `killpg` the exact pgid |
+| git works, push does not | clone has no remote and no credentials; its objects are borrowed read-only from the main repo |
+
+What is bound back read-only is derived per agent (reasons in `model_bench/sandbox.py`, `RO_REASONS`): the agent's real
+executable (for pi the whole node package dir), the interpreter on its `#!` line, `bridge.py`, the object stores of the
+shared clone, and an agent's `ro_paths` from `matrix.toml`. Agent config (pi's `models.json`) is bound read-only and copied
+to `/tmp/agent-config`, because pi writes a credential store next to it.
+
+`preflight` runs a smoke test (`bwrap --ro-bind / / --unshare-net ... true`) and refuses when it fails or bwrap is missing.
+Every record carries `stack.sandbox` = `{tool, version, profile_hash}` (the hash is over the generated arguments with the
+per-run paths replaced by slots).
+
+Not prevented: see `Known gaps` below.
+
+## Known gaps
+
+- The model endpoint is bridged whole: an agent can call any API the runtime serves on that port (for Ollama that includes
+  `/api/delete` and `/api/pull`). Ollama has no read-only mode.
+- The gate runs outside the sandbox, on the agent's diff applied to a clean clone (the gate is the task author's code, but it
+  executes what the agent wrote).
+- World-readable files outside the hidden roots (`/etc`, `/usr`, `/var`, `/nix`, `/opt`, `/sys`) are readable.
+- A kernel or bubblewrap escape defeats all of it; this is namespaces, not a VM.
 
 ## Outcomes
 

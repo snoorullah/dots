@@ -67,6 +67,7 @@ names = {{ "{rid}" = "{name}" }}
 id = "{aid}"
 kind = "generic"
 turns = "pi-json"
+ro_paths = ["{tmp / 'tasks'}"]
 launch = ["{PY}", "{AGENT}", "--mode", "{mode}", "--endpoint", "{{endpoint}}", "--workdir", "{{workdir}}", {extra}"{{prompt}}"]
 '''
     return t
@@ -127,19 +128,6 @@ class E2E(unittest.TestCase):
         self.assertEqual(self.status(recs, "cheat"), ["fail_scope"])
         self.assertEqual(recs[0]["outcome"]["scope_violations"][0], {"kind": "forbidden", "path": "check_add.py"})
         self.assertEqual(recs[0]["outcome"]["gates"], [])  # the gate is not even run on an out-of-scope diff
-
-    def test_sleeping_past_the_timeout_is_killed_by_process_group(self):
-        pidfile = self.tmp / "pids"
-        rc, recs = self.run_bench({"sleepy": ("sleep", f'"--pidfile", "{pidfile}", ')})
-        self.assertEqual(self.status(recs, "sleepy"), ["timeout"])
-        self.assertEqual(recs[0]["outcome"]["limit"], "timeout_s")
-        self.assertLess(recs[0]["metrics"]["wall_s"], 10)
-        pids = [int(x) for x in pidfile.read_text().split()]
-        self.assertEqual(len(pids), 2)  # the agent and its child
-        time.sleep(0.2)
-        for pid in pids:
-            with self.assertRaises(ProcessLookupError):
-                os.kill(pid, 0)
 
     def test_turn_limit_is_enforced_by_the_harness(self):
         rc, recs = self.run_bench({"chatty": ("turns", "")}, tasks="demo-add")

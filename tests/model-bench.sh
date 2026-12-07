@@ -10,6 +10,13 @@ cd "$root/nix/pkgs/model-bench"
 state="$(mktemp -d)"; trap 'rm -rf "$state"' EXIT
 export MODEL_BENCH_STATE="$state" MODEL_BENCH_PRIVATE_TASKS="$state/none"
 rc=0
+# the sandbox is mandatory and its tests are never skipped: no working /usr/bin/bwrap fails the suite
+echo "== sandbox smoke test (/usr/bin/bwrap user + network namespaces)"
+if ! /usr/bin/bwrap --ro-bind / / --unshare-net --dev /dev --proc /proc true; then
+  echo "model-bench: FAIL: /usr/bin/bwrap cannot create user + network namespaces, so no agent may run and the sandbox tests cannot."
+  echo "model-bench: this is a failure, not a skip. On Ubuntu only the system bwrap has an AppArmor profile (nix bubblewrap on PATH will not do)."
+  exit 1
+fi
 python3 -m unittest discover -s tests -t . -v 2>&1 || rc=1
 # the shipped public tasks must validate against the real repo: gate fails on base, passes with the reference
 echo "== validate --all (real tasks, real base commits)"

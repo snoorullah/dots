@@ -1,18 +1,21 @@
 """Run cells x tasks x repeats and write one record per run.
 
 Order inside a cell: preflight (refuse = record `refused`, run nothing) -> start the runtime with the
-model (timed) -> per run: probe, fresh clone at base, agent under harness limits, harness diff,
+model (timed) -> per run: probe, fresh clone at base, agent INSIDE THE SANDBOX under harness limits, harness diff,
 scope check, clean second clone + gate -> record. The agent never computes the diff, never runs the
 gate that counts, and never sees the gate's files as writable.
 """
+import shutil
 import subprocess
 import threading
 import time
 from pathlib import Path
 from typing import Callable, List, Optional
+from urllib.parse import urlparse
 
 from . import agent as agentmod
 from . import gitutil, paths, preflight, record, runtime as rtmod
+from .sandbox import RunPaths, Sandbox, SandboxError
 from .gate import gate_passed, run_gate
 from .matrix import Cell, Matrix
 from .proc import clean_env, run_group
@@ -60,8 +63,9 @@ def _version(argv: Optional[List[str]]) -> Optional[str]:
 
 
 class Bench:
-    def __init__(self, matrix: Matrix, probe, out=print, runs_file: Optional[Path] = None):
+    def __init__(self, matrix: Matrix, probe, out=print, runs_file: Optional[Path] = None, sandbox: Optional[Sandbox] = None):
         self.m, self.probe, self.out = matrix, probe, out
+        self.sandbox = sandbox or Sandbox()   # mandatory: there is no way to run an agent without it
         self.runs_file = runs_file or paths.runs_file()
         self.th = preflight.Thresholds.from_table(matrix.preflight)
 
@@ -94,6 +98,8 @@ class Bench:
                     r = self.probe.readings(store, self.th.window_s)
                     ok, why = preflight.decide(r, self.th, size, rt.own_pids() if started else (),
                                                rt.gpu_names if started else ())
+                    why = [*why, *self.sandbox.verdict()]   # no working sandbox, no run
+                    ok = not why
                     base_rec["env"] = preflight.env_record(r, own_pids=rt.own_pids() if started else (),
                                                            allow_names=rt.gpu_names if started else ())
                     base_rec["preflight"] = {"ok": ok, "reasons": why}
@@ -138,10 +144,36 @@ class Bench:
         if agent_version:
             stack["agent"]["version"] = agent_version
         stack.update(self._safe(rt.model_digest) or {})
+        slot = Path("/run-slot")   # the profile hash is taken over the per-run paths' slots, so it is known before the run
+        argv, env, _ = self._launch(cell, rt, "", slot / "agent-config", slot / "worktree", task.max_turns)
+        sbx = self.sandbox.stack(argv, RunPaths(slot / "worktree", slot / "bridge", [(slot / "ro", "")], config=slot / "agent-config"), env)
+        if sbx:
+            stack["sandbox"] = sbx
         return {"v": 1, "run_id": run_id, "ts": _now(), "task_id": task.id, "task_hash": task.hash, "base": task.base,
                 "stack": stack, "env": {}, "preflight": {"ok": True, "reasons": []},
                 "outcome": {"status": "infra_error", "gates": [], "scope_violations": [], "diff_lines": 0},
                 "metrics": {}, "artifacts": {}}
+
+    def _launch(self, cell: Cell, rt, prompt: str, agent_dir: Path, workdir: Path, max_turns: int):
+        """(argv, agent-specific env, kind) for one run. Only the agent's own variables: the sandbox clears the rest."""
+        kind = cell.agent.get("kind", "generic")
+        ctx = {"prompt": prompt, "endpoint": rt.endpoint, "model_name": cell.model_name, "model": cell.model_name,
+               "port": str(getattr(rt, "port", "")), "host": "127.0.0.1", "agent_dir": str(agent_dir),
+               "workdir": str(workdir), "max_turns": str(max_turns),
+               "temperature": str(self.m.sampling["temperature"]), "seed": str(self.m.sampling["seed"])}
+        argv = agentmod.render(cell.agent["launch"], ctx)
+        env = {k: agentmod.render([v], ctx)[0] for k, v in cell.agent.get("env", {}).items()}
+        if kind == "pi":
+            env["PI_CODING_AGENT_DIR"] = str(agent_dir)
+        return argv, env, kind
+
+    @staticmethod
+    def _extra_ro(cell: Cell, rt, agent_dir: Path, workdir: Path) -> List[Path]:
+        """Paths the matrix lists as `ro_paths` for this agent, bound read-only (only if they exist)."""
+        ctx = {"endpoint": rt.endpoint, "agent_dir": str(agent_dir), "workdir": str(workdir), "host": "127.0.0.1",
+               "model": cell.model_name, "model_name": cell.model_name, "prompt": "", "port": str(getattr(rt, "port", "")),
+               "max_turns": "", "temperature": "", "seed": ""}
+        return [Path(p) for p in agentmod.render(cell.agent.get("ro_paths", []), ctx) if Path(p).exists()]
 
     def _fill_stack(self, rec, rt) -> None:
         v = rt.version()
@@ -179,21 +211,23 @@ class Bench:
 
             base_sha = gitutil.checkout_add(repo, wt_agent, task.base, task.overlay)
             agent_dir = work / "agent-config"
-            kind = cell.agent.get("kind", "generic")
-            ctx = {"prompt": task.spec, "endpoint": rt.endpoint, "model_name": cell.model_name, "model": cell.model_name,
-                   "port": str(getattr(rt, "port", "")), "host": "127.0.0.1", "agent_dir": str(agent_dir),
-                   "workdir": str(wt_agent), "max_turns": str(task.max_turns),
-                   "temperature": str(self.m.sampling["temperature"]), "seed": str(self.m.sampling["seed"])}
+            argv, env, kind = self._launch(cell, rt, task.spec, agent_dir, wt_agent, task.max_turns)
             agentmod.prepare(kind, agent_dir, rt.endpoint, cell.model_name, self.m.sampling)
-            argv = agentmod.render(cell.agent["launch"], ctx)
-            env = clean_env({k: agentmod.render([v], ctx)[0] for k, v in cell.agent.get("env", {}).items()})
-            if kind == "pi":
-                env["PI_CODING_AGENT_DIR"] = str(agent_dir)
+            run = RunPaths(wt_agent, work / "bridge",
+                           [*[(p, "object store the shared clone reads") for p in gitutil.object_stores(wt_agent)],
+                            *[(p, "matrix ro_paths") for p in self._extra_ro(cell, rt, agent_dir, wt_agent)]],
+                           config=agent_dir)
+            port = urlparse(rt.endpoint).port
             counter = agentmod.TurnCounter(cell.agent.get("turns", "none"), task.max_turns)
             before = rt.counters()
             with VramSampler(self.probe.vram_used_mib) as vram:
                 try:
-                    res = run_group(argv, wt_agent, env, task.timeout_s, rdir / "transcript.jsonl", rdir / "agent.stderr", counter)
+                    with self.sandbox.bridge(run.bridge_dir, port):
+                        w = self.sandbox.wrap(argv, env, run, port)
+                        res = run_group(w.argv, wt_agent, w.env, task.timeout_s, rdir / "transcript.jsonl",
+                                        rdir / "agent.stderr", counter)
+                except SandboxError as e:
+                    return self._finish(rec, "infra_error", rdir, reason=f"sandbox: {e}")
                 except OSError as e:
                     return self._finish(rec, "agent_error", rdir, reason=f"cannot launch agent: {e}")
             after = rt.counters()
@@ -233,7 +267,7 @@ class Bench:
             if sc.violations:
                 return self._finish(rec, "fail_scope", rdir, **out)
 
-            # clean second clone: base + the harness's diff, then the gate
+            # clean second worktree: base + the harness's diff, then the gate
             gitutil.checkout_add(repo, wt_gate, task.base, task.overlay)
             ok, why = gitutil.apply_patch(wt_gate, patch)
             if not ok:
@@ -246,5 +280,4 @@ class Bench:
         finally:
             gitutil.checkout_remove(wt_agent)
             gitutil.checkout_remove(wt_gate)
-            import shutil
             shutil.rmtree(work, ignore_errors=True)

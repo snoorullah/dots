@@ -54,6 +54,12 @@ def validate_record(r: dict) -> None:
                 problems.append(f"metrics.{k} must be a string")
         elif isinstance(val, bool) or not isinstance(val, (int, float)) or val < 0:
             problems.append(f"metrics.{k} must be a non-negative number")
+    sbx = r["stack"].get("sandbox")
+    if sbx is not None:
+        if not isinstance(sbx, dict) or not set(sbx) <= {"tool", "version", "profile_hash"} or not all(isinstance(v, str) for v in sbx.values()):
+            problems.append("stack.sandbox may only hold string tool, version, profile_hash")
+        elif "profile_hash" in sbx and len(sbx["profile_hash"]) != 64:
+            problems.append("stack.sandbox.profile_hash must be a sha256 hex digest")
     o, pf = r["outcome"], r["preflight"]
     st = o.get("status")
     if st not in STATUSES:

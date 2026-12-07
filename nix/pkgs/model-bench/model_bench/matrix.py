@@ -88,7 +88,9 @@ def load_matrix(path: Path) -> Matrix:
             raise MatrixError(f"agent {a['id']}: launch must be a non-empty argv template")
         if a.get("turns", "none") not in TURN_COUNTERS:
             raise MatrixError(f"agent {a['id']}: turns must be one of {TURN_COUNTERS}")
-        _check_templates(f"agent {a['id']}", [*a["launch"], *a.get("env", {}).values(), *a.get("version_argv", [])])
+        if not all(isinstance(x, str) for x in a.get("ro_paths", [])):
+            raise MatrixError(f"agent {a['id']}: ro_paths must be a list of paths")
+        _check_templates(f"agent {a['id']}", [*a["launch"], *a.get("env", {}).values(), *a.get("version_argv", []), *a.get("ro_paths", [])])
     ids = {"model": {m["id"] for m in models}, "runtime": rt_ids, "agent": {a["id"] for a in agents}}
     excludes = d.get("exclude", [])
     for e in excludes:

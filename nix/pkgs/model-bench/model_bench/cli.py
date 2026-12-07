@@ -7,6 +7,7 @@ from typing import List, Optional
 
 from . import SCHEMA_VERSION, matrix as mx, paths, preflight, record, report as rp, runtime as rtmod
 from .runner import Bench
+from .sandbox import Sandbox
 from .task import TaskError, discover, validate_task
 
 
@@ -21,7 +22,7 @@ def _tasks(selected: Optional[List[str]]):
     return tasks
 
 
-def cmd_validate(a, out, probe) -> int:
+def cmd_validate(a, out, probe, sandbox) -> int:
     if not a.task and not a.all:
         out("validate needs a task id or --all")
         return 2
@@ -42,7 +43,7 @@ def cmd_validate(a, out, probe) -> int:
     return 1 if bad else 0
 
 
-def cmd_preflight(a, out, probe) -> int:
+def cmd_preflight(a, out, probe, sandbox) -> int:
     m = mx.load_matrix(Path(a.matrix))
     cells = mx.expand(m, a.cells)
     th = preflight.Thresholds.from_table(m.preflight)
@@ -62,6 +63,8 @@ def cmd_preflight(a, out, probe) -> int:
             pass
         r = probe.readings(store, th.window_s)
         ok, why = preflight.decide(r, th, size, (), ())
+        why = [*why, *sandbox.verdict()]
+        ok = not why
         out(f"{'ok     ' if ok else 'REFUSED'}  {c.model['id']} on {c.runtime['id']}  (model size {'?' if size is None else f'{size / (1 << 30):.1f} GiB'})")
         for w in why:
             out(f"          - {w}")
@@ -70,7 +73,7 @@ def cmd_preflight(a, out, probe) -> int:
     return 3 if worst else 0
 
 
-def cmd_run(a, out, probe) -> int:
+def cmd_run(a, out, probe, sandbox) -> int:
     m = mx.load_matrix(Path(a.matrix))
     cells = mx.expand(m, a.cells)
     tasks = _tasks(a.tasks.split(",") if a.tasks else None)
@@ -84,7 +87,7 @@ def cmd_run(a, out, probe) -> int:
             for p in v.problems:
                 out(f"  - {p}")
             return 1
-    bench = Bench(m, probe, out=out)
+    bench = Bench(m, probe, out=out, sandbox=sandbox)
     n = 0
     for c in cells:
         n += len(bench.run_cell(c, tasks, a.repeat))
@@ -92,7 +95,7 @@ def cmd_run(a, out, probe) -> int:
     return 0
 
 
-def cmd_report(a, out, probe) -> int:
+def cmd_report(a, out, probe, sandbox) -> int:
     recs = record.read_records(Path(a.runs) if a.runs else paths.runs_file())
     tags = {t.id: t.tags for t in discover(paths.public_tasks(), paths.private_tasks())}
     rows = rp.build(recs, tags)
@@ -100,7 +103,7 @@ def cmd_report(a, out, probe) -> int:
     return 0
 
 
-def main(argv: Optional[List[str]] = None, probe=None, out=print) -> int:
+def main(argv: Optional[List[str]] = None, probe=None, out=print, sandbox=None) -> int:
     ap = argparse.ArgumentParser(prog="model-bench", description=__doc__)
     sub = ap.add_subparsers(dest="cmd", required=True)
     mdef = str(paths.default_matrix())
@@ -121,8 +124,9 @@ def main(argv: Optional[List[str]] = None, probe=None, out=print) -> int:
     a = ap.parse_args(argv)
     if probe is None:
         probe = preflight.SysProbe()
+    sandbox = sandbox or Sandbox()
     try:
-        return {"preflight": cmd_preflight, "validate": cmd_validate, "run": cmd_run, "report": cmd_report}[a.cmd](a, out, probe)
+        return {"preflight": cmd_preflight, "validate": cmd_validate, "run": cmd_run, "report": cmd_report}[a.cmd](a, out, probe, sandbox)
     except (TaskError, mx.MatrixError, record.RecordError) as e:
         out(f"error: {e}")
         return 2
