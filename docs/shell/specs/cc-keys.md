@@ -14,7 +14,7 @@ may bind a key of its own; add it to `Keys.js` and its test.
 | State field | Values |
 |---|---|
 | `page` | `queue`, `inbox`, `agents`, `tasks`, `time` |
-| `sub` | Time sub-tab: `today week days heatmap zones progress report screen reminders agents` |
+| `sub` | Time sub-tab: `today week days heatmap zones progress report close screen reminders agents` |
 | `zone` | `list`, `detail`, `tabs` (Time sub-tab strip), `panel`, `filter`, `help` |
 | `mode` | panel kind: `snooze`, `reply`, `agent`, or empty |
 | `kind` | selected item kind: `agent msg alert pr ticket mail capture`, empty if none |
@@ -98,6 +98,7 @@ Pages without a detail pane (not on the board, proposed):
 | Agents | `o` open pane |
 | Tasks | `b` break down and start, `o` open |
 | Time, Report | `c` copy report |
+| Time, Close | `j k` item, `h l` answer, `Enter` send it, `r` refresh; no key freezes a month |
 | Time, Reminders | `s` snooze, `d` done |
 | Time, Agents | `o` or `Enter` jump to the agent's pane, `p` `P` period |
 | Agents page | `o` open pane, `t` Time, Agents tab |

@@ -29,7 +29,9 @@ class Env:
         os.makedirs(b)
         for n in ("quickshell", "dots-shell", "hyprctl", "loginctl", "ghostty"):
             fake(b, n, 'echo "%s $*" >> "%s"\n%s' % (n, self.log, "exit 1" if n in fail else "exit 0"))
-        self.env = dict(os.environ, PATH=b + ":/usr/bin:/bin", XDG_STATE_HOME=os.path.join(self.d, "state"),
+        # PATH is the fakes and nothing else: with /usr/bin on it, a test that deletes a fake ran the
+        # real binary instead -- `hyprctl reload` against the live compositor whenever one was running.
+        self.env = dict(os.environ, PATH=b, XDG_STATE_HOME=os.path.join(self.d, "state"),
                         DOTS_QS_DIR="/qs/dots", XDG_SESSION_ID="7", DOTS_RECOVER_WAIT="0")
 
     def run(self, *args):

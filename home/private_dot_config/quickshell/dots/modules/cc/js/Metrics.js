@@ -9,7 +9,7 @@
 .pragma library
 
 var SUBS = [["today", "Today"], ["week", "Week"], ["days", "Days"], ["heatmap", "Heatmap"], ["zones", "Focus zones"],
-            ["progress", "Progress"], ["report", "Report"], ["screen", "Screen and health"], ["reminders", "Reminders"], ["agents", "Agents"]]
+            ["progress", "Progress"], ["report", "Report"], ["close", "Close"], ["screen", "Screen and health"], ["reminders", "Reminders"], ["agents", "Agents"]]
 var PERIODS = ["today", "week", "month", "quarter"]
 var PERIOD_NAME = { today: "Today", week: "This week", month: "This month", quarter: "This quarter" }
 var PERIOD_PREV = { today: "yesterday", week: "last week", month: "last month", quarter: "last quarter" }
@@ -768,6 +768,7 @@ function dims(doc, st, extra) {
     case "zones": d.rows = Math.max(1, e.zones || 0); break
     case "progress": d.cards = KPI.length; d.cols = KPI_COLS; d.rows = Math.ceil(KPI.length / KPI_COLS); break
     case "reminders": d.rows = Math.max(1, e.reminders || 0); break
+    case "close": d.rows = Math.max(1, e.closeRows || 0); d.cols = Math.max(1, e.closeCols || 0); break   // rows are items, columns the selected item's choices
     case "agents": d.rows = Math.max(1, e.agents || 0); break
     }
     return d
@@ -779,7 +780,7 @@ function fixCard(s, d) {
     while (s.row * KPI_COLS + s.col >= d.cards && s.row > 0) s.row--
 }
 
-// -> { st, effect }  effect: "" | copy | export | openDay | snooze | done | jump
+// -> { st, effect }  effect: "" | copy | export | openDay | snooze | done | jump | answer
 function nav(st, action, arg, d) {
     var s = clone(st), eff = ""
     var maxRow = Math.max(0, d.rows - 1), maxCol = Math.max(0, d.cols - 1)
@@ -812,12 +813,14 @@ function nav(st, action, arg, d) {
         else if (s.sub === "week" || s.sub === "heatmap") eff = "openDay"
         else if (s.sub === "report") eff = "export"
         else if (s.sub === "agents") eff = "jump"
+        else if (s.sub === "close") eff = "answer"
         break
     case "act.copy": eff = "copy"; break
     case "act.snooze": eff = "snooze"; break
     case "act.done": eff = "done"; break
     case "act.open": eff = "jump"; break
     }
+    if (s.sub === "close" && s.row !== st.row) s.col = 0   // another item has other choices: start on its first
     fixCard(s, d)
     return { st: s, effect: eff }
 }
@@ -845,6 +848,7 @@ function hints(sub, zone) {
     case "zones": return [["j k", "zone"], ["p P", "window"], ["g G", "ends"], ["[ ]", "sub-tab"], ["?", "all keys"]]
     case "progress": return [["h j k l", "card"], ["p P", "period"], ["Tab", "sub-tabs"], ["[ ]", "sub-tab"], ["?", "all keys"]]
     case "report": return [["c", "copy"], ["r", "run report"], ["j k", "scroll"], ["Enter", "save file"], ["p P", "period"]]
+    case "close": return [["j k", "item"], ["h l", "answer"], ["Enter", "send answer"], ["r", "refresh"], ["?", "all keys"]]
     case "screen": return [["j k", "scroll"], ["g G", "ends"], ["Tab", "sub-tabs"], ["[ ]", "sub-tab"], ["?", "all keys"]]
     case "reminders": return [["j k", "row"], ["s", "snooze"], ["d", "done"], ["[ ]", "sub-tab"], ["?", "all keys"]]
     case "agents": return [["j k", "row"], ["p P", "period"], ["Enter", "jump to agent"], ["g G", "ends"], ["?", "all keys"]]

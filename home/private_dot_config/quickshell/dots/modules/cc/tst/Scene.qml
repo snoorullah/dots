@@ -16,6 +16,7 @@ ShellRoot {
     readonly property string tag: Quickshell.env("TAG") || "main"
     readonly property string steps: Quickshell.env("STEPS") || ""
     property int closes: 0
+    property var closeRes: []
 
     function walk(item, fn) {
         if (!item) return
@@ -99,14 +100,16 @@ ShellRoot {
         m.work = measureWork("workPage", ["nowCard", "todayListCard", "untickCard", "boardCol", "allScroll"])
         m.timePg = measureWork("timePage", ["todayCard", "whereTime", "doneCard", "weekCard", "weekSide", "daysCard", "dayDetail", "timeHeat", "heatGrid", "monthsCard",
                                             "zoneRank", "zoneWeeks", "zoneProjects", "zoneDays", "progressScroll", "reportCard", "reportAbout", "screenCard", "healthCard", "remindersCard", "salahCard",
-                                            "timeReport", "timeNoData", "todayBar", "agentTables", "agentKinds", "agentDaily", "agentSubLive"])
+                                            "timeReport", "timeNoData", "todayBar", "agentTables", "agentKinds", "agentDaily", "agentSubLive", "closeCard", "closeCounts", "closeNote", "closeState"])
         m.agPg = measureWork("agentsPage", ["awayCard", "metricsCard"])
         m.tm = measureTime()
+        m.cl = measureClose()
         m.ag = measureAgents()
         m.stats = find("statValue").filter(vis).map(function (t) { return t.text })
         m.heatCells = find("cell").filter(vis).length
         m.staleMark = find("staleMark").filter(vis).length
         m.closes = sc.closes
+        m.closeRes = sc.closeRes
         m.k = measureKeys()
         m.hidden = Object.keys(CcState.hidden).sort().join(",")
         m.sel = CcState.effId
@@ -128,6 +131,23 @@ ShellRoot {
             metricCost: tx("metricCost")[0] || "", openLink: cnt("openTimeAgents"),
             sideScroll: find("agentSideScroll").filter(vis).map(function (f) { return { clip: f.clip, h: Math.round(f.height), contentH: Math.round(f.contentHeight) } }),
             tableScroll: find("agentTableScroll").filter(vis).map(function (f) { return { clip: f.clip, h: Math.round(f.height), contentH: Math.round(f.contentHeight), y: Math.round(f.contentY) } })
+        }
+    }
+
+    // Time > Close: the rows, the selected item's answers, the status line and the words of each state
+    function measureClose() {
+        var cnt = function (n) { return find(n).filter(vis).length }
+        var tx = function (n) { return find(n).filter(vis).map(function (t) { return t.text }) }
+        var tp = find("timePage")[0]
+        var tab = find("timeClose")[0]
+        return {
+            tab: tab ? vis(tab) : false, state: tp ? tp.closeParsed.state : "", kind: tp ? tp.closeModel === null ? "" : tp.closeModel.kind : "", asked: tp ? tp.closeAsked : false,
+            path: tp ? tp.closePath : "", rows: cnt("closeRow"), rowText: tx("closeRowText"), rowMeta: tx("closeRowMeta"),
+            choices: find("closeChoice").filter(vis).map(function (b) { return { t: b.text, on: b.on, focused: b.focused } }),
+            fix: tx("closeFix"), status: tx("closeStatus"), figure: tx("closeFigure"), submit: tx("closeSubmit"), stateText: tx("closeStateText"),
+            counts: cnt("closeCounts"), note: cnt("closeNote"), card: cnt("closeCard"), stateCard: cnt("closeState"), scroll: find("closeScroll").filter(vis).map(function (f) { return { h: Math.round(f.height), contentH: Math.round(f.contentHeight), y: Math.round(f.contentY) } }),
+            noData: find("timeNoData").filter(vis).map(function (c) { var t = ""; walk(c, function (x) { if (x.text !== undefined && x.role === "bodyS" && t === "") t = x.text }); return t }),
+            ks: tab ? tab.ks : null, stamp: texts("timeStamp")[0] || ""
         }
     }
 
@@ -199,7 +219,7 @@ ShellRoot {
                  hint: (find("keyHint")[0] || { text: "" }).text, rowsShown: find("queueRow").filter(vis).length,
                  agentsShown: CcState.agentsShown.length, tasksShown: CcState.tasksShown.length, status: CcState.status,
                  view: CcState.view, group: CcState.group, grant: CcState.grant, timeBy: CcState.timeBy, viewFocus: CcState.viewFocus, groupFocus: CcState.groupFocus,
-                 tks: (find("timePage")[0] || { ks: null }).ks, rem: Object.keys((find("timePage")[0] || { hiddenRem: {} }).hiddenRem).length }
+                 tks: (find("timePage")[0] || { ks: null }).ks, tabs: (find("timePage")[0] || { tabs: [] }).tabs, subLabels: CcState.subLabels, rem: Object.keys((find("timePage")[0] || { hiddenRem: {} }).hiddenRem).length }
     }
     readonly property var keyNames: ({ Esc: 0x01000000, Tab: 0x01000001, Backtab: 0x01000002, Enter: 0x01000004, Home: 0x01000010, End: 0x01000011,
                                        Left: 0x01000012, Up: 0x01000013, Right: 0x01000014, Down: 0x01000015, PageUp: 0x01000016, PageDown: 0x01000017 })
@@ -250,6 +270,8 @@ ShellRoot {
         else if (op === "snooze") CcState.snooze(arg)
         else if (op === "jumprow") { var jr = find("agentJump").filter(vis)[Number(arg)]; if (jr) jr.clicked(); else console.log("NOJUMP " + arg) }
         else if (op === "keys") arg.split(".").forEach(function (t) { if (t !== "") sc.press(t === "Dot" ? "." : t) })
+        else if (op === "closeanswer") sc.closeRes = sc.closeRes.concat(JSON.parse(Quickshell.env("CLOSE_CASES") || "[]").map(function (c) { return Actions.closeAnswer(c[0], c[1]) }))
+        else if (op === "closerefresh") sc.closeRes = sc.closeRes.concat([Actions.closeRefresh()])
         else if (op === "back") find("backBtn")[0].clicked()
         else if (op === "click") { var b = find(arg)[0]; if (b) b.clicked(); else console.log("NOBUTTON " + arg) }
         else console.log("BADSTEP " + s)

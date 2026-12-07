@@ -7,7 +7,7 @@
 .pragma library
 
 var TABS = ["queue", "inbox", "agents", "tasks", "time"]
-var SUBTABS = ["today", "week", "days", "heatmap", "zones", "progress", "report", "screen", "reminders", "agents"]
+var SUBTABS = ["today", "week", "days", "heatmap", "zones", "progress", "report", "close", "screen", "reminders", "agents"]
 var PERIODS = ["today", "week", "month", "quarter"]
 
 // Panes Tab cycles through, per page. A page with one pane has nothing to cycle.
@@ -47,6 +47,7 @@ var PAGE_ACTIONS = {
     tasks: [["b", "breakdown", "Break down and start"], ["o", "open", "Open"]],
     "time/today": [["s", "focus", "Start or stop focus"], ["b", "break", "Take a break"]],
     "time/report": [["c", "copy", "Copy report"], ["r", "run", "Run daily report"]],
+    "time/close": [["r", "run", "Refresh"]],
     "time/reminders": [["s", "snooze", "Snooze"], ["d", "done", "Done"]],
     "time/agents": [["o", "open", "Jump to the agent's pane"]]
 }

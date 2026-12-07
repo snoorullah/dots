@@ -302,10 +302,15 @@ def check_work_layout():
     report(n["work"]["headerNow"].startswith("Move every tenant") or n["work"]["headerNow"].startswith("HD"), "tasks: the header's now text is ticket first", n["work"]["headerNow"])
 
 
+# Time's sub-tab registry, in order. Metrics.js SUBS, Keys.js SUBTABS, CcState.subLabels and TimePage.tabs must all say this.
+TIME_TABS = ["Today", "Week", "Days", "Heatmap", "Focus zones", "Progress", "Report", "Close", "Screen and health", "Reminders", "Agents"]
+TIME_IDS = ["today", "week", "days", "heatmap", "zones", "progress", "report", "close", "screen", "reminders", "agents"]
+
+
 def check_time_layout():
     tabs = [("time", "Today", ["doneScroll", "whereScroll"]), ("time-week", "Week", ["weekSideScroll"]),
             ("time-days", "Days", ["daysScroll"]), ("time-heat", "Heatmap", ["monthsScroll", "improveScroll"]), ("time-focus", "Focus zones", ["zoneScroll"]),
-            ("time-progress", "Progress", ["progressScroll"]), ("time-report", "Report", ["reportScroll"]), ("time-screen", "Screen and health", ["screenScroll", "healthScroll"]),
+            ("time-progress", "Progress", ["progressScroll"]), ("time-report", "Report", ["reportScroll"]), ("time-close", "Close", ["closeScroll"]), ("time-screen", "Screen and health", ["screenScroll", "healthScroll"]),
             ("time-reminders", "Reminders", ["remScroll"]), ("time-agents", "Agents", ["agentTableScroll", "agentSideScroll"])]
     for tag, name, scrolls in tabs:
         for suffix, size in (("", "1600x1000"), ("-wide", "1920x1080"), ("-short", "short")):
@@ -325,7 +330,7 @@ def check_time_layout():
         cards = [c for c in q["cols"] if c["name"] in ("weekCard", "daysCard", "monthsCard", "zoneRank", "zoneDays", "zoneProjects", "remindersCard")]
         report(cards and max(c["y"] + c["h"] for c in cards) >= q["page"]["y"] + q["page"]["h"] - 80, "time %s: the card runs down to the hint line at 1920x1080" % tag, str(cards))
     # the screenshots show data under every sub-tab, and the keyboard hint line
-    for tag in ("time-week", "time-days", "time-heat", "time-focus", "time-progress", "time-report", "time-screen", "time-reminders", "time-agents"):
+    for tag in ("time-week", "time-days", "time-heat", "time-focus", "time-progress", "time-report", "time-close", "time-screen", "time-reminders", "time-agents"):
         report(probe(tag)["tm"]["hintBar"] == 1, "time %s: the key hint line is on screen" % tag)
 
 
@@ -407,7 +412,7 @@ def check_time_tabs():
     report(m["kpi"] == 4 and m["deltas"] >= 3, "time Week: four headline cards, each with a change and its arrow", str((m["kpi"], m["deltas"])))
     report("27 Oct to 2 Nov" in " ".join(texts), "time Week: the week is named", str(texts[:6]))
     report("target 8:00" in texts, "time Week: the target line says 8:00", str(texts))
-    report(len(w["timeTabs"]) == 10 and [t["t"] for t in w["timeTabs"] if t["on"]] == ["Week"], "time Week: ten sub-tabs, Week active")
+    report(len(w["timeTabs"]) == 11 and [t["t"] for t in w["timeTabs"] if t["on"]] == ["Week"], "time Week: eleven sub-tabs, Week active")
     d = probe("time-days")
     report(d["tm"]["dayRows"] >= 12 and "Thu 30 Oct" in d["timePg"]["texts"] and d["tm"]["dayDetail"] == 0, "time Days: a row per day, newest first, no detail until Enter", str((d["tm"]["dayRows"], d["tm"]["dayDetail"])))
     report(d["time"]["noData"] == 0 and d["tm"]["sparks"] >= 12, "time Days: no empty note, a sparkline on each row", str(d["tm"]["sparks"]))
@@ -454,13 +459,121 @@ def check_time_tabs():
     e = probe("time-report-save")
     report("Could not write" in e["tm"]["report"] or "Saved to" in e["tm"]["report"], "time Report: Enter says whether the file was written", e["tm"]["report"])
 
+REFRESH = ["timetrack", "close", "--refresh"]
+
+
+def close_texts(p):
+    return " ".join(p["timePg"]["texts"])
+
+
+def close_open():
+    """An open month (tst/fixtures/close-open; TIMETRACK_STATE_DIR points the tab at a fixture dir)."""
+    p = probe("time-close")
+    c = p["cl"]
+    report(c["tab"] and c["state"] == "ok" and c["kind"] == "open" and c["path"].endswith("/fixtures/close-open/close.json"), "close: the sub-tab reads close.json from TIMETRACK_STATE_DIR, not the overview dir", str((c["tab"], c["state"], c["path"])))
+    report(c["rows"] == 4 and c["card"] == 1 and c["counts"] == 1 and c["note"] == 1, "close: an open month draws one row per item, a counts card and a note", str((c["rows"], c["counts"], c["note"])))
+    report(c["rowText"][0] == "Tue 30 Sep  23:00-23:40, 40 min" and c["rowText"][1].startswith("Fri 12 Sep") and c["rowText"][2].startswith("Tue 30 Sep"), "close: a row says the day and the summary", str(c["rowText"]))
+    report(c["rowText"][3] == "2025-09-24 AW-sourced net 440 > measured 320", "close: the invariant row carries no day label of its own", str(c["rowText"][3]))
+    report(c["rowMeta"] == ["9 answers", "5 answers", "2 answers", "read only"], "close: each row says how many answers it has, the invariant says read only", str(c["rowMeta"]))
+    report([x["t"] for x in c["choices"]][:3] == ["not a break: I was working", "meeting", "salah"] and len(c["choices"]) == 9 and [x["on"] for x in c["choices"]] == [True] + [False] * 8, "close: the selected item shows its nine answers with the first chosen", str(c["choices"]))
+    report(c["figure"] == ["Worked 150:00 of 160:00, behind by 10:00 (net+wfh)"], "close: the figure line is worked of target, delta and basis", str(c["figure"]))
+    report("Sep 2025: 4 items" in p["timePg"]["texts"], "close: the card names the month and the count", str(p["timePg"]["texts"][:5]))
+    report(c["asked"] is True and execs("time-close") == [REFRESH], "close: entering the sub-tab asks timetrack for a refresh, once", str(execs("time-close")))
+    report(p["tm"]["stamp"] == "updated 2 min ago", "close: the document's age sits beside the sub-tabs", p["tm"]["stamp"])
+    report("submit" not in close_texts(p) and "freeze" not in close_texts(p).lower().replace("never freezes", ""), "close: an open month offers no freeze text, button or key", close_texts(p)[:200])
+    report(Img("time-close").count(is_green) == 0, "close: no green")
+    n = probe("time-close-nofigure")["cl"]
+    report(n["rows"] == 4 and n["figure"] == [], "close: no figure in the file means no figure line, not zeros", str(n["figure"]))
+
+
+def close_states():
+    """Ready, frozen, month null, no file, a broken file and a newer version each say something real."""
+    r = probe("time-close-ready")["cl"]
+    report(r["kind"] == "ready" and r["rows"] == 0 and r["stateCard"] == 1 and r["scroll"] == [] and r["stateText"] == ["This month is ready to close. Nothing blocks it."], "close: a ready month says so and lists nothing", str(r["stateText"]))
+    report(r["submit"] == ["timetrack submit --month 2025-09 --yes"] and r["figure"] == ["Worked 150:00 of 160:00, behind by 10:00 (net+wfh)"], "close: ready shows the submit command as text to copy, and the figure", str((r["submit"], r["figure"])))
+    report("never freezes a month" in close_texts(probe("time-close-ready")) and execs("time-close-ready") == [REFRESH], "close: ready says the page never freezes, and execs only the refresh", str(execs("time-close-ready")))
+    f = probe("time-close-frozen")["cl"]
+    report(f["kind"] == "frozen" and f["stateText"] == ["This month is frozen. Its figure is fixed and cannot change here."] and f["submit"] == [] and f["figure"] != [], "close: a frozen month says so, shows its figure and no submit line", str(f))
+    z = probe("time-close-none")["cl"]
+    report(z["kind"] == "none" and len(z["noData"]) == 1 and z["noData"][0].startswith("Nothing needs closing."), "close: month null says nothing needs closing", str(z["noData"]))
+    m = probe("time-close-missing")["cl"]
+    report(m["state"] == "missing" and m["asked"] and "timetrack close --refresh" in m["noData"][0] and "A refresh was asked for" in m["noData"][0], "close: no file says to run the refresh and that one was asked for", str(m["noData"]))
+    report(execs("time-close-missing") == [REFRESH], "close: no file asks for the refresh once", str(execs("time-close-missing")))
+    i = probe("time-close-invalid")["cl"]
+    report(i["state"] == "invalid" and "not valid" in i["noData"][0] and "timetrack close --refresh" in i["noData"][0], "close: a broken file says it is invalid and how it is rewritten", str(i["noData"]))
+    v = probe("time-close-newer")["cl"]
+    report(v["state"] == "version" and v["rows"] == 0 and "version 2" in v["noData"][0] and "version 1" in v["noData"][0], "close: a newer version shows the empty state, not its items", str(v["noData"]))
+    for tag in ("time-close-ready", "time-close-frozen", "time-close-none", "time-close-missing", "time-close-invalid", "time-close-newer", "time-close-nofigure"):
+        q = probe(tag)["timePg"]
+        report(not q["out"], "close: %s: no text runs outside its box" % tag, str(q["out"][:2]))
+
+
+def close_long():
+    """A long list scrolls inside its card and keeps the selected row in view."""
+    q = probe("time-close-many")
+    report(not q["timePg"]["out"], "close: time-close-many: no text runs outside its box", str(q["timePg"]["out"][:2]))
+    s = q["cl"]["scroll"]
+    report(q["cl"]["rows"] >= 8 and s and s[0]["contentH"] > s[0]["h"] and s[0]["y"] > 0, "close: a long list scrolls, and G scrolls to the last item", str(s))
+    q = probe("time-close-many-short")["cl"]
+    report(q["scroll"] and q["scroll"][0]["y"] > 0 and q["ks"]["row"] == 16 and q["rowMeta"][-1] == "read only", "close: at 640 high G still reaches the last item and the list scrolls to it", str((q["scroll"], q["ks"])))
+
+
+def close_keys():
+    """Moving, clamping and answering."""
+    a = probe("keys-time-close-move")
+    report(a["k"]["tks"]["row"] == 1 and a["k"]["tks"]["col"] == 2 and [x["on"] for x in a["cl"]["choices"]] == [False, False, True, False, False], "keys: Close: j l l selects the second item's third answer", str((a["k"]["tks"], a["cl"]["choices"])))
+    a = probe("keys-time-close-reset")
+    report(a["k"]["tks"]["row"] == 1 and a["k"]["tks"]["col"] == 0, "keys: Close: another item starts on its first answer", str(a["k"]["tks"]))
+    report(execs("keys-time-close-move") == [REFRESH], "keys: Close: moving sends nothing", str(execs("keys-time-close-move")))
+    hi = execs("keys-time-close-clamp-high")
+    report(sorted(hi) == sorted([REFRESH, ["timetrack", "close", "answer", "2025-09-30T1759273200", "other"]]), "keys: Close: l stops on the last answer", str(hi))
+    lo = execs("keys-time-close-clamp-low")
+    report(sorted(lo) == sorted([REFRESH, ["timetrack", "close", "answer", "2025-09-30T1759273200", "working"]]), "keys: Close: h stops on the first answer", str(lo))
+    for tag, ref, key in (("keys-time-close-answer", "2025-09-30T1759273200", "meeting"), ("keys-time-close-answer-day", "2025-09-12", "leave_unpaid"), ("keys-time-close-answer-attest", "2025-09-30", "confirmed")):
+        report(sorted(execs(tag)) == sorted([REFRESH, ["timetrack", "close", "answer", ref, key]]), "keys: Close: Enter answers with the exact argv (%s %s)" % (ref, key), str(execs(tag)))
+    hint = probe("keys-time-close-move")["k"]["hint"]
+    report("Enter send" in hint and "r refresh" in hint and "p P" not in hint, "keys: Close: the footer hint names this page's keys, not the period key it lacks", hint)
+    st = probe("keys-time-close-answer")["cl"]["status"]
+    report(st and st[0].startswith('Sent "meeting" for Tue 30 Sep, 23:00-23:40, 40 min.'), "keys: Close: the status line says what was sent", str(st))
+
+
+def close_guards():
+    """What the keys must not do: answer a read-only row, send on stray letters, freeze."""
+    a = probe("keys-time-close-invariant")
+    report(execs("keys-time-close-invariant") == [REFRESH] and a["cl"]["choices"] == [] and any("a gap escaped deduction" in t for t in a["cl"]["fix"] + a["cl"]["status"]), "keys: Close: Enter on an invariant sends nothing and shows its fix", str((execs("keys-time-close-invariant"), a["cl"]["fix"], a["cl"]["status"])))
+    report(a["cl"]["status"] and a["cl"]["status"][0].startswith("Nothing to answer here. a gap escaped deduction."), "keys: Close: the status line carries the fix text", str(a["cl"]["status"]))
+    a = probe("keys-time-close-refresh")
+    report(execs("keys-time-close-refresh") == [REFRESH, REFRESH] and a["cl"]["status"][0].startswith("Refresh asked."), "keys: Close: r asks for a refresh (the second one after entering)", str(execs("keys-time-close-refresh")))
+    report(execs("keys-time-close-nofreeze") == [REFRESH], "keys: Close: no other letter sends anything, freeze or otherwise", str(execs("keys-time-close-nofreeze")))
+    report(execs("keys-time-close-ready") == [REFRESH], "keys: Close: nothing on a ready month sends anything either", str(execs("keys-time-close-ready")))
+    a = probe("keys-time-close-digit")
+    report(a["k"]["page"] == "inbox" and execs("keys-time-close-digit") == [REFRESH], "keys: Close: a digit switches page and answers nothing", str((a["k"]["page"], execs("keys-time-close-digit"))))
+    rows = probe("keys-time-close-help")["k"]["helpRows"]
+    report("r|Refresh" in rows and not any(re.search(r"freeze|submit", x, re.I) for x in rows), "keys: Close: the help lists r Refresh and no freeze key", str([x for x in rows if x.startswith("r|")]))
+    report(execs("keys-time-close-enter") == [REFRESH], "close: arriving from another sub-tab asks for a refresh", str(execs("keys-time-close-enter")))
+    report(execs("keys-time-close-leave") == [REFRESH], "close: leaving the sub-tab asks for nothing more", str(execs("keys-time-close-leave")))
+
+
+def close_registry():
+    k = probe("time")["k"]
+    report(k["tabs"] == TIME_TABS and [k["subLabels"][i] for i in TIME_IDS] == TIME_TABS and list(k["subLabels"].keys()) == TIME_IDS, "time: TimePage.tabs and CcState.subLabels both list the sub-tabs in registry order, Close after Report", str((k["tabs"], list(k["subLabels"].items()))))
+
+
+def check_close():
+    """Time > Close. Each part reports on its own, so one missing scene does not hide the rest."""
+    for part in (close_open, close_states, close_long, close_keys, close_guards, close_registry):
+        try:
+            part()
+        except Exception as e:
+            report(False, part.__name__, "%s: %s" % (type(e).__name__, e))
+
 
 def check_time():
     p = probe("time")
     layout("time", p)
     report(p["time"]["today"] == 1 and p["time"]["week"] == 0 and p["time"]["noData"] == 0, "time: Today sub-tab shows its grid", str(p["time"]))
     report(p["stats"][:3] == ["1:00", "31:20", "118:03"], "time: day, week and month from the files", str(p["stats"]))
-    report(len(p["timeTabs"]) == 10 and [t["t"] for t in p["timeTabs"] if t["on"]] == ["Today"], "time: ten sub-tabs, Today active")
+    report([t["t"] for t in p["timeTabs"]] == TIME_TABS and [t["t"] for t in p["timeTabs"] if t["on"]] == ["Today"], "time: eleven sub-tabs in registry order, Today active", str([t["t"] for t in p["timeTabs"]]))
     report(p["time"]["bar"] is not None and p["time"]["bar"]["w"] > 400, "time: the Today bar spans its card", str(p["time"]["bar"]))
     report(p["time"]["whereRows"] == 1, "time: Where time went card present")
     bar, card, segs = p["time"]["bar"], p["time"]["card"], p["time"]["barSegs"]
@@ -547,6 +660,21 @@ def check_argv_meta():
     ref = 'HD-7; touch "$PWN" `id` $(id) #'
     check_argv("a ref full of shell metacharacters reaches the program as one argument", "act-meta",
                [["dots-overview", "breakdown", ref, "--start"], ["dots-jump", ref]])
+
+
+def check_argv_close():
+    check_argv("Close: closeAnswer and closeRefresh exec the exact argv, one detached call each", "act-close",
+               [["timetrack", "close", "answer", "2026-11-30T1764521444", "working"], ["timetrack", "close", "answer", "2026-11-12", "leave_paid"],
+                ["timetrack", "close", "--refresh"]])
+    got = probe("act-close")["closeRes"]
+    report(got == [True, True, True], "Close: the writes report that they ran", str(got))
+
+
+def check_argv_close_refused():
+    p = probe("act-close-refused")
+    res = p["closeRes"]
+    report(len(res) == 27 and not any(res), "Close: a ref or key with shell metacharacters, a leading dash, spaces, a newline, an invariant ref, an empty or non-string value is refused", str(res))
+    report(execs("act-close-refused") == [], "Close: nothing is exec'd for a refused answer", str(execs("act-close-refused")))
 
 
 def check_back():
@@ -712,7 +840,7 @@ def check_keys_reach():
 CHECKS = {
     "queue": check_queue, "groups": check_groups, "inbox": check_inbox, "compose": check_compose, "empty": check_empty,
     "agents-time": check_agents_time, "extra": check_extra, "agent-jump": check_agent_jump, "stale": check_stale, "agents": check_agents, "work": check_work, "work-layout": check_work_layout, "time-layout": check_time_layout, "time": check_time,
-    "argv-local": check_argv_local, "argv-stub": check_argv_stub, "hide": check_hide, "undo": check_undo,
+    "close": check_close, "argv-local": check_argv_local, "argv-close": check_argv_close, "argv-close-refused": check_argv_close_refused, "argv-stub": check_argv_stub, "hide": check_hide, "undo": check_undo,
     "keys": check_keys, "snooze": check_snooze, "argv-meta": check_argv_meta, "back": check_back,
 }
 

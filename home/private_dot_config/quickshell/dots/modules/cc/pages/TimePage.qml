@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
+import Quickshell
 import Quickshell.Io
 import qs.modules.theme
 import qs.modules.common
@@ -9,10 +10,12 @@ import qs.modules.overview
 import "../js/Queue.js" as Q
 import "../js/Metrics.js" as M
 import "../js/AgentMetrics.js" as AM
+import "../js/Close.js" as C
 import "time"
 
-// Time: ten sub-tabs. Today still reads the overview files (activity.json, mirror.json). Agents
-// reads agent-metrics.json (through CcState). The other eight read metrics.json (docs/shell/specs/cc-time-kpis.md), which the daemon computes;
+// Time: eleven sub-tabs. Today still reads the overview files (activity.json, mirror.json). Agents
+// reads agent-metrics.json (through CcState). Close reads close.json from timetrack's own state dir
+// (docs/contracts/close-json.md). The other eight read metrics.json (docs/shell/specs/cc-time-kpis.md), which the daemon computes;
 // a sub-tab whose section is missing says which source is missing instead of drawing zeros.
 // Keys: the view resolves every key with js/Keys.js and offers it to handleKey() first.
 Item {
@@ -32,6 +35,7 @@ Item {
   // the age shown beside the sub-tabs: the file the current sub-tab reads
   readonly property real stampAge: {
     if (sub === "agents") { var a = CcState.agentMetrics.doc; return a && a.ts > 0 ? Math.max(0, Feed.nowTs - a.ts) : -1 }
+    if (sub === "close") { var cd = closeParsed.doc; return cd && cd.ts > 0 ? Math.max(0, Feed.nowTs - cd.ts) : -1 }
     return parsed.state === "ok" ? docAge : -1
   }
   FileView {
@@ -41,6 +45,46 @@ Item {
     onFileChanged: reload()
     onLoaded: { pg.metricsText = text(); pg.metricsTried = true }
     onLoadFailed: { pg.metricsText = ""; pg.metricsTried = true }
+  }
+
+  // ---- close.json ------------------------------------------------------------------------------
+  // timetrack's own state dir (the same resolution as its config.py), not the overview's. Tests set
+  // TIMETRACK_STATE_DIR to a fixture. Nothing refreshes the file on a timer: entering the sub-tab
+  // and r ask timetrack to rewrite it, and the watch below picks the new file up.
+  property string closePath: C.stateDir(Quickshell.env("TIMETRACK_STATE_DIR"), Quickshell.env("XDG_DATA_HOME"), Quickshell.env("HOME")) + "/close.json"
+  property string closeText: ""
+  readonly property var closeParsed: C.parse(closeText, Feed.nowTs)
+  readonly property var closeModel: C.model(closeParsed.doc)
+  property string closeStatus: ""
+  property bool closeAsked: false
+  readonly property bool closeActive: CcState.tab === "time" && CcState.subId === "close"
+  FileView {
+    id: closeFile
+    path: pg.closePath
+    watchChanges: true
+    printErrors: false
+    onFileChanged: reload()
+    onLoaded: pg.closeText = text()
+    onLoadFailed: pg.closeText = ""
+  }
+  // a file that did not exist when the watch started has no change event to wait for
+  Timer { id: closeReload; interval: 1500; onTriggered: closeFile.reload() }
+  function closeAsk() {
+    pg.closeAsked = Actions.closeRefresh()
+    closeReload.restart()
+  }
+  onCloseActiveChanged: if (closeActive) closeAsk()
+  onCloseModelChanged: {
+    var c = C.clampCursor(closeModel, ks.row, ks.col)
+    if (sub === "close" && (c.row !== ks.row || c.col !== ks.col)) setKs({ row: c.row, col: c.col })
+  }
+  function closeAnswer() {
+    var a = C.answerFor(closeModel, ks.row, ks.col)
+    if (!a.ok) { pg.closeStatus = a.why; return }
+    if (Actions.closeAnswer(a.ref, a.key)) {
+      pg.closeStatus = "Sent \"" + a.label + "\" for " + a.what + ". The list updates when timetrack has written it."
+      closeReload.restart()
+    } else pg.closeStatus = "Refused: that item or answer is not in a form timetrack takes."
   }
 
   // ---- keyboard state ----------------------------------------------------------------------
@@ -77,12 +121,13 @@ Item {
     function onPaneChanged() { if (CcState.pane !== "detail" && pg.ks.detail) pg.setKs({ detail: false, scroll: 0 }) }
   }
   function extras() {
-    var e = { weeks: M.weeksAvailable(parsed.doc), legend: 0, zones: 0, reminders: 0, agents: 0 }
+    var e = { weeks: M.weeksAvailable(parsed.doc), legend: 0, zones: 0, reminders: 0, agents: 0, closeRows: 0, closeCols: 0 }
     if (sub === "agents") e.agents = agentsTab.all.length
     if (!parsed.doc) return e
     if (sub === "week") e.legend = M.weekModel(parsed.doc, ks.weekOff).legend.length
     if (sub === "zones" && M.present(parsed.doc, "zones")) e.zones = M.zoneRanks(parsed.doc, ks.period === 2 ? "month" : "week").rows.length
     if (sub === "reminders") { var r = M.reminderRows(parsed.doc, hiddenRem, docNow); e.reminders = r ? r.rows.length : 0 }
+    if (sub === "close") { e.closeRows = C.rowCount(closeModel); e.closeCols = C.choiceCount(closeModel, ks.row) }
     return e
   }
   function applyNav(r, st) {
@@ -122,9 +167,14 @@ Item {
       sc.scrollBy(a === "top" ? -100000 : a === "bottom" ? 100000 : a === "page" ? n * 160 : a === "scroll" ? n * 80 : n * 40)
       return true
     }
-    if (res.action === "act.run") { if (st.sub === "report") Actions.report(); return true }
+    if (res.action === "act.run") {
+      if (st.sub === "report") Actions.report()
+      else if (st.sub === "close") { pg.closeAsk(); pg.closeStatus = "Refresh asked. The list updates when timetrack has written it." }
+      return true
+    }
     var s = { sub: st.sub, zone: st.zone, row: ks.row, col: ks.col, period: ks.period, weekOff: ks.weekOff, detail: ks.detail, scroll: ks.scroll }
-    var r = M.nav(s, res.action, res.arg, M.dims(parsed.doc, s, extras()))
+    var ex = extras()
+    var r = M.nav(s, res.action, res.arg, M.dims(parsed.doc, s, ex))
     if (r.effect === "openDay") {
       var day = M.cursorDay(parsed.doc, s)
       if (day !== "") r.st = M.openDay(r.st, parsed.doc, day)
@@ -134,10 +184,11 @@ Item {
     else if (r.effect === "export") reportTab.save()
     else if (r.effect === "snooze" || r.effect === "done") pg.reminderAct(r.effect)
     else if (r.effect === "jump") pg.agentJump(agentsTab.current().live)
+    else if (r.effect === "answer") pg.closeAnswer()
     return true
   }
 
-  readonly property var tabs: ["Today", "Week", "Days", "Heatmap", "Focus zones", "Progress", "Report", "Screen and health", "Reminders", "Agents"]
+  readonly property var tabs: ["Today", "Week", "Days", "Heatmap", "Focus zones", "Progress", "Report", "Close", "Screen and health", "Reminders", "Agents"]
   readonly property var today: Feed.today
   readonly property var buckets: Feed.actDoc ? Feed.actDoc.buckets : null
   readonly property var rows: Q.timeRows(today, CcState.timeBy)
@@ -427,6 +478,13 @@ Item {
       Layout.fillWidth: true; Layout.fillHeight: true; Layout.minimumHeight: 0; Layout.maximumHeight: 100000
       parsed: pg.parsed; ks: pg.ks; inList: pg.inList
       onPeriodPicked: function (p) { pg.setKs({ period: p }) }
+    }
+    CloseTab {
+      id: closeTab
+      visible: pg.sub === "close"
+      Layout.fillWidth: true; Layout.fillHeight: true; Layout.minimumHeight: 0; Layout.maximumHeight: 100000
+      parsed: pg.closeParsed; ks: pg.ks; inList: pg.inList; status: pg.closeStatus; asked: pg.closeAsked
+      onPick: function (row, c) { pg.setKs({ row: row, col: c }) }
     }
     ScreenTab {
       id: screenTab
