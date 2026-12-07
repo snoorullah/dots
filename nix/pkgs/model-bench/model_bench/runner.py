@@ -210,11 +210,15 @@ class Bench:
             m["probe_source"] = probe["source"]
 
             base_sha = gitutil.checkout_add(repo, wt_agent, task.base, task.overlay)
+            try:   # BEFORE the agent runs: copy .git to a harness-owned dir, read the alternates once, record what .git is
+                sealed = gitutil.seal(wt_agent, work / "sealed.git", repo)
+            except gitutil.GitTamper as e:
+                return self._finish(rec, "infra_error", rdir, reason=f"tampered: {e}")
             agent_dir = work / "agent-config"
             argv, env, kind = self._launch(cell, rt, task.spec, agent_dir, wt_agent, task.max_turns)
             agentmod.prepare(kind, agent_dir, rt.endpoint, cell.model_name, self.m.sampling)
             run = RunPaths(wt_agent, work / "bridge",
-                           [*[(p, "object store the shared clone reads") for p in gitutil.object_stores(wt_agent)],
+                           [*[(p, "object store the shared clone reads") for p in sealed.stores],
                             *[(p, "matrix ro_paths") for p in self._extra_ro(cell, rt, agent_dir, wt_agent)]],
                            config=agent_dir)
             port = urlparse(rt.endpoint).port
@@ -247,14 +251,25 @@ class Bench:
             if delta:
                 m["tokens_source"] = "llama-server /metrics counters, delta over the agent run"
 
-            # harness-side diff and scope, whatever the agent did or claimed
-            patch, changes = gitutil.harness_diff(wt_agent, base_sha)
+            rec["artifacts"].update(transcript=str(rdir / "transcript.jsonl"), stderr=str(rdir / "agent.stderr"))
+            # the agent's .git must still be the one the harness created, before ANY host-side step touches its checkout
+            try:
+                sealed.verify()
+            except gitutil.GitTamper as e:
+                return self._finish(rec, "infra_error", rdir, reason=f"tampered: {e}")
+            # harness-side diff and scope, whatever the agent did or claimed (git runs on the SEALED git dir, hardened)
+            try:
+                d = gitutil.harness_diff(wt_agent, base_sha, sealed)
+            except RuntimeError as e:   # the agent left a tree git cannot index; that is its failure to explain, not a crash of the bench
+                return self._finish(rec, "agent_error", rdir, reason=f"the harness could not index the agent's tree: {str(e)[:200]}")
+            patch, changes = d.patch, d.changes
             (rdir / "diff.patch").write_bytes(patch)
             rec["artifacts"].update(transcript=str(rdir / "transcript.jsonl"), stderr=str(rdir / "agent.stderr"),
                                     diff=str(rdir / "diff.patch"))
             if (rt.log_dir / "runtime.log").exists():
                 rec["artifacts"]["runtime_log"] = str(rt.log_dir / "runtime.log")
             sc = check_scope(changes, task.allowed_paths, all_forbidden(task, wt_agent), task.max_diff_lines)
+            sc.violations.extend(d.special)   # symlinks, gitlinks and nested .git: never copied, never applied
             out = {"scope_violations": sc.violations, "diff_lines": sc.diff_lines}
             if res.killed:
                 rec["outcome"]["limit"] = "max_turns" if res.killed == "turns" else "timeout_s"

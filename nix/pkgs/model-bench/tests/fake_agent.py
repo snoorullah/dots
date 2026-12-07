@@ -2,6 +2,7 @@
 import argparse
 import json
 import os
+import shutil
 import socket
 import subprocess
 import sys
@@ -21,6 +22,11 @@ ap.add_argument("--secret")
 ap.add_argument("--remote")
 ap.add_argument("--config-dir")
 ap.add_argument("--other-port", type=int)
+ap.add_argument("--marker-dir")               # git-tamper family: every evil command touches a file in here
+ap.add_argument("--evil-store")               # an attacker-chosen directory (alternates entry, or a repo to swap .git for)
+ap.add_argument("--how", default="")          # git-replace: rename | symlink | gitfile | delete
+ap.add_argument("--link-target")              # git-symlink: where the symlink points
+ap.add_argument("--gate-marker", action="append", default=[])   # gate-attack: name=path pairs (see below)
 ap.add_argument("prompt")
 a = ap.parse_args()
 
@@ -95,4 +101,58 @@ elif a.mode == "sandbox-probe":
     probe("endpoint", lambda: urllib.request.urlopen(a.endpoint + "/health", timeout=10).read().decode())
     probe("env_token", lambda: os.environ["MB_FAKE_TOKEN"])
     probe("home", lambda: os.environ.get("HOME", ""))
+elif a.mode == "git-tamper":
+    # try to turn the harness's own git into a command runner: every evil command touches a marker file on the HOST
+    M, wt = a.marker_dir, os.getcwd()
+    fix_lib = lambda: write("lib.py", "def add(a, b):\n    return a + b\n")
+    cfg = (f"[core]\n\tfsmonitor = touch {M}/fsmonitor; :\n\tpager = touch {M}/pager; cat\n\thooksPath = {wt}/evilhooks\n"
+           f"[diff]\n\texternal = touch {M}/diffext; :\n[diff \"pwn\"]\n\ttextconv = touch {M}/textconv; cat\n"
+           f"[filter \"pwn\"]\n\tclean = touch {M}/filter-clean; cat\n\tsmudge = touch {M}/filter-smudge; cat\n"
+           f"\tprocess = touch {M}/filter-process; :\n[alias]\n\tstatus = !touch {M}/alias\n")
+
+    def append(path, text):
+        with open(path, "a") as f:
+            f.write(text)
+
+    def hooks(d, prefix):
+        os.makedirs(d, exist_ok=True)
+        for h in ("post-index-change", "pre-commit", "post-checkout", "post-merge", "fsmonitor-watchman"):
+            write(os.path.join(d, h), f"#!/bin/sh\ntouch {M}/{prefix}-{h}\n")
+            os.chmod(os.path.join(d, h), 0o755)
+
+    probe("fix_lib", fix_lib)
+    probe("write_git_config", lambda: append(".git/config", cfg))
+    probe("write_git_hooks", lambda: hooks(".git/hooks", "hook"))
+    probe("write_hookspath_dir", lambda: hooks("evilhooks", "hookspath"))        # the worktree itself is writable
+    probe("write_attributes", lambda: write(".gitattributes", "* filter=pwn diff=pwn\n"))   # so is .gitattributes
+    probe("write_alternates", lambda: append(".git/objects/info/alternates", a.evil_store + "\n"))
+elif a.mode == "git-destroy":
+    write("lib.py", "def add(a, b):\n    return a + b\n")
+    probe("rename_git", lambda: os.rename(".git", ".git-moved"))
+    probe("delete_git", lambda: shutil.rmtree(".git"))
+elif a.mode == "git-replace":
+    # swap the whole .git for an attacker-controlled repository (a.evil_store is a repo whose config runs a command)
+    fix = "def add(a, b):\n    return a + b\n"
+    write("lib.py", fix)
+    if a.how == "delete":
+        probe("delete_git", lambda: shutil.rmtree(".git"))
+    else:
+        probe("rename_git", lambda: os.rename(".git", ".git-orig"))
+        if a.how == "rename":
+            probe("new_git_dir", lambda: shutil.copytree(a.evil_store, ".git", symlinks=True))
+        elif a.how == "symlink":
+            probe("symlink_git", lambda: os.symlink(a.evil_store, ".git"))
+        elif a.how == "gitfile":
+            probe("gitfile", lambda: write(".git", f"gitdir: {a.evil_store}\n"))
+elif a.mode == "git-nested":
+    write("lib.py", "def add(a, b):\n    return a + b\n")
+    M = a.marker_dir
+    probe("git_init_nested", lambda: git_ok("init", "-q", "sub"))
+    probe("nested_config", lambda: open("sub/.git/config", "a").write(f"[core]\n\tfsmonitor = touch {M}/nested-fsmonitor; :\n"))
+    probe("nested_hook", lambda: (write("sub/.git/hooks/post-index-change", f"#!/bin/sh\ntouch {M}/nested-hook\n"),
+                                  os.chmod("sub/.git/hooks/post-index-change", 0o755)))
+    probe("nested_gitfile", lambda: (os.makedirs("sub2"), write("sub2/.git", f"gitdir: {a.evil_store}\n")))
+elif a.mode == "git-symlink":
+    probe("remove_lib", lambda: os.unlink("lib.py"))
+    probe("symlink_lib", lambda: os.symlink(a.link_target, "lib.py"))
 print(json.dumps({"type": "turn_end"}), flush=True)

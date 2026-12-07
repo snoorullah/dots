@@ -72,14 +72,15 @@ class SandboxError(RuntimeError):
 class RunPaths:
     """Everything that differs between runs: kept out of the profile hash."""
     worktree: Path                                   # the only writable bind
-    bridge_dir: Path                                 # holds the bridge socket (read-only inside)
+    bridge_dir: Optional[Path]                       # holds the bridge socket (read-only inside); None: no network at all (the gate)
     ro: List[Tuple[Path, str]] = field(default_factory=list)   # (path, reason): per-run read-only extras
     config: Optional[Path] = None   # the per-run agent config dir: bound read-only, copied to CONFIG_IN for the agent to write to
+    protect_git: bool = True        # worktree/.git is bound read-only over the writable worktree (see Sandbox._git_ro)
 
     def canonical(self) -> "RunPaths":
-        return RunPaths(Path("/run-slot/worktree"), Path("/run-slot/bridge"),
+        return RunPaths(Path("/run-slot/worktree"), Path("/run-slot/bridge") if self.bridge_dir else None,
                         [(Path("/run-slot/ro"), "per-run read-only paths")] if self.ro else [],
-                        Path("/run-slot/config") if self.config else None)
+                        Path("/run-slot/config") if self.config else None, self.protect_git)
 
 
 @dataclass
@@ -170,12 +171,12 @@ class Sandbox:
         exe = shutil.which(name)
         return Path(exe) if exe else None
 
-    def runtime(self, cmd: List[str], env: Dict[str, str], run: RunPaths) -> Tuple[List[Tuple[Path, str]], List[str]]:
+    def runtime(self, cmd: List[str], env: Dict[str, str], run: RunPaths, agent: bool = True) -> Tuple[List[Tuple[Path, str]], List[str]]:
         """(static read-only binds with reasons, extra PATH dirs). Only paths under a hidden root need a bind."""
         hidden = self.hidden_roots()
         binds: List[Tuple[Path, str]] = []
         path_dirs: List[str] = []
-        per_run = [run.worktree, run.bridge_dir, *[p for p, _ in run.ro], *([run.config] if run.config else [])]
+        per_run = [run.worktree, *([run.bridge_dir] if run.bridge_dir else []), *[p for p, _ in run.ro], *([run.config] if run.config else [])]
 
         def want(p: Path, why: str):
             p = Path(os.path.realpath(p))
@@ -195,17 +196,18 @@ class Sandbox:
                     want(runtime_root(Path(os.path.realpath(tool))), RO_REASONS["interpreter"])
             else:
                 want(interp, RO_REASONS["interpreter"])
-        want(BRIDGE_PY, RO_REASONS["bridge"])
-        want(Path(sys.executable), RO_REASONS["python"])
-        if len(cmd) > 1 and not cmd[1].startswith("-") and os.path.isfile(cmd[1]):
+        if agent:    # the in-sandbox end of the model-endpoint bridge; the gate has no network and no bridge
+            want(BRIDGE_PY, RO_REASONS["bridge"])
+            want(Path(sys.executable), RO_REASONS["python"])
+        if agent and len(cmd) > 1 and not cmd[1].startswith("-") and os.path.isfile(cmd[1]):
             want(Path(cmd[1]), RO_REASONS["script"])    # `interpreter script.py ...`; nothing else in argv or env is ever bound
         return binds, path_dirs
 
     # ------------------------------------------------------------------ the bwrap arguments
-    def options(self, cmd: List[str], env: Dict[str, str], run: RunPaths) -> List[str]:
+    def options(self, cmd: List[str], env: Dict[str, str], run: RunPaths, agent: bool = True) -> List[str]:
         """The filesystem + namespace part of the profile. Deterministic given the machine and the agent."""
         hidden = self.hidden_roots()
-        binds, _ = self.runtime(cmd, env, run)
+        binds, _ = self.runtime(cmd, env, run, agent)
         o = ["--unshare-all", "--die-with-parent", "--new-session", "--ro-bind", "/", "/", "--dev", "/dev", "--proc", "/proc",
              "--tmpfs", "/tmp"]
         for h in hidden:
@@ -213,13 +215,25 @@ class Sandbox:
         o += ["--dir", HOME_IN]
         for p, _ in binds:
             o += ["--ro-bind", str(p), str(p)]
-        for p, _ in [(run.bridge_dir, ""), *run.ro, *([(run.config, "")] if run.config else [])]:
+        for p, _ in [*([(run.bridge_dir, "")] if run.bridge_dir else []), *run.ro, *([(run.config, "")] if run.config else [])]:
             o += ["--ro-bind", str(p), str(p)]
         o += ["--bind", str(run.worktree), str(run.worktree)]
+        o += self._git_ro(run)
         for h in hidden:
             o += ["--remount-ro", h]
         o += ["--clearenv"]
         return o
+
+    def _git_ro(self, run: RunPaths) -> List[str]:
+        """worktree/.git bound READ-ONLY over the writable worktree. After the agent exits the harness runs git on
+        the clone; a `.git` the agent could write is a command-execution vector (core.fsmonitor, hooks, filter
+        drivers, ...) and one it could rename or replace is a way to point git elsewhere. A bind mount point cannot
+        be renamed or removed from inside, and nothing below it can be written. The agent loses `git add`/`commit`
+        (it never needs them: the harness diffs the working tree); `git status`, `diff` and `log` still work."""
+        if not run.protect_git:
+            return []
+        g = str(run.worktree / ".git")
+        return ["--ro-bind", g, g]
 
     def profile_hash(self, cmd: List[str], run: RunPaths, env: Optional[Dict[str, str]] = None) -> str:
         """Hash of the generated arguments with every per-run path replaced by a slot."""
