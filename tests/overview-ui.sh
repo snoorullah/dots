@@ -28,6 +28,7 @@ nixbin() { nix build --no-link --print-out-paths "nixpkgs#$1" 2>/dev/null | head
 
 QS="${QS:-$(command -v quickshell || true)}"
 [ -n "$QS" ] || { p="$(nixbin quickshell)"; [ -n "$p" ] && QS="$p/bin/quickshell"; }
+. "$root/tests/glhost.sh"; glhost_init "$QS"   # one reused nix-gl-host cache, never a per-run copy
 QTD=""
 if command -v qmltestrunner >/dev/null && works qmltestrunner; then QTR="$(command -v qmltestrunner)"; QML_LINT="$(command -v qmllint)"
 else

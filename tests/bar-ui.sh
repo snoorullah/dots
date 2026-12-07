@@ -35,6 +35,7 @@ qt6bin() { # name -> a Qt 6 binary, from PATH, a store path, or nix
   [ -n "$p" ] && [ -x "$p/bin/$n" ] && echo "$p/bin/$n"
 }
 QS="${QS:-$(command -v quickshell || true)}"
+. "$root/tests/glhost.sh"; glhost_init "$QS"   # one reused nix-gl-host cache, never a per-run copy
 if [ -z "$QS" ]; then echo "SKIP bar-ui: quickshell not found"; exit 0; fi
 QTR="$(qt6bin qmltestrunner || true)"; QML_LINT="$(qt6bin qmllint || true)"
 export QT_QPA_PLATFORM=offscreen QT_QPA_PLATFORMTHEME=none

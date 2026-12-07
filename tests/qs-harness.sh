@@ -17,10 +17,14 @@
 #  - grim -o HL-1, never bare grim: the 0x0 ghost output breaks a bare capture.
 #  - `timeout` on every process, so a wedged compositor cannot outlive the run.
 #  - no `pkill -f <pattern>`: a pattern can match this very script. We kill pids we own.
+#  - XDG_CACHE_HOME is NOT pointed at the throwaway HOME: quickshell's nix-gl-host wrapper would
+#    copy ~4 GB of GPU libraries into it on every launch, `qsh_ipc` included, and a kill mid-copy
+#    strands the staging dir in /tmp. glhost_init (qsh_up) keeps one reused cache instead.
 #  - `>|` for redirects: zsh users source this with noclobber set.
 # Needs: Hyprland (headless), quickshell, grim. qsh_have prints what is missing.
 
 QSH_PIDS=()
+. "$(dirname "${BASH_SOURCE[0]}")/glhost.sh"   # one reused nix-gl-host cache for every launch below
 
 qsh_have() {
   local miss=() c
@@ -39,6 +43,7 @@ qsh_reexec() {   # usage, first line of a test:  qsh_reexec "$0" "$@"
 
 qsh_up() {
   qsh_have || return 1
+  glhost_init quickshell
   [ -n "${QSH_IN_BUS:-}" ] || { echo "qs-harness: refusing to run on the live session bus (call qsh_reexec first)" >&2; return 1; }
   local cfg="${1:-}"
   QSH_DIR="$(mktemp -d /tmp/qsh.XXXXXX)"; chmod 0700 "$QSH_DIR"
@@ -83,7 +88,7 @@ LUA
 qsh_shell() {
   local dir="$1"; shift
   local -a envs=("HOME=$QSH_DIR/home" "XDG_STATE_HOME=$QSH_DIR/home/.local/state"
-                 "XDG_CONFIG_HOME=$QSH_DIR/home/.config" "XDG_CACHE_HOME=$QSH_DIR/home/.cache"
+                 "XDG_CONFIG_HOME=$QSH_DIR/home/.config"
                  "QT_QUICK_BACKEND=software" "QT_QPA_PLATFORM=wayland")
   QSH_LOG="${QSH_LOG_NAME:-qs.log}"; QSH_LOG="$QSH_DIR/$QSH_LOG"
   env "${envs[@]}" "$@" timeout "${QSH_TIMEOUT:-90}" quickshell -p "$dir" >| "$QSH_LOG" 2>&1 &
