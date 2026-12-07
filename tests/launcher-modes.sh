@@ -69,6 +69,7 @@ works() { "$1" -help >/dev/null 2>&1 || "$1" --help >/dev/null 2>&1; }
 nixbin() { nix build --no-link --print-out-paths "nixpkgs#$1" 2>/dev/null | head -1; }
 QS="${QS:-$(command -v quickshell || true)}"
 [ -n "$QS" ] || { p="$(nixbin quickshell)"; [ -n "$p" ] && QS="$p/bin/quickshell"; }
+. "$root/tests/glhost.sh"; glhost_init "$QS"   # one reused nix-gl-host cache, never a per-run copy
 QTD=""
 if command -v qmllint >/dev/null && works qmllint; then QML_LINT="$(command -v qmllint)"
 else
@@ -131,10 +132,8 @@ cp "$tst/Frame.qml" "$shellroot/Frame.qml"
 cp "$tst/Scene.qml" "$shellroot/shell.qml"
 mkdir -p "$work/home" "$work/out" "$work/fx"
 python3 -I "$tst/mkcases.py" "$work/fx" "$root" >/dev/null || bad "4 mkcases failed"
-mkdir -p "$work/tmp"   # the GL host wrapper copies GBs of driver libs into $TMPDIR on every run: keep them in $work, deleted on exit
-env TMPDIR="$work/tmp" OUT_DIR="$shots" CASES="$work/fx/cases.json" XDG_RUNTIME_DIR="$xdg" HOME="$work/home" \
+env OUT_DIR="$shots" CASES="$work/fx/cases.json" XDG_RUNTIME_DIR="$xdg" HOME="$work/home" \
     timeout 240 "$QS" -p "$shellroot" > "$work/out/scene.log" 2>&1
-rm -rf "$work/tmp"
 sed -i 's/\x1b\[[0-9;]*m//g' "$work/out/scene.log"
 grep -a 'PROBE ' "$work/out/scene.log" | sed 's/^.*PROBE //' > "$work/out/scene.probes"
 
