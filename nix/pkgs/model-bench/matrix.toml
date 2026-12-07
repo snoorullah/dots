@@ -43,7 +43,7 @@ id = "ollama"
 kind = "ollama"
 endpoint = "http://127.0.0.1:11434"
 health = "/api/version"
-model_store = "/var/lib/ollama/models"   # the disk preflight watches
+model_store = "/var/lib/ollama-nvme/models"   # the disk preflight watches (moved to NVMe 2026-12-08)
 keep_alive = "30m"
 load_timeout_s = 900
 # no `launch`: Ollama runs as a service. The bench loads the model through the API and unloads it after.
