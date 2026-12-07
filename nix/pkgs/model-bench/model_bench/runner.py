@@ -97,7 +97,7 @@ class Bench:
                     started = load_info is not None
                     r = self.probe.readings(store, self.th.window_s, self.th.probe_mib)
                     ok, why = preflight.decide(r, self.th, size, rt.own_pids() if started else (),
-                                               rt.gpu_names if started else ())
+                                               rt.gpu_names if started else (), resident=started)
                     why = [*why, *self.sandbox.verdict()]   # no working sandbox, no run
                     ok = not why
                     base_rec["env"] = preflight.env_record(r, own_pids=rt.own_pids() if started else (),

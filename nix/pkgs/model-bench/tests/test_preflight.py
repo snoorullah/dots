@@ -209,3 +209,27 @@ class ReadSpeed(unittest.TestCase):
             mbps, mib = P.read_speed(d, probe_mib=4)
             self.assertGreater(mbps, 0)
             self.assertEqual(mib, 4)
+
+
+class OwnModelResident(unittest.TestCase):
+    """Found on the first real run: between two tasks of one cell the bench's own model stayed
+    loaded. Ollama's runner is /usr/local/lib/ollama/llama-server, whose basename does not say
+    'ollama', so it counted as a foreign GPU process; and the RAM check charged the resident
+    model's size against RAM again. The second task was refused by the bench's own model."""
+
+    def test_the_runtimes_own_runner_is_matched_by_its_install_path(self):
+        procs = [{"pid": 9, "name": "/usr/local/lib/ollama/llama-server", "mib": 21180}]
+        self.assertEqual(P.foreign(procs, (), ["ollama"]), [])
+
+    def test_a_standalone_llama_server_is_still_foreign_to_ollama(self):
+        procs = [{"pid": 9, "name": "/opt/llama/bin/llama-server", "mib": 21180}]
+        self.assertEqual(len(P.foreign(procs, (), ["ollama"])), 1)
+
+    def test_a_resident_model_needs_only_headroom_in_ram(self):
+        r = calm(mem_available_bytes=14 * GIB, gpu={"name": "X", "vram_total_mib": 24000, "vram_used_mib": 21300},
+                 gpu_processes=[{"pid": 9, "name": "/usr/local/lib/ollama/llama-server", "mib": 21180}])
+        self.assertEqual(P.decide(r, TH, 17 * GIB, (), ["ollama"], resident=True), (True, []))
+
+    def test_not_resident_the_same_reading_refuses(self):
+        r = calm(mem_available_bytes=14 * GIB, gpu={"name": "X", "vram_total_mib": 24000, "vram_used_mib": 21300})
+        self.assertFalse(P.decide(r, TH, 17 * GIB)[0])

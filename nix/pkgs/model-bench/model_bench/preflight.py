@@ -34,11 +34,16 @@ class Thresholds:
 
 def foreign(procs: Iterable[dict], own_pids: Iterable[int] = (), allow_names: Iterable[str] = ()) -> List[dict]:
     own, allow = set(own_pids), list(allow_names)
-    return [p for p in procs if p["pid"] not in own and not any(n in os.path.basename(p["name"]) for n in allow)]
+    # matched against the full path: Ollama's runner is /usr/local/lib/ollama/llama-server, whose basename
+    # alone says nothing about Ollama, while a standalone llama-server elsewhere stays foreign
+    return [p for p in procs if p["pid"] not in own and not any(n in p["name"] for n in allow)]
 
 
 def decide(r: dict, th: Thresholds, model_size_bytes: Optional[int],
-           own_pids: Iterable[int] = (), allow_names: Iterable[str] = ()) -> Tuple[bool, List[str]]:
+           own_pids: Iterable[int] = (), allow_names: Iterable[str] = (),
+           resident: bool = False) -> Tuple[bool, List[str]]:
+    """`resident`: the bench's own runtime already holds this model (a later task of the same cell).
+    Its memory is then accounted for, so only headroom is asked of RAM and the load is not re-checked."""
     why: List[str] = []
 
     def unmeasured(what):
@@ -47,7 +52,9 @@ def decide(r: dict, th: Thresholds, model_size_bytes: Optional[int],
 
     # The load either fits its budget at the measured read speed or it does not. %util is kept only as
     # the fallback when no read could be measured: on an NVMe it reads high while the disk has room.
-    if "read_mbps" in r and model_size_bytes is not None:
+    if resident:
+        pass                     # already loaded: the disk no longer stands between the model and the GPU
+    elif "read_mbps" in r and model_size_bytes is not None:
         load_s = model_size_bytes / (r["read_mbps"] * 1e6)
         if load_s > th.max_load_s:
             why.append(f"model disk too slow: reads {r['read_mbps']:.0f} MB/s, so {model_size_bytes / GIB:.1f} GiB "
@@ -61,7 +68,7 @@ def decide(r: dict, th: Thresholds, model_size_bytes: Optional[int],
     else:
         # RAM must hold only what will sit in RAM: the part of the model that free VRAM cannot take, plus
         # headroom. With no GPU reading the whole model is assumed to land in RAM (the conservative case).
-        need = model_size_bytes * th.ram_factor
+        need = 0.0 if resident else model_size_bytes * th.ram_factor
         gpu = r.get("gpu")
         free_vram = (gpu["vram_total_mib"] - gpu["vram_used_mib"]) * MIB if gpu else 0
         spill = max(0.0, need - free_vram)
