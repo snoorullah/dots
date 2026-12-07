@@ -13,6 +13,35 @@ def calm(**over):
     return r
 
 
+FULL_GPU = {"name": "X", "vram_total_mib": 24000, "vram_used_mib": 24000}   # no room: the model lives in RAM
+
+
+class Placement(unittest.TestCase):
+    """RAM is checked for what will actually sit in RAM. A model that fits in free VRAM needs only
+    headroom; one that does not needs the part that spills over. No factor is applied to memory the
+    model never touches."""
+
+    def test_a_model_that_fits_in_vram_needs_only_headroom(self):
+        # 18 GiB x 1.15 = 20.7 GiB fits in 23 GiB free VRAM; 16 GiB of RAM is plenty
+        self.assertEqual(P.decide(calm(mem_available_bytes=16 * GIB), TH, 18 * GIB), (True, []))
+
+    def test_headroom_is_still_required(self):
+        ok, why = P.decide(calm(mem_available_bytes=GIB), TH, 18 * GIB)
+        self.assertFalse(ok)
+        self.assertIn("RAM", why[0])
+
+    def test_the_spill_must_fit_in_ram(self):
+        # 30 GiB x 1.15 = 34.5 GiB; free VRAM 23500 MiB; spill ~11.6 GiB + headroom
+        big = 30 * GIB
+        self.assertFalse(P.decide(calm(mem_available_bytes=12 * GIB), TH, big)[0])
+        self.assertTrue(P.decide(calm(mem_available_bytes=16 * GIB), TH, big)[0])
+
+    def test_an_unmeasured_gpu_means_the_whole_model_is_checked_against_ram(self):
+        r = calm(mem_available_bytes=16 * GIB)
+        del r["gpu"]
+        self.assertFalse(P.decide(r, TH, 18 * GIB)[0])
+
+
 class Decide(unittest.TestCase):
     def test_calm_machine_is_ok(self):
         self.assertEqual(P.decide(calm(), TH, 18 * GIB), (True, []))
@@ -26,12 +55,12 @@ class Decide(unittest.TestCase):
         self.assertTrue(P.decide(calm(disk_util=0.3), TH, GIB)[0])
 
     def test_not_enough_ram_for_the_model(self):
-        ok, why = P.decide(calm(mem_available_bytes=18 * GIB), TH, 18 * GIB)
+        ok, why = P.decide(calm(mem_available_bytes=18 * GIB, gpu=FULL_GPU), TH, 18 * GIB)
         self.assertFalse(ok)
         self.assertRegex(why[0], "RAM")
 
     def test_ram_exactly_model_times_factor_is_allowed(self):
-        self.assertTrue(P.decide(calm(mem_available_bytes=int(10 * GIB * 1.15)), TH, 10 * GIB)[0])
+        self.assertTrue(P.decide(calm(mem_available_bytes=int(10 * GIB * 1.15) + TH.ram_headroom_gib * GIB, gpu=FULL_GPU), TH, 10 * GIB)[0])
 
     def test_load_average_per_cpu(self):
         ok, why = P.decide(calm(load1=13.0), TH, GIB)

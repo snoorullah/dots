@@ -12,12 +12,14 @@ from pathlib import Path
 from typing import Dict, Iterable, List, Optional, Tuple
 
 MIB = 1 << 20
+GIB = 1 << 30
 
 
 @dataclass
 class Thresholds:
     max_disk_util: float = 0.30       # fraction of wall time the model disk spent doing IO
-    ram_factor: float = 1.15          # MemAvailable must be >= model size x this
+    ram_factor: float = 1.15          # memory a model needs = its size x this (weights + cache), wherever it sits
+    ram_headroom_gib: float = 2.0     # RAM kept free on top of whatever part of the model spills out of VRAM
     max_load_per_cpu: float = 0.5     # 1-minute load average per logical CPU
     max_foreign_gpu_mib: int = 512    # VRAM held by processes that are not ours
     window_s: float = 3.0             # how long the disk is sampled
@@ -47,9 +49,19 @@ def decide(r: dict, th: Thresholds, model_size_bytes: Optional[int],
         why.append(f"model disk busy: {r['disk_util']:.0%} utilised over the window, limit {th.max_disk_util:.0%}")
     if model_size_bytes is None or "mem_available_bytes" not in r:
         unmeasured("model size or available RAM")
-    elif r["mem_available_bytes"] < model_size_bytes * th.ram_factor:
-        why.append(f"not enough RAM: {r['mem_available_bytes'] / MIB:.0f} MiB available, "
-                   f"model needs {model_size_bytes * th.ram_factor / MIB:.0f} MiB ({th.ram_factor}x its size)")
+    else:
+        # RAM must hold only what will sit in RAM: the part of the model that free VRAM cannot take, plus
+        # headroom. With no GPU reading the whole model is assumed to land in RAM (the conservative case).
+        need = model_size_bytes * th.ram_factor
+        gpu = r.get("gpu")
+        free_vram = (gpu["vram_total_mib"] - gpu["vram_used_mib"]) * MIB if gpu else 0
+        spill = max(0.0, need - free_vram)
+        ram_needed = spill + th.ram_headroom_gib * GIB
+        if r["mem_available_bytes"] < ram_needed:
+            where = (f"{spill / MIB:.0f} MiB of the model spills out of {free_vram / MIB:.0f} MiB free VRAM"
+                     if gpu else "no GPU reading, so the whole model is counted against RAM")
+            why.append(f"not enough RAM: {r['mem_available_bytes'] / MIB:.0f} MiB available, "
+                       f"{ram_needed / MIB:.0f} MiB needed ({where}, plus {th.ram_headroom_gib} GiB headroom)")
     if "load1" not in r or "cpus" not in r:
         unmeasured("load average")
     elif r["load1"] > th.max_load_per_cpu * r["cpus"]:

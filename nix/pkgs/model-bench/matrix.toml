@@ -4,7 +4,8 @@
 
 [preflight]              # refuse to run when the machine is busy (see `model-bench preflight`)
 max_disk_util = 0.30     # the model disk may be busy at most 30% of the sample window
-ram_factor = 1.15        # MemAvailable must be at least model size x 1.15
+ram_factor = 1.15        # memory a model needs = its size x 1.15, wherever it sits
+ram_headroom_gib = 2.0   # RAM must hold the part that spills out of free VRAM, plus this
 max_load_per_cpu = 0.5   # 1-minute load average per logical CPU
 max_foreign_gpu_mib = 512
 window_s = 3.0           # disk sample window
