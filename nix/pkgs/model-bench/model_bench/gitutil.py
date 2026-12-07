@@ -1,4 +1,5 @@
-"""git plumbing: worktrees at a pinned base, and the harness-side diff."""
+"""git plumbing: self-contained checkouts at a pinned base, and the harness-side diff."""
+import os
 import re
 import shutil
 import subprocess
@@ -21,11 +22,16 @@ def commit_exists(repo: Path, sha: str) -> bool:
     return git(["cat-file", "-e", f"{sha}^{{commit}}"], repo, check=False).returncode == 0
 
 
-def worktree_add(repo: Path, dest: Path, rev: str, overlay: Path = None) -> str:
-    """A detached worktree at rev. With an overlay dir, its files are copied in and committed, so the
-    agent's diff (taken against the returned sha) never contains them. Returns the base sha to diff against."""
+def checkout_add(repo: Path, dest: Path, rev: str, overlay: Path = None) -> str:
+    """A detached, SELF-CONTAINED clone at rev (`git clone --shared`: the repo's objects are borrowed read-only
+    through objects/info/alternates, new objects land in the clone). Not a `git worktree`: a linked worktree keeps
+    its index and HEAD inside the main repo's .git, so the agent's sandbox would need the main .git writable.
+    The clone has no remote, so there is nothing to push to. With an overlay dir, its files are copied in and
+    committed, so the agent's diff (taken against the returned sha) never contains them."""
     dest.parent.mkdir(parents=True, exist_ok=True)
-    git(["worktree", "add", "--detach", str(dest), rev], repo)
+    git(["clone", "-q", "--shared", "--no-checkout", str(repo), str(dest)], dest.parent)
+    git(["remote", "remove", "origin"], dest)
+    git(["checkout", "-q", "--detach", rev], dest)
     if overlay and overlay.is_dir():
         shutil.copytree(overlay, dest, dirs_exist_ok=True)
         git(["add", "-A", "-f"], dest)
@@ -33,10 +39,29 @@ def worktree_add(repo: Path, dest: Path, rev: str, overlay: Path = None) -> str:
     return git(["rev-parse", "HEAD"], dest).stdout.decode().strip()
 
 
-def worktree_remove(repo: Path, dest: Path) -> None:
-    git(["worktree", "remove", "--force", str(dest)], repo, check=False)
+def checkout_remove(dest: Path) -> None:
     shutil.rmtree(dest, ignore_errors=True)
-    git(["worktree", "prune"], repo, check=False)
+
+
+def object_stores(checkout: Path) -> List[Path]:
+    """The directories a shared clone reads objects from (its alternates, followed recursively). A sandbox must
+    bind these read-only or the clone is unusable inside."""
+    out: List[Path] = []
+    todo = [checkout / ".git" / "objects"]
+    while todo:
+        alt = todo.pop() / "info" / "alternates"
+        try:
+            lines = alt.read_text().splitlines()
+        except OSError:
+            continue
+        for line in lines:
+            line = line.strip()
+            if line and not line.startswith("#"):
+                p = Path(line) if os.path.isabs(line) else (alt.parent.parent / line).resolve()
+                if p not in out:
+                    out.append(p)
+                    todo.append(p)
+    return out
 
 
 def harness_diff(worktree: Path, base_sha: str) -> Tuple[bytes, List[Tuple[str, int, int, bool]]]:

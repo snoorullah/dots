@@ -1,8 +1,8 @@
 """Run cells x tasks x repeats and write one record per run.
 
 Order inside a cell: preflight (refuse = record `refused`, run nothing) -> start the runtime with the
-model (timed) -> per run: probe, fresh worktree at base, agent under harness limits, harness diff,
-scope check, clean second worktree + gate -> record. The agent never computes the diff, never runs the
+model (timed) -> per run: probe, fresh clone at base, agent under harness limits, harness diff,
+scope check, clean second clone + gate -> record. The agent never computes the diff, never runs the
 gate that counts, and never sees the gate's files as writable.
 """
 import subprocess
@@ -177,7 +177,7 @@ class Bench:
                     m[name] = round(probe[k], 3)
             m["probe_source"] = probe["source"]
 
-            base_sha = gitutil.worktree_add(repo, wt_agent, task.base, task.overlay)
+            base_sha = gitutil.checkout_add(repo, wt_agent, task.base, task.overlay)
             agent_dir = work / "agent-config"
             kind = cell.agent.get("kind", "generic")
             ctx = {"prompt": task.spec, "endpoint": rt.endpoint, "model_name": cell.model_name, "model": cell.model_name,
@@ -233,8 +233,8 @@ class Bench:
             if sc.violations:
                 return self._finish(rec, "fail_scope", rdir, **out)
 
-            # clean second worktree: base + the harness's diff, then the gate
-            gitutil.worktree_add(repo, wt_gate, task.base, task.overlay)
+            # clean second clone: base + the harness's diff, then the gate
+            gitutil.checkout_add(repo, wt_gate, task.base, task.overlay)
             ok, why = gitutil.apply_patch(wt_gate, patch)
             if not ok:
                 return self._finish(rec, "infra_error", rdir, reason=f"diff does not apply to a clean base: {why}", **out)
@@ -244,7 +244,7 @@ class Bench:
             m["total_s"] = round(time.monotonic() - t_total, 3)
             return self._finish(rec, "pass" if gate_passed(results, task.gate) else "fail_gate", rdir, **out)
         finally:
-            gitutil.worktree_remove(repo, wt_agent)
-            gitutil.worktree_remove(repo, wt_gate)
+            gitutil.checkout_remove(wt_agent)
+            gitutil.checkout_remove(wt_gate)
             import shutil
             shutil.rmtree(work, ignore_errors=True)

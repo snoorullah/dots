@@ -152,7 +152,7 @@ class Validation:
 
 
 def validate_task(task: Task, work_root: Optional[Path] = None) -> Validation:
-    """Zero model tokens. Builds two throwaway worktrees at base, tears them down."""
+    """Zero model tokens. Builds two throwaway checkouts at base, tears them down."""
     problems: List[str] = []
     checks: dict = {}
     repo = task.repo_path
@@ -165,13 +165,13 @@ def validate_task(task: Task, work_root: Optional[Path] = None) -> Validation:
     root = Path(tempfile.mkdtemp(prefix="mb-validate-", dir=work_root))
     wt_base, wt_ref = root / "base", root / "ref"
     try:
-        gitutil.worktree_add(repo, wt_base, task.base, task.overlay)
+        gitutil.checkout_add(repo, wt_base, task.base, task.overlay)
         res = run_gate(wt_base, task.gate, task.timeout_s, root / "log-base")
         checks["gate_on_base"] = {"passed": gate_passed(res, task.gate), "results": res}
         if checks["gate_on_base"]["passed"]:
             problems.append("gate passes on base: the task is already done or the gate proves nothing")
 
-        gitutil.worktree_add(repo, wt_ref, task.base, task.overlay)
+        gitutil.checkout_add(repo, wt_ref, task.base, task.overlay)
         ok, err = gitutil.apply_patch(wt_ref, task.reference.read_bytes())
         if not ok:
             problems.append(f"reference.patch does not apply to base: {err}")
@@ -186,8 +186,8 @@ def validate_task(task: Task, work_root: Optional[Path] = None) -> Validation:
             for v in sc.violations:
                 problems.append(f"reference scope: {v}")
     finally:
-        gitutil.worktree_remove(repo, wt_base)
-        gitutil.worktree_remove(repo, wt_ref)
+        gitutil.checkout_remove(wt_base)
+        gitutil.checkout_remove(wt_ref)
         import shutil
         shutil.rmtree(root, ignore_errors=True)
     return Validation(not problems, problems, checks)

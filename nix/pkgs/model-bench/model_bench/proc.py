@@ -65,7 +65,8 @@ def run_group(argv, cwd, env, timeout_s: float, out_path: Path, err_path: Option
         p.wait()
     kill_group(pgid)  # stragglers of a normal exit
     th.join(timeout=5)
-    p.stdout.close()
+    if not th.is_alive():  # a process that left the group can still hold the pipe open; closing under the reader would block
+        p.stdout.close()
     if err_path:
         err.close()
     return ProcResult(p.returncode, time.monotonic() - t0, why.get("r"))
