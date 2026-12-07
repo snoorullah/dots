@@ -66,7 +66,7 @@ def cmd_preflight(a, out, probe, sandbox) -> int:
             size = rt.model_size()
         except rtmod.InfraError:
             pass
-        r = probe.readings(store, th.window_s)
+        r = probe.readings(store, th.window_s, th.probe_mib)
         ok, why = preflight.decide(r, th, size, (), ())
         why = [*why, *sandbox.verdict()]
         ok = not why

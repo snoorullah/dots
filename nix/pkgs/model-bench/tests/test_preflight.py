@@ -176,3 +176,36 @@ class WholeDisk(unittest.TestCase):
             self.fake_sysfs(d)
             os.symlink(os.path.join(d, "devices", "pci0", "block", "sda"), os.path.join(d, "dev", "block", "8:0"))
             self.assertEqual(P.disk_of(8, 0, d), "sda")
+
+
+class ReadSpeed(unittest.TestCase):
+    """What matters is whether the model loads in time, so preflight measures the model disk's
+    read speed and projects the load. %util misleads on an NVMe: on 2026-12-08 it read 88% busy
+    while the same disk read 1.3 GB/s; on a saturated SATA disk it read 60 MB/s and every load
+    timed out. The read speed tells both cases apart; util does not."""
+
+    TH = P.Thresholds(max_disk_util=0.3, ram_factor=1.15, max_load_per_cpu=0.5, max_foreign_gpu_mib=512,
+                      strict=True, max_load_s=120.0)
+
+    def test_a_fast_disk_passes_even_when_util_is_high(self):
+        r = calm(disk_util=0.88, read_mbps=1300.0)
+        self.assertEqual(P.decide(r, self.TH, 17 * GIB), (True, []))
+
+    def test_a_slow_disk_refuses_with_the_projected_load_time(self):
+        ok, why = P.decide(calm(disk_util=0.05, read_mbps=60.0), self.TH, 17 * GIB)
+        self.assertFalse(ok)
+        self.assertIn("60 MB/s", why[0])
+        self.assertIn("load", why[0])
+
+    def test_without_a_read_measurement_util_still_decides(self):
+        self.assertFalse(P.decide(calm(disk_util=0.9), self.TH, 17 * GIB)[0])
+
+    def test_the_read_probe_measures_a_real_file(self):
+        import os, tempfile
+        with tempfile.TemporaryDirectory() as d:
+            f = os.path.join(d, "blob")
+            with open(f, "wb") as h:
+                h.write(os.urandom(8 << 20))
+            mbps, mib = P.read_speed(d, probe_mib=4)
+            self.assertGreater(mbps, 0)
+            self.assertEqual(mib, 4)

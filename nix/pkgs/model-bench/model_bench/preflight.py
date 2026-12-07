@@ -23,6 +23,8 @@ class Thresholds:
     max_load_per_cpu: float = 0.5     # 1-minute load average per logical CPU
     max_foreign_gpu_mib: int = 512    # VRAM held by processes that are not ours
     window_s: float = 3.0             # how long the disk is sampled
+    max_load_s: float = 120.0         # a model must load from its disk within this, at the measured read speed
+    probe_mib: int = 512              # how much of the largest model file the read probe reads (O_DIRECT)
     strict: bool = True               # an unmeasurable reading refuses
 
     @classmethod
@@ -43,8 +45,15 @@ def decide(r: dict, th: Thresholds, model_size_bytes: Optional[int],
         if th.strict:
             why.append(f"unmeasured: {what} (strict preflight refuses without it)")
 
-    if "disk_util" not in r:
-        unmeasured("model disk utilisation")
+    # The load either fits its budget at the measured read speed or it does not. %util is kept only as
+    # the fallback when no read could be measured: on an NVMe it reads high while the disk has room.
+    if "read_mbps" in r and model_size_bytes is not None:
+        load_s = model_size_bytes / (r["read_mbps"] * 1e6)
+        if load_s > th.max_load_s:
+            why.append(f"model disk too slow: reads {r['read_mbps']:.0f} MB/s, so {model_size_bytes / GIB:.1f} GiB "
+                       f"would take {load_s:.0f} s to load, budget {th.max_load_s:.0f} s")
+    elif "disk_util" not in r:
+        unmeasured("model disk read speed or utilisation")
     elif r["disk_util"] > th.max_disk_util:
         why.append(f"model disk busy: {r['disk_util']:.0%} utilised over the window, limit {th.max_disk_util:.0%}")
     if model_size_bytes is None or "mem_available_bytes" not in r:
@@ -89,6 +98,9 @@ def env_record(r: dict, swap_used_bytes: Optional[int] = None, own_pids=(), allo
     swap = swap_used_bytes if swap_used_bytes is not None else r.get("swap_used_bytes")
     if swap is not None:
         e["swap_used_mib"] = swap // MIB
+    if "read_mbps" in r:
+        e["model_disk_read_mbps"] = round(r["read_mbps"], 1)
+        e["model_disk_read_probe_mib"] = r["read_probe_mib"]
     if "disk_util" in r:
         e["model_disk_util"] = round(r["disk_util"], 4)
         e["model_disk_window_s"] = r.get("window_s", 0)
@@ -193,6 +205,40 @@ def block_device(path: Path) -> Optional[str]:
         return None
 
 
+def read_speed(store, probe_mib: int = 512):
+    """(MB/s, MiB read) reading the largest file under `store` (or `store` itself) with O_DIRECT,
+    so the page cache cannot flatter the number. None when nothing readable is there."""
+    import mmap
+    store = Path(store)
+    files = [store] if store.is_file() else [p for p in store.rglob("*") if p.is_file() and not p.is_symlink()]
+    files = [f for f in files if os.access(f, os.R_OK)]
+    if not files:
+        return None
+    target = max(files, key=lambda f: f.stat().st_size)
+    want = min(probe_mib << 20, target.stat().st_size) // (1 << 20) * (1 << 20)
+    if want <= 0:
+        return None
+    buf = mmap.mmap(-1, 16 << 20)          # page-aligned, as O_DIRECT requires
+    try:
+        fd = os.open(target, os.O_RDONLY | getattr(os, "O_DIRECT", 0))
+    except OSError:
+        fd = os.open(target, os.O_RDONLY)   # a filesystem without O_DIRECT (e.g. tmpfs): still a real read
+    got, t0 = 0, time.monotonic()
+    try:
+        view = memoryview(buf)
+        while got < want:
+            n = os.readv(fd, [view[:min(len(buf), want - got)]])   # MiB-aligned slices keep O_DIRECT happy
+            if n <= 0:
+                break
+            got += n
+    finally:
+        os.close(fd); view.release(); buf.close()
+    dt = time.monotonic() - t0
+    if got == 0 or dt <= 0:
+        return None
+    return got / 1e6 / dt, got >> 20
+
+
 class SysProbe:
     def vram_used_mib(self) -> Optional[int]:
         g = _run(["nvidia-smi", "--query-gpu=memory.used", "--format=csv,noheader,nounits"])
@@ -203,8 +249,15 @@ class SysProbe:
 
     """Takes real readings. Anything it cannot read is left out of the dict."""
 
-    def readings(self, model_store: Optional[Path], window_s: float) -> dict:
+    def readings(self, model_store: Optional[Path], window_s: float, probe_mib: int = 512) -> dict:
         r: dict = {"cpus": os.cpu_count() or 1, "window_s": window_s}
+        if model_store:
+            try:
+                rs = read_speed(model_store, probe_mib)
+                if rs:
+                    r["read_mbps"], r["read_probe_mib"] = rs
+            except OSError:
+                pass
         try:
             r.update(parse_meminfo(Path("/proc/meminfo").read_text()))
             la = Path("/proc/loadavg").read_text().split()

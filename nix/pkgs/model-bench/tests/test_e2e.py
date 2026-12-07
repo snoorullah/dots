@@ -23,7 +23,7 @@ class FakeProbe:
     def __init__(self, busy=False):
         self.busy, self.calls = busy, 0
 
-    def readings(self, store, window_s):
+    def readings(self, store, window_s, probe_mib=512):
         self.calls += 1
         return {"cpus": 24, "window_s": window_s, "mem_available_bytes": 40 * GIB, "load1": 0.5, "load5": 0.5, "load15": 0.5,
                 "swap_used_bytes": 0, "gpu": {"name": "FakeGPU", "driver": "1.0", "vram_total_mib": 24000, "vram_used_mib": 400},

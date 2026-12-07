@@ -95,7 +95,7 @@ class Bench:
                     store = rt.model_store() or (Path(cell.model_name) if cell.runtime["kind"] == "llama-server" else None)
                     size = self._safe(rt.model_size)
                     started = load_info is not None
-                    r = self.probe.readings(store, self.th.window_s)
+                    r = self.probe.readings(store, self.th.window_s, self.th.probe_mib)
                     ok, why = preflight.decide(r, self.th, size, rt.own_pids() if started else (),
                                                rt.gpu_names if started else ())
                     why = [*why, *self.sandbox.verdict()]   # no working sandbox, no run
