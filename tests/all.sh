@@ -15,9 +15,11 @@ root="$(git rev-parse --show-toplevel)"; cd "$root"
 # run as a git hook, git exports GIT_DIR & co.; they would leak into the suites' scratch repos
 unset $(git rev-parse --local-env-vars)
 log="${ALL_LOG_DIR:-$(mktemp -d -t dots-tests.XXXXXX)}"; mkdir -p "$log"
-# Scene tests point XDG_CACHE_HOME at a temp dir, so nix-gl-host copies the NVIDIA libraries (~3.9 GB)
-# into it on every run; a killed or retried run left them behind and filled the disk (280 GB, 2026-11-21).
-# Whatever happens, drop every nix-gl-host copy made under /tmp since this run started.
+# Backstop only. The scene suites share one nix-gl-host cache (tests/glhost.sh) so none of them
+# stages a copy of the NVIDIA libraries (~3.9 GB) in /tmp any more; tests/glhost-leak.sh proves it.
+# Before that, a throwaway HOME meant a copy per launch and a kill left it behind (280 GB, 2026-11-21).
+# A new suite that forgets glhost_init would bring the leak back, so drop any copy made under /tmp
+# since this run started.
 mark="$log/.started"; : > "$mark"
 cleanup_glhost() {
   find /tmp -maxdepth 3 -type d -name nix-gl-host -user "$(id -u)" -newer "$mark" -prune -exec rm -rf -- {} + 2>/dev/null || true
@@ -26,7 +28,7 @@ trap cleanup_glhost EXIT
 jobs="${ALL_JOBS:-6}"
 
 # not suites: sourced libraries, render helpers, and the opt-in ones above
-skip=" qs-harness render in-home all shell distro-matrix overlap "
+skip=" qs-harness glhost render in-home all shell distro-matrix overlap "
 suites=()
 if [ $# -gt 0 ]; then suites=("$@")
 else
