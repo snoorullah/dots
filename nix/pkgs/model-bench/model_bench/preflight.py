@@ -174,12 +174,21 @@ def descendants(pid: int) -> set:
     return out
 
 
+def disk_of(major: int, minor: int, sysfs: str = "/sys") -> Optional[str]:
+    """The WHOLE disk behind a block device. A partition shares its disk's queue with every other
+    partition on it, so its own counters miss a neighbour saturating the disk (Timeshift on sda1
+    starved models on sda2 while sda2 read 0%)."""
+    link = os.path.realpath(os.path.join(sysfs, "dev", "block", f"{major}:{minor}"))
+    if os.path.exists(os.path.join(link, "partition")):
+        link = os.path.dirname(link)
+    name = os.path.basename(link)
+    return name if os.path.isdir(os.path.join(sysfs, "block")) and name else None
+
+
 def block_device(path: Path) -> Optional[str]:
     try:
         st = os.stat(path)
-        link = os.path.realpath(f"/sys/dev/block/{os.major(st.st_dev)}:{os.minor(st.st_dev)}")
-        name = os.path.basename(link)
-        return name if Path("/sys/block").exists() and name else None
+        return disk_of(os.major(st.st_dev), os.minor(st.st_dev))
     except OSError:
         return None
 

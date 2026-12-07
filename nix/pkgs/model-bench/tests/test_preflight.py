@@ -148,3 +148,31 @@ class EnvShape(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class WholeDisk(unittest.TestCase):
+    """The model store's busy-ness is a property of the physical disk, not its partition. Found on
+    the first real run: models on sda2 read at ~60 MB/s while Timeshift saturated sda1, yet the
+    partition's own counters showed 0% and preflight passed. Every load then timed out."""
+
+    def fake_sysfs(self, root):
+        import os
+        dev = os.path.join(root, "devices", "pci0", "block", "sda")
+        os.makedirs(os.path.join(dev, "sda2"))
+        open(os.path.join(dev, "sda2", "partition"), "w").write("2\n")
+        os.makedirs(os.path.join(root, "dev", "block"))
+        os.symlink(os.path.join(dev, "sda2"), os.path.join(root, "dev", "block", "8:2"))
+        os.makedirs(os.path.join(root, "block"))
+        return root
+
+    def test_a_partition_resolves_to_its_whole_disk(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            self.assertEqual(P.disk_of(8, 2, self.fake_sysfs(d)), "sda")
+
+    def test_a_whole_disk_stays_itself(self):
+        import os, tempfile
+        with tempfile.TemporaryDirectory() as d:
+            self.fake_sysfs(d)
+            os.symlink(os.path.join(d, "devices", "pci0", "block", "sda"), os.path.join(d, "dev", "block", "8:0"))
+            self.assertEqual(P.disk_of(8, 0, d), "sda")
