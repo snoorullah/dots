@@ -1,0 +1,203 @@
+"""Preflight: refuse to run on a busy machine. A refusal is recorded; nothing is run.
+
+decide() is pure: readings in, verdict out, so every refusal is testable from injected numbers.
+SysProbe reads the real machine (/proc, /sys, nvidia-smi); a reading it cannot take is ABSENT from
+the readings dict, and decide() refuses on an absent reading when strict (the default).
+"""
+import os
+import subprocess
+import time
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Dict, Iterable, List, Optional, Tuple
+
+MIB = 1 << 20
+
+
+@dataclass
+class Thresholds:
+    max_disk_util: float = 0.30       # fraction of wall time the model disk spent doing IO
+    ram_factor: float = 1.15          # MemAvailable must be >= model size x this
+    max_load_per_cpu: float = 0.5     # 1-minute load average per logical CPU
+    max_foreign_gpu_mib: int = 512    # VRAM held by processes that are not ours
+    window_s: float = 3.0             # how long the disk is sampled
+    strict: bool = True               # an unmeasurable reading refuses
+
+    @classmethod
+    def from_table(cls, t: dict) -> "Thresholds":
+        return cls(**{k: t[k] for k in cls.__dataclass_fields__ if k in t})
+
+
+def foreign(procs: Iterable[dict], own_pids: Iterable[int] = (), allow_names: Iterable[str] = ()) -> List[dict]:
+    own, allow = set(own_pids), list(allow_names)
+    return [p for p in procs if p["pid"] not in own and not any(n in os.path.basename(p["name"]) for n in allow)]
+
+
+def decide(r: dict, th: Thresholds, model_size_bytes: Optional[int],
+           own_pids: Iterable[int] = (), allow_names: Iterable[str] = ()) -> Tuple[bool, List[str]]:
+    why: List[str] = []
+
+    def unmeasured(what):
+        if th.strict:
+            why.append(f"unmeasured: {what} (strict preflight refuses without it)")
+
+    if "disk_util" not in r:
+        unmeasured("model disk utilisation")
+    elif r["disk_util"] > th.max_disk_util:
+        why.append(f"model disk busy: {r['disk_util']:.0%} utilised over the window, limit {th.max_disk_util:.0%}")
+    if model_size_bytes is None or "mem_available_bytes" not in r:
+        unmeasured("model size or available RAM")
+    elif r["mem_available_bytes"] < model_size_bytes * th.ram_factor:
+        why.append(f"not enough RAM: {r['mem_available_bytes'] / MIB:.0f} MiB available, "
+                   f"model needs {model_size_bytes * th.ram_factor / MIB:.0f} MiB ({th.ram_factor}x its size)")
+    if "load1" not in r or "cpus" not in r:
+        unmeasured("load average")
+    elif r["load1"] > th.max_load_per_cpu * r["cpus"]:
+        why.append(f"load average {r['load1']:.2f} above {th.max_load_per_cpu * r['cpus']:.2f} "
+                   f"({th.max_load_per_cpu} per CPU x {r['cpus']})")
+    if "gpu_processes" not in r:
+        unmeasured("GPU processes")
+    else:
+        for p in foreign(r["gpu_processes"], own_pids, allow_names):
+            if p["mib"] > th.max_foreign_gpu_mib:
+                why.append(f"foreign GPU process pid {p['pid']} ({p['name']}) holds {p['mib']} MiB, limit {th.max_foreign_gpu_mib}")
+    return (not why), why
+
+
+def env_record(r: dict, swap_used_bytes: Optional[int] = None, own_pids=(), allow_names=()) -> dict:
+    """The record's `env` object: only what was measured."""
+    e: dict = {}
+    g = r.get("gpu", {})
+    for src, dst in (("name", "gpu"), ("driver", "gpu_driver"), ("vram_total_mib", "vram_total_mib"),
+                     ("vram_used_mib", "vram_used_mib_before")):
+        if src in g:
+            e[dst] = g[src]
+    if "mem_available_bytes" in r:
+        e["ram_available_mib"] = r["mem_available_bytes"] // MIB
+    swap = swap_used_bytes if swap_used_bytes is not None else r.get("swap_used_bytes")
+    if swap is not None:
+        e["swap_used_mib"] = swap // MIB
+    if "disk_util" in r:
+        e["model_disk_util"] = round(r["disk_util"], 4)
+        e["model_disk_window_s"] = r.get("window_s", 0)
+    for k in ("load1", "load5", "load15", "cpus"):
+        if k in r:
+            e[k] = r[k]
+    if "gpu_processes" in r:
+        e["other_gpu_processes"] = foreign(r["gpu_processes"], own_pids, allow_names)
+    return e
+
+
+# ---- parsers (pure) -------------------------------------------------------------------------
+
+def parse_meminfo(txt: str) -> Dict[str, int]:
+    kb = {}
+    for line in txt.splitlines():
+        k, _, v = line.partition(":")
+        if v.split():
+            kb[k] = int(v.split()[0])
+    out = {}
+    if "MemAvailable" in kb:
+        out["mem_available_bytes"] = kb["MemAvailable"] * 1024
+    if "SwapTotal" in kb and "SwapFree" in kb:
+        out["swap_used_bytes"] = (kb["SwapTotal"] - kb["SwapFree"]) * 1024
+    return out
+
+
+def parse_diskstats(txt: str, name: str) -> Optional[int]:
+    """io_ticks (ms the device spent doing IO) of device `name`, or None."""
+    for line in txt.splitlines():
+        f = line.split()
+        if len(f) > 12 and f[2] == name:
+            return int(f[12])
+    return None
+
+
+def util_from_ticks(t0: int, t1: int, wall_s: float) -> float:
+    return max(0.0, min(1.0, (t1 - t0) / (wall_s * 1000.0)))
+
+
+def parse_compute_apps(txt: str) -> List[dict]:
+    out = []
+    for line in txt.splitlines():
+        f = [x.strip() for x in line.split(",")]
+        if len(f) == 3 and f[0].isdigit() and f[2].isdigit():
+            out.append({"pid": int(f[0]), "name": f[1], "mib": int(f[2])})
+    return out
+
+
+def parse_gpu(txt: str) -> dict:
+    f = [x.strip() for x in txt.strip().splitlines()[0].split(",")] if txt.strip() else []
+    if len(f) != 4 or not (f[2].isdigit() and f[3].isdigit()):
+        return {}
+    return {"name": f[0], "driver": f[1], "vram_total_mib": int(f[2]), "vram_used_mib": int(f[3])}
+
+
+# ---- the real machine -----------------------------------------------------------------------
+
+def _run(argv) -> Optional[str]:
+    try:
+        p = subprocess.run(argv, capture_output=True, text=True, timeout=15)
+        return p.stdout if p.returncode == 0 else None
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+
+
+def descendants(pid: int) -> set:
+    kids: Dict[int, List[int]] = {}
+    for d in Path("/proc").iterdir():
+        if d.name.isdigit():
+            try:
+                stat = (d / "stat").read_text()
+                ppid = int(stat[stat.rindex(")") + 2:].split()[1])
+                kids.setdefault(ppid, []).append(int(d.name))
+            except (OSError, ValueError):
+                continue
+    out, todo = {pid}, [pid]
+    while todo:
+        for k in kids.get(todo.pop(), []):
+            if k not in out:
+                out.add(k)
+                todo.append(k)
+    return out
+
+
+def block_device(path: Path) -> Optional[str]:
+    try:
+        st = os.stat(path)
+        link = os.path.realpath(f"/sys/dev/block/{os.major(st.st_dev)}:{os.minor(st.st_dev)}")
+        name = os.path.basename(link)
+        return name if Path("/sys/block").exists() and name else None
+    except OSError:
+        return None
+
+
+class SysProbe:
+    """Takes real readings. Anything it cannot read is left out of the dict."""
+
+    def readings(self, model_store: Optional[Path], window_s: float) -> dict:
+        r: dict = {"cpus": os.cpu_count() or 1, "window_s": window_s}
+        try:
+            r.update(parse_meminfo(Path("/proc/meminfo").read_text()))
+            la = Path("/proc/loadavg").read_text().split()
+            r.update(load1=float(la[0]), load5=float(la[1]), load15=float(la[2]))
+        except OSError:
+            pass
+        gpu = _run(["nvidia-smi", "--query-gpu=name,driver_version,memory.total,memory.used", "--format=csv,noheader,nounits"])
+        if gpu and parse_gpu(gpu):
+            r["gpu"] = parse_gpu(gpu)
+        apps = _run(["nvidia-smi", "--query-compute-apps=pid,process_name,used_memory", "--format=csv,noheader,nounits"])
+        if apps is not None:
+            r["gpu_processes"] = parse_compute_apps(apps)
+        dev = block_device(model_store) if model_store else None
+        if dev:
+            try:
+                t0 = parse_diskstats(Path("/proc/diskstats").read_text(), dev)
+                w0 = time.monotonic()
+                time.sleep(window_s)
+                t1 = parse_diskstats(Path("/proc/diskstats").read_text(), dev)
+                if t0 is not None and t1 is not None:
+                    r["disk_util"] = util_from_ticks(t0, t1, time.monotonic() - w0)
+            except OSError:
+                pass
+        return r

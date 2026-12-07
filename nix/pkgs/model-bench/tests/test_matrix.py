@@ -1,0 +1,124 @@
+import unittest
+
+from model_bench import matrix as M
+from tests.helpers import tmpdir
+
+BASE = '''
+[[model]]
+id = "m1"
+quant = "Q4_K_M"
+names = { ollama = "m1:tag", llama-server = "/models/m1.gguf" }
+
+[[model]]
+id = "m2"
+quant = "Q8_0"
+names = { ollama = "m2:tag" }
+
+[[runtime]]
+id = "ollama"
+kind = "ollama"
+endpoint = "http://127.0.0.1:11434"
+health = "/api/version"
+
+[[runtime]]
+id = "llama-server"
+kind = "llama-server"
+endpoint = "http://127.0.0.1:{port}"
+health = "/health"
+launch = ["llama-server", "-m", "{model}", "--port", "{port}"]
+
+[[agent]]
+id = "pi"
+kind = "pi"
+launch = ["pi", "--model", "{model_name}", "{prompt}"]
+turns = "pi-json"
+
+[[agent]]
+id = "claude-code"
+kind = "claude-code"
+launch = ["claude", "-p", "{prompt}"]
+env = { ANTHROPIC_BASE_URL = "{endpoint}" }
+turns = "claude-stream-json"
+'''
+
+
+def load_text(text):
+    p = tmpdir() / "matrix.toml"
+    p.write_text(text)
+    return M.load_matrix(p)
+
+
+def load(extra=""):
+    return load_text(BASE + extra)
+
+
+class Expand(unittest.TestCase):
+    def ids(self, m, pats=None):
+        return [c.id for c in M.expand(m, pats)]
+
+    def test_cross_product_skips_models_without_a_name_for_the_runtime(self):
+        self.assertEqual(self.ids(load()), [
+            "m1/ollama/pi", "m1/ollama/claude-code", "m1/llama-server/pi", "m1/llama-server/claude-code",
+            "m2/ollama/pi", "m2/ollama/claude-code"])
+
+    def test_exclude_removes_matching_cells(self):
+        m = load('\n[[exclude]]\nruntime = "llama-server"\nagent = "claude-code"\nreason = "no anthropic route"\n')
+        self.assertNotIn("m1/llama-server/claude-code", self.ids(m))
+        self.assertIn("m1/llama-server/pi", self.ids(m))
+
+    def test_cell_patterns_are_globs_on_the_cell_id(self):
+        self.assertEqual(self.ids(load(), ["m2/*"]), ["m2/ollama/pi", "m2/ollama/claude-code"])
+
+    def test_pattern_matching_nothing_is_an_error(self):
+        with self.assertRaisesRegex(M.MatrixError, "no cell"):
+            M.expand(load(), ["nope/*"])
+
+    def test_cell_carries_the_runtime_specific_model_name(self):
+        c = {c.id: c for c in M.expand(load())}
+        self.assertEqual(c["m1/ollama/pi"].model_name, "m1:tag")
+        self.assertEqual(c["m1/llama-server/pi"].model_name, "/models/m1.gguf")
+
+    def test_config_hash_is_stable_and_follows_the_config(self):
+        a = {c.id: c.config_hash for c in M.expand(load())}
+        b = {c.id: c.config_hash for c in M.expand(load())}
+        self.assertEqual(a, b)
+        c = {c.id: c.config_hash for c in M.expand(load_text(BASE.replace('["pi", "--model", "{model_name}", "{prompt}"]', '["pi", "-x", "{prompt}"]')))}
+        self.assertNotEqual(a["m1/ollama/pi"], c["m1/ollama/pi"])
+        self.assertEqual(a["m1/ollama/claude-code"], c["m1/ollama/claude-code"])
+
+
+class Validation(unittest.TestCase):
+    def bad(self, text, needle):
+        p = tmpdir() / "matrix.toml"
+        p.write_text(text)
+        with self.assertRaisesRegex(M.MatrixError, needle):
+            M.load_matrix(p)
+
+    def test_unknown_placeholder_in_a_template(self):
+        self.bad(BASE.replace('"{prompt}"]\nturns = "pi-json"', '"{promptt}"]\nturns = "pi-json"'), "promptt")
+
+    def test_duplicate_ids(self):
+        self.bad(BASE + '\n[[agent]]\nid = "pi"\nkind = "pi"\nlaunch = ["pi"]\nturns = "none"\n', "duplicate")
+
+    def test_exclude_naming_an_unknown_id(self):
+        self.bad(BASE + '\n[[exclude]]\nmodel = "ghost"\n', "ghost")
+
+    def test_model_name_for_an_unknown_runtime(self):
+        self.bad(BASE.replace('ollama = "m2:tag" }', 'ollama = "m2:tag", vllm = "x" }'), "vllm")
+
+    def test_launch_needs_model_placeholder_for_server_runtimes(self):
+        self.bad(BASE.replace('["llama-server", "-m", "{model}", "--port", "{port}"]', '["llama-server", "--port", "{port}"]'), "model")
+
+    def test_unknown_turn_counter(self):
+        self.bad(BASE.replace('turns = "pi-json"', 'turns = "mystery"'), "turns")
+
+
+class Preflight(unittest.TestCase):
+    def test_thresholds_default_and_override(self):
+        m = load('\n[preflight]\nmax_disk_util = 0.1\n')
+        self.assertEqual(m.preflight["max_disk_util"], 0.1)
+        self.assertIn("ram_factor", m.preflight)
+
+
+if __name__ == "__main__":
+    unittest.main()
