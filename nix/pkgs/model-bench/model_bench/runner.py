@@ -201,6 +201,9 @@ class Bench:
             m["wall_s"] = round(res.wall_s, 3)
             if counter.kind != "none":
                 m["turns"] = counter.turns
+            retries = agentmod.api_retries(rdir / "transcript.jsonl")
+            if retries:
+                m["api_retries"] = retries
             if vram.peak is not None:
                 m["peak_vram_mib"] = vram.peak
             delta = rtmod.counters_delta(before, after)

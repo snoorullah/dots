@@ -76,3 +76,12 @@ def transcript_error(kind: str, path: Path) -> Optional[str]:
         elif kind == "claude-stream-json" and j.get("type") == "result":
             last_err = (j.get("result") or "is_error") if j.get("is_error") else None
     return last_err
+
+
+def api_retries(path: Path) -> int:
+    """Claude Code emits a `system/api_retry` event per failed request (seen against a dead endpoint:
+    up to 10 with growing delays). Counting them tells a dead endpoint from a slow model."""
+    try:
+        return sum('"api_retry"' in line for line in path.read_text(errors="replace").splitlines())
+    except OSError:
+        return 0
