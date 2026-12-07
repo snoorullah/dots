@@ -151,8 +151,9 @@ class Validation:
     checks: dict
 
 
-def validate_task(task: Task, work_root: Optional[Path] = None) -> Validation:
-    """Zero model tokens. Builds two throwaway checkouts at base, tears them down."""
+def validate_task(task: Task, work_root: Optional[Path] = None, sandbox=None) -> Validation:
+    """Zero model tokens. Builds two throwaway checkouts at base, tears them down. The gate runs in the sandbox, exactly as
+    in a real run: a task whose gate only passes with network access or outside the sandbox is invalid."""
     problems: List[str] = []
     checks: dict = {}
     repo = task.repo_path
@@ -166,7 +167,7 @@ def validate_task(task: Task, work_root: Optional[Path] = None) -> Validation:
     wt_base, wt_ref = root / "base", root / "ref"
     try:
         gitutil.checkout_add(repo, wt_base, task.base, task.overlay)
-        res = run_gate(wt_base, task.gate, task.timeout_s, root / "log-base")
+        res = run_gate(wt_base, task.gate, task.timeout_s, root / "log-base", sandbox)
         checks["gate_on_base"] = {"passed": gate_passed(res, task.gate), "results": res}
         if checks["gate_on_base"]["passed"]:
             problems.append("gate passes on base: the task is already done or the gate proves nothing")
@@ -176,7 +177,7 @@ def validate_task(task: Task, work_root: Optional[Path] = None) -> Validation:
         if not ok:
             problems.append(f"reference.patch does not apply to base: {err}")
         else:
-            res = run_gate(wt_ref, task.gate, task.timeout_s, root / "log-ref")
+            res = run_gate(wt_ref, task.gate, task.timeout_s, root / "log-ref", sandbox)
             checks["gate_on_reference"] = {"passed": gate_passed(res, task.gate), "results": res}
             if not checks["gate_on_reference"]["passed"]:
                 problems.append("gate fails with the reference applied")

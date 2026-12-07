@@ -254,18 +254,36 @@ class Sandbox:
                 pass
         return out
 
+    def _env(self, path_dirs: List[str], extra_env: Dict[str, str]) -> Dict[str, str]:
+        """The environment inside the sandbox: the same fixed, secret-free set for an agent and for a gate."""
+        host_path = [d for d in os.environ.get("PATH", "").split(os.pathsep) if d and not _under(Path(d), self.hidden_roots())]
+        path = os.pathsep.join(dict.fromkeys([*path_dirs, *host_path, "/usr/bin", "/bin"]))
+        return {"HOME": HOME_IN, "TMPDIR": "/tmp", "PATH": path, "LANG": os.environ.get("LANG", "C.UTF-8"), "TERM": "dumb",
+                "GIT_AUTHOR_NAME": "model-bench", "GIT_AUTHOR_EMAIL": "bench@localhost",
+                "GIT_COMMITTER_NAME": "model-bench", "GIT_COMMITTER_EMAIL": "bench@localhost", "GIT_TERMINAL_PROMPT": "0",
+                **extra_env}
+
+    def wrap_gate(self, cmd: List[str], run: RunPaths) -> Wrapped:
+        """One gate argv inside the SAME profile as an agent (same hidden roots, same secret hiding, same fresh $HOME and
+        cleared environment, `.git` read-only), with NO network at all (an empty net namespace and no bridge) and the
+        gate's own clone as the only writable bind. The gate executes what the agent wrote, so it is confined like the agent."""
+        if os.sep in cmd[0] and not os.path.isabs(cmd[0]):
+            cmd = [str(run.worktree / cmd[0]), *cmd[1:]]       # `./check.sh` is relative to the clone, not to the harness
+        cmd = self.resolve(cmd)
+        _, path_dirs = self.runtime(cmd, {}, run, agent=False)
+        argv = [self.bwrap, *self.options(cmd, {}, run, agent=False)]
+        for k, v in self._env(path_dirs, {}).items():
+            argv += ["--setenv", k, v]
+        argv += ["--chdir", str(run.worktree), "--", *cmd]
+        return Wrapped(argv, {"PATH": "/usr/bin:/bin"})
+
     def wrap(self, cmd: List[str], extra_env: Dict[str, str], run: RunPaths, port: int) -> Wrapped:
         cmd = self.resolve(cmd)
         if run.config:  # the agent sees the writable copy where it expects its config
             cmd = [t.replace(str(run.config), CONFIG_IN) for t in cmd]
             extra_env = {k: v.replace(str(run.config), CONFIG_IN) for k, v in extra_env.items()}
         binds, path_dirs = self.runtime(cmd, extra_env, run)
-        host_path = [d for d in os.environ.get("PATH", "").split(os.pathsep) if d and not _under(Path(d), self.hidden_roots())]
-        path = os.pathsep.join(dict.fromkeys([*path_dirs, *host_path, "/usr/bin", "/bin"]))
-        env = {"HOME": HOME_IN, "TMPDIR": "/tmp", "PATH": path, "LANG": os.environ.get("LANG", "C.UTF-8"), "TERM": "dumb",
-               "GIT_AUTHOR_NAME": "model-bench", "GIT_AUTHOR_EMAIL": "bench@localhost",
-               "GIT_COMMITTER_NAME": "model-bench", "GIT_COMMITTER_EMAIL": "bench@localhost", "GIT_TERMINAL_PROMPT": "0",
-               **extra_env}
+        env = self._env(path_dirs, extra_env)
         sock = run.bridge_dir / "s"
         argv = [self.bwrap, *self.options(cmd, extra_env, run)]
         for k, v in env.items():

@@ -287,7 +287,7 @@ class Bench:
             ok, why = gitutil.apply_patch(wt_gate, patch)
             if not ok:
                 return self._finish(rec, "infra_error", rdir, reason=f"diff does not apply to a clean base: {why}", **out)
-            results = run_gate(wt_gate, task.gate, task.timeout_s, rdir / "gate")
+            results = run_gate(wt_gate, task.gate, task.timeout_s, rdir / "gate", self.sandbox)
             rec["artifacts"]["gate_dir"] = str(rdir / "gate")
             out["gates"] = results
             m["total_s"] = round(time.monotonic() - t_total, 3)

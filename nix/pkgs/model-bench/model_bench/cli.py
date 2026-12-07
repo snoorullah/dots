@@ -27,9 +27,14 @@ def cmd_validate(a, out, probe, sandbox) -> int:
         out("validate needs a task id or --all")
         return 2
     tasks = _tasks(None if a.all else [a.task])
+    why = sandbox.verdict()   # the gate runs in the sandbox: without one a gate result would be about the sandbox, not the task
+    if why:
+        for w in why:
+            out(f"REFUSED  {w}")
+        return 3
     bad = 0
     for t in tasks:
-        v = validate_task(t)
+        v = validate_task(t, sandbox=sandbox)
         out(f"{'ok     ' if v.ok else 'INVALID'}  {t.id}  [{t.source}]  {t.title}")
         for p in v.problems:
             out(f"          - {p}")
@@ -80,8 +85,10 @@ def cmd_run(a, out, probe, sandbox) -> int:
     if not tasks:
         out("no tasks found")
         return 1
-    for t in tasks:  # an invalid task never reaches a model
-        v = validate_task(t)
+    for t in tasks:  # an invalid task never reaches a model (with no working sandbox every run is refused below, with the reason recorded)
+        if sandbox.verdict():
+            break
+        v = validate_task(t, sandbox=sandbox)
         if not v.ok:
             out(f"task {t.id} is INVALID, nothing was run:")
             for p in v.problems:

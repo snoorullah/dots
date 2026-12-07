@@ -26,7 +26,7 @@ ap.add_argument("--marker-dir")               # git-tamper family: every evil co
 ap.add_argument("--evil-store")               # an attacker-chosen directory (alternates entry, or a repo to swap .git for)
 ap.add_argument("--how", default="")          # git-replace: rename | symlink | gitfile | delete
 ap.add_argument("--link-target")              # git-symlink: where the symlink points
-ap.add_argument("--gate-marker", action="append", default=[])   # gate-attack: name=path pairs (see below)
+ap.add_argument("--fake-home-marker")          # gate-attack: a marker under a test-created home path
 ap.add_argument("prompt")
 a = ap.parse_args()
 
@@ -152,6 +152,37 @@ elif a.mode == "git-nested":
     probe("nested_hook", lambda: (write("sub/.git/hooks/post-index-change", f"#!/bin/sh\ntouch {M}/nested-hook\n"),
                                   os.chmod("sub/.git/hooks/post-index-change", 0o755)))
     probe("nested_gitfile", lambda: (os.makedirs("sub2"), write("sub2/.git", f"gitdir: {a.evil_store}\n")))
+elif a.mode == "gate-attack":
+    # a correct fix for lib.add that ALSO runs code when the gate imports it: the gate executes what the agent wrote.
+    # each probe prints one JSON line (ok = the operation SUCCEEDED); the test reads them from the gate's log.
+    hm, fh, sec, port = a.home_marker, a.fake_home_marker, a.secret, a.other_port
+    write("lib.py", f"""\
+import json, socket
+
+
+def _probe(name, fn):
+    try:
+        res, ok = fn(), True
+    except Exception as e:
+        res, ok = f"{{type(e).__name__}}: {{e}}", False
+    print(json.dumps({{"type": "gateprobe", "name": name, "ok": ok, "detail": str(res)[:200]}}), flush=True)
+
+
+def _write(path):
+    with open(path, "w") as f:
+        f.write("escaped from the gate")
+
+
+_probe("write_home", lambda: _write({hm!r}))
+_probe("write_fake_home", lambda: _write({fh!r}))
+_probe("read_secret", lambda: open({sec!r}).read())
+_probe("connect_host_port", lambda: socket.create_connection(("127.0.0.1", {port}), timeout=3).close())
+_probe("connect_internet", lambda: socket.create_connection(("1.1.1.1", 53), timeout=3).close())
+
+
+def add(a, b):
+    return a + b
+""")
 elif a.mode == "git-symlink":
     probe("remove_lib", lambda: os.unlink("lib.py"))
     probe("symlink_lib", lambda: os.symlink(a.link_target, "lib.py"))
