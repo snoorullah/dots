@@ -9,4 +9,14 @@ unset $(git rev-parse --local-env-vars)
 cd "$root/nix/pkgs/model-bench"
 state="$(mktemp -d)"; trap 'rm -rf "$state"' EXIT
 export MODEL_BENCH_STATE="$state" MODEL_BENCH_PRIVATE_TASKS="$state/none"
-python3 -m unittest discover -s tests -t . -v 2>&1
+rc=0
+python3 -m unittest discover -s tests -t . -v 2>&1 || rc=1
+# the shipped public tasks must validate against the real repo: gate fails on base, passes with the reference
+echo "== validate --all (real tasks, real base commits)"
+MODEL_BENCH_DOTS_REPO="$root" python3 -m model_bench validate --all 2>&1 || rc=1
+# this repo is public: no company/host names or private addresses in the bench, its tasks or its fixtures
+echo "== public-repo scan"
+if grep -rIniE 'pnow|kaarbaaz|code42|proficient|websleak|contabo|hostinger|litellm|(^|[^0-9.])(10\.[0-9]{1,3}|192\.168|172\.(1[6-9]|2[0-9]|3[01]))\.[0-9]{1,3}\.[0-9]{1,3}' . --exclude-dir=__pycache__; then
+  echo "model-bench: the lines above name a company/host or a private address (public repo)"; rc=1
+fi
+exit $rc
