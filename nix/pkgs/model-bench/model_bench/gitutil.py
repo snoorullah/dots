@@ -284,5 +284,7 @@ def patch_numstat(repo_cwd: Path, patch_path: Path) -> List[Tuple[str, int, int,
 
 
 def apply_patch(worktree: Path, patch: bytes) -> Tuple[bool, str]:
+    if not patch.strip():      # an agent that changed nothing: the gate runs on the base (and fails), `git apply` would refuse an empty patch
+        return True, ""
     p = hgit(["apply", "--binary", "--whitespace=nowarn", "-"], worktree, check=False, input=patch)
     return p.returncode == 0, p.stderr.decode("utf-8", "replace").strip()

@@ -25,9 +25,10 @@ The command that runs (profile = everything before the `--`, hashed into the rec
     -- python bridge.py inside --sock S --port P -- <agent argv>
 
 Network: the sandbox has its own, empty network namespace (only `lo`). The model endpoint is bridged: the
-harness forwards a unix socket in the run dir to 127.0.0.1:P; inside, bridge.py listens on 127.0.0.1:P (the
-same port, so the agent's configured URL is unchanged) and connects to that socket. No DNS, no internet, no
-other host port.
+harness serves a unix socket in the run dir and forwards the requests it allows to 127.0.0.1:P (an HTTP-aware
+forwarder with a method + path allowlist per runtime kind, see bridge.py); inside, bridge.py listens on 127.0.0.1:P
+(the same port, so the agent's configured URL is unchanged) and connects to that socket. No DNS, no internet, no
+other host port. The gate gets no network at all (`wrap_gate`).
 """
 import hashlib
 import os
@@ -295,13 +296,15 @@ class Sandbox:
 
     # ------------------------------------------------------------------ the model-endpoint bridge (host half)
     @contextmanager
-    def bridge(self, bridge_dir: Path, port: int) -> Iterator[Path]:
+    def bridge(self, bridge_dir: Path, port: int, kind: str, log: Optional[Path] = None) -> Iterator[Path]:
+        """The host half of the bridge: an HTTP-aware forwarder that lets only `kind`'s allowlisted requests through."""
         bridge_dir.mkdir(parents=True, exist_ok=True)
         os.chmod(bridge_dir, 0o700)
         sock = bridge_dir / "s"
         if len(str(sock)) > 100:
             raise SandboxError(f"bridge socket path too long for a unix socket: {sock}")
-        p = subprocess.Popen([sys.executable, str(BRIDGE_PY), "host", "--sock", str(sock), "--target", str(port)],
+        p = subprocess.Popen([sys.executable, str(BRIDGE_PY), "host", "--sock", str(sock), "--target", str(port), "--kind", kind,
+                              *(["--log", str(log)] if log else [])],
                              stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                              start_new_session=True)
         try:

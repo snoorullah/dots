@@ -172,7 +172,7 @@ class Confinement(BenchCase):
 
     def test_f3_the_model_endpoint_answers_through_the_bridge(self):
         self.assertTrue(self.probes["endpoint"]["ok"], self.probes["endpoint"])
-        self.assertEqual(json.loads(self.probes["endpoint"]["detail"]), {"status": "ok"})
+        self.assertEqual(json.loads(self.probes["endpoint"]["detail"])["data"][0]["id"], "stub")
 
 
 def scan(token):

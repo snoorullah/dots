@@ -1,0 +1,6 @@
+{"agent": "claude-code", "method": "HEAD", "path": "/api/hello", "runtime": "llama-server", "verdict": "deny"}
+{"agent": "claude-code", "method": "POST", "path": "/v1/messages", "runtime": "llama-server", "verdict": "allow"}
+{"agent": "pi", "method": "POST", "path": "/v1/chat/completions", "runtime": "llama-server", "verdict": "allow"}
+{"agent": "claude-code", "method": "HEAD", "path": "/api/hello", "runtime": "ollama", "verdict": "deny"}
+{"agent": "claude-code", "method": "POST", "path": "/v1/messages", "runtime": "ollama", "verdict": "allow"}
+{"agent": "pi", "method": "POST", "path": "/v1/chat/completions", "runtime": "ollama", "verdict": "allow"}

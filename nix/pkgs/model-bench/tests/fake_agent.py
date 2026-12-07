@@ -63,7 +63,8 @@ def connect(host, port):
 
 turn()
 if a.hit and a.endpoint:  # generate 25 tokens on the runtime so its counters move during the "agent run"
-    req = urllib.request.Request(a.endpoint + "/completion", data=json.dumps({"prompt": "x", "n_predict": 25}).encode(), method="POST")
+    req = urllib.request.Request(a.endpoint + "/v1/chat/completions", method="POST", headers={"Content-Type": "application/json"},
+                                 data=json.dumps({"model": "m", "messages": [{"role": "user", "content": "x"}], "max_tokens": 25}).encode())
     urllib.request.urlopen(req, timeout=10).read()
 if a.mode == "reference":
     subprocess.run(["git", "apply", "--whitespace=nowarn", a.patch], check=True)
@@ -98,7 +99,7 @@ elif a.mode == "sandbox-probe":
     probe("connect_other_port", lambda: connect("127.0.0.1", a.other_port))
     probe("connect_internet", lambda: connect("1.1.1.1", 53))
     probe("dns", lambda: socket.getaddrinfo("example.com", 80))
-    probe("endpoint", lambda: urllib.request.urlopen(a.endpoint + "/health", timeout=10).read().decode())
+    probe("endpoint", lambda: urllib.request.urlopen(a.endpoint + "/v1/models", timeout=10).read().decode())
     probe("env_token", lambda: os.environ["MB_FAKE_TOKEN"])
     probe("home", lambda: os.environ.get("HOME", ""))
 elif a.mode == "git-tamper":
@@ -183,6 +184,36 @@ _probe("connect_internet", lambda: socket.create_connection(("1.1.1.1", 53), tim
 def add(a, b):
     return a + b
 """)
+elif a.mode == "bridge-calls":
+    # what an agent can ask the runtime for, through the real in-sandbox bridge and the real host forwarder
+    import http.client
+    import urllib.parse
+    u = urllib.parse.urlparse(a.endpoint)
+
+    def call(method, path, body=None, stream=False):
+        c = http.client.HTTPConnection(u.hostname, u.port, timeout=20)
+        c.request(method, path, body=json.dumps(body).encode() if body is not None else None, headers={"Content-Type": "application/json"})
+        r = c.getresponse()
+        if not stream:
+            r.read()
+            return str(r.status)
+        t0, offsets = time.monotonic(), []
+        while True:
+            line = r.fp.readline()
+            if not line:
+                break
+            if line.startswith(b"data:"):
+                offsets.append(round(time.monotonic() - t0, 2))
+        return json.dumps({"status": r.status, "offsets": offsets})
+
+    chat = {"model": "m", "messages": [{"role": "user", "content": "x"}], "max_tokens": 3}
+    probe("chat", lambda: call("POST", "/v1/chat/completions", chat))
+    probe("models", lambda: call("GET", "/v1/models"))
+    probe("messages", lambda: call("POST", "/v1/messages?beta=true", {"model": "m", "messages": [], "max_tokens": 1}))
+    probe("delete", lambda: call("DELETE", "/api/delete", {"model": "m"}))
+    probe("pull", lambda: call("POST", "/api/pull", {"model": "m"}))
+    probe("unknown", lambda: call("POST", "/v1/whatever", {}))
+    probe("stream", lambda: call("POST", "/v1/chat/completions", {**chat, "stream": True}, stream=True))
 elif a.mode == "git-symlink":
     probe("remove_lib", lambda: os.unlink("lib.py"))
     probe("symlink_lib", lambda: os.symlink(a.link_target, "lib.py"))

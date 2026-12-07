@@ -18,6 +18,8 @@ ap.add_argument("-m", "--model", default="")
 ap.add_argument("--marker")
 ap.add_argument("--load-delay", type=float, default=0.0)
 ap.add_argument("--die", action="store_true")
+ap.add_argument("--reqlog", help="append one JSON line per request received: {method, path}, whatever the answer")
+ap.add_argument("--sse-delay", type=float, default=0.01, help="seconds between streamed chunks")
 args = ap.parse_args()
 if args.die:
     sys.exit(5)
@@ -27,9 +29,70 @@ LOCK = threading.Lock()
 C = {"pt": 0.0, "ps": 0.0, "gt": 0.0, "gs": 0.0}
 
 
+def record(method, path):
+    if args.reqlog:
+        with LOCK, open(args.reqlog, "a") as f:
+            f.write(json.dumps({"method": method, "path": path}) + "\n")
+
+
+def chat_chunks(model):
+    base = {"id": "chatcmpl-stub", "object": "chat.completion.chunk", "created": 0, "model": model}
+    return [f"data: {json.dumps({**base, 'choices': [{'index': 0, 'delta': {'role': 'assistant', 'content': w}, 'finish_reason': None}]})}\n"
+            for w in ("one ", "two ", "three ", "four ")] + [
+        f"data: {json.dumps({**base, 'choices': [{'index': 0, 'delta': {}, 'finish_reason': 'stop'}], 'usage': {'prompt_tokens': 5, 'completion_tokens': 4, 'total_tokens': 9}})}\n",
+        "data: [DONE]\n"]
+
+
+def message_events(model):
+    ev = lambda name, d: f"event: {name}\ndata: {json.dumps(d)}\n"
+    return [ev("message_start", {"type": "message_start", "message": {"id": "msg_stub", "type": "message", "role": "assistant", "model": model, "content": [],
+                                                                  "stop_reason": None, "usage": {"input_tokens": 5, "output_tokens": 0}}}),
+            ev("content_block_start", {"type": "content_block_start", "index": 0, "content_block": {"type": "text", "text": ""}}),
+            *[ev("content_block_delta", {"type": "content_block_delta", "index": 0, "delta": {"type": "text_delta", "text": w}}) for w in ("one ", "two ", "three ", "four ")],
+            ev("content_block_stop", {"type": "content_block_stop", "index": 0}),
+            ev("message_delta", {"type": "message_delta", "delta": {"stop_reason": "end_turn"}, "usage": {"output_tokens": 4}}),
+            ev("message_stop", {"type": "message_stop"})]
+
+
 class H(BaseHTTPRequestHandler):
     def log_message(self, *a):
         pass
+
+    def do_DELETE(self):
+        record("DELETE", self.path)
+        self.send(200, {"deleted": True})
+
+    def openai_and_anthropic(self, method, b):
+        """The routes both runtimes serve for agents (OpenAI and Anthropic compatible). True when answered."""
+        path = self.path.split("?")[0]
+        model = b.get("model", "stub")
+        if method == "GET" and path == "/v1/models":
+            self.send(200, {"object": "list", "data": [{"id": "stub", "object": "model", "created": 0, "owned_by": "stub"}]})
+        elif method == "POST" and path == "/v1/chat/completions":
+            if args.mode == "llama":     # llama-server counts every generated token, whichever route asked for it
+                n = int(b.get("max_tokens", 8))
+                with LOCK:
+                    C["gt"] += n
+                    C["gs"] += n / 250.0
+                    C["pt"] += 10
+                    C["ps"] += 0.1
+            if b.get("stream"):
+                self.stream(chat_chunks(model), delay=args.sse_delay)
+            else:
+                self.send(200, {"id": "chatcmpl-stub", "object": "chat.completion", "created": 0, "model": model,
+                                "choices": [{"index": 0, "message": {"role": "assistant", "content": "done"}, "finish_reason": "stop"}],
+                                "usage": {"prompt_tokens": 5, "completion_tokens": 1, "total_tokens": 6}})
+        elif method == "POST" and path == "/v1/messages":
+            if b.get("stream"):
+                self.stream(message_events(model), delay=args.sse_delay)
+            else:
+                self.send(200, {"id": "msg_stub", "type": "message", "role": "assistant", "model": model, "content": [{"type": "text", "text": "done"}],
+                                "stop_reason": "end_turn", "usage": {"input_tokens": 5, "output_tokens": 1}})
+        elif method == "POST" and path == "/v1/messages/count_tokens":
+            self.send(200, {"input_tokens": 5})
+        else:
+            return False
+        return True
 
     def send(self, code, body, ctype="application/json"):
         data = body if isinstance(body, bytes) else (body if isinstance(body, str) else json.dumps(body)).encode()
@@ -40,19 +103,37 @@ class H(BaseHTTPRequestHandler):
         self.wfile.write(data)
 
     def body(self):
-        n = int(self.headers.get("Content-Length") or 0)
-        return json.loads(self.rfile.read(n) or b"{}")
+        if "chunked" in (self.headers.get("Transfer-Encoding") or "").lower():
+            raw = b""
+            while True:
+                n = int(self.rfile.readline().split(b";")[0].strip() or b"0", 16)
+                if n == 0:
+                    while self.rfile.readline() not in (b"\r\n", b"\n", b""):
+                        pass
+                    break
+                raw += self.rfile.read(n)
+                self.rfile.readline()
+        else:
+            raw = self.rfile.read(int(self.headers.get("Content-Length") or 0))
+        try:
+            return json.loads(raw or b"{}")
+        except ValueError:
+            return {}
 
-    def stream(self, lines):
+    def stream(self, lines, delay=0.01):
         self.send_response(200)
         self.send_header("Content-Type", "text/event-stream")
+        self.send_header("Cache-Control", "no-cache")
         self.end_headers()
         for l in lines:
             self.wfile.write((l + "\n").encode())
             self.wfile.flush()
-            time.sleep(0.01)
+            time.sleep(delay)
 
     def do_GET(self):
+        record("GET", self.path)
+        if self.openai_and_anthropic("GET", {}):
+            return
         if args.mode == "llama":
             if self.path == "/health":
                 return self.send(200 if time.monotonic() >= READY_AT else 503, {"status": "ok"})
@@ -71,7 +152,12 @@ class H(BaseHTTPRequestHandler):
         self.send(404, {"error": "not found"})
 
     def do_POST(self):
+        record("POST", self.path)
         b = self.body()
+        if self.openai_and_anthropic("POST", b):
+            return
+        if self.path == "/api/pull":
+            return self.send(200, {"status": "success"})
         if args.mode == "llama" and self.path == "/completion":
             n = int(b.get("n_predict", 8))
             with LOCK:

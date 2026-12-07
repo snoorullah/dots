@@ -3,16 +3,27 @@
 The sandbox has an empty network namespace, so the agent cannot reach the model endpoint directly. Two
 halves of a pipe cross the boundary through a unix socket in the run's bridge directory:
 
-  host    python bridge.py host   --sock S --target PORT          listens on S, connects to 127.0.0.1:PORT
+  host    python bridge.py host   --sock S --target PORT --kind KIND [--log F]
+                                                                   listens on S, speaks HTTP to 127.0.0.1:PORT, and
+                                                                   forwards ONLY the method + path pairs ALLOW lists
+                                                                   for KIND (everything else gets a 403 and a log line)
   inside  python bridge.py inside --sock S --port PORT [--seed SRC DST] -- CMD...
                                                                    copies SRC (read-only) to DST (writable) first,
                                                                    listens on 127.0.0.1:PORT (same port, so
                                                                    the agent's endpoint URL is unchanged),
                                                                    connects to S, runs CMD, exits with its code
 
-Nothing but that one port is reachable from inside: no DNS, no internet, no other host service.
+Nothing but that one port is reachable from inside: no DNS, no internet, no other host service. The host half is the
+trust boundary: the inside half is a dumb byte pipe, so what an agent can ask the runtime for is decided here, outside
+the sandbox. A runtime's API also has routes that delete or pull models (Ollama's /api/delete and /api/pull) or administer
+the server; an agent needs inference only.
+
+The host half parses each request head, checks method and path, forwards the head with `Connection: close` and exactly the
+body the framing announces (Content-Length or chunked), then streams the response back as it arrives, chunk by chunk, so
+SSE passes through unbuffered. One request per connection: a second request can never ride behind an allowed one.
 """
 import argparse
+import json
 import os
 import shutil
 import socket
@@ -64,6 +75,228 @@ def _serve(listener: socket.socket, connect) -> None:
         threading.Thread(target=one, args=(conn,), daemon=True).start()
 
 
+# ---------------------------------------------------------------------------------------------------------- the allowlist
+# Per runtime kind, the (method, path) pairs an agent may use. Exact match on the path without its query string; no
+# percent-encoding, `//`, `.` or `..` segments are accepted at all. Evidence for each entry: tests/observed-requests.jsonl
+# (what the real `pi` and `claude` binaries sent through this bridge against a request-logging stub).
+_INFERENCE = frozenset({
+    ("POST", "/v1/chat/completions"),     # pi (OpenAI-compatible provider); the OpenAI route of both runtimes
+    ("POST", "/v1/messages"),             # Claude Code (Anthropic route, sent as /v1/messages?beta=true)
+    ("POST", "/v1/messages/count_tokens"),  # Anthropic token counting: read-only compute, same family as /v1/messages
+    ("GET", "/v1/models"),                # model listing: read-only
+})
+ALLOW = {
+    "ollama": _INFERENCE,       # NOT /api/delete, /api/pull, /api/push, /api/create, /api/copy, /api/generate, /api/show, ...
+    "llama-server": _INFERENCE,  # NOT /completion, /slots, /props, /metrics, /health, /lora-adapters, /v1/completions, ...
+}
+MAX_HEAD = 64 * 1024
+_HOP = {"connection", "proxy-connection", "keep-alive", "te", "trailer", "upgrade", "expect", "transfer-encoding", "content-length"}
+
+
+class BadRequest(Exception):
+    def __init__(self, status: int, why: str):
+        super().__init__(why)
+        self.status, self.why = status, why
+
+
+def _read_head(rfile):
+    """(method, target, version, [(name, value)]) from a buffered reader, or BadRequest. Strict: CRLF only, no folding."""
+    first = rfile.readline(MAX_HEAD + 1)
+    if not first:
+        raise BadRequest(0, "closed before a request")
+    if len(first) > MAX_HEAD or not first.endswith(b"\r\n"):
+        raise BadRequest(400, "bad request line")
+    try:
+        method, target, version = first[:-2].decode("ascii").split(" ")
+    except (ValueError, UnicodeDecodeError):
+        raise BadRequest(400, "bad request line")
+    if version not in ("HTTP/1.1", "HTTP/1.0"):
+        raise BadRequest(400, "unsupported HTTP version")
+    headers, size = [], len(first)
+    while True:
+        line = rfile.readline(MAX_HEAD + 1)
+        size += len(line)
+        if size > MAX_HEAD or not line.endswith(b"\r\n"):
+            raise BadRequest(431 if size > MAX_HEAD else 400, "bad or oversized headers")
+        if line == b"\r\n":
+            return method, target, version, headers
+        if line[:1] in (b" ", b"\t"):
+            raise BadRequest(400, "obsolete header folding")
+        name, sep, value = line[:-2].partition(b":")
+        if not sep or not name or name != name.strip() or b" " in name or b"\t" in name:
+            raise BadRequest(400, "bad header")
+        try:
+            headers.append((name.decode("ascii"), value.decode("latin-1").strip()))
+        except UnicodeDecodeError:
+            raise BadRequest(400, "bad header")
+
+
+def _route(method: str, target: str, kind: str):
+    """(path, None) when allowed, (path, reason) when not."""
+    path = target.split("?", 1)[0]
+    if not target.startswith("/") or "#" in target:
+        return path, "only origin-form request targets are accepted"
+    if any(c in path for c in ("%", "\\", ";")) or "//" in path or "/./" in path or "/../" in path or path.endswith(("/.", "/..")) \
+            or not path.isprintable() or " " in path:
+        return path, "path is not in canonical form"
+    if (method, path) not in ALLOW[kind]:
+        return path, f"{method} {path} is not on the allowlist for {kind}"
+    return path, None
+
+
+def _body_plan(headers):
+    """('none'|'length'|'chunked', n). BadRequest on anything ambiguous (request smuggling)."""
+    cl = [v for n, v in headers if n.lower() == "content-length"]
+    te = [v for n, v in headers if n.lower() == "transfer-encoding"]
+    if te:
+        if cl or [t.strip().lower() for v in te for t in v.split(",")] != ["chunked"]:
+            raise BadRequest(400, "ambiguous or unsupported message framing")
+        return "chunked", 0
+    if cl:
+        if len(set(cl)) != 1 or not cl[0].isdigit():
+            raise BadRequest(400, "bad Content-Length")
+        return "length", int(cl[0])
+    return "none", 0
+
+
+def _copy_body(rfile, up, plan, n):
+    """Forward exactly the body the head announced, nothing more."""
+    if plan == "length":
+        while n:
+            data = rfile.read(min(n, 65536))
+            if not data:
+                raise BadRequest(400, "body ended early")
+            up.sendall(data)
+            n -= len(data)
+    elif plan == "chunked":
+        while True:
+            line = rfile.readline(MAX_HEAD)
+            if not line.endswith(b"\r\n"):
+                raise BadRequest(400, "bad chunk framing")
+            up.sendall(line)
+            try:
+                size = int(line[:-2].split(b";", 1)[0], 16)
+            except ValueError:
+                raise BadRequest(400, "bad chunk size")
+            if size == 0:
+                while True:      # trailers, then the final blank line
+                    t = rfile.readline(MAX_HEAD)
+                    if not t.endswith(b"\r\n"):
+                        raise BadRequest(400, "bad chunk trailer")
+                    up.sendall(t)
+                    if t == b"\r\n":
+                        return
+            left = size + 2
+            while left:
+                data = rfile.read(min(left, 65536))
+                if not data:
+                    raise BadRequest(400, "body ended early")
+                up.sendall(data)
+                left -= len(data)
+
+
+class Log:
+    def __init__(self, path):
+        self.path, self.lock = path, threading.Lock()
+
+    def write(self, **kv):
+        if not self.path:
+            return
+        kv = {"ts": round(time.time(), 3), **kv}
+        with self.lock, open(self.path, "a") as f:
+            f.write(json.dumps(kv, sort_keys=True) + "\n")
+
+
+def _reply(conn, status, reason, body):
+    data = json.dumps({"error": {"message": body, "type": "model-bench-bridge"}}).encode()
+    conn.sendall(f"HTTP/1.1 {status} {reason}\r\nContent-Type: application/json\r\nContent-Length: {len(data)}\r\n"
+                 f"Connection: close\r\n\r\n".encode() + data)
+
+
+def _handle(conn, target_port: int, kind: str, log: "Log") -> None:
+    up = None
+    try:
+        conn.settimeout(120)
+        rfile = conn.makefile("rb", buffering=65536)
+        try:
+            method, target, version, headers = _read_head(rfile)
+            path, denied = _route(method, target, kind)
+            if denied:
+                log.write(method=method, path=path, verdict="deny", reason=denied)
+                _reply(conn, 403, "Forbidden", f"model-bench bridge: {denied}")
+                return
+            plan, n = _body_plan(headers)
+            if any(name.lower() == "upgrade" for name, _ in headers):
+                raise BadRequest(400, "Upgrade is not supported")
+        except BadRequest as e:
+            if e.status:
+                log.write(method="?", path="?", verdict="deny", reason=e.why)
+                _reply(conn, e.status, "Bad Request", f"model-bench bridge: {e.why}")
+            return
+        try:
+            up = socket.create_connection(("127.0.0.1", target_port), timeout=10)
+        except OSError as e:
+            log.write(method=method, path=path, verdict="error", reason=f"upstream: {e}")
+            _reply(conn, 502, "Bad Gateway", "model-bench bridge: the model runtime is not reachable")
+            return
+        up.settimeout(None)
+        out = [f"{method} {target} HTTP/1.1"] + [f"{k}: {v}" for k, v in headers if k.lower() not in _HOP]
+        if plan == "length":
+            out.append(f"Content-Length: {n}")
+        elif plan == "chunked":
+            out.append("Transfer-Encoding: chunked")
+        out.append("Connection: close")
+        up.sendall(("\r\n".join(out) + "\r\n\r\n").encode("latin-1"))
+        if any(k.lower() == "expect" and v.lower() == "100-continue" for k, v in headers):
+            conn.sendall(b"HTTP/1.1 100 Continue\r\n\r\n")
+        try:
+            _copy_body(rfile, up, plan, n)
+        except BadRequest as e:
+            log.write(method=method, path=path, verdict="deny", reason=e.why)
+            _reply(conn, 400, "Bad Request", f"model-bench bridge: {e.why}")
+            return
+        log.write(method=method, path=path, verdict="allow")
+        conn.settimeout(None)
+        up_sock = up
+
+        def watch():     # the agent hung up (or sent a second request): stop the runtime working for nobody
+            try:
+                conn.recv(1)
+            except OSError:
+                return
+            for how in (socket.SHUT_RDWR,):
+                try:
+                    up_sock.shutdown(how)
+                except OSError:
+                    pass
+
+        threading.Thread(target=watch, daemon=True).start()
+        while True:
+            data = up.recv(65536)
+            if not data:
+                break
+            conn.sendall(data)      # as it arrives: no buffering, SSE passes through chunk by chunk
+    except OSError:
+        pass
+    finally:
+        for sk in (up, conn):
+            if sk:
+                try:
+                    sk.shutdown(socket.SHUT_RDWR)
+                except OSError:
+                    pass
+                sk.close()
+
+
+def _serve_http(listener, target_port: int, kind: str, log: "Log") -> None:
+    while True:
+        try:
+            conn, _ = listener.accept()
+        except OSError:
+            return
+        threading.Thread(target=_handle, args=(conn, target_port, kind, log), daemon=True).start()
+
+
 def _watch_parent() -> None:
     """Exit when the process that started us is gone (the harness killed it)."""
     parent = os.getppid()
@@ -84,18 +317,14 @@ def _unix(path: str):
     return connect
 
 
-def _tcp(port: int):
-    def connect():
-        return socket.create_connection(("127.0.0.1", port), timeout=10)
-    return connect
-
-
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="side", required=True)
     h = sub.add_parser("host")
     h.add_argument("--sock", required=True)
     h.add_argument("--target", type=int, required=True)
+    h.add_argument("--kind", required=True, choices=sorted(ALLOW), help="runtime kind: selects the allowlist")
+    h.add_argument("--log", help="append one JSON line per request: method, path, verdict (allow/deny), reason")
     i = sub.add_parser("inside")
     i.add_argument("--sock", required=True)
     i.add_argument("--port", type=int, required=True)
@@ -114,7 +343,7 @@ def main(argv=None) -> int:
         ls.bind(a.sock)
         os.chmod(a.sock, 0o600)
         ls.listen(64)
-        _serve(ls, _tcp(a.target))
+        _serve_http(ls, a.target, a.kind, Log(a.log))
         return 0
     if not cmd:
         ap.error("inside needs `-- CMD...`")

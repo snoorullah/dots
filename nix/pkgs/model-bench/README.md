@@ -30,7 +30,7 @@ The gate's own files (overlay files and any path a gate argv names) are always f
 
 1. One fresh clone per run at `base` (`git clone --shared`, origin removed). The agent runs inside it, in the sandbox below.
 2. After the agent exits the harness computes the diff, checks scope, applies the diff to a second clean
-   clone and runs the gate there.
+   clone and runs the gate there, in the same sandbox with no network at all (see `The gate` below).
 3. Timeouts and turn limits are enforced by the harness with process-group kills (exact pgid).
 4. Preflight refuses on a busy model disk, short RAM, high load, a foreign GPU process or a sandbox that does not work, and records `refused`.
 5. A value the bench could not measure is absent from the record. Never 0, never estimated.
@@ -45,7 +45,8 @@ namespaces; a nix bubblewrap on PATH cannot). There is no flag to turn it off.
 | writes only the run clone | whole filesystem `--ro-bind / /`; the clone is the only `--bind` |
 | no secrets | `/home`, `/run` (docker, ssh-agent, dbus, keyring sockets), `/root` and every non-system top-level dir are empty tmpfs; `--clearenv`; fresh `HOME=/tmp/home` |
 | scratch is private | `--tmpfs /tmp` |
-| no network but the model | `--unshare-all` (empty net namespace); a unix socket in the run dir is bridged to `127.0.0.1:<port>`, and a forwarder inside listens on the same port |
+| no network but the model | `--unshare-all` (empty net namespace); a unix socket in the run dir is served by an HTTP-aware forwarder on the host (method + path allowlist, see `The bridge`), and a pipe inside listens on the same port |
+| the agent's `.git` is read-only | `worktree/.git` is bound read-only over the writable clone: the agent cannot edit its config or hooks, nor rename or replace it (see `The agent's checkout is hostile`) |
 | dies with the harness | `--die-with-parent`, pid namespace; timeouts and turn limits still `killpg` the exact pgid |
 | git works, push does not | clone has no remote and no credentials; its objects are borrowed read-only from the main repo |
 
@@ -58,15 +59,55 @@ to `/tmp/agent-config`, because pi writes a credential store next to it.
 Every record carries `stack.sandbox` = `{tool, version, profile_hash}` (the hash is over the generated arguments with the
 per-run paths replaced by slots).
 
+## The gate
+
+The gate executes what the agent wrote (a test file it may touch, or any code its diff changes that the gate imports), so it
+runs in the same profile as an agent: same hidden roots and secret hiding, fresh `$HOME`, cleared environment, `.git`
+read-only. It gets NO network at all (an empty net namespace, no bridge) and its own clean clone is the only writable bind.
+`validate` and `run` call the same function, so a task whose gate only passes with network access, or outside the sandbox, is
+invalid at validate time. A gate argv is resolved on the host PATH (`python3`, `bash`, ...); a tool that lives only under the
+hidden `$HOME` and is not argv[0] is not visible to the gate.
+
+## The bridge
+
+The host half of the bridge parses each request and forwards only the method + path pairs the runtime kind's allowlist holds
+(`ALLOW` in `model_bench/bridge.py`), one request per connection, with the response streamed back as it arrives (SSE is not
+buffered). Anything else gets a 403, is never sent to the runtime, and is logged to the run's `bridge.jsonl` (artifact
+`bridge_log`; the record's `outcome.bridge_denied` counts the denials). Request bodies are never logged.
+
+| Runtime kind | Allowed | Why |
+|---|---|---|
+| `ollama`, `llama-server` | `POST /v1/chat/completions` | pi (OpenAI-compatible provider) |
+| | `POST /v1/messages` (any query string, Claude Code sends `?beta=true`) | Claude Code |
+| | `POST /v1/messages/count_tokens`, `GET /v1/models` | read-only, same families; not seen from the agents |
+
+`tests/observed-requests.jsonl` is what the real `pi` and `claude` binaries sent through this bridge against the request-logging
+stub; a test keeps the allowlist and that file in agreement. Claude Code also sends `HEAD /api/hello` (a reachability check): it
+is refused and the agent carries on. A route a new agent needs shows up as a denial in `bridge.jsonl`; add it to `ALLOW` with
+the evidence.
+
+## The agent's checkout is hostile
+
+After the agent exits the harness runs git on the agent's clone, outside the sandbox. Git config (`core.fsmonitor`,
+`diff.external`, filter drivers, hooks), `.gitattributes` drivers, `.git/objects/info/alternates`, a swapped `.git`, nested
+repositories and symlinks can all turn that into command execution or a file read. So:
+
+1. `.git` is read-only inside the sandbox (no edit, rename or replacement; `git status/diff/log` still work, `git add/commit` do not).
+2. Before the agent starts the harness copies `.git` to a directory of its own (minimal config, no hooks) and reads the
+   alternates once; only object directories of the source repo are accepted.
+3. After the agent exits the run is refused (`infra_error`, reason `tampered: ...`) unless `.git` is the same inode with the same
+   config, hooks, attributes and alternates.
+4. The diff is taken with `GIT_DIR` = the harness's copy, the agent's tree only as `GIT_WORK_TREE`, a private index and a
+   hardened environment (no system or global config, no fsmonitor, hooks, pager, external diff, textconv or attributes file).
+5. A symlink, a gitlink or a `.git` below the top level in the agent's tree is a scope violation (`symlink`, `gitlink`,
+   `nested_git`); such a diff never reaches the gate.
+
 Not prevented: see `Known gaps` below.
 
 ## Known gaps
 
-- The model endpoint is bridged whole: an agent can call any API the runtime serves on that port (for Ollama that includes
-  `/api/delete` and `/api/pull`). Ollama has no read-only mode.
-- The gate runs outside the sandbox, on the agent's diff applied to a clean clone (the gate is the task author's code, but it
-  executes what the agent wrote).
-- World-readable files outside the hidden roots (`/etc`, `/usr`, `/var`, `/nix`, `/opt`, `/sys`) are readable.
+- World-readable files outside the hidden roots (`/etc`, `/usr`, `/var`, `/nix`, `/opt`, `/sys`) are readable by the agent and the gate.
+- The agent can send any request body to an allowed route (it can make the runtime generate as much as it likes, up to the run's timeout).
 - A kernel or bubblewrap escape defeats all of it; this is namespaces, not a VM.
 
 ## Outcomes

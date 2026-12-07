@@ -226,7 +226,7 @@ class Bench:
             before = rt.counters()
             with VramSampler(self.probe.vram_used_mib) as vram:
                 try:
-                    with self.sandbox.bridge(run.bridge_dir, port):
+                    with self.sandbox.bridge(run.bridge_dir, port, cell.runtime["kind"], rdir / "bridge.jsonl"):
                         w = self.sandbox.wrap(argv, env, run, port)
                         res = run_group(w.argv, wt_agent, w.env, task.timeout_s, rdir / "transcript.jsonl",
                                         rdir / "agent.stderr", counter)
@@ -235,6 +235,12 @@ class Bench:
                 except OSError as e:
                     return self._finish(rec, "agent_error", rdir, reason=f"cannot launch agent: {e}")
             after = rt.counters()
+            blog = rdir / "bridge.jsonl"      # what the agent asked the runtime for, and what the bridge refused
+            if blog.exists():
+                rec["artifacts"]["bridge_log"] = str(blog)
+                denied = sum('"verdict": "deny"' in l for l in blog.read_text().splitlines())
+                if denied:
+                    rec["outcome"]["bridge_denied"] = denied
 
             m["wall_s"] = round(res.wall_s, 3)
             if counter.kind != "none":

@@ -123,6 +123,11 @@ class E2E(unittest.TestCase):
         self.assertEqual(self.status(recs, "wrong"), ["fail_gate"])
         self.assertEqual(recs[0]["outcome"]["gates"][0]["exit"], 1)
 
+    def test_an_agent_that_changes_nothing_fails_the_gate_it_does_not_break_the_run(self):
+        rc, recs = self.run_bench({"idle": ("noop", "")})
+        self.assertEqual(self.status(recs, "idle"), ["fail_gate"])
+        self.assertEqual(recs[0]["outcome"]["diff_lines"], 0)
+
     def test_editing_a_gate_file_is_a_scope_failure_even_if_it_would_pass(self):
         rc, recs = self.run_bench({"cheat": ("gate-edit", "")})
         self.assertEqual(self.status(recs, "cheat"), ["fail_scope"])
