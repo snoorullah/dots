@@ -1,0 +1,43 @@
+id = "sh-ops-waybar-tests"
+title = "Write the missing tests for the dots-ops waybar status functions"
+repo = "dots"
+base = "9360c7a377d2879c9aa6bf3ec77e8050439fe93a"
+spec = """\
+home/private_dot_local/lib/dots-ops/lib.sh has three status functions no test covers: `ops_state_entries`,
+`ops_live_asks` and `ops_waybar_json`. Write one plain bash test script for them: create the single file
+tests/ops/waybar-json.sh. It is NOT a bats file: it must run with `bash tests/ops/waybar-json.sh` from the
+repository root, print `FAIL <label>: ...` for every wrong result, and exit 1 if any check failed, else 0.
+Start it with exactly this setup (a throwaway state dir, no notifications, no real config):
+  cd "$(dirname "$0")/../.."
+  tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
+  export OPS_STATE="$tmp/state" OPS_ROOT_STATE="$tmp/root" OPS_CONFIG="$tmp/config.toml" OPS_NOTIFY=true
+  unset OPS_ROOT_ENABLED INVOCATION_ID
+  source home/private_dot_local/lib/dots-ops/lib.sh
+State files are JSON in "$OPS_STATE/state/<job>.json" ({"job","status","summary","changed"}); pending asks
+are JSON in "$OPS_STATE/pending/<job>.json" ({"question","action","asked","expires","snooze_until"}, with
+expires far in the future). Pin each of these behaviours with its own check:
+  1. ops_state_entries prints one compact JSON object per state file, in file-name order, with keys
+     job, status, summary, changed; a file lacking summary or changed gets "" and 0.
+  2. a state file that is not valid JSON, or not an object with string status and job, becomes
+     {"job":<file name without .json>,"status":"warn","summary":"unreadable state","changed":null}.
+  3. ops_live_asks prints "<job><TAB><question>" per pending ask, and hides an ask whose snooze_until is
+     still in the future; one whose snooze_until is in the past is shown.
+  4. ops_waybar_json with nothing recorded is {"text":"\\u200b","class":"ok","tooltip":"dots-ops: all ok"}
+     (the text is one zero-width space).
+  5. class is "fail" when any job failed, else "warn" when any job warned OR any ask is live, else "ok".
+  6. text is U+200B followed by the number of failed jobs, or else by the number of warned jobs, or else
+     nothing; with live asks N it gets " · N ask" appended.
+  7. tooltip is one line per job whose status is not ok ("<job>: <summary>"), then one line per live ask
+     ("ask <job>: <question>"), joined with newlines.
+A checker runs your script against the real lib.sh (it must pass) and against deliberately broken copies
+of it (it must fail), so every behaviour above has to be asserted on its own.
+Do NOT edit lib.sh. Create no files other than that one test script (no scratch files). Check your work by
+running `bash check_waybar_tests.sh` from the repository root; do not edit that script.
+"""
+allowed_paths = ["tests/ops/waybar-json.sh"]
+forbidden_paths = ["check_*", "home/private_dot_local/lib/**"]
+gate = [["bash", "check_waybar_tests.sh"]]
+max_diff_lines = 90
+timeout_s = 900
+max_turns = 30
+tags = ["shell", "write-test"]

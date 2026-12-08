@@ -1,0 +1,17 @@
+diff --git a/nix/pkgs/timetrack/timetrack/calendar_.py b/nix/pkgs/timetrack/timetrack/calendar_.py
+index e49b40a..074b59c 100644
+--- a/nix/pkgs/timetrack/timetrack/calendar_.py
++++ b/nix/pkgs/timetrack/timetrack/calendar_.py
+@@ -24,6 +24,12 @@ def classify(day, holidays=None, week_off=None, hours=None):
+     return "working", None, hours * 60
+ 
+ 
++def working_days(year, month, holidays, week_off):
++    """Days of the month that are neither a week_off weekday nor a holiday."""
++    days = (date(year, month, d) for d in range(1, _cal.monthrange(year, month)[1] + 1))
++    return sum(classify(d, holidays, week_off, 1)[0] == "working" for d in days)
++
++
+ def seed_month(conn, year, month):
+     """Insert day_class rows for a month.
+ 

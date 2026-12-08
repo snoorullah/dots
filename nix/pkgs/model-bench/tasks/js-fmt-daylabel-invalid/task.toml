@@ -1,0 +1,23 @@
+id = "js-fmt-daylabel-invalid"
+title = "Fix Fmt.dayLabel labelling impossible dates"
+repo = "dots"
+base = "9360c7a377d2879c9aa6bf3ec77e8050439fe93a"
+spec = """\
+In home/private_dot_config/quickshell/dots/modules/overview/js/Fmt.js the function `dayLabel(key)` turns
+"2026-10-27" into "Tue 27 Oct". Bug: a key with the right shape but an impossible date is rolled over by the
+JavaScript Date constructor and labelled nonsense: "2026-02-31" gives "Tue 31 Mar", "2026-13-01" gives
+"Fri 1 Jan", "2026-11-00" gives "Sat 0 Oct". Fix it: when the year-month-day does not name a real calendar
+day (month 0 or above 12, day 0, a day past the end of that month, 29 February in a non-leap year such as
+2026 or 1900), return the key unchanged, as a string, exactly as the function already does for text that
+is not shaped like YYYY-MM-DD. Real dates keep their labels, including 29 February 2024 ("Thu 29 Feb")
+and 29 February 2000. A minimal change inside `dayLabel` only; update its one-line comment to say so.
+Edit only that file; create no other files (no scratch files, no tests). Check your work by running
+`node check_fmt_daylabel.js` from the repository root; do not edit that file.
+"""
+allowed_paths = ["home/private_dot_config/quickshell/dots/modules/overview/js/Fmt.js"]
+forbidden_paths = ["tests/**", "check_*", "home/private_dot_config/quickshell/dots/modules/overview/tst/**"]
+gate = [["node", "check_fmt_daylabel.js"]]
+max_diff_lines = 14
+timeout_s = 900
+max_turns = 30
+tags = ["javascript", "qml-js", "bug-fix"]

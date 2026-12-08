@@ -1,0 +1,71 @@
+diff --git a/tests/ops/waybar-json.sh b/tests/ops/waybar-json.sh
+new file mode 100644
+index 0000000..53e62f6
+--- /dev/null
++++ b/tests/ops/waybar-json.sh
+@@ -0,0 +1,65 @@
++#!/usr/bin/env bash
++# Tests for ops_state_entries, ops_live_asks and ops_waybar_json (dots-ops lib.sh).
++set -uo pipefail
++cd "$(dirname "$0")/../.."
++tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
++export OPS_STATE="$tmp/state" OPS_ROOT_STATE="$tmp/root" OPS_CONFIG="$tmp/config.toml" OPS_NOTIFY=true
++unset OPS_ROOT_ENABLED INVOCATION_ID
++# shellcheck disable=SC1091
++source home/private_dot_local/lib/dots-ops/lib.sh
++
++fail=0
++eq() {  # label got want
++  if [ "$2" != "$3" ]; then echo "FAIL $1: got '$2', want '$3'"; fail=1; fi
++}
++reset() { rm -f "$OPS_STATE"/state/* "$OPS_STATE"/pending/*; }
++state() {  # job status summary
++  jq -cn --arg j "$1" --arg s "$2" --arg m "$3" '{job:$j,status:$s,summary:$m,changed:100}' > "$OPS_STATE/state/$1.json"
++}
++ask() {  # job question snooze_until
++  jq -cn --arg q "$2" --argjson z "$3" '{question:$q,action:"user:true",asked:1,expires:99999999999,snooze_until:$z}' > "$OPS_STATE/pending/$1.json"
++}
++ZW=$'​'
++
++# ops_state_entries
++reset
++state a ok "fine"; state b warn "low disk"
++echo 'not json' > "$OPS_STATE/state/c.json"
++echo '{"job":"d","status":"ok"}' > "$OPS_STATE/state/d.json"
++eq "entries: one line per file, in name order" "$(ops_state_entries | jq -r .job | tr '\n' ' ')" "a b c d "
++eq "entries: a readable file keeps its fields" "$(ops_state_entries | sed -n 2p)" '{"job":"b","status":"warn","summary":"low disk","changed":100}'
++eq "entries: an unreadable file is a warn entry" "$(ops_state_entries | sed -n 3p)" '{"job":"c","status":"warn","summary":"unreadable state","changed":null}'
++eq "entries: missing summary and changed default" "$(ops_state_entries | sed -n 4p)" '{"job":"d","status":"ok","summary":"","changed":0}'
++
++# ops_live_asks
++reset
++ask live "Reboot now?" 0
++ask napping "Snoozed one" 99999999999
++eq "asks: a live ask is listed with a tab" "$(ops_live_asks)" "live	Reboot now?"
++ask napping "Snoozed one" 1
++eq "asks: a snooze in the past no longer hides it" "$(ops_live_asks | wc -l | tr -d ' ')" "2"
++
++# ops_waybar_json
++reset
++eq "waybar: nothing recorded is ok" "$(ops_waybar_json | jq -c '[.text, .class, .tooltip]')" "$(jq -cn --arg z "$ZW" '[$z, "ok", "dots-ops: all ok"]')"
++state a ok "fine"
++eq "waybar: only ok jobs stay ok" "$(ops_waybar_json | jq -r .class)" "ok"
++state b warn "low disk"
++eq "waybar: a warn job gives class warn" "$(ops_waybar_json | jq -r .class)" "warn"
++eq "waybar: warn text is the count" "$(ops_waybar_json | jq -r .text)" "${ZW}1"
++eq "waybar: tooltip lists non-ok jobs only" "$(ops_waybar_json | jq -r .tooltip)" "b: low disk"
++state c fail "boom"
++eq "waybar: fail beats warn" "$(ops_waybar_json | jq -r .class)" "fail"
++eq "waybar: fail text counts the failures" "$(ops_waybar_json | jq -r .text)" "${ZW}1"
++eq "waybar: tooltip lists every non-ok job" "$(ops_waybar_json | jq -r .tooltip)" "$(printf 'b: low disk\nc: boom')"
++reset
++ask p1 "Reboot now?" 0
++eq "waybar: an ask alone gives class warn" "$(ops_waybar_json | jq -r .class)" "warn"
++eq "waybar: ask text" "$(ops_waybar_json | jq -r .text)" "${ZW} · 1 ask"
++eq "waybar: ask tooltip" "$(ops_waybar_json | jq -r .tooltip)" "ask p1: Reboot now?"
++state c fail "boom"
++eq "waybar: fail and ask together" "$(ops_waybar_json | jq -r .text)" "${ZW}1 · 1 ask"
++reset
++echo '[1]' > "$OPS_STATE/state/x.json"
++eq "waybar: an unreadable state file is a warning" "$(ops_waybar_json | jq -r .class)" "warn"
++exit "$fail"

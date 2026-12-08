@@ -1,0 +1,27 @@
+id = "py-calendar-working-days"
+title = "Add calendar_.working_days: working days in a month"
+repo = "dots"
+base = "9360c7a377d2879c9aa6bf3ec77e8050439fe93a"
+spec = """\
+In nix/pkgs/timetrack/timetrack/calendar_.py add a module-level function
+`working_days(year, month, holidays, week_off)`, placed directly above `seed_month`. It returns, as an int,
+how many days of that month are working days: not a weekday listed in `week_off` (a collection of
+`date.weekday()` numbers, Monday is 0) and not in `holidays` (a set or list of `datetime.date`).
+All four arguments are required and it must not read any config file. Reuse the existing `classify`
+function: it is already how a single day is decided, and a day whose kind is "working" counts. Pass
+`hours=1` to `classify` so it never touches the config.
+Examples: working_days(2026, 11, set(), {5, 6}) == 21 (30 days, 5 Sundays, 4 Saturdays);
+with holidays {date(2026, 11, 2)} it is 20; a holiday on a Saturday is not subtracted twice (21);
+holidays outside the month are ignored; working_days(2024, 2, [], {5, 6}) == 21 (leap February);
+working_days(2026, 11, set(), set()) == 30; working_days(2026, 11, set(), set(range(7))) == 0.
+Edit only nix/pkgs/timetrack/timetrack/calendar_.py; create no other files (no scratch files, no
+tests). Check your work by running `python3 check_working_days.py` from the repository root; do not
+edit that file.
+"""
+allowed_paths = ["nix/pkgs/timetrack/timetrack/calendar_.py"]
+forbidden_paths = ["tests/**", "check_*"]
+gate = [["python3", "check_working_days.py"]]
+max_diff_lines = 20
+timeout_s = 900
+max_turns = 30
+tags = ["python", "new-function"]

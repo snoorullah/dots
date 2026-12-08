@@ -1,0 +1,19 @@
+diff --git a/home/private_dot_local/lib/dots-ops/lib.sh b/home/private_dot_local/lib/dots-ops/lib.sh
+index e10836c..11a9842 100644
+--- a/home/private_dot_local/lib/dots-ops/lib.sh
++++ b/home/private_dot_local/lib/dots-ops/lib.sh
+@@ -27,6 +27,14 @@ fi
+ 
+ ops_now() { date +%s; }
+ 
++ops_human_bytes() {   # bytes — "1.5KiB": IEC units B..TiB, one truncated decimal, integer arithmetic only; 1 = not a non-negative integer
++  [[ ${1:-} =~ ^[0-9]{1,18}$ ]] || return 1
++  local n=$((10#$1)) i=0 units=(B KiB MiB GiB TiB)
++  while (( i < 4 && (n >> (10 * (i + 1))) != 0 )); do i=$((i + 1)); done
++  if (( i == 0 )); then echo "${n}B"; return 0; fi
++  echo "$(( n >> (10 * i) )).$(( ((n & ((1 << (10 * i)) - 1)) * 10) >> (10 * i) ))${units[i]}"
++}
++
+ ops_file_trusted() {   # path... — 0 if every path exists, is owned by root and is not group/other-writable (R20)
+   local f m
+   for f in "$@"; do
