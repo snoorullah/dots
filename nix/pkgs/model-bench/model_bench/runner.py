@@ -81,6 +81,7 @@ class Bench:
         start_error: Optional[str] = None
         left_behind = self._previous_cell_left_something()
         vet = self._vet(cell, rt)
+        no_gpu: Optional[str] = None       # set once the started server turns out not to use the GPU
         try:
             try:
                 rt.ensure_server()
@@ -96,6 +97,10 @@ class Bench:
                         base_rec["stack"]["vet"] = vet
                     if left_behind:  # the previous cell's model is still there: anything measured now would be wrong
                         base_rec["preflight"] = {"ok": False, "reasons": [left_behind]}
+                        recs.append(self._finish(base_rec, "refused", rdir))
+                        continue
+                    if no_gpu:       # the server this cell started is on the CPU: nothing it measures is a GPU number
+                        base_rec["preflight"] = {"ok": False, "reasons": [no_gpu]}
                         recs.append(self._finish(base_rec, "refused", rdir))
                         continue
                     if vet and not vet["ok"]:   # a GGUF that failed vet is never handed to llama-server
@@ -133,6 +138,13 @@ class Bench:
                             start_error = str(e)
                             recs.append(self._finish(base_rec, "infra_error", rdir, reason=start_error))
                             continue
+                        gpu = rt.gpu_check(self.probe)
+                        if "reason" in gpu:
+                            no_gpu = gpu["reason"]
+                            base_rec["preflight"] = {"ok": False, "reasons": [no_gpu]}
+                            recs.append(self._finish(base_rec, "refused", rdir))
+                            continue
+                        self._fill_stack(base_rec, rt)
                     else:
                         self._fill_stack(base_rec, rt)
                     try:
@@ -248,6 +260,7 @@ class Bench:
         v = rt.version()
         if v:
             rec["stack"]["runtime"]["version"] = v
+        rec["stack"]["runtime"].update(rt.facts)
         eff = rt.sampling_in_effect()
         if eff:
             rec["stack"]["sampling"]["in_effect"] = eff

@@ -12,6 +12,8 @@ tokens/s is read from the runtime's OWN reporting, and is absent when the runtim
 import hashlib
 import json
 import os
+import re
+import shutil
 import signal
 import socket
 import subprocess
@@ -23,6 +25,7 @@ from typing import Dict, List, Optional
 from urllib.parse import urlparse
 
 from . import paths
+from .preflight import descendants
 from .proc import clean_env, kill_group
 
 PROBE_PROMPT = "Write a Python function that returns the n-th Fibonacci number, with a docstring."
@@ -64,6 +67,31 @@ def stream_lines(url: str, body: dict, timeout: float):
                 yield time.monotonic(), raw.decode("utf-8", "replace").strip()
     except (urllib.error.URLError, OSError, TimeoutError) as e:
         raise InfraError(f"POST {url}: {e}")
+
+
+def resolve_wrapper(name: str, hints=(), explicit: Optional[str] = None) -> str:
+    """Absolute path of a GPU wrapper such as nixglhost, found now rather than written into the matrix (a nix store
+    path changes with every rebuild). In order: `explicit` (the runtime's gpu_wrapper_path), $MODEL_BENCH_GPU_WRAPPER,
+    $PATH, then the wrapper scripts named in `hints` (the profile's own wrappers exec it by its store path)."""
+    def usable(p: Optional[str]) -> bool:
+        return bool(p) and os.path.isfile(p) and os.access(p, os.X_OK)
+
+    for cand in (explicit, os.environ.get("MODEL_BENCH_GPU_WRAPPER"), shutil.which(name)):
+        if usable(os.path.expanduser(cand) if cand else None):
+            return os.path.expanduser(cand)
+    named = re.compile(r"""["']?((?:/|~)[^\s"']*/""" + re.escape(name) + r""")["']?(?=\s|$)""")
+    for hint in hints:
+        try:
+            with open(os.path.expanduser(hint), "rb") as f:
+                head = f.read(65536).decode("utf-8", "ignore")
+        except OSError:
+            continue
+        for m in named.finditer(head):
+            if usable(os.path.expanduser(m.group(1))):
+                return os.path.expanduser(m.group(1))
+    raise InfraError(f"{name} not found (this machine's llama-server only sees the GPU through it): not on PATH, "
+                     f"$MODEL_BENCH_GPU_WRAPPER unset, not named in {list(hints) or 'any gpu_wrapper_hints'}; "
+                     f"set gpu_wrapper_path in the runtime")
 
 
 def free_port() -> int:
@@ -121,6 +149,7 @@ class Runtime:
         self.cfg, self.model_name, self.sampling, self.log_dir = cfg, model_name, sampling, log_dir
         self.proc: Optional[subprocess.Popen] = None
         self.endpoint = cfg["endpoint"]
+        self.facts: Dict[str, object] = {}     # measured facts about this runtime the record keeps (stack.runtime.*)
 
     # --- lifecycle
     def ensure_server(self) -> None:
@@ -143,6 +172,10 @@ class Runtime:
 
     def own_pids(self) -> set:
         return {self.proc.pid} if self.proc else set()
+
+    def gpu_check(self, probe) -> dict:
+        """After start(): {"reason": ...} when the runtime is not using the GPU; {} when that is not asked or known."""
+        return {}
 
     def wait_gone(self, timeout_s: float) -> Optional[str]:
         """After stop(): wait up to timeout_s until the runtime itself says what this bench loaded is gone.
@@ -334,6 +367,11 @@ class LlamaServer(Runtime):
             raise InfraError(f"refusing to load {self.model_name}: it has not passed `model-bench vet`")
         self.started = True
         argv = [a.format(model=self.model_name, port=self.port, host="127.0.0.1") for a in self.cfg["launch"]]
+        argv = [os.path.expanduser(a) if a.startswith("~/") else a for a in argv]
+        if self.cfg.get("gpu_wrapper"):
+            path = resolve_wrapper(self.cfg["gpu_wrapper"], self.cfg.get("gpu_wrapper_hints", []), self.cfg.get("gpu_wrapper_path"))
+            argv = [path, *argv]
+            self.facts["gpu_wrapper"] = self.cfg["gpu_wrapper"]
         t0 = time.monotonic()
         self._spawn(argv)
         self._wait_healthy(float(self.cfg.get("load_timeout_s", 900)))
@@ -342,6 +380,23 @@ class LlamaServer(Runtime):
         except InfraError:
             self._props = {}
         return {"load_s": time.monotonic() - t0}
+
+    def gpu_check(self, probe) -> dict:
+        """llama-server falls back to the CPU without a word when it cannot see the GPU, and every number after that
+        would be a CPU number. Ask nvidia-smi whether this server's process tree holds VRAM."""
+        if not self.cfg.get("require_gpu", True) or not self.proc:
+            return {}
+        apps = getattr(probe, "gpu_processes", lambda: None)()
+        if apps is None:
+            return {"reason": "cannot confirm llama-server is using the GPU: nvidia-smi's compute process list is unreadable"}
+        ours = descendants(self.proc.pid)
+        mib, floor = sum(p["mib"] for p in apps if p["pid"] in ours), int(self.cfg.get("min_gpu_mib", 256))
+        if mib < floor:
+            need = "" if self.cfg.get("gpu_wrapper") else " (this machine may need a gpu_wrapper in the runtime)"
+            return {"reason": f"llama-server is not using the GPU: nvidia-smi shows {mib} MiB held by its process "
+                              f"(pid {self.proc.pid}), at least {floor} MiB expected; it fell back to the CPU{need}"}
+        self.facts["gpu_mib"] = mib
+        return {"mib": mib}
 
     def version(self):
         return self._props.get("build_info")

@@ -258,6 +258,11 @@ class SysProbe:
 
     """Takes real readings. Anything it cannot read is left out of the dict."""
 
+    def gpu_processes(self) -> Optional[List[dict]]:
+        """nvidia-smi's compute processes now, or None when it cannot be read."""
+        apps = _run(["nvidia-smi", "--query-compute-apps=pid,process_name,used_memory", "--format=csv,noheader,nounits"])
+        return None if apps is None else parse_compute_apps(apps)
+
     def readings(self, model_store: Optional[Path], window_s: float, probe_mib: int = 512) -> dict:
         r: dict = {"cpus": os.cpu_count() or 1, "window_s": window_s}
         if model_store:

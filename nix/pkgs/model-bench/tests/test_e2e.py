@@ -42,6 +42,7 @@ kind = "llama-server"
 endpoint = "http://127.0.0.1:{{port}}"
 health = "/health"
 load_timeout_s = 20
+{extra_runtime if "require_gpu" in extra_runtime else "require_gpu = false" + chr(10) + extra_runtime}
 launch = ["{PY}", "{SERVER}", "--mode", "llama", "--port", "{{port}}", "-m", "{{model}}", "--marker", "{marker}", "--load-delay", "0.4"]
 ''' if kind == "llama" else f'''[[runtime]]
 id = "ollama"
