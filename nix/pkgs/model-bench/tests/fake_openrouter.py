@@ -41,11 +41,13 @@ ap.add_argument("--cost", type=float, default=0.000001)
 ap.add_argument("--key-usage-scale", type=float, default=1.0)
 ap.add_argument("--generation-cost", type=float, default=0.000001)
 ap.add_argument("--peek", help="a file whose text at the moment each POST arrives is stored in that request's reqlog row as `peek`")
+ap.add_argument("--key-limit", default="5", help="GET /api/v1/key reports this `limit` (a number, or `null` for a key with no spending limit)")
 ap.add_argument("--free-remaining", type=int, help="GET /api/v1/key reports free_model_daily_requests.remaining = N")
 ap.add_argument("--endpoints", default='[{"tag": "siliconflow/fp8", "quantization": "fp8", "pricing": {"prompt": "0.00000007", "completion": "0.00000028"}}]')
 ap.add_argument("--zdr", default='["siliconflow/fp8"]')
 ap.add_argument("--sse-delay", type=float, default=0.01)
 args = ap.parse_args()
+KEY_LIMIT = None if args.key_limit == "null" else float(args.key_limit)
 LOCK = threading.Lock()
 SERVED = {"cost": 0.0, "posts": 0}
 
@@ -161,7 +163,8 @@ class H(BaseHTTPRequestHandler):
             with LOCK:
                 used = SERVED["cost"] * args.key_usage_scale
             extra = {"free_model_daily_requests": {"used": 0, "limit": 1000, "remaining": args.free_remaining}} if args.free_remaining is not None else {}
-            return self.send(200, {"data": {"label": "stub", "limit": 5, "usage": used, "limit_remaining": 5 - used,
+            return self.send(200, {"data": {"label": "stub", "limit": KEY_LIMIT, "usage": used,
+                                            "limit_remaining": None if KEY_LIMIT is None else KEY_LIMIT - used,
                                             "is_free_tier": False, "is_management_key": args.mode == "mgmt", **extra}})
         self.send(404, {"error": {"message": "not found"}})
 

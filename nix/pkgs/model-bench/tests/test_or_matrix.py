@@ -124,7 +124,7 @@ def ep(prompt="0.00000007", completion="0.00000028", **kw) -> dict:
 
 
 def facts(**kw) -> preflight.RemoteFacts:
-    base = dict(lane=Lane.PUBLIC, free=False, pin_tag="siliconflow/fp8", quant="fp8", key_problem=None, key_limit_remaining=5.0,
+    base = dict(lane=Lane.PUBLIC, free=False, pin_tag="siliconflow/fp8", quant="fp8", key_problem=None, key_limit_remaining=5.0, key_limit=5.0, key_limit_max=5.0,
                 endpoints=[ep()], zdr_tags={"siliconflow/fp8"}, sandbox=[], pinned_price=(0.07, 0.28))
     base.update(kw)
     return preflight.RemoteFacts(**base)

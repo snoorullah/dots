@@ -15,7 +15,7 @@ from urllib.parse import quote
 from .bridge import UpstreamError, key_forms, load_key_file, parse_upstream
 from .ledger import Budget
 from .matrix import Cell, Lane
-from .preflight import RemoteFacts
+from .preflight import KEY_LIMIT_SLACK, RemoteFacts
 from .shaper import Shape
 
 SCAN_CHUNK = 1 << 20
@@ -138,7 +138,7 @@ def gather(cell: Cell, sandbox, binds=(), budget: Optional[Budget] = None) -> Re
     insecure = bool(cfg.get("insecure_upstream", False))
     key_env = cfg["key_env"]
     path = os.environ.get(key_env)
-    problem, remaining, usage = None, None, None
+    problem, remaining, usage, limit = None, None, None, None
     if not path:
         problem = f"{key_env} is not set: it must hold the path of the key file"
     else:
@@ -148,6 +148,7 @@ def gather(cell: Cell, sandbox, binds=(), budget: Optional[Budget] = None) -> Re
                 info = check_key(cfg["upstream"], path, insecure)
                 remaining = info.get("limit_remaining")
                 usage = info.get("usage")
+                limit = info.get("limit")
             except KeyRefused as e:
                 problem = str(e)
     endpoints = fetch_endpoints(cfg, cell.model_name)
@@ -161,6 +162,8 @@ def gather(cell: Cell, sandbox, binds=(), budget: Optional[Budget] = None) -> Re
                        lane=cell.lane, free=cell.model_name.endswith(":free"), pin_tag=pin,
                        quant=cell.model.get("quant"), key_problem=problem,
                        key_limit_remaining=float(remaining) if isinstance(remaining, (int, float)) else None,
+                       key_limit=float(limit) if isinstance(limit, (int, float)) and not isinstance(limit, bool) else None,
+                       key_limit_max=budget.total_usd + KEY_LIMIT_SLACK if budget else None,
                        endpoints=endpoints, zdr_tags=fetch_zdr_tags(cfg) if cell.lane is Lane.COMPANY else None,
                        sandbox=sandbox.verdict(), seed_supported="seed" in (hit.get("supported_parameters") or []))
 

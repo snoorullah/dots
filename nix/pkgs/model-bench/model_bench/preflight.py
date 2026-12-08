@@ -115,6 +115,8 @@ class RemoteFacts:
     price_drift_pct: float = 10.0              # how far the live price may be from the pinned one before the cell is refused
     key_usage: Optional[float] = None          # the key's all-time `usage`, USD, read when the facts were gathered
     free_remaining: Optional[int] = None       # free-tier requests the key may still make today (None: not reported)
+    key_limit: Optional[float] = None          # the key's own spending limit, USD (None: the key has NO limit)
+    key_limit_max: Optional[float] = None      # the most a paid cell's key may be limited to: [budget] total_usd + KEY_LIMIT_SLACK (None: unknown)
 
 
 def _per_m(v) -> Optional[float]:
@@ -158,6 +160,22 @@ def price_problem(f: RemoteFacts, hit: dict) -> Optional[str]:
     return None
 
 
+KEY_LIMIT_SLACK = 0.25      # a key may be limited this far above the bench's total cap, no further
+
+
+def key_limit_problem(limit: Optional[float], ceiling: Optional[float]) -> Optional[str]:
+    """Why a PAID cell's key is refused for its own spending limit: none at all, or above the bench's total cap plus the slack. The
+    key's limit is the one cap the bench does not write itself, so it is what stops spend a bug in the ledger would miss."""
+    if ceiling is None:
+        return "key limit: the bench's total cap is unknown, so the key's spending limit cannot be checked (strict preflight refuses)"
+    if limit is None:
+        return (f"key limit: the key has no spending limit; a paid cell needs a key limited to at most {ceiling:g} USD "
+                f"(the total cap plus {KEY_LIMIT_SLACK:g})")
+    if limit > ceiling + 1e-9:
+        return f"key limit: the key's spending limit is {limit:g} USD, over the {ceiling:g} USD allowed (the total cap plus {KEY_LIMIT_SLACK:g})"
+    return None
+
+
 def free_quota_problem(remaining: Optional[int], projected_requests: int) -> Optional[str]:
     """Why a free-model run is refused for want of daily quota (None: fine, or the key reports no free quota to guard)."""
     if remaining is None or remaining >= projected_requests:
@@ -170,8 +188,13 @@ def decide_remote(f: RemoteFacts) -> Tuple[bool, List[str]]:
     why: List[str] = list(f.sandbox)
     if f.key_problem:
         why.append(f.key_problem)
-    elif f.key_limit_remaining is not None and f.key_limit_remaining <= 0:
-        why.append(f"the key has no credit left (limit_remaining {f.key_limit_remaining:g})")
+    else:
+        if f.key_limit_remaining is not None and f.key_limit_remaining <= 0:
+            why.append(f"the key has no credit left (limit_remaining {f.key_limit_remaining:g})")
+        if not f.free:
+            problem = key_limit_problem(f.key_limit, f.key_limit_max)
+            if problem:
+                why.append(problem)
     if f.endpoints is None:
         why.append("unmeasured: the endpoint listing for the pin (strict preflight refuses without it)")
     else:

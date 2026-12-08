@@ -8,6 +8,7 @@ from model_bench import preflight, shaper
 from model_bench.bridge import Upstream
 from model_bench.matrix import Lane
 from model_bench.shaper import Denied, Shape, shape
+from tests.or_helpers import RemoteBenchCase, NoLocalReadings
 from tests.test_or_shaper import BODY, spec
 
 
@@ -81,6 +82,7 @@ class CostBearingKeys(unittest.TestCase):
 def facts(**kw):
     eps = [{"tag": "relace/fp4", "quantization": "fp4", "pricing": {"prompt": "0.00000004", "completion": "0.000000078"}}]
     base = dict(lane=Lane.PUBLIC, free=False, pin_tag="relace/fp4", quant="fp4", key_problem=None, key_limit_remaining=1.0,
+                key_limit=5.0, key_limit_max=5.0,
                 endpoints=eps, zdr_tags=None, sandbox=[], pinned_price=(0.04, 0.078))
     base.update(kw)
     return preflight.RemoteFacts(**base)
@@ -99,6 +101,55 @@ class EndpointExtraPrices(unittest.TestCase):
         f = facts()
         f.endpoints[0]["pricing"].update({"request": "0", "image": "0", "web_search": "0"})
         self.assertEqual(preflight.decide_remote(f), (True, []))
+
+
+class KeyLimitEndToEnd(RemoteBenchCase):
+    def run_with(self, limit):
+        f = self.fake(args=["--key-limit", limit])
+        rc, recs, _ = self.run_bench(f)
+        posts = [r for r in f.received() if r["method"] == "POST"]
+        return recs, posts
+
+    def test_a_key_without_a_limit_refuses_the_run_and_sends_nothing(self):
+        recs, posts = self.run_with("null")
+        self.assertEqual(recs[0]["outcome"]["status"], "refused")
+        self.assertIn("limit", " ".join(recs[0]["preflight"]["reasons"]))
+        self.assertEqual(posts, [])
+
+    def test_a_key_limit_over_five_dollars_refuses_the_run(self):
+        recs, posts = self.run_with("20")
+        self.assertEqual(recs[0]["outcome"]["status"], "refused")
+        self.assertEqual(posts, [])
+
+    def test_a_five_dollar_key_runs(self):
+        recs, posts = self.run_with("5")
+        self.assertEqual(recs[0]["outcome"]["status"], "pass", recs[0])
+
+
+class KeyLimit(unittest.TestCase):
+    """probe_nolimit: a key with no spending limit passed preflight; a key with a big one did too."""
+
+    def decide(self, **kw):
+        return preflight.decide_remote(facts(**kw))
+
+    def test_a_key_with_no_limit_is_refused_and_the_numbers_are_said(self):
+        ok, why = self.decide(key_limit=None, key_limit_remaining=None)
+        self.assertFalse(ok)
+        self.assertTrue(any("no spending limit" in w and "5" in w for w in why), why)
+
+    def test_a_key_limit_over_the_budget_plus_a_quarter_is_refused(self):
+        ok, why = self.decide(key_limit=20.0, key_limit_remaining=20.0)
+        self.assertFalse(ok)
+        self.assertTrue(any("20" in w and "5" in w and "limit" in w for w in why), why)
+
+    def test_a_limit_at_the_ceiling_passes_and_a_free_cell_needs_none(self):
+        self.assertEqual(self.decide(key_limit=5.0, key_limit_remaining=5.0), (True, []))
+        self.assertEqual(self.decide(free=True, pinned_price=None, key_limit=None, key_limit_remaining=None,
+                                     endpoints=[{"tag": "relace/fp4", "quantization": "fp4", "pricing": {"prompt": "0", "completion": "0"}}])[0], True)
+
+    def test_no_known_ceiling_refuses_a_paid_cell(self):
+        ok, why = preflight.decide_remote(facts(key_limit=5.0, key_limit_max=None))
+        self.assertFalse(ok)
 
 
 if __name__ == "__main__":

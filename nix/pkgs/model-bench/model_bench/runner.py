@@ -338,6 +338,12 @@ class Bench:
             info = remote.key_data(cell)
         except remote.KeyRefused as e:
             return [*why, str(e)], None
+        if not free:
+            lim = info.get("limit")
+            problem = preflight.key_limit_problem(float(lim) if isinstance(lim, (int, float)) and not isinstance(lim, bool) else None,
+                                                  b.total_usd + preflight.KEY_LIMIT_SLACK)
+            if problem:
+                why.append(problem)
         left = info.get("limit_remaining")
         if isinstance(left, (int, float)) and not isinstance(left, bool) and left < usd - ledgermod.EPS:
             why.append(f"credit: the key has {left:g} USD left under its own limit, this run is projected at {usd:.6f}")
