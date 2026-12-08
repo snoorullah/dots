@@ -403,11 +403,13 @@ class Bench:
             lines = self._usage_lines(rdir)
             if lines is not None:
                 mismatch = self._apply_usage(rec, lines)
-                v = usagemod.verdict(lines, status)
+                v = usagemod.verdict(lines, status, rec["stack"].get("lane", "public"))
                 if mismatch:
                     status, reason = "infra_error", mismatch
                 elif v and v.status != status:
                     status, reason = v.status, v.reason
+                    if status == "refused":       # nothing was measured: the record says why, as a preflight refusal does
+                        rec["preflight"] = {"ok": False, "reasons": [reason]}
                 if v and v.halt:      # a cap the whole bench spends against: nothing more runs
                     self.halted = self.halted or v.halt
             leak = self._leak_check(rec, rdir)

@@ -248,19 +248,60 @@ class Verdict:
 SHARED_SCOPES = ("total", "session", "week", "halt")
 
 
-def verdict(lines: List[dict], status: str) -> Optional[Verdict]:
-    """A request the bridge refused for budget is the run's own cap (`run`, `requests`) or a shared one. Either way the agent got no
-    answer, so a run that did not pass is `infra_error`, not a quality number. A run that passed anyway keeps its pass; a shared cap
-    halts the bench regardless."""
+def is_limit(err: dict) -> bool:
+    """An upstream error that says OUR money ran out: every 402, and a 403 that names the limit it hit. Both stop the whole bench. (A 402
+    for the in-flight budget is transient on OpenRouter's side; the bench stops on it all the same: it never guesses which is which.)"""
+    s = err.get("status")
+    return s == 402 or (s == 403 and bool(err.get("limit_source")))
+
+
+def limit_reason(err: dict) -> str:
+    return " ".join(["limit: HTTP", str(err.get("status")), *([err["limit_source"]] if err.get("limit_source") else []),
+                     *([f"({err['message']})"] if err.get("message") else [])])
+
+
+def _unrecovered(l: dict) -> Optional[str]:
+    """Why an error line is capacity, not the model: a 429, a 5xx or a mid-stream error that nothing retried (the bridge marks the lines
+    it re-sent as `retried`; a stream that broke after its first token cannot be re-sent)."""
+    e = l.get("err") or {}
+    if l.get("retried"):
+        return None
+    s = e.get("status")
+    if s == 429:
+        return f"rate_limited: Retry-After {e['retry_after']} s" if "retry_after" in e else "rate_limited: no Retry-After given"
+    if isinstance(s, int) and s >= 500:
+        return f"upstream {s}" + (f": {e['message']}" if e.get("message") else "")
+    if e.get("midstream"):
+        return " ".join(["upstream error mid-stream:", *(str(e[k]) for k in ("code", "message") if k in e)])
+    return None
+
+
+def verdict(lines: List[dict], status: str, lane: str = "public") -> Optional[Verdict]:
+    """How the usage lines say a run really ended, when that is not the agent's doing (None: take the agent's result as it is).
+    In order: our money ran out (halt the bench); the ledger refused a request (the run's own cap, or a shared one); the company lane
+    got a 403/404, meaning no zero-data-retention endpoint answered (refused, never re-routed); a 429, 5xx or mid-stream error nothing
+    recovered. A run that PASSED keeps its pass through all but the limit, which halts regardless: the agent survived what the
+    upstream threw at it, and the pass is about the model."""
+    errs = [l["err"] for l in lines if "err" in l]
+    limit = next((e for e in errs if is_limit(e)), None)
+    if limit:
+        why = limit_reason(limit)
+        return Verdict("infra_error" if status != "pass" else status, why, why)
     denied = [l for l in lines if "denied" in l]
-    if not denied:
+    if denied:
+        first = next((l for l in denied if l.get("scope") in SHARED_SCOPES), denied[0])
+        halt = first["denied"] if first.get("scope") in SHARED_SCOPES else None
+        if status != "pass" or halt:
+            return Verdict("infra_error" if status != "pass" else status, first["denied"], halt)
+    if status == "pass":
         return None
-    first = next((l for l in denied if l.get("scope") in SHARED_SCOPES), denied[0])
-    text = first["denied"]
-    halt = text if first.get("scope") in SHARED_SCOPES else None
-    if status == "pass" and not halt:
-        return None
-    return Verdict("infra_error" if status != "pass" else status, text, halt)
+    if lane == "company":
+        e = next((e for e in errs if e.get("status") in (403, 404)), None)
+        if e:
+            return Verdict("refused", f"privacy: HTTP {e['status']}" + (f": {e['message']}" if e.get("message") else "")
+                           + " (no zero-data-retention endpoint answered; the company lane never falls back)")
+    why = next(filter(None, map(_unrecovered, lines)), None)
+    return Verdict("infra_error", why) if why else None
 
 
 def summarize(lines: List[dict], pin_tag: str) -> Summary:

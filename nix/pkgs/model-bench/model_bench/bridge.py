@@ -480,9 +480,11 @@ def _error_answer(up, host: "Host", r: Response):
     return body, out
 
 
-def _account_error(host: "Host", ctx: dict, r: Response, body: bytes) -> None:
+def _account_error(host: "Host", ctx: dict, r: Response, body: bytes, retried: bool = False) -> None:
     host.log.write(verdict="response", status=r.status, body=body[:500].decode("utf-8", "replace"))
     line = _load("usage").error_line(r.status, body, r.hdr.get("retry-after"))
+    if retried:
+        line["retried"] = True           # the bridge is sending this request again: the run did not end on this error
     _usage_line(host, ctx, r.status, line)
     if host.spend is not None and ctx["method"] == "POST":
         host.spend.account(ctx["req"], line, host.log)
@@ -665,7 +667,7 @@ def _forward_remote(conn, host: Host, method: str, target: str, headers, shaped:
         if r.status >= 400:
             if billed and attempt < spend.rb.retries and (r.status == 429 or r.status >= 500):
                 body, _ = _error_answer(up, host, r)
-                _account_error(host, ctx, r, body)
+                _account_error(host, ctx, r, body, retried=True)
                 try:
                     up.close()
                 except OSError:

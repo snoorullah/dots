@@ -25,6 +25,8 @@ from dataclasses import asdict, dataclass, fields
 from pathlib import Path
 from typing import Callable, Dict, Iterator, List, Optional, Tuple
 
+from .usage import is_limit, limit_reason
+
 BYTES_PER_TOKEN = 3          # a request body of N bytes is at most N/3 input tokens: the estimate rounds up
 CACHE_WRITE_FACTOR = 1.25    # the matrix prices no cache write; Anthropic-style writes cost this much over a plain input token
 EPS = 1e-9
@@ -415,6 +417,8 @@ class Spend:
         its reservation until `reconcile` reads the real figure."""
         err = line.get("err") or {}
         try:
+            if is_limit(err):         # our money ran out: nothing more is sent, by this run or any other, until a human clears it
+                self.ledger.halt(limit_reason(err))
             if line.get("gen"):
                 self.ledger.note_gen(req, line["gen"])
             if isinstance(err.get("status"), int) and 400 <= err["status"] < 500:
