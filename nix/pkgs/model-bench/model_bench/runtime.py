@@ -104,13 +104,16 @@ _HASH_CACHE = "filehash.json"
 
 
 def file_sha256(path: Path) -> Optional[str]:
-    """sha256 of a model file, cached by (path, size, mtime). Reads the whole file once."""
+    """sha256 of a model file, cached by (path, inode, size, ctime). Reads the whole file once.
+
+    ctime, not mtime: mtime can be put back with `touch -r` after a same-size swap, which would serve
+    the vet the old hash. Any content write moves ctime, and user space cannot set it."""
     try:
         st = path.stat()
     except OSError:
         return None
     cache_path = paths.state_dir() / _HASH_CACHE
-    key = f"{path}|{st.st_size}|{st.st_mtime_ns}"
+    key = f"{path}|{st.st_ino}|{st.st_size}|{st.st_ctime_ns}"
     try:
         cache = json.loads(cache_path.read_text())
     except (OSError, ValueError):
