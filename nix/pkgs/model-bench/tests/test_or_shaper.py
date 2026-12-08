@@ -130,7 +130,7 @@ class ShaperPure(unittest.TestCase):
         out = shape({**BODY, "model": "stub/model:free"}, s)
         self.assertEqual(out["provider"]["max_price"], {"prompt": 0, "completion": 0, "request": 0, "image": 0})
         s2 = spec(model="stub/model:free", price_prompt=5.0, price_completion=5.0)
-        self.assertEqual(shape(BODY, s2)["provider"]["max_price"], {"prompt": 0, "completion": 0}, "a price in the matrix never lifts a free cell's cap")
+        self.assertEqual(shape(BODY, s2)["provider"]["max_price"], {"prompt": 0, "completion": 0, "request": 0, "image": 0}, "a price in the matrix never lifts a free cell's cap")
 
     def test_a_paid_shape_needs_both_prices(self):
         with self.assertRaises(ValueError):
