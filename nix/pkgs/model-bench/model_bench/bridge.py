@@ -3,10 +3,12 @@
 The sandbox has an empty network namespace, so the agent cannot reach the model endpoint directly. Two
 halves of a pipe cross the boundary through a unix socket in the run's bridge directory:
 
-  host    python bridge.py host   --sock S --target PORT --kind KIND [--log F]
+  host    python bridge.py host   --sock S --target PORT --kind KIND [--log F] [--capture-bodies DIR]
                                                                    listens on S, speaks HTTP to 127.0.0.1:PORT, and
                                                                    forwards ONLY the method + path pairs ALLOW lists
-                                                                   for KIND (everything else gets a 403 and a log line)
+                                                                   for KIND (everything else gets a 403 and a log line);
+                                                                   --capture-bodies writes each forwarded request body
+                                                                   to DIR (local kinds only)
   inside  python bridge.py inside --sock S --port PORT [--seed SRC DST] -- CMD...
                                                                    copies SRC (read-only) to DST (writable) first,
                                                                    listens on 127.0.0.1:PORT (same port, so
@@ -31,6 +33,8 @@ import subprocess
 import sys
 import threading
 import time
+from dataclasses import dataclass
+from typing import Optional
 
 
 def _pump(src: socket.socket, dst: socket.socket) -> None:
@@ -89,6 +93,9 @@ ALLOW = {
     "ollama": _INFERENCE,       # NOT /api/delete, /api/pull, /api/push, /api/create, /api/copy, /api/generate, /api/show, ...
     "llama-server": _INFERENCE,  # NOT /completion, /slots, /props, /metrics, /health, /lora-adapters, /v1/completions, ...
 }
+# Kinds whose upstream is not on this machine. They get no body capture: a captured body is a second copy of a prompt
+# that leaves the machine anyway.
+REMOTE_KINDS = ("openrouter",)
 MAX_HEAD = 64 * 1024
 _HOP = {"connection", "proxy-connection", "keep-alive", "te", "trailer", "upgrade", "expect", "transfer-encoding", "content-length"}
 
@@ -159,14 +166,17 @@ def _body_plan(headers):
     return "none", 0
 
 
-def _copy_body(rfile, up, plan, n):
-    """Forward exactly the body the head announced, nothing more."""
+def _copy_body(rfile, up, plan, n, sink: Optional[bytearray] = None):
+    """Forward exactly the body the head announced, nothing more. `sink` collects the body as the sender meant it
+    (chunked framing removed)."""
     if plan == "length":
         while n:
             data = rfile.read(min(n, 65536))
             if not data:
                 raise BadRequest(400, "body ended early")
             up.sendall(data)
+            if sink is not None:
+                sink += data
             n -= len(data)
     elif plan == "chunked":
         while True:
@@ -186,12 +196,15 @@ def _copy_body(rfile, up, plan, n):
                     up.sendall(t)
                     if t == b"\r\n":
                         return
-            left = size + 2
+            left, payload = size + 2, size
             while left:
                 data = rfile.read(min(left, 65536))
                 if not data:
                     raise BadRequest(400, "body ended early")
                 up.sendall(data)
+                if sink is not None and payload:
+                    sink += data[:payload]
+                    payload -= min(payload, len(data))
                 left -= len(data)
 
 
@@ -207,13 +220,42 @@ class Log:
             f.write(json.dumps(kv, sort_keys=True) + "\n")
 
 
+class Capture:
+    """One file per forwarded request body: `000001.body`, `000002.body`, ... in the order the bodies were complete."""
+
+    def __init__(self, path):
+        self.dir, self.lock = path, threading.Lock()
+        os.makedirs(path, mode=0o700, exist_ok=True)
+        os.chmod(path, 0o700)
+        self.n = max([int(f[:-5]) for f in os.listdir(path) if f.endswith(".body") and f[:-5].isdigit()] or [0])
+
+    def save(self, body: bytes) -> str:
+        with self.lock:
+            self.n += 1
+            name = f"{self.n:06d}.body"
+            fd = os.open(os.path.join(self.dir, name), os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        with os.fdopen(fd, "wb") as f:
+            f.write(body)
+        return name
+
+
+@dataclass
+class Host:
+    """What one host half serves: the runtime kind (its allowlist), where it forwards, where it logs."""
+    kind: str
+    target_port: int
+    log: Log
+    capture: Optional[Capture] = None
+
+
 def _reply(conn, status, reason, body):
     data = json.dumps({"error": {"message": body, "type": "model-bench-bridge"}}).encode()
     conn.sendall(f"HTTP/1.1 {status} {reason}\r\nContent-Type: application/json\r\nContent-Length: {len(data)}\r\n"
                  f"Connection: close\r\n\r\n".encode() + data)
 
 
-def _handle(conn, target_port: int, kind: str, log: "Log") -> None:
+def _handle(conn, host: Host) -> None:
+    kind, log, target_port = host.kind, host.log, host.target_port
     up = None
     try:
         conn.settimeout(120)
@@ -249,13 +291,15 @@ def _handle(conn, target_port: int, kind: str, log: "Log") -> None:
         up.sendall(("\r\n".join(out) + "\r\n\r\n").encode("latin-1"))
         if any(k.lower() == "expect" and v.lower() == "100-continue" for k, v in headers):
             conn.sendall(b"HTTP/1.1 100 Continue\r\n\r\n")
+        sink = bytearray() if host.capture and plan != "none" else None
         try:
-            _copy_body(rfile, up, plan, n)
+            _copy_body(rfile, up, plan, n, sink)
         except BadRequest as e:
             log.write(method=method, path=path, verdict="deny", reason=e.why)
             _reply(conn, 400, "Bad Request", f"model-bench bridge: {e.why}")
             return
-        log.write(method=method, path=path, verdict="allow")
+        extra = {"captured": host.capture.save(bytes(sink))} if sink is not None else {}
+        log.write(method=method, path=path, verdict="allow", **extra)
         conn.settimeout(None)
         up_sock = up
 
@@ -288,13 +332,13 @@ def _handle(conn, target_port: int, kind: str, log: "Log") -> None:
                 sk.close()
 
 
-def _serve_http(listener, target_port: int, kind: str, log: "Log") -> None:
+def _serve_http(listener, host: Host) -> None:
     while True:
         try:
             conn, _ = listener.accept()
         except OSError:
             return
-        threading.Thread(target=_handle, args=(conn, target_port, kind, log), daemon=True).start()
+        threading.Thread(target=_handle, args=(conn, host), daemon=True).start()
 
 
 def _watch_parent() -> None:
@@ -322,9 +366,10 @@ def main(argv=None) -> int:
     sub = ap.add_subparsers(dest="side", required=True)
     h = sub.add_parser("host")
     h.add_argument("--sock", required=True)
-    h.add_argument("--target", type=int, required=True)
-    h.add_argument("--kind", required=True, choices=sorted(ALLOW), help="runtime kind: selects the allowlist")
+    h.add_argument("--target", type=int, help="port on 127.0.0.1 of the local runtime")
+    h.add_argument("--kind", required=True, choices=[*sorted(ALLOW), *REMOTE_KINDS], help="runtime kind: selects the allowlist")
     h.add_argument("--log", help="append one JSON line per request: method, path, verdict (allow/deny), reason")
+    h.add_argument("--capture-bodies", metavar="DIR", help="write every forwarded request body to DIR (local kinds only)")
     i = sub.add_parser("inside")
     i.add_argument("--sock", required=True)
     i.add_argument("--port", type=int, required=True)
@@ -336,6 +381,12 @@ def main(argv=None) -> int:
         argv, cmd = argv[:k], argv[k + 1:]
     a = ap.parse_args(argv)
     if a.side == "host":
+        if a.capture_bodies and a.kind in REMOTE_KINDS:
+            ap.error(f"--capture-bodies is not allowed for the remote kind {a.kind}: a captured body is a second copy of a prompt that leaves the machine")
+        if a.kind in REMOTE_KINDS:
+            ap.error(f"the {a.kind} host mode is not built yet")
+        if a.target is None:
+            ap.error(f"--target is required for the local kind {a.kind}")
         _watch_parent()
         if os.path.exists(a.sock):
             os.unlink(a.sock)
@@ -343,7 +394,7 @@ def main(argv=None) -> int:
         ls.bind(a.sock)
         os.chmod(a.sock, 0o600)
         ls.listen(64)
-        _serve_http(ls, a.target, a.kind, Log(a.log))
+        _serve_http(ls, Host(a.kind, a.target, Log(a.log), Capture(a.capture_bodies) if a.capture_bodies else None))
         return 0
     if not cmd:
         ap.error("inside needs `-- CMD...`")

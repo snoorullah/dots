@@ -296,7 +296,8 @@ class Sandbox:
 
     # ------------------------------------------------------------------ the model-endpoint bridge (host half)
     @contextmanager
-    def bridge(self, bridge_dir: Path, port: int, kind: str, log: Optional[Path] = None) -> Iterator[Path]:
+    def bridge(self, bridge_dir: Path, port: int, kind: str, log: Optional[Path] = None,
+               capture_dir: Optional[Path] = None) -> Iterator[Path]:
         """The host half of the bridge: an HTTP-aware forwarder that lets only `kind`'s allowlisted requests through."""
         bridge_dir.mkdir(parents=True, exist_ok=True)
         os.chmod(bridge_dir, 0o700)
@@ -304,7 +305,8 @@ class Sandbox:
         if len(str(sock)) > 100:
             raise SandboxError(f"bridge socket path too long for a unix socket: {sock}")
         p = subprocess.Popen([sys.executable, str(BRIDGE_PY), "host", "--sock", str(sock), "--target", str(port), "--kind", kind,
-                              *(["--log", str(log)] if log else [])],
+                              *(["--log", str(log)] if log else []),
+                              *(["--capture-bodies", str(capture_dir)] if capture_dir else [])],
                              stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                              start_new_session=True)
         try:
