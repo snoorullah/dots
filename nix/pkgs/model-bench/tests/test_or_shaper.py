@@ -38,7 +38,7 @@ class ShaperPure(unittest.TestCase):
         out = shape({**BODY, "reasoning": {"effort": "high", "max_tokens": 30_000}}, spec(reasoning_max_tokens=2048))
         self.assertEqual(out["reasoning"], {"max_tokens": 2048})
         self.assertNotIn("reasoning", shape(BODY, spec()), "no cap in the shape, none invented")
-        self.assertEqual(shape({**BODY, "reasoning": {"effort": "low"}}, spec())["reasoning"], {"effort": "low"}, "and the agent's own passes where the shape has none")
+        self.assertEqual(shape({**BODY, "reasoning": {"effort": "low"}}, spec(reasoning_supported=True))["reasoning"], {"effort": "low"}, "and the agent's own passes where the endpoint lists reasoning but the shape has no cap")
 
     def test_the_reasoning_cap_stays_below_the_output_cap(self):
         out = shape({**BODY, "max_tokens": 100}, spec(reasoning_max_tokens=2048))
@@ -118,7 +118,7 @@ class ShaperPure(unittest.TestCase):
         mp = shape(BODY, spec(price_prompt=0.07, price_completion=0.28))["provider"]["max_price"]
         self.assertAlmostEqual(mp["prompt"], 0.07 * 1.10)
         self.assertAlmostEqual(mp["completion"], 0.28 * 1.10)
-        self.assertEqual(set(mp), {"prompt", "completion"})
+        self.assertEqual(set(mp), {"prompt", "completion", "request", "image"})
 
     def test_shaper_injects_session_id_per_run(self):
         a, b = shape(BODY, spec(session_id="mb-run-A")), shape(BODY, spec(session_id="mb-run-B"))
@@ -128,7 +128,7 @@ class ShaperPure(unittest.TestCase):
     def test_free_cell_forces_max_price_zero(self):
         s = spec(model="stub/model:free", price_prompt=None, price_completion=None)
         out = shape({**BODY, "model": "stub/model:free"}, s)
-        self.assertEqual(out["provider"]["max_price"], {"prompt": 0, "completion": 0})
+        self.assertEqual(out["provider"]["max_price"], {"prompt": 0, "completion": 0, "request": 0, "image": 0})
         s2 = spec(model="stub/model:free", price_prompt=5.0, price_completion=5.0)
         self.assertEqual(shape(BODY, s2)["provider"]["max_price"], {"prompt": 0, "completion": 0}, "a price in the matrix never lifts a free cell's cap")
 

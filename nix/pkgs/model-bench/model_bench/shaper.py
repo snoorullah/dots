@@ -5,8 +5,10 @@ The bridge host applies it to every POST it forwards to OpenRouter. The agents c
 pin (one endpoint, no fallback, a price ceiling), its caps and its session come from the shape file the runner wrote for this run,
 and the agent's own values for those keys are discarded, not merged. Keys the shaper does not own pass through untouched.
 
-Refused outright (Denied, never forwarded): `plugins`, a `models` fallback list, `preset`, `route`, and a model id with a
-routing suffix (:online :nitro :floor :exacto). Kept pure and free of I/O so every rule is a unit test.
+Refused outright (Denied, never forwarded): `plugins`, a `models` fallback list, `preset`, `route`, `web_search_options`,
+`mcp_servers`, `container`, more than one choice (`n`, `best_of`), a tool whose type is not "function", a file/image/audio
+content part, and a model id with a routing suffix (:online :nitro :floor :exacto). Reasoning keys (`reasoning`,
+`reasoning_effort`, `thinking`) are stripped unless the pinned endpoint lists reasoning, and clamped under the output cap if it does. Kept pure and free of I/O so every rule is a unit test.
 """
 import json
 from dataclasses import asdict, dataclass, field, fields
@@ -17,7 +19,11 @@ from .matrix import DENIED_SUFFIXES, Lane
 MAX_TOKENS = 4096        # per request: no single request may ask for more
 PRICE_MARGIN = 1.10      # the provider's max_price is the pinned price plus 10%: a drift past that is refused upstream
 # keys the agent may not send at all (not "overwritten": their presence means it tried to route, bill or extend the run itself)
-DENIED_KEYS = ("plugins", "models", "preset", "route")
+DENIED_KEYS = ("plugins", "models", "preset", "route", "web_search_options", "mcp_servers", "container")
+# content parts that carry a file, an image or audio: each is billed per page, per image or per second beyond its text
+DENIED_PARTS = ("file", "image_url", "input_audio", "image", "document", "video_url", "input_video", "audio")
+# keys that ask for reasoning; they cost output tokens, so they pass only where the pinned endpoint lists `reasoning`
+REASONING_KEYS = ("reasoning", "reasoning_effort", "thinking")
 # keys the shape owns: whatever the agent sent for them is dropped
 OWNED = ("provider", "temperature", "seed", "session_id", "usage")
 
@@ -41,6 +47,7 @@ class Shape:
     max_tokens: int = MAX_TOKENS       # from the matrix's [budget]
     price_margin: float = PRICE_MARGIN
     reasoning_max_tokens: Optional[int] = None    # sent as reasoning.max_tokens where the pinned endpoint lists reasoning
+    reasoning_supported: bool = False             # the pinned endpoint lists `reasoning`: only then do the agent's reasoning keys pass
 
     def __post_init__(self):
         if not self.model or not self.pin or not self.session_id:
@@ -51,6 +58,10 @@ class Shape:
             raise ValueError("a paid model needs price_prompt and price_completion (the max_price ceiling comes from them)")
         if self.max_tokens < 1 or self.price_margin < 1 or (self.reasoning_max_tokens is not None and self.reasoning_max_tokens < 1):
             raise ValueError("max_tokens must be >= 1, price_margin >= 1 and reasoning_max_tokens, when set, >= 1")
+
+    @property
+    def reasoning_ok(self) -> bool:
+        return self.reasoning_supported or self.reasoning_max_tokens is not None
 
     @property
     def free(self) -> bool:
@@ -104,8 +115,30 @@ class Request:
             if k in body and (isinstance(v, bool) or not isinstance(v, int) or v < 1):
                 raise Denied(f"{k} must be a positive integer")
             caps[k] = v
+        for k in ("n", "best_of"):
+            if k in body and (isinstance(body[k], bool) or not isinstance(body[k], int) or body[k] != 1):
+                raise Denied(f"`{k}` must be 1: more than one choice multiplies the cost of a request")
+        for t in body.get("tools") or []:
+            if not isinstance(t, dict) or t.get("type", "function") not in ("function", "custom"):
+                raise Denied("only function tools are allowed: a server-side tool (web search, code execution, ...) is billed per use")
+        _check_parts(body.get("messages"))
         owned = {"model", "max_tokens", "max_completion_tokens", *OWNED}
         return cls(model, caps["max_tokens"], caps["max_completion_tokens"], {k: v for k, v in body.items() if k not in owned})
+
+
+def _check_parts(node: Any, depth: int = 0) -> None:
+    """Refuse a file, image or audio content part anywhere in the messages (tool results nest parts, so this walks them)."""
+    if depth > 8:
+        raise Denied("messages are nested too deeply")
+    if isinstance(node, list):
+        for x in node:
+            _check_parts(x, depth + 1)
+    elif isinstance(node, dict):
+        if node.get("type") in DENIED_PARTS:
+            raise Denied(f"a `{node['type']}` content part is not allowed: files, images and audio are billed beyond their text")
+        for k in ("content", "messages"):
+            if k in node:
+                _check_parts(node[k], depth + 1)
 
 
 def _suffix(model: str) -> str:
@@ -120,8 +153,9 @@ def _provider(s: Shape) -> Dict[str, Any]:
         p["zdr"] = True
         p["data_collection"] = "deny"
     # a :free cell may never be billed; a paid one is held to its pinned price (USD per 1M tokens) plus the margin
-    p["max_price"] = ({"prompt": 0, "completion": 0} if s.free
-                      else {"prompt": s.price_prompt * s.price_margin, "completion": s.price_completion * s.price_margin})
+    p["max_price"] = ({"prompt": 0, "completion": 0, "request": 0, "image": 0} if s.free
+                      else {"prompt": s.price_prompt * s.price_margin, "completion": s.price_completion * s.price_margin,
+                            "request": 0, "image": 0})
     return p
 
 
@@ -136,11 +170,21 @@ def shape(body: Any, spec: Shape) -> Dict[str, Any]:
             out["max_tokens"] = min(req.max_tokens, spec.max_tokens)
     else:
         out["max_tokens"] = min(req.max_tokens if req.max_tokens is not None else spec.max_tokens, spec.max_tokens)
-    if spec.reasoning_max_tokens is not None:     # the output cap includes the reasoning, so the reasoning cap sits under it
-        out.pop("reasoning", None)
-        room = min(out[k] for k in ("max_tokens", "max_completion_tokens") if k in out) - 1
-        if min(spec.reasoning_max_tokens, room) >= 1:
-            out["reasoning"] = {"max_tokens": min(spec.reasoning_max_tokens, room)}
+    room = min(out[k] for k in ("max_tokens", "max_completion_tokens") if k in out) - 1
+    if not spec.reasoning_ok:                     # the endpoint lists no reasoning: none of the agent's reasoning keys is forwarded
+        for k in REASONING_KEYS:
+            out.pop(k, None)
+    else:                                         # the output cap includes the reasoning, so every reasoning cap sits under it
+        for k, cap in (("reasoning", "max_tokens"), ("thinking", "budget_tokens")):
+            if isinstance(out.get(k), dict) and isinstance(out[k].get(cap), int):
+                if room >= 1:
+                    out[k][cap] = min(out[k][cap], room)
+                else:
+                    out.pop(k)
+        if spec.reasoning_max_tokens is not None:
+            out.pop("reasoning", None)
+            if min(spec.reasoning_max_tokens, room) >= 1:
+                out["reasoning"] = {"max_tokens": min(spec.reasoning_max_tokens, room)}
     out["temperature"] = spec.temperature
     if spec.seed is not None:
         out["seed"] = spec.seed

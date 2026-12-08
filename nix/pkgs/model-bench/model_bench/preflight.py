@@ -134,6 +134,17 @@ def price_problem(f: RemoteFacts, hit: dict) -> Optional[str]:
     if lp is None or lc is None:
         return (f"unmeasured: the price of endpoint {f.pin_tag} (a price that cannot be read cannot be checked against the matrix's; "
                 f"strict preflight refuses without it)")
+    for k in ("request", "image", "web_search"):      # per-request, per-image and per-search charges are outside max_price's token prices
+        v = live.get(k)
+        if v is None:
+            continue
+        try:
+            x = float(v)
+        except (TypeError, ValueError):
+            x = float("nan")
+        if not x == 0:
+            return (f"price: endpoint {f.pin_tag} lists a {k} price of {v!r} (USD): the bench pays tokens only, "
+                    f"so an endpoint that bills per {k} is refused")
     if f.pinned_price is None:
         if lp > 0 or lc > 0:
             return (f"price drift: endpoint {f.pin_tag} lists {lp:.4g} / {lc:.4g} USD per 1M tokens (prompt / completion) "

@@ -171,6 +171,7 @@ def shape_for(cell: Cell, sampling: dict, session_id: str, seed_supported: bool,
     the matrix asks for (the seed only where the endpoint honours one) and the token caps of the [budget] (the reasoning cap only
     where the endpoint lists reasoning)."""
     caps = {"max_tokens": budget.max_tokens, "reasoning_max_tokens": budget.reasoning_max_tokens if reasoning_supported else None} if budget else {}
+    caps["reasoning_supported"] = reasoning_supported
     rid = cell.runtime["id"]
     price = cell.model.get("price_per_m", {}).get(rid, {})
     return Shape(model=cell.model_name, pin=cell.model["endpoint_tag"][rid], lane=cell.lane, quantization=cell.model.get("quant"),

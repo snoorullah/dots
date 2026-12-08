@@ -251,7 +251,7 @@ class Log:
 # Header names never forwarded to a remote upstream: any credential-looking name (the bridge sets its own Authorization),
 # anything that names this machine, and the encodings the bridge does not decode. Matching is on the lowercase name.
 _CRED_WORDS = ("authorization", "api-key", "apikey", "token", "cookie", "secret", "openrouter")
-_DROP_REMOTE = {"host", "referer", "http-referer", "origin", "x-title", "accept-encoding", "forwarded", "via"}
+_DROP_REMOTE = {"anthropic-beta", "host", "referer", "http-referer", "origin", "x-title", "accept-encoding", "forwarded", "via"}
 _LOOPBACK = ("127.0.0.1", "localhost", "::1")
 
 

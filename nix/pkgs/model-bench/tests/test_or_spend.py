@@ -440,7 +440,7 @@ class SpendRun(RemoteBenchCase):
         rc, recs, _ = self.run_bench(f, [{"name": "stub/model:free", "price": None}])
         self.assertEqual(recs[0]["outcome"]["status"], "pass", recs[0])
         (sent,) = [json.loads(r["body"]) for r in self.posts(f)]
-        self.assertEqual(sent["provider"]["max_price"], {"prompt": 0, "completion": 0})
+        self.assertEqual(sent["provider"]["max_price"], {"prompt": 0, "completion": 0, "request": 0, "image": 0})
         self.assertEqual(self.ledger().totals(), (0.0, 0.0))
 
     # T31
