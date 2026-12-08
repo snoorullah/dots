@@ -1,0 +1,27 @@
+id = "py-launcher-recents-limit"
+title = "Add a --limit flag to launcher_recents.py load"
+repo = "dots"
+base = "9360c7a377d2879c9aa6bf3ec77e8050439fe93a"
+spec = """\
+In home/private_dot_config/quickshell/dots/modules/launcher/js/launcher_recents.py the command
+`launcher_recents.py load` prints the newest 8 recents. Add an optional flag `--limit N` to `load`:
+  load --limit 3     prints only the 3 newest rows:  {"rows": [...3 rows, newest first...]}
+  load --limit 12    prints up to 12 rows (more than the default 8 is allowed; stored recents are capped at 50)
+  load --limit 100   prints every stored row when fewer than 100 are stored
+  load --limit 0     prints {"rows": []}
+  load --limit abc, --limit -1, --limit 2.5, or --limit with no value after it
+                     print exactly {"rows": [], "error": "bad limit"} and exit 0
+Without the flag, `load` (and a call with no verb) must behave exactly as before: newest 8 rows.
+`add` and `forget` must not change. Keep the existing `load()` function and give it an optional
+`limit` argument rather than copying it.
+Edit only home/private_dot_config/quickshell/dots/modules/launcher/js/launcher_recents.py; create no
+other files (no scratch files, no tests). Check your work by running `python3 check_recents_limit.py`
+from the repository root; do not edit that file.
+"""
+allowed_paths = ["home/private_dot_config/quickshell/dots/modules/launcher/js/launcher_recents.py"]
+forbidden_paths = ["tests/**", "check_*"]
+gate = [["python3", "check_recents_limit.py"]]
+max_diff_lines = 30
+timeout_s = 900
+max_turns = 30
+tags = ["python", "cli-flag"]
