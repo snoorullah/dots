@@ -1,0 +1,18 @@
+diff --git a/home/private_dot_config/quickshell/dots/modules/overview/js/Fmt.js b/home/private_dot_config/quickshell/dots/modules/overview/js/Fmt.js
+index f0e75c8..1b48f6d 100644
+--- a/home/private_dot_config/quickshell/dots/modules/overview/js/Fmt.js
++++ b/home/private_dot_config/quickshell/dots/modules/overview/js/Fmt.js
+@@ -38,11 +38,12 @@ function age(sec) {
+     return Math.floor(s / 86400) + "d"
+ }
+ 
+-// "2026-10-27" -> "Tue 27 Oct". Parsed as UTC parts so a time zone cannot shift the day.
++// "2026-10-27" -> "Tue 27 Oct". Parsed as UTC parts so a time zone cannot shift the day. Not a real date: returned as given.
+ function dayLabel(key) {
+     var p = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(key))
+     if (!p) return String(key)
+     var d = new Date(Date.UTC(+p[1], +p[2] - 1, +p[3]))
++    if (d.getUTCMonth() !== +p[2] - 1 || d.getUTCDate() !== +p[3]) return String(key)   // 2026-02-31 is not a day
+     var wd = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][d.getUTCDay()]
+     var mo = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][d.getUTCMonth()]
+     return wd + " " + (+p[3]) + " " + mo
