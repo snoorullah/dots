@@ -25,8 +25,10 @@ body the framing announces (Content-Length or chunked), then streams the respons
 SSE passes through unbuffered. One request per connection: a second request can never ride behind an allowed one.
 """
 import argparse
+import base64
 import json
 import os
+import re
 import shutil
 import socket
 import ssl
@@ -316,6 +318,117 @@ def parse_upstream(url: str, key: str, insecure: bool) -> Upstream:
     return Upstream(u.hostname, u.port or (443 if u.scheme == "https" else 80), u.scheme == "https", u.path.rstrip("/"), key)
 
 
+# ---------------------------------------------------------------------------------------------------------- redaction
+def key_forms(key: str) -> list:
+    """Every byte string a copy of `key` can show up as: raw, and base64 (standard and URL-safe, unpadded) at each of the three
+    alignments a base64 stream can place it at, with the characters that depend on the neighbouring bytes cut off."""
+    raw = key.encode()
+    out = {raw}
+    for pad in range(3):
+        data = b"\0" * pad + raw
+        std = base64.b64encode(data).rstrip(b"=")
+        for enc in (std, std.translate(bytes.maketrans(b"+/", b"-_"))):
+            e = enc[(0, 2, 3)[pad]:]
+            if (len(data)) % 3:
+                e = e[:-1]
+            if len(e) >= 8:
+                out.add(e)
+    return sorted(out, key=len, reverse=True)
+
+
+_BEARER = re.compile(rb"(?i)(bearer\s+)[A-Za-z0-9._~+/=-]+")
+_SK = re.compile(rb"sk-or-[A-Za-z0-9_-]{6,}")
+
+
+def redact(data: bytes, key: str) -> bytes:
+    """`data` with the key (in any form key_forms knows), any `Bearer <token>` and anything shaped like a key replaced."""
+    for f in key_forms(key):
+        data = data.replace(f, b"[redacted]")
+    return _SK.sub(b"[redacted]", _BEARER.sub(rb"\1[redacted]", data))
+
+
+MAX_ERROR_BODY = 1 << 20
+_NOT_KEPT = _HOP | {"content-encoding"}
+
+
+def _dechunk(raw: bytes) -> bytes:
+    out, i = bytearray(), 0
+    while True:
+        j = raw.find(b"\r\n", i)
+        if j < 0:
+            return bytes(out)
+        try:
+            n = int(raw[i:j].split(b";", 1)[0], 16)
+        except ValueError:
+            return bytes(out)
+        if n == 0:
+            return bytes(out)
+        out += raw[j + 2:j + 2 + n]
+        i = j + 2 + n + 2
+
+
+def _relay(conn, up, host: "Host") -> None:
+    """The upstream's answer back to the agent. A local runtime's answer passes through byte for byte. A remote upstream's
+    answer is read up to its head first: a 2xx/3xx streams on unbuffered, an error (4xx/5xx) is buffered so the key can be
+    redacted out of the body the agent sees and out of the log, in case the upstream echoes the credential back."""
+    key = host.upstream.key
+    if key is None:
+        buf, status = b"", 0
+    else:
+        buf = b""
+        while b"\r\n\r\n" not in buf and len(buf) <= MAX_HEAD:
+            data = up.recv(65536)
+            if not data:
+                break
+            buf += data
+        head, sep, rest = buf.partition(b"\r\n\r\n")
+        first = head.split(b"\r\n", 1)[0].split(b" ", 2)
+        if not sep or len(first) < 2 or not first[1].isdigit():
+            host.log.write(verdict="error", reason="upstream: unreadable response head")
+            _reply(conn, 502, "Bad Gateway", "model-bench bridge: the upstream answer was not HTTP")
+            return
+        status = int(first[1])
+        host.log.write(verdict="response", status=status)
+        if status >= 400:
+            _relay_error(conn, up, host, head, rest, status)
+            return
+    if buf:
+        conn.sendall(buf)
+    while True:
+        data = up.recv(65536)
+        if not data:
+            break
+        conn.sendall(data)      # as it arrives: no buffering, SSE passes through chunk by chunk
+
+
+def _relay_error(conn, up, host: "Host", head: bytes, rest: bytes, status: int) -> None:
+    key = host.upstream.key
+    body = rest
+    while len(body) < MAX_ERROR_BODY:
+        data = up.recv(65536)
+        if not data:
+            break
+        body += data
+    truncated = len(body) >= MAX_ERROR_BODY
+    lines = head.decode("latin-1").split("\r\n")
+    hdrs = [(n.strip(), v.strip()) for n, _, v in (l.partition(":") for l in lines[1:]) if n.strip()]
+    lower = {n.lower(): v for n, v in hdrs}
+    reason = redact(" ".join(lines[0].split(" ", 2)[2:]).encode("latin-1", "replace"), key).decode("latin-1") or "Error"
+    if "chunked" in lower.get("transfer-encoding", "").lower():
+        body = _dechunk(body)
+    if lower.get("content-encoding", "identity").lower() != "identity":
+        body = json.dumps({"error": {"message": f"upstream error {status}; the body was encoded and is withheld"}}).encode()
+    else:
+        if truncated:
+            body = body[:max(0, len(body) - len(key) * 2)]     # a cut-off copy of the key must not survive the cut
+        body = redact(body, key)
+    host.log.write(verdict="response", status=status, body=body[:500].decode("utf-8", "replace"))
+    out = [f"HTTP/1.1 {status} {reason}"]
+    out += [f"{n}: {redact(v.encode('latin-1', 'replace'), key).decode('latin-1')}" for n, v in hdrs if n.lower() not in _NOT_KEPT]
+    out += [f"Content-Length: {len(body)}", "Connection: close"]
+    conn.sendall(("\r\n".join(out) + "\r\n\r\n").encode("latin-1") + body)
+
+
 class Capture:
     """One file per forwarded request body: `000001.body`, `000002.body`, ... in the order the bodies were complete."""
 
@@ -411,11 +524,7 @@ def _handle(conn, host: Host) -> None:
                     pass
 
         threading.Thread(target=watch, daemon=True).start()
-        while True:
-            data = up.recv(65536)
-            if not data:
-                break
-            conn.sendall(data)      # as it arrives: no buffering, SSE passes through chunk by chunk
+        _relay(conn, up, host)
     except OSError:
         pass
     finally:

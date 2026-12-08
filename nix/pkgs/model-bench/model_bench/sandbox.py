@@ -42,7 +42,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Dict, Iterator, List, Optional, Tuple
 
-from .proc import kill_group
+from .proc import is_secret_env, kill_group
 
 BWRAP = "/usr/bin/bwrap"
 BRIDGE_PY = Path(__file__).resolve().with_name("bridge.py")
@@ -160,6 +160,18 @@ class Sandbox:
         except OSError:
             pass
         return roots
+
+    def key_path_problem(self, path: Path, binds=()) -> Optional[str]:
+        """Why a key file at `path` could be read by an agent, or None. The sandbox hides `hidden_roots()` (and /tmp) behind
+        empty tmpfs mounts, so a key there is not on the agent's filesystem; anywhere else, or under a path bound back into the
+        sandbox (`binds`: the worktree, the bridge dir, per-run read-only paths, the agent config), it is."""
+        real = Path(os.path.realpath(path))
+        if not _under(real, [*self.hidden_roots(), "/tmp"]):
+            return f"key file {real} is visible inside the sandbox: it must live under a root the sandbox hides ({', '.join(self.hidden_roots())}, /tmp)"
+        for b in binds:
+            if _under(real, [os.path.realpath(b)]):
+                return f"key file {real} lies inside a bind mount of the sandbox ({b}): the agent could read it"
+        return None
 
     # ------------------------------------------------------------------ what the agent needs to run
     def resolve(self, cmd: List[str]) -> List[str]:
@@ -280,6 +292,8 @@ class Sandbox:
         return Wrapped(argv, {"PATH": "/usr/bin:/bin"})
 
     def wrap(self, cmd: List[str], extra_env: Dict[str, str], run: RunPaths, port: int) -> Wrapped:
+        if any(is_secret_env(k) for k in extra_env):
+            raise SandboxError("an agent's environment may not carry a key-file variable: only the bridge host holds the key")
         cmd = self.resolve(cmd)
         if run.config:  # the agent sees the writable copy where it expects its config
             cmd = [t.replace(str(run.config), CONFIG_IN) for t in cmd]

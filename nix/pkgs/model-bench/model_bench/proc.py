@@ -26,9 +26,15 @@ def kill_group(pgid: int) -> None:
         pass
 
 
+def is_secret_env(name: str) -> bool:
+    """A variable that names a credential FILE (the OpenRouter key file). Only the bridge host may hold it: no other child
+    of the harness gets it, and a matrix may not hand it to an agent or a gate."""
+    return name.endswith("_KEY_FILE")
+
+
 def clean_env(extra: Optional[dict] = None) -> dict:
-    """The caller's environment minus git's own variables (a hook run would leak them)."""
-    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+    """The caller's environment minus git's own variables (a hook run would leak them) and minus any key-file variable."""
+    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_") and not is_secret_env(k)}
     env.update(extra or {})
     return env
 
