@@ -7,6 +7,7 @@ answer, so a test can say "never reached upstream" on the stub's own log. Modes 
   echo-401  every POST answers 401 and echoes the request's Authorization header in the body, the way a careless upstream might
   mgmt      like ok, but /api/v1/key says is_management_key: true
   echo-200  like ok, but chat completions answer 200 with the request's Authorization header echoed in the body
+  midstream-echo  like midstream-error, but the error message echoes the request's Authorization header
   midstream-error  a stream that sends one chunk, then an error chunk (finish_reason "error", an `error` object), then ends; no usage
   no-cost   like ok, but `usage` carries tokens and no `cost`
   abort     a stream that sends one chunk and then drops the connection: no usage, no end
@@ -31,7 +32,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 ap = argparse.ArgumentParser()
 ap.add_argument("--port", type=int, required=True)
 ap.add_argument("--reqlog")
-ap.add_argument("--mode", default="ok", choices=["ok", "echo-401", "mgmt", "echo-200", "midstream-error", "no-cost", "abort", "status"])
+ap.add_argument("--mode", default="ok", choices=["ok", "echo-401", "mgmt", "echo-200", "midstream-error", "no-cost", "abort", "status", "midstream-echo"])
 ap.add_argument("--status", type=int, default=500)
 ap.add_argument("--limit-source")
 ap.add_argument("--retry-after")
@@ -75,14 +76,17 @@ def served(u):
         SERVED["cost"] += u.get("cost", 0.0)
 
 
+ECHO = [""]      # set per request in do_POST: the Authorization header, for midstream-echo
+
+
 def chat_chunks(model, provider):
     base = {"id": "gen-stub", "object": "chat.completion.chunk", "created": 0, "model": model, "provider": provider}
     words = [f"data: {json.dumps({**base, 'choices': [{'index': 0, 'delta': {'role': 'assistant', 'content': w}, 'finish_reason': None}]})}\n"
              for w in ("one ", "two ")]
     if args.mode == "abort":
         return words[:1]
-    if args.mode == "midstream-error":
-        err = {**base, "error": {"code": "server_error", "message": "Provider disconnected unexpectedly"},
+    if args.mode in ("midstream-error", "midstream-echo"):
+        err = {**base, "error": {"code": "server_error", "message": "Provider disconnected unexpectedly" + ECHO[0]},
                "choices": [{"index": 0, "delta": {"content": ""}, "finish_reason": "error"}]}
         return words[:1] + [f"data: {json.dumps(err)}\n"]
     u = usage()
@@ -195,6 +199,7 @@ class H(BaseHTTPRequestHandler):
         except ValueError:
             b = {}
         model, provider = b.get("model", "stub/model"), provider_of(b)
+        ECHO[0] = f" (Authorization: {self.headers.get('Authorization', '')})" if args.mode == "midstream-echo" else ""
         if path == "/api/v1/chat/completions":
             if args.mode == "echo-200":
                 return self.send(200, {"id": "gen-stub", "model": model, "provider": provider, "choices": [],

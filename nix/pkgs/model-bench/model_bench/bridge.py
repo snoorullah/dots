@@ -413,6 +413,19 @@ def _read_response(up, host: "Host") -> Optional[Response]:
     return Response(buf, rest, int(first[1]), lines, hdr)
 
 
+def _redact_obj(v, key: Optional[str]):
+    """`v` with the key redacted out of every string in it (nested), for what an upstream said that the logs will keep."""
+    if key is None:
+        return v
+    if isinstance(v, str):
+        return redact(v.encode("utf-8", "replace"), key).decode("utf-8", "replace")
+    if isinstance(v, dict):
+        return {k: _redact_obj(x, key) for k, x in v.items()}
+    if isinstance(v, list):
+        return [_redact_obj(x, key) for x in v]
+    return v
+
+
 def _usage_line(host: "Host", ctx: dict, status: int, line: dict) -> None:
     if host.usage is not None and ctx["method"] == "POST":      # a listing is not a billed request
         host.usage.write(req=ctx["req"], path=ctx["path"], status=status, stream=ctx["stream"], attempt=ctx["attempt"], **line)
@@ -447,7 +460,7 @@ def _relay(conn, up, host: "Host", ctx: dict, r: Response) -> None:
             conn.sendall(data)      # as it arrives: no buffering, SSE passes through chunk by chunk
     finally:
         if tee:
-            line = tee.line()
+            line = _redact_obj(tee.line(), host.upstream.key)       # a mid-stream error may echo the credential back, as an error body may
             _usage_line(host, ctx, r.status, line)
             if host.spend is not None:
                 host.spend.account(ctx["req"], line, host.log)

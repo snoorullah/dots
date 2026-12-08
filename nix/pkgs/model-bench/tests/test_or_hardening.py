@@ -2,19 +2,23 @@
 
 Every class is one finding: cost-bearing request keys, the key's own limit, a short ledger write, the lane guard and the nits.
 """
+import http.server
 import json
 import os
 import shutil
 import tempfile
+import threading
 import unittest
 from pathlib import Path
 from unittest import mock
 
-from model_bench import cli, ledger as L, preflight, shaper
+from model_bench import cli, ledger as L, preflight, remote, shaper
 from model_bench.bridge import Capture, Upstream, capture_source
 from model_bench.matrix import Lane
 from model_bench.shaper import Denied, Shape, shape
-from tests.or_helpers import RemoteBenchCase, NoLocalReadings, or_matrix_text
+from model_bench.sandbox import Sandbox
+from tests.or_helpers import KEY_ENV, RemoteBenchCase, NoLocalReadings, make_key, or_matrix_text, spend_args, write_shape
+from tests.test_bridge import exchange, req
 from tests.test_or_shaper import BODY, spec
 
 
@@ -282,7 +286,71 @@ class ReplayLane(RemoteBenchCase):
         self.assertEqual(len(posts), 1)
 
 
+class RedirectHandler(http.server.BaseHTTPRequestHandler):
+    seen = []
+
+    def log_message(self, *a):
+        pass
+
+    def do_GET(self):
+        RedirectHandler.seen.append((self.path, self.headers.get("Authorization")))
+        if self.path.endswith("/key") or "/generation" in self.path:
+            self.send_response(302)
+            self.send_header("Location", f"http://127.0.0.1:{self.server.server_port}/elsewhere")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+        else:
+            body = json.dumps({"data": {"limit": 5, "total_cost": 0.1}}).encode()
+            self.send_response(200)
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+
+class Redirects(unittest.TestCase):
+    """5e: an upstream that redirects must not be followed with the key attached."""
+
+    def setUp(self):
+        RedirectHandler.seen = []
+        self.srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), RedirectHandler)
+        threading.Thread(target=self.srv.serve_forever, daemon=True).start()
+        self.addCleanup(self.srv.shutdown)
+        self.addCleanup(self.srv.server_close)
+        self.tmp = Path(tempfile.mkdtemp(prefix="mb-redir-"))
+        self.addCleanup(shutil.rmtree, self.tmp, True)
+        self.keyfile, self.key = make_key(self.tmp)
+        self.up = f"http://127.0.0.1:{self.srv.server_port}/api"
+
+    def test_the_key_check_refuses_a_redirect_and_never_follows_it(self):
+        with self.assertRaises(remote.KeyRefused):
+            remote.check_key(self.up, self.keyfile, insecure=True)
+        self.assertEqual([p for p, _ in RedirectHandler.seen], ["/api/v1/key"])
+
+    def test_the_generation_lookup_refuses_a_redirect_and_never_follows_it(self):
+        cfg = {"upstream": self.up, "insecure_upstream": True}
+        self.assertIsNone(remote.fetch_generation_cost(cfg, self.keyfile, "gen-1"))
+        self.assertEqual(len(RedirectHandler.seen), 1)
+
+
 class Nits(RemoteBenchCase):
+    def test_5d_the_cache_write_factor_is_the_worst_case_two(self):
+        self.assertEqual(L.CACHE_WRITE_FACTOR, 2.0)
+        usd = L.reservation_usd(3000, 100, 1.0, 2.0, 1.0)      # 1000 input tokens at 2x of 1.0 USD/M, 100 output at 2.0 USD/M
+        self.assertAlmostEqual(usd, (1000 * 1.0 * 2.0 + 100 * 2.0) / 1e6)
+
+    def test_5f_a_mid_stream_error_that_echoes_the_key_is_redacted_in_the_usage_and_bridge_logs(self):
+        f = self.fake(mode="midstream-echo")
+        log, usage_f = self.tmp / "bridge.jsonl", self.tmp / "usage.jsonl"
+        with Sandbox().bridge(self.tmp / "br", None, "openrouter", log, upstream=f.upstream, key_env=KEY_ENV, insecure_upstream=True,
+                              shape=write_shape(self.tmp), ledger=self.tmp / "spend.jsonl", usage=usage_f,
+                              budget=spend_args(self.tmp)["budget"]) as sock:
+            exchange(sock, req("POST", "/v1/chat/completions", json.dumps({"model": "m", "stream": True, "messages": [{"role": "user", "content": "x"}]}).encode()))
+        self.assertIn("Provider disconnected", usage_f.read_text(), "the line exists, so the check below means something")
+        for name, text in (("usage", usage_f.read_text()), ("bridge log", log.read_text()), ("ledger", (self.tmp / "spend.jsonl").read_text())):
+            self.assertNotIn(self.key, text, name)
+        self.assertIn("[redacted]", usage_f.read_text())
+
+
     def test_5a_replay_max_usd_must_be_a_finite_positive_number(self):
         f = self.fake()
         mf = self.tmp / "matrix.toml"

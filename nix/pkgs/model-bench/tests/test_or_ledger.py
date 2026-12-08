@@ -85,7 +85,7 @@ class Caps(unittest.TestCase):
 
     def test_the_reservation_is_the_worst_case_with_the_price_margin(self):
         got = L.reservation_usd(3000, 100, 0.07, 0.28, 1.10)
-        self.assertAlmostEqual(got, 1.10 * (1000 * 0.07 * 1.25 + 100 * 0.28) / 1e6, places=10)
+        self.assertAlmostEqual(got, 1.10 * (1000 * 0.07 * 2.0 + 100 * 0.28) / 1e6, places=10)
         self.assertGreater(L.reservation_usd(3001, 100, 0.07, 0.28, 1.10), got, "the input estimate rounds up")
         self.assertEqual(L.reservation_usd(10_000, 4096, None, None, 1.10), 0.0, "free")
 

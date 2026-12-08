@@ -25,6 +25,16 @@ class KeyRefused(Exception):
     """The key must not be used."""
 
 
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    """An authenticated request is never re-sent elsewhere: a redirect is an HTTPError, not a second request carrying the key."""
+
+    def redirect_request(self, *a, **k):
+        return None
+
+
+_AUTHED = urllib.request.build_opener(_NoRedirect)
+
+
 def check_key(upstream: str, key_file, insecure: bool = False, timeout: float = 15.0) -> dict:
     """GET <upstream>/v1/key with the key (host side only, never the agent) and return its `data`. A management key is refused:
     it can mint other keys, so it belongs in the user's dashboard and never on the bench path. An answer that cannot be read
@@ -37,7 +47,7 @@ def check_key(upstream: str, key_file, insecure: bool = False, timeout: float = 
     url = f"{'https' if up.tls else 'http'}://{up.host}:{up.port}{up.prefix}/v1/key"
     request = urllib.request.Request(url, headers={"Authorization": f"Bearer {key}", "Accept": "application/json"})
     try:
-        with urllib.request.urlopen(request, timeout=timeout) as r:
+        with _AUTHED.open(request, timeout=timeout) as r:
             data = json.loads(r.read(1 << 20))["data"]
         if not isinstance(data, dict):
             raise ValueError("data is not an object")
@@ -125,9 +135,9 @@ def fetch_generation_cost(cfg: dict, key_file, gen: str, timeout: float = 15.0) 
         up = parse_upstream(cfg["upstream"], key, bool(cfg.get("insecure_upstream", False)))
         url = f"{'https' if up.tls else 'http'}://{up.host}:{up.port}{up.prefix}/v1/generation?id={quote(gen, safe='')}"
         request = urllib.request.Request(url, headers={"Authorization": f"Bearer {key}", "Accept": "application/json"})
-        with urllib.request.urlopen(request, timeout=timeout) as r:
+        with _AUTHED.open(request, timeout=timeout) as r:
             cost = json.loads(r.read(1 << 20))["data"]["total_cost"]
-    except (UpstreamError, OSError, ValueError, KeyError, TypeError):
+    except (UpstreamError, OSError, ValueError, KeyError, TypeError):      # urllib.error.HTTPError (a refused redirect) is an OSError
         return None
     return float(cost) if isinstance(cost, (int, float)) and not isinstance(cost, bool) and cost >= 0 else None
 

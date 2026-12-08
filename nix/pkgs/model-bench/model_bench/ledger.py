@@ -29,7 +29,7 @@ from typing import Callable, Dict, Iterator, List, Optional, Tuple
 from .usage import is_limit, limit_reason
 
 BYTES_PER_TOKEN = 3          # a request body of N bytes is at most N/3 input tokens: the estimate rounds up
-CACHE_WRITE_FACTOR = 1.25    # the matrix prices no cache write; Anthropic-style writes cost this much over a plain input token
+CACHE_WRITE_FACTOR = 2.0     # the matrix prices no cache write; the dearest write (Anthropic's 1h cache) costs this much over a plain input token
 EPS = 1e-9
 WINDOW_S = 60.0              # the free tier's rate limit is per minute
 UNATTRIBUTED = "unattributed"
