@@ -1,0 +1,79 @@
+diff --git a/nix/pkgs/timetrack/tests/test_categorize.py b/nix/pkgs/timetrack/tests/test_categorize.py
+new file mode 100644
+index 0000000..8f15a14
+--- /dev/null
++++ b/nix/pkgs/timetrack/tests/test_categorize.py
+@@ -0,0 +1,73 @@
++"""Tests for timetrack.categorize: rule matching and the fallback category."""
++import os
++import sys
++import tempfile
++import unittest
++
++sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
++from timetrack import categorize  # noqa: E402
++
++RULES = [
++    {"category": "Code", "match_app": "^(code|nvim)$"},
++    {"category": "Chat", "match_title": "slack|standup"},
++    {"category": "Docs", "match_domain": r"docs\.example\.org"},
++    {"category": "Everything", "match_app": ".*"},
++]
++
++
++class Categorize(unittest.TestCase):
++    def test_app_rule(self):
++        self.assertEqual(categorize.categorize("nvim", "x", None, RULES), "Code")
++
++    def test_title_rule(self):
++        self.assertEqual(categorize.categorize("firefox", "Daily Standup", None, RULES), "Chat")
++
++    def test_domain_rule(self):
++        self.assertEqual(categorize.categorize("firefox", "t", "docs.example.org", RULES), "Docs")
++
++    def test_domain_rule_ignores_app_and_title(self):
++        rules = [{"category": "Docs", "match_domain": "docs"}]
++        self.assertEqual(categorize.categorize("docs", "docs", None, rules), categorize.UNCATEGORIZED)
++
++    def test_matching_is_case_insensitive(self):
++        self.assertEqual(categorize.categorize("NVIM", "", None, RULES), "Code")
++
++    def test_matching_is_a_search_not_a_full_match(self):
++        self.assertEqual(categorize.categorize("x", "the SLACK window", None, RULES), "Chat")
++
++    def test_first_matching_rule_wins(self):
++        self.assertEqual(categorize.categorize("code", "standup", None, RULES), "Code")
++
++    def test_empty_and_none_values_never_match(self):
++        rules = [{"category": "Any", "match_app": ".*", "match_domain": ".*"}]
++        self.assertEqual(categorize.categorize("", "", None, rules), categorize.UNCATEGORIZED)
++
++    def test_none_domain_is_safe(self):
++        rules = [{"category": "Docs", "match_domain": "docs"}]
++        self.assertEqual(categorize.categorize("a", "b", None, rules), categorize.UNCATEGORIZED)
++
++    def test_fallback_name(self):
++        self.assertEqual(categorize.UNCATEGORIZED, "Uncategorized")
++        self.assertEqual(categorize.categorize("zzz", "zzz", "zzz", RULES[:3]), "Uncategorized")
++        self.assertEqual(categorize.categorize("a", "b", None, []), "Uncategorized")
++
++    def test_load_rules_reads_rule_tables(self):
++        with tempfile.NamedTemporaryFile("w", suffix=".toml", delete=False) as f:
++            f.write('[[rule]]\ncategory = "A"\nmatch_app = "a"\n\n[[rule]]\ncategory = "B"\nmatch_title = "b"\n')
++        try:
++            self.assertEqual(categorize.load_rules(f.name),
++                             [{"category": "A", "match_app": "a"}, {"category": "B", "match_title": "b"}])
++        finally:
++            os.unlink(f.name)
++
++    def test_load_rules_without_rule_tables_is_empty(self):
++        with tempfile.NamedTemporaryFile("w", suffix=".toml", delete=False) as f:
++            f.write("title = 'none'\n")
++        try:
++            self.assertEqual(categorize.load_rules(f.name), [])
++        finally:
++            os.unlink(f.name)
++
++
++if __name__ == "__main__":
++    unittest.main()
