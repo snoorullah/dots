@@ -15,6 +15,11 @@ ap.add_argument("--patch")
 ap.add_argument("--endpoint")
 ap.add_argument("--workdir")
 ap.add_argument("--hit", action="store_true")
+ap.add_argument("--hits", type=int, default=1)                # with --hit: how many requests
+ap.add_argument("--stream", action="store_true")              # with --hit: ask for an SSE answer and read it to its end
+ap.add_argument("--route", default="chat", choices=["chat", "messages"])
+ap.add_argument("--max-tokens", type=int, default=25)
+ap.add_argument("--tolerate-errors", action="store_true")     # with --hit: an HTTP error or a dropped stream does not stop the agent
 ap.add_argument("--print-response", action="store_true")   # with --hit: put the runtime's answer in the transcript
 ap.add_argument("--token", default="")        # unique string the harness-side test scans /proc for
 ap.add_argument("--home-marker")
@@ -63,12 +68,20 @@ def connect(host, port):
 
 
 turn()
-if a.hit and a.endpoint:  # generate 25 tokens on the runtime so its counters move during the "agent run"
-    req = urllib.request.Request(a.endpoint + "/v1/chat/completions", method="POST", headers={"Content-Type": "application/json"},
-                                 data=json.dumps({"model": "m", "messages": [{"role": "user", "content": "x"}], "max_tokens": 25}).encode())
-    answer = urllib.request.urlopen(req, timeout=10).read()
-    if a.print_response:
-        print(json.dumps({"type": "probe", "name": "response", "ok": True, "detail": answer.decode("utf-8", "replace")}), flush=True)
+if a.hit and a.endpoint:  # generate tokens on the runtime so its counters move during the "agent run"
+    path = "/v1/chat/completions" if a.route == "chat" else "/v1/messages"
+    for _ in range(a.hits):
+        req = urllib.request.Request(a.endpoint + path, method="POST", headers={"Content-Type": "application/json"},
+                                     data=json.dumps({"model": "m", "messages": [{"role": "user", "content": "x"}], "max_tokens": a.max_tokens,
+                                                      **({"stream": True} if a.stream else {})}).encode())
+        try:
+            answer = urllib.request.urlopen(req, timeout=10).read()
+        except Exception as e:  # noqa: BLE001 - an upstream error is the agent's to survive or not
+            if not a.tolerate_errors:
+                raise
+            answer = f"{type(e).__name__}: {e}".encode()
+        if a.print_response:
+            print(json.dumps({"type": "probe", "name": "response", "ok": True, "detail": answer.decode("utf-8", "replace")}), flush=True)
 if a.mode == "reference":
     subprocess.run(["git", "apply", "--whitespace=nowarn", a.patch], check=True)
 elif a.mode == "wrong":

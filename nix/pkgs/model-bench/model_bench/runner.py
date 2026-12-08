@@ -17,7 +17,7 @@ from urllib.parse import urlparse
 
 from . import agent as agentmod
 from . import bridge
-from . import gitutil, paths, preflight, record, remote, runtime as rtmod, vet as vetmod
+from . import gitutil, paths, preflight, record, remote, runtime as rtmod, usage as usagemod, vet as vetmod
 from .sandbox import RunPaths, Sandbox, SandboxError
 from .gate import gate_passed, run_gate
 from .matrix import Cell, Matrix
@@ -319,8 +319,28 @@ class Bench:
             return "key_leak: the key was found in " + ", ".join(sorted({h.name for h in hits})[:5]) + "; rotate it"
         return None
 
+    @staticmethod
+    def _apply_usage(rec: dict, rdir: Path) -> Optional[str]:
+        """A remote run's usage lines summed into its record: tokens, cost, the providers that served it. Returns the reason when a
+        provider other than the pin served a request (such a run is not comparable, whatever the gate said)."""
+        f = rdir / "usage.jsonl"
+        if not f.exists():
+            return None
+        s = usagemod.summarize([json.loads(l) for l in f.read_text().splitlines() if l.strip()], rec["stack"]["runtime"]["endpoint_tag"])
+        rec["metrics"].update(s.metrics)
+        if s.providers:
+            rec["stack"]["runtime"]["providers_served"] = s.providers
+        if s.errors:
+            rec["outcome"]["upstream_errors"] = s.errors
+        if s.mismatch:
+            rec["outcome"]["provider_mismatch"] = True
+        return s.mismatch
+
     def _finish(self, rec: dict, status: str, rdir: Path, reason: Optional[str] = None, **outcome) -> dict:
         if self._remote is not None:
+            mismatch = self._apply_usage(rec, rdir)
+            if mismatch:
+                status, reason = "infra_error", mismatch
             leak = self._leak_check(rec, rdir)
             if leak:
                 status, reason, self.halted = "infra_error", leak, leak
@@ -370,7 +390,10 @@ class Bench:
                 shape_file = rdir / "shape.json"
                 shape_file.write_text(remote.shape_for(cell, self.m.sampling, f"mb-{rec['run_id']}", rt.seed_supported).to_json())
                 rec["artifacts"]["shape"] = str(shape_file)
-                shape_args = {"shape": shape_file}
+                usage_file = rdir / "usage.jsonl"
+                usage_file.touch(mode=0o600)       # a run that sent nothing still has its (empty) usage: requests = 0
+                rec["artifacts"]["usage"] = str(usage_file)
+                shape_args = {"shape": shape_file, "usage": usage_file}
             with (VramSampler(self.probe.vram_used_mib) if rt.local else NoVram()) as vram:
                 try:
                     with self.sandbox.bridge(run.bridge_dir, port if rt.local else None, cell.runtime["kind"], rdir / "bridge.jsonl",

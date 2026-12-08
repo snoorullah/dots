@@ -9,10 +9,13 @@ halves of a pipe cross the boundary through a unix socket in the run's bridge di
                                                                    for KIND (everything else gets a 403 and a log line);
                                                                    --capture-bodies writes each forwarded request body
                                                                    to DIR (local kinds only)
-          python bridge.py host   --sock S --kind openrouter --upstream https://HOST[/PREFIX] --key-env NAME --shape F [--log F]
+          python bridge.py host   --sock S --kind openrouter --upstream https://HOST[/PREFIX] --key-env NAME --shape F
+                                  [--usage F] [--log F]
                                                                    the remote kind: forwards the allowlisted routes over TLS with
                                                                    the key from the file whose path is in $NAME, after the
-                                                                   shaper (shaper.py) has pinned every POST body per F
+                                                                   shaper (shaper.py) has pinned every POST body per F;
+                                                                   --usage appends one line per forwarded request (tokens, cost,
+                                                                   serving provider: usage.py) read from the answer as it passes
   inside  python bridge.py inside --sock S --port PORT [--seed SRC DST] -- CMD...
                                                                    copies SRC (read-only) to DST (writable) first,
                                                                    listens on 127.0.0.1:PORT (same port, so
@@ -30,6 +33,7 @@ SSE passes through unbuffered. One request per connection: a second request can 
 """
 import argparse
 import base64
+import importlib
 import json
 import os
 import re
@@ -41,6 +45,7 @@ import subprocess
 import sys
 import threading
 import time
+import uuid
 from dataclasses import dataclass
 from typing import Callable, Optional
 from urllib.parse import urlsplit
@@ -380,13 +385,26 @@ def _dechunk(raw: bytes) -> bytes:
         i = j + 2 + n + 2
 
 
-def _relay(conn, up, host: "Host") -> None:
+def _head_fields(head: bytes):
+    """(status line parts, {lowercase name: value}) of a response head."""
+    lines = head.decode("latin-1").split("\r\n")
+    return lines, {n.strip().lower(): v.strip() for n, _, v in (l.partition(":") for l in lines[1:]) if n.strip()}
+
+
+def _usage_line(host: "Host", ctx: dict, status: int, line: dict) -> None:
+    if host.usage is not None and ctx["method"] == "POST":      # a listing is not a billed request
+        host.usage.write(req=ctx["req"], path=ctx["path"], status=status, stream=ctx["stream"], **line)
+
+
+def _relay(conn, up, host: "Host", ctx: dict) -> None:
     """The upstream's answer back to the agent. A local runtime's answer passes through byte for byte. A remote upstream's
-    answer is read up to its head first: a 2xx/3xx streams on unbuffered, an error (4xx/5xx) is buffered so the key can be
-    redacted out of the body the agent sees and out of the log, in case the upstream echoes the credential back."""
+    answer is read up to its head first: a 2xx/3xx streams on unbuffered (and is read on the side by the usage tee), an error
+    (4xx/5xx) is buffered so the key can be redacted out of the body the agent sees and out of the log, in case the upstream
+    echoes the credential back."""
     key = host.upstream.key
+    tee = None
     if key is None:
-        buf, status = b"", 0
+        buf, rest = b"", b""
     else:
         buf = b""
         while b"\r\n\r\n" not in buf and len(buf) <= MAX_HEAD:
@@ -403,18 +421,30 @@ def _relay(conn, up, host: "Host") -> None:
         status = int(first[1])
         host.log.write(verdict="response", status=status)
         if status >= 400:
-            _relay_error(conn, up, host, head, rest, status)
+            _relay_error(conn, up, host, head, rest, status, ctx)
             return
-    if buf:
-        conn.sendall(buf)
-    while True:
-        data = up.recv(65536)
-        if not data:
-            break
-        conn.sendall(data)      # as it arrives: no buffering, SSE passes through chunk by chunk
+        if host.usage is not None and ctx["method"] == "POST":
+            _, hdr = _head_fields(head)
+            tee = _load("usage").UsageTee(sse="text/event-stream" in hdr.get("content-type", "").lower(),
+                                          chunked="chunked" in hdr.get("transfer-encoding", "").lower())
+    try:
+        if buf:
+            if tee:
+                tee.feed(rest)
+            conn.sendall(buf)
+        while True:
+            data = up.recv(65536)
+            if not data:
+                break
+            if tee:
+                tee.feed(data)
+            conn.sendall(data)      # as it arrives: no buffering, SSE passes through chunk by chunk
+    finally:
+        if tee:     # also when the agent hung up or the upstream dropped the stream: the line says `complete: false`
+            _usage_line(host, ctx, status, tee.line())
 
 
-def _relay_error(conn, up, host: "Host", head: bytes, rest: bytes, status: int) -> None:
+def _relay_error(conn, up, host: "Host", head: bytes, rest: bytes, status: int, ctx: dict) -> None:
     key = host.upstream.key
     body = rest
     while len(body) < MAX_ERROR_BODY:
@@ -423,9 +453,8 @@ def _relay_error(conn, up, host: "Host", head: bytes, rest: bytes, status: int) 
             break
         body += data
     truncated = len(body) >= MAX_ERROR_BODY
-    lines = head.decode("latin-1").split("\r\n")
+    lines, lower = _head_fields(head)
     hdrs = [(n.strip(), v.strip()) for n, _, v in (l.partition(":") for l in lines[1:]) if n.strip()]
-    lower = {n.lower(): v for n, v in hdrs}
     reason = redact(" ".join(lines[0].split(" ", 2)[2:]).encode("latin-1", "replace"), key).decode("latin-1") or "Error"
     if "chunked" in lower.get("transfer-encoding", "").lower():
         body = _dechunk(body)
@@ -436,6 +465,7 @@ def _relay_error(conn, up, host: "Host", head: bytes, rest: bytes, status: int) 
             body = body[:max(0, len(body) - len(key) * 2)]     # a cut-off copy of the key must not survive the cut
         body = redact(body, key)
     host.log.write(verdict="response", status=status, body=body[:500].decode("utf-8", "replace"))
+    _usage_line(host, ctx, status, _load("usage").error_line(status, body, lower.get("retry-after")))
     out = [f"HTTP/1.1 {status} {reason}"]
     out += [f"{n}: {redact(v.encode('latin-1', 'replace'), key).decode('latin-1')}" for n, v in hdrs if n.lower() not in _NOT_KEPT]
     out += [f"Content-Length: {len(body)}", "Connection: close"]
@@ -470,6 +500,7 @@ class Host:
     capture: Optional[Capture] = None
     rewrite: Optional[Callable[[bytes], bytes]] = None    # remote kinds: the shaper, applied to every POST body before it is forwarded
     max_body: int = 8 << 20
+    usage: Optional[Log] = None                           # remote kinds: one line per forwarded request, read from its answer
 
 
 def _reply(conn, status, reason, body):
@@ -481,20 +512,19 @@ def _reply(conn, status, reason, body):
 _REASON = {400: "Bad Request", 403: "Forbidden", 413: "Payload Too Large"}
 
 
-def _load_shaper():
-    """model_bench.shaper, from a script run (`python bridge.py host`, where the package is not on sys.path) or an import."""
+def _load(name: str):
+    """model_bench.<name>, from a script run (`python bridge.py host`, where the package is not on sys.path) or an import."""
     try:
-        from model_bench import shaper
+        return importlib.import_module(f"model_bench.{name}")
     except ImportError:
         sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-        from model_bench import shaper
-    return shaper
+        return importlib.import_module(f"model_bench.{name}")
 
 
 def make_rewrite(shape_file: str) -> Callable[[bytes], bytes]:
     """The function the host applies to every POST body: parse, shape (pure), serialize. Raises UpstreamError for a shape file that
     cannot be used, BadRequest per request (400 not JSON, 403 refused by the shaper)."""
-    shaper = _load_shaper()
+    shaper = _load("shaper")
     try:
         with open(shape_file) as f:
             spec = shaper.Shape.from_json(f.read())
@@ -592,7 +622,8 @@ def _handle(conn, host: Host) -> None:
                     pass
 
         threading.Thread(target=watch, daemon=True).start()
-        _relay(conn, up, host)
+        ctx = {"req": uuid.uuid4().hex[:16], "method": method, "path": path, "stream": bool(shaped is not None and json.loads(shaped).get("stream") is True)}
+        _relay(conn, up, host, ctx)
     except OSError:
         pass
     finally:
@@ -643,6 +674,7 @@ def main(argv=None) -> int:
     h.add_argument("--upstream", help="remote kinds: https://HOST[/PREFIX], the one origin the host forwards to")
     h.add_argument("--key-env", help="remote kinds: NAME of the environment variable that holds the PATH of the key file")
     h.add_argument("--shape", help="remote kinds: the per-run shape file (provider pin, caps, session) the shaper applies to every POST")
+    h.add_argument("--usage", help="remote kinds: append one JSON line per forwarded request (tokens, cost, serving provider)")
     h.add_argument("--max-body-bytes", type=int, default=8 << 20, help="remote kinds: the largest request body the host will shape")
     h.add_argument("--insecure-upstream", action="store_true", help="tests only: allow a plain-http loopback upstream")
     h.add_argument("--kind", required=True, choices=sorted(ALLOW), help="runtime kind: selects the allowlist")
@@ -687,7 +719,7 @@ def main(argv=None) -> int:
         os.chmod(a.sock, 0o600)
         ls.listen(64)
         _serve_http(ls, Host(a.kind, upstream, Log(a.log), Capture(a.capture_bodies) if a.capture_bodies else None,
-                                rewrite, a.max_body_bytes))
+                                rewrite, a.max_body_bytes, Log(a.usage) if a.usage else None))
         return 0
     if not cmd:
         ap.error("inside needs `-- CMD...`")

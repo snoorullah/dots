@@ -1,14 +1,18 @@
 """Shared pieces for the OpenRouter tests: the stub process, a throwaway key file, and the host half of the bridge."""
 import json
 import os
+import shutil
 import socket
 import subprocess
 import sys
 import time
+import unittest
 import uuid
 from pathlib import Path
+from unittest import mock
 
-from model_bench import runtime
+from model_bench import cli, record, runtime
+from tests.helpers import make_repo, make_task, tmpdir
 
 HERE = Path(__file__).resolve().parent
 KEY_ENV = "MODEL_BENCH_OPENROUTER_KEY_FILE"
@@ -35,14 +39,18 @@ def write_shape(dir_: Path, name="shape.json", **kw) -> Path:
 
 
 class FakeOpenRouter:
-    def __init__(self, tmp: Path, mode="ok", sse_delay=0.01, endpoints=None, zdr=None):
+    PRICING = {"prompt": "0.00000007", "completion": "0.00000028"}      # the default matrix model's price, per token
+
+    def __init__(self, tmp: Path, mode="ok", sse_delay=0.01, endpoints=None, zdr=None, args=()):
         self.port = runtime.free_port()
+        if endpoints is not None:     # an endpoint that names no price is listed at the matrix model's price
+            endpoints = [{"pricing": self.PRICING, **e} for e in endpoints]
         self.reqlog = Path(tmp) / f"or-requests-{self.port}.jsonl"
         self.reqlog.write_text("")
         self.proc = subprocess.Popen([sys.executable, str(HERE / "fake_openrouter.py"), "--port", str(self.port), "--reqlog", str(self.reqlog),
                                       "--mode", mode, "--sse-delay", str(sse_delay),
                                       *(["--endpoints", json.dumps(endpoints)] if endpoints is not None else []),
-                                      *(["--zdr", json.dumps(zdr)] if zdr is not None else [])],
+                                      *(["--zdr", json.dumps(zdr)] if zdr is not None else []), *map(str, args)],
                                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
         for _ in range(100):
             try:
@@ -103,3 +111,52 @@ ro_paths = ["{a.get("tasks", "/nonexistent-tasks")}"]
 launch = ["{sys.executable}", "{HERE / "fake_agent.py"}", "--mode", "{a.get("mode", "noop")}", "--endpoint", "{{endpoint}}", "--workdir", "{{workdir}}", {a.get("extra", "")}"{{prompt}}"]
 """
     return t
+
+
+class NoLocalReadings:
+    """A probe that records every use: a remote cell must make none."""
+
+    def __init__(self):
+        self.touched = []
+
+    def readings(self, *a, **k):
+        self.touched.append("readings")
+        raise AssertionError("a remote cell read the machine")
+
+    def vram_used_mib(self):
+        self.touched.append("vram_used_mib")
+        raise AssertionError("a remote cell read VRAM")
+
+
+class RemoteBenchCase(unittest.TestCase):
+    """The real CLI, runner, sandbox and bridge against the OpenRouter stub; fake agent; no network. Holds no tests itself."""
+
+    def setUp(self):
+        self.tmp = tmpdir()
+        self.addCleanup(shutil.rmtree, self.tmp, True)
+        self.repo, self.base, self.ref = make_repo(self.tmp)
+        self.task_dir = make_task(self.tmp, self.repo, self.base, self.ref, timeout_s=20, max_turns=10)
+        self.keyfile, self.key = make_key(self.tmp)
+        env = {"MODEL_BENCH_STATE": str(self.tmp / "state"), "MODEL_BENCH_PUBLIC_TASKS": str(self.tmp / "tasks"),
+               "MODEL_BENCH_PRIVATE_TASKS": str(self.tmp / "none"), KEY_ENV: str(self.keyfile)}
+        p = mock.patch.dict(os.environ, env)
+        p.start()
+        self.addCleanup(p.stop)
+        self.lines = []
+
+    def fake(self, **kw):
+        f = FakeOpenRouter(self.tmp, **kw)
+        self.addCleanup(f.stop)
+        return f
+
+    def agent(self, mode="reference", extra='"--hit", '):
+        """One fake-agent entry: applies the reference patch (mode 'reference') after its `extra` flags."""
+        return {"mode": mode, "extra": f'"--patch", "{self.task_dir / "reference.patch"}", {extra}', "tasks": str(self.tmp / "tasks")}
+
+    def run_bench(self, fake, models=None, agents=None, probe=None, cells=None, argv=(), **matrix_kw):
+        mf = self.tmp / "matrix.toml"
+        agents = agents or [self.agent()]
+        mf.write_text(or_matrix_text(fake.upstream, models, agents, **matrix_kw))
+        probe = probe or NoLocalReadings()
+        rc = cli.main(["run", "--matrix", str(mf), "--repeat", "1", *(["--cells", *cells] if cells else []), *argv], probe=probe, out=self.lines.append)
+        return rc, record.read_records(self.tmp / "state" / "runs.jsonl"), probe

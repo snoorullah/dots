@@ -13,7 +13,7 @@ from unittest import mock
 from model_bench import cli, matrix as M, preflight, record
 from model_bench.matrix import Lane
 from tests.helpers import make_repo, make_task, tmpdir
-from tests.or_helpers import KEY_ENV, FakeOpenRouter, make_key, or_matrix_text
+from tests.or_helpers import KEY_ENV, FakeOpenRouter, NoLocalReadings, RemoteBenchCase, make_key, or_matrix_text
 from tests.test_matrix import load_text
 
 UP = "https://openrouter.ai/api"
@@ -143,34 +143,8 @@ class RemotePreflightDecision(unittest.TestCase):
         self.assertEqual(preflight.decide_remote(facts(free=True)), (True, []))
 
 
-class RemoteRun(unittest.TestCase):
+class RemoteRun(RemoteBenchCase):
     """The real CLI, runner, sandbox and bridge against the OpenRouter stub; fake agent; no network."""
-
-    def setUp(self):
-        self.tmp = tmpdir()
-        self.addCleanup(shutil.rmtree, self.tmp, True)
-        self.repo, self.base, self.ref = make_repo(self.tmp)
-        self.task_dir = make_task(self.tmp, self.repo, self.base, self.ref, timeout_s=20, max_turns=10)
-        self.keyfile, self.key = make_key(self.tmp)
-        env = {"MODEL_BENCH_STATE": str(self.tmp / "state"), "MODEL_BENCH_PUBLIC_TASKS": str(self.tmp / "tasks"),
-               "MODEL_BENCH_PRIVATE_TASKS": str(self.tmp / "none"), KEY_ENV: str(self.keyfile)}
-        p = mock.patch.dict(os.environ, env)
-        p.start()
-        self.addCleanup(p.stop)
-        self.lines = []
-
-    def fake(self, **kw):
-        f = FakeOpenRouter(self.tmp, **kw)
-        self.addCleanup(f.stop)
-        return f
-
-    def run_bench(self, fake, models=None, agents=None, probe=None, cells=None):
-        mf = self.tmp / "matrix.toml"
-        agents = agents or [{"mode": "reference", "extra": f'"--patch", "{self.task_dir / "reference.patch"}", "--hit", ', "tasks": str(self.tmp / "tasks")}]
-        mf.write_text(or_matrix_text(fake.upstream, models, agents))
-        probe = probe or NoLocalReadings()
-        rc = cli.main(["run", "--matrix", str(mf), "--repeat", "1", *(["--cells", *cells] if cells else [])], probe=probe, out=self.lines.append)
-        return rc, record.read_records(self.tmp / "state" / "runs.jsonl"), probe
 
     # T38
     def test_remote_preflight_skips_gpu_and_disk_checks(self):
@@ -262,21 +236,6 @@ class RemoteRun(unittest.TestCase):
         self.assertNotIn(self.key, json.dumps(r), "the record names the file, never the key")
         self.assertNotEqual(rc, 0)
         self.assertTrue(any("HALT" in l for l in self.lines), self.lines)
-
-
-class NoLocalReadings:
-    """A probe that records every use: a remote cell must make none."""
-
-    def __init__(self):
-        self.touched = []
-
-    def readings(self, *a, **k):
-        self.touched.append("readings")
-        raise AssertionError("a remote cell read the machine")
-
-    def vram_used_mib(self):
-        self.touched.append("vram_used_mib")
-        raise AssertionError("a remote cell read VRAM")
 
 
 if __name__ == "__main__":

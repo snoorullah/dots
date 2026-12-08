@@ -7,12 +7,23 @@ answer, so a test can say "never reached upstream" on the stub's own log. Modes 
   echo-401  every POST answers 401 and echoes the request's Authorization header in the body, the way a careless upstream might
   mgmt      like ok, but /api/v1/key says is_management_key: true
   echo-200  like ok, but chat completions answer 200 with the request's Authorization header echoed in the body
+  midstream-error  a stream that sends one chunk, then an error chunk (finish_reason "error", an `error` object), then ends; no usage
+  no-cost   like ok, but `usage` carries tokens and no `cost`
+  abort     a stream that sends one chunk and then drops the connection: no usage, no end
+  status    every POST answers --status (402, 403, 404, 429, 500, ...) with an OpenRouter error body; --limit-source adds
+            error.metadata.limit_source, --retry-after adds a Retry-After header, --fail-first N makes only the first N POSTs fail
+
+The provider a response names is the pin's provider (the first `provider.only` of the request, "siliconflow/fp8" -> "siliconflow")
+unless --serve-as names another one. --cost is the `usage.cost` of every answer; GET /api/v1/key reports `usage` as the sum of
+the costs served, times --key-usage-scale. GET /api/v1/generation?id=ID answers --generation-cost.
 
 Public listings (no key needed): GET /api/v1/models/<author>/<slug>/endpoints answers --endpoints (a JSON list of
-{tag, quantization}); GET /api/v1/endpoints/zdr answers --zdr (a JSON list of tags).
+{tag, quantization, pricing?}); GET /api/v1/endpoints/zdr answers --zdr (a JSON list of tags).
 """
 import argparse
 import json
+import socket
+import struct
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -20,21 +31,77 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 ap = argparse.ArgumentParser()
 ap.add_argument("--port", type=int, required=True)
 ap.add_argument("--reqlog")
-ap.add_argument("--mode", default="ok", choices=["ok", "echo-401", "mgmt", "echo-200"])
-ap.add_argument("--endpoints", default='[{"tag": "siliconflow/fp8", "quantization": "fp8"}]')
+ap.add_argument("--mode", default="ok", choices=["ok", "echo-401", "mgmt", "echo-200", "midstream-error", "no-cost", "abort", "status"])
+ap.add_argument("--status", type=int, default=500)
+ap.add_argument("--limit-source")
+ap.add_argument("--retry-after")
+ap.add_argument("--fail-first", type=int, default=0)
+ap.add_argument("--serve-as")
+ap.add_argument("--cost", type=float, default=0.000001)
+ap.add_argument("--key-usage-scale", type=float, default=1.0)
+ap.add_argument("--generation-cost", type=float, default=0.000001)
+ap.add_argument("--endpoints", default='[{"tag": "siliconflow/fp8", "quantization": "fp8", "pricing": {"prompt": "0.00000007", "completion": "0.00000028"}}]')
 ap.add_argument("--zdr", default='["siliconflow/fp8"]')
 ap.add_argument("--sse-delay", type=float, default=0.01)
 args = ap.parse_args()
 LOCK = threading.Lock()
-PROVIDER = "StubProvider"
+SERVED = {"cost": 0.0, "posts": 0}
 
 
-def chat_chunks(model):
-    base = {"id": "gen-stub", "object": "chat.completion.chunk", "created": 0, "model": model, "provider": PROVIDER}
-    return [f"data: {json.dumps({**base, 'choices': [{'index': 0, 'delta': {'role': 'assistant', 'content': w}, 'finish_reason': None}]})}\n"
-            for w in ("one ", "two ")] + [
-        f"data: {json.dumps({**base, 'choices': [{'index': 0, 'delta': {}, 'finish_reason': 'stop'}], 'usage': {'prompt_tokens': 5, 'completion_tokens': 2, 'total_tokens': 7, 'cost': 0.000001}})}\n",
-        "data: [DONE]\n"]
+def provider_of(body):
+    """The provider a response names: --serve-as, else the pin's provider from the request ("only": ["siliconflow/fp8"])."""
+    if args.serve_as:
+        return args.serve_as
+    only = (body.get("provider") or {}).get("only") or []
+    return only[0].split("/")[0] if only else "StubProvider"
+
+
+def usage(prompt=5, completion=2, anthropic=False):
+    """The usage object of one answer. Chat Completions shape by default, the Anthropic Messages shape when asked."""
+    cost = {} if args.mode == "no-cost" else {"cost": args.cost, "cost_details": {"upstream_inference_cost": None}}
+    if anthropic:
+        return {"input_tokens": prompt, "output_tokens": completion, "cache_read_input_tokens": 3, "cache_creation_input_tokens": 1, **cost}
+    return {"prompt_tokens": prompt, "completion_tokens": completion, "total_tokens": prompt + completion,
+            "prompt_tokens_details": {"cached_tokens": 3, "cache_write_tokens": 1},
+            "completion_tokens_details": {"reasoning_tokens": 1}, **cost}
+
+
+def served(u):
+    with LOCK:
+        SERVED["cost"] += u.get("cost", 0.0)
+
+
+def chat_chunks(model, provider):
+    base = {"id": "gen-stub", "object": "chat.completion.chunk", "created": 0, "model": model, "provider": provider}
+    words = [f"data: {json.dumps({**base, 'choices': [{'index': 0, 'delta': {'role': 'assistant', 'content': w}, 'finish_reason': None}]})}\n"
+             for w in ("one ", "two ")]
+    if args.mode == "abort":
+        return words[:1]
+    if args.mode == "midstream-error":
+        err = {**base, "error": {"code": "server_error", "message": "Provider disconnected unexpectedly"},
+               "choices": [{"index": 0, "delta": {"content": ""}, "finish_reason": "error"}]}
+        return words[:1] + [f"data: {json.dumps(err)}\n"]
+    u = usage()
+    served(u)
+    return words + [f"data: {json.dumps({**base, 'choices': [{'index': 0, 'delta': {}, 'finish_reason': 'stop'}], 'usage': u})}\n", "data: [DONE]\n"]
+
+
+def messages_events(model, provider):
+    """The Anthropic Messages stream: usage arrives in message_delta, before message_stop."""
+    def ev(name, d):
+        return [f"event: {name}", f"data: {json.dumps(d)}", ""]
+    start = {"type": "message_start", "message": {"id": "msg_stub", "type": "message", "role": "assistant", "model": model, "provider": provider,
+                                                  "content": [], "usage": {"input_tokens": 5, "output_tokens": 0}}}
+    delta = {"type": "content_block_delta", "index": 0, "delta": {"type": "text_delta", "text": "one "}}
+    out = ev("message_start", start) + ev("content_block_delta", delta)
+    if args.mode == "abort":
+        return out
+    if args.mode == "midstream-error":
+        return out + ev("error", {"type": "error", "error": {"type": "api_error", "message": "Provider disconnected unexpectedly"}, "provider": provider})
+    u = usage(anthropic=True)
+    served(u)
+    return out + ev("message_delta", {"type": "message_delta", "delta": {"stop_reason": "end_turn"}, "usage": u, "provider": provider}) \
+        + ev("message_stop", {"type": "message_stop"})
 
 
 class H(BaseHTTPRequestHandler):
@@ -59,7 +126,7 @@ class H(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(data)
 
-    def stream(self, lines):
+    def stream(self, lines, abort=False):
         self.send_response(200)
         self.send_header("Content-Type", "text/event-stream")
         self.end_headers()
@@ -67,6 +134,9 @@ class H(BaseHTTPRequestHandler):
             self.wfile.write((l + "\n").encode())
             self.wfile.flush()
             time.sleep(args.sse_delay)
+        if abort:      # the connection drops mid-stream: RST rather than a clean end
+            self.connection.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, struct.pack("ii", 1, 0))
+            self.close_connection = True
 
     def do_GET(self):
         self.note("GET")
@@ -78,10 +148,25 @@ class H(BaseHTTPRequestHandler):
             return self.send(200, {"data": {"id": f"{author}/{slug}", "endpoints": json.loads(args.endpoints)}})
         if path == "/api/v1/endpoints/zdr":
             return self.send(200, {"data": [{"tag": t} for t in json.loads(args.zdr)]})
+        if path == "/api/v1/generation":
+            return self.send(200, {"data": {"id": self.path.partition("id=")[2], "total_cost": args.generation_cost}})
         if path == "/api/v1/key":
-            return self.send(200, {"data": {"label": "stub", "limit": 5, "usage": 0.0, "limit_remaining": 5,
+            with LOCK:
+                used = SERVED["cost"] * args.key_usage_scale
+            return self.send(200, {"data": {"label": "stub", "limit": 5, "usage": used, "limit_remaining": 5 - used,
                                             "is_free_tier": False, "is_management_key": args.mode == "mgmt"}})
         self.send(404, {"error": {"message": "not found"}})
+
+    def fail(self):
+        meta = {"limit_source": args.limit_source} if args.limit_source else {}
+        body = json.dumps({"error": {"code": args.status, "message": f"stub error {args.status}", **({"metadata": meta} if meta else {})}}).encode()
+        self.send_response(args.status)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        if args.retry_after is not None:
+            self.send_header("Retry-After", args.retry_after)
+        self.end_headers()
+        self.wfile.write(body)
 
     def do_POST(self):
         raw = self.read_body()
@@ -89,24 +174,34 @@ class H(BaseHTTPRequestHandler):
         path = self.path.split("?")[0]
         if args.mode == "echo-401":
             return self.send(401, {"error": {"message": "invalid credentials", "echo": {"Authorization": self.headers.get("Authorization", "")}}})
+        with LOCK:
+            SERVED["posts"] += 1
+            n = SERVED["posts"]
+        if args.mode == "status" and (n <= args.fail_first or not args.fail_first):
+            return self.fail()
         try:
             b = json.loads(raw or b"{}")
         except ValueError:
             b = {}
-        model = b.get("model", "stub/model")
+        model, provider = b.get("model", "stub/model"), provider_of(b)
         if path == "/api/v1/chat/completions":
             if args.mode == "echo-200":
-                return self.send(200, {"id": "gen-stub", "model": model, "provider": PROVIDER, "choices": [],
+                return self.send(200, {"id": "gen-stub", "model": model, "provider": provider, "choices": [],
                                        "echo": {"Authorization": self.headers.get("Authorization", "")}})
             if b.get("stream"):
-                return self.stream(chat_chunks(model))
-            return self.send(200, {"id": "gen-stub", "object": "chat.completion", "model": model, "provider": PROVIDER,
+                return self.stream(chat_chunks(model, provider), abort=args.mode == "abort")
+            u = usage(5, 1)
+            served(u)
+            return self.send(200, {"id": "gen-stub", "object": "chat.completion", "model": model, "provider": provider,
                                    "choices": [{"index": 0, "message": {"role": "assistant", "content": "done"}, "finish_reason": "stop"}],
-                                   "usage": {"prompt_tokens": 5, "completion_tokens": 1, "total_tokens": 6, "cost": 0.000001}})
+                                   "usage": u})
         if path == "/api/v1/messages":
-            return self.send(200, {"id": "msg_stub", "type": "message", "role": "assistant", "model": model, "provider": PROVIDER,
-                                   "content": [{"type": "text", "text": "done"}], "stop_reason": "end_turn",
-                                   "usage": {"input_tokens": 5, "output_tokens": 1, "cost": 0.000001}})
+            if b.get("stream"):
+                return self.stream(messages_events(model, provider), abort=args.mode == "abort")
+            u = usage(5, 1, anthropic=True)
+            served(u)
+            return self.send(200, {"id": "msg_stub", "type": "message", "role": "assistant", "model": model, "provider": provider,
+                                   "content": [{"type": "text", "text": "done"}], "stop_reason": "end_turn", "usage": u})
         self.send(404, {"error": {"message": "not found"}})
 
 
