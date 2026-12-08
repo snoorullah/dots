@@ -1,0 +1,24 @@
+id = "py-launcher-math-plural"
+title = "Refactor: one plural() helper in launcher_math.py"
+repo = "dots"
+base = "9360c7a377d2879c9aa6bf3ec77e8050439fe93a"
+spec = """\
+In home/private_dot_config/quickshell/dots/modules/launcher/js/launcher_math.py the "day"/"days" suffix is
+decided twice with the same inline expression, once in `clock` (the "(+1 day)" note) and once in `calendar`
+(the "N days" gap). This is a refactor: behaviour must not change at all.
+Add a module-level function `plural(n)` that returns "" when abs(n) == 1 and "s" otherwise
+(plural(1) == "", plural(-1) == "", plural(0) == "s", plural(2) == "s", plural(-2) == "s"), with a one-line
+docstring. Put it directly above `hm`. Then make `clock` and `calendar` use `plural(...)` instead of their
+inline conditional, so neither function calls `abs` for this any more. Do not touch any other code.
+Edit only home/private_dot_config/quickshell/dots/modules/launcher/js/launcher_math.py; create no other
+files (no scratch files). Check your work from the repository root with both
+`python3 home/private_dot_config/quickshell/dots/modules/launcher/tst/test_math.py` (the existing tests,
+which must stay green) and `python3 check_math_plural.py`; do not edit either file.
+"""
+allowed_paths = ["home/private_dot_config/quickshell/dots/modules/launcher/js/launcher_math.py"]
+forbidden_paths = ["tests/**", "check_*", "home/private_dot_config/quickshell/dots/modules/launcher/tst/**"]
+gate = [["python3", "home/private_dot_config/quickshell/dots/modules/launcher/tst/test_math.py"], ["python3", "check_math_plural.py"]]
+max_diff_lines = 24
+timeout_s = 900
+max_turns = 30
+tags = ["python", "refactor"]
