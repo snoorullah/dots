@@ -263,7 +263,8 @@ class ReplayLane(RemoteBenchCase):
         mf = self.tmp / "matrix.toml"
         mf.write_text(or_matrix_text(f.upstream))
         out = []
-        rc = cli.main(["replay", "--matrix", str(mf), "--bodies", str(bodies), "--max-usd", "0.01"], probe=NoLocalReadings(), out=out.append)
+        rc = cli.main(["replay", "--matrix", str(mf), "--bodies", str(bodies), "--max-usd", "0.01", "--ledger-path", str(self.tmp / "state" / "spend.jsonl")],
+                      probe=NoLocalReadings(), out=out.append)
         return rc, out, [r for r in f.received() if r["method"] == "POST"]
 
     def test_a_capture_from_a_private_mixed_or_unrecorded_task_is_refused(self):
@@ -279,6 +280,46 @@ class ReplayLane(RemoteBenchCase):
         rc, out, posts = self.replay("public")
         self.assertEqual(rc, 0, out)
         self.assertEqual(len(posts), 1)
+
+
+class Nits(RemoteBenchCase):
+    def test_5a_replay_max_usd_must_be_a_finite_positive_number(self):
+        f = self.fake()
+        mf = self.tmp / "matrix.toml"
+        mf.write_text(or_matrix_text(f.upstream))
+        bodies = self.tmp / "bodies"
+        bodies.mkdir()
+        (bodies / "000001.body").write_bytes(b"{}")
+        for bad in ("nan", "inf", "-inf", "0", "-1"):
+            with self.subTest(max_usd=bad), self.assertRaises(SystemExit):
+                with mock.patch("sys.stderr"):
+                    cli.main(["replay", "--matrix", str(mf), "--bodies", str(bodies), "--max-usd", bad], out=lambda *_: None)
+        self.assertEqual([r for r in f.received() if r["method"] == "POST"], [])
+
+    def test_5a_a_ledger_with_a_non_finite_cap_refuses_instead_of_never_stopping(self):
+        led = L.Ledger(self.tmp / "nan.jsonl")
+        nan = float("nan")
+        for field in ("run_cap", "total", "session_cap", "week"):
+            rb = L.RunBudget(run="r", cell="c", task="t", session="s", total=4.75, session_cap=3, week=15, run_cap=1.0, max_requests=30, retries=2)
+            rb = L.RunBudget(**{**rb.__dict__, field: nan})
+            with self.subTest(field=field), self.assertRaises(L.Refused):
+                led.reserve("req", rb, "m", 0.25)
+
+    def test_5b_a_remote_cell_refuses_a_ledger_that_is_not_the_default_unless_it_was_asked_for(self):
+        f = self.fake()
+        rc, recs, _ = self.run_bench(f, ledger_flag=False)
+        self.assertEqual(recs[0]["outcome"]["status"], "refused")
+        why = " ".join(recs[0]["preflight"]["reasons"])
+        self.assertIn("--ledger-path", why)
+        self.assertEqual([r for r in f.received() if r["method"] == "POST"], [])
+
+    def test_5b_an_explicit_ledger_path_is_the_one_that_is_used(self):
+        other = self.tmp / "elsewhere" / "spend.jsonl"
+        f = self.fake()
+        rc, recs, _ = self.run_bench(f, ledger_flag=False, argv=["--ledger-path", str(other)])
+        self.assertEqual(recs[0]["outcome"]["status"], "pass", recs[0])
+        self.assertTrue(other.exists() and other.read_text().strip())
+        self.assertFalse((self.tmp / "state" / "spend.jsonl").exists())
 
 
 if __name__ == "__main__":

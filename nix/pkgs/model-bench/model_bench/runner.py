@@ -78,9 +78,10 @@ def _version(argv: Optional[List[str]]) -> Optional[str]:
 
 class Bench:
     def __init__(self, matrix: Matrix, probe, out=print, runs_file: Optional[Path] = None, sandbox: Optional[Sandbox] = None,
-                 ledger: Optional[ledgermod.Ledger] = None, session: Optional[str] = None):
+                 ledger: Optional[ledgermod.Ledger] = None, session: Optional[str] = None, ledger_explicit: bool = False):
         self.m, self.probe, self.out = matrix, probe, out
         self.ledger = ledger or ledgermod.Ledger(paths.state_dir() / "spend.jsonl")      # one file, one lock, every dispatcher
+        self.ledger_explicit = ledger_explicit            # --ledger-path was passed: a ledger other than the default is a choice, not an accident
         self.session = session or os.environ.get("MODEL_BENCH_SESSION") or ledgermod.UNATTRIBUTED   # login to logout: an input, see README
         self.sandbox = sandbox or Sandbox()   # mandatory: there is no way to run an agent without it
         self.runs_file = runs_file or paths.runs_file()
@@ -331,6 +332,9 @@ class Bench:
         b = self.m.budget
         if b is None:
             return ["no [budget] table in the matrix: a remote cell never runs without its spend caps"], None
+        if not self.ledger_explicit and self.ledger.path != paths.default_ledger():
+            return [f"ledger: {self.ledger.path} is not the shared default ({paths.default_ledger()}), so the total and week caps would count "
+                    f"only what this file holds; pass --ledger-path {self.ledger.path} to say that is meant"], None
         rid = cell.runtime["id"]
         price = cell.model.get("price_per_m", {}).get(rid) or {}
         free = cell.model_name.endswith(":free")
@@ -386,7 +390,7 @@ class Bench:
         if not key_file:
             return None
         try:
-            hits = remote.scan_artifacts(key_file, [rdir, self.runs_file, paths.state_dir() / "spend.jsonl", log_dir / "runtime.log"])
+            hits = remote.scan_artifacts(key_file, [rdir, self.runs_file, self.ledger.path, log_dir / "runtime.log"])
             if remote.holds_key(key_file, json.dumps(rec).encode()):
                 hits.append(Path("<this run's record>"))
         except bridge.UpstreamError as e:

@@ -1,6 +1,7 @@
 """model-bench preflight | validate | vet | run | report"""
 import argparse
 import json
+import math
 import os
 import sys
 from pathlib import Path
@@ -63,7 +64,8 @@ def cmd_preflight(a, out, probe, sandbox) -> int:
         rt = rtmod.make_runtime(c.runtime, c.model_name, m.sampling, paths.state_dir() / "cells" / "preflight")
         if not rt.local:        # nothing on this machine to read: the pin, the key, the sandbox and the lane
             ok, why = preflight.decide_remote(remote.gather(c, sandbox, [paths.work_dir()], m.budget))
-            extra, _ = Bench(m, probe, out=out, sandbox=sandbox).budget_reasons(c, "-", rt)       # the caps, for a run of a task never run before
+            led, explicit = _ledger(a, out)
+            extra, _ = Bench(m, probe, out=out, sandbox=sandbox, ledger=led, ledger_explicit=explicit).budget_reasons(c, "-", rt)       # the caps, for a run of a task never run before
             why = [*why, *extra]
             ok = ok and not extra
             out(f"{'ok     ' if ok else 'REFUSED'}  {c.model['id']} on {c.runtime['id']}  (remote, lane {c.lane.value})")
@@ -116,6 +118,16 @@ def cmd_vet(a, out, probe, sandbox) -> int:
     return 0 if v["ok"] else 1
 
 
+def _ledger(a, out):
+    """(the ledger, whether the path was asked for): `--ledger-path` or the state dir's own spend.jsonl."""
+    if getattr(a, "ledger_path", None):
+        path = Path(a.ledger_path).expanduser()
+        if path != paths.default_ledger():
+            out(f"WARNING  spend ledger is {path}, not the shared default {paths.default_ledger()}: the caps count only what this file holds")
+        return ledgermod.Ledger(path), True
+    return ledgermod.Ledger(paths.state_dir() / "spend.jsonl"), False
+
+
 def cmd_run(a, out, probe, sandbox) -> int:
     m = mx.load_matrix(Path(a.matrix))
     cells = mx.expand(m, a.cells)
@@ -132,7 +144,8 @@ def cmd_run(a, out, probe, sandbox) -> int:
             for p in v.problems:
                 out(f"  - {p}")
             return 1
-    bench = Bench(m, probe, out=out, sandbox=sandbox, session=a.session)
+    led, explicit = _ledger(a, out)
+    bench = Bench(m, probe, out=out, sandbox=sandbox, session=a.session, ledger=led, ledger_explicit=explicit)
     n = 0
     for c in cells:
         n += len(bench.run_cell(c, tasks, a.repeat))
@@ -163,13 +176,14 @@ def cmd_replay(a, out, probe, sandbox) -> int:
         for w in why:
             out(f"REFUSED  {w}")
         return 3
-    return replaymod.run(Bench(m, probe, out=out, sandbox=sandbox, session=a.session), cell, bodies, a.max_usd, a.route, a.limit, out)
+    led, explicit = _ledger(a, out)
+    return replaymod.run(Bench(m, probe, out=out, sandbox=sandbox, session=a.session, ledger=led, ledger_explicit=explicit), cell, bodies, a.max_usd, a.route, a.limit, out)
 
 
 def cmd_ledger(a, out, probe, sandbox) -> int:
     """show: what the spend ledger holds. clear-halt: the only way out of a halt (a 402/403 limit, ledger drift), with the reason on
     record. reconcile: settle open reservations from the upstream's own per-generation figure, read host side with the key."""
-    led = ledgermod.Ledger(paths.state_dir() / "spend.jsonl")
+    led, _ = _ledger(a, out)
     if a.action == "show":
         st = led.state()
         settled, held = st.split()
@@ -207,6 +221,16 @@ def cmd_report(a, out, probe, sandbox) -> int:
     return 0
 
 
+def _positive_usd(text: str) -> float:
+    try:
+        v = float(text)
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"{text!r} is not a number")
+    if not (math.isfinite(v) and v > 0):
+        raise argparse.ArgumentTypeError(f"{text!r} must be a finite number above 0 (nan and inf compare false with every cap)")
+    return v
+
+
 def main(argv: Optional[List[str]] = None, probe=None, out=print, sandbox=None) -> int:
     ap = argparse.ArgumentParser(prog="model-bench", description=__doc__)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -214,6 +238,7 @@ def main(argv: Optional[List[str]] = None, probe=None, out=print, sandbox=None) 
     p = sub.add_parser("preflight", help="read the machine, say whether a run would be refused")
     p.add_argument("--matrix", default=mdef)
     p.add_argument("--cells", nargs="*")
+    p.add_argument("--ledger-path", metavar="FILE", help="the spend ledger (default: the shared one in the state dir); a remote cell refuses any other unless this is given")
     p = sub.add_parser("validate", help="prove a task: gate fails on base, passes with the reference, reference in scope")
     p.add_argument("task", nargs="?")
     p.add_argument("--all", action="store_true")
@@ -228,18 +253,21 @@ def main(argv: Optional[List[str]] = None, probe=None, out=print, sandbox=None) 
     p.add_argument("--cells", nargs="*", help="cell id globs, e.g. 'qwen*/llama-server/pi'")
     p.add_argument("--repeat", type=int, default=3)
     p.add_argument("--session", help="the work session (login to logout) the spend counts against; default $MODEL_BENCH_SESSION, else one shared 'unattributed' session")
+    p.add_argument("--ledger-path", metavar="FILE", help="the spend ledger (default: the shared one in the state dir); a remote cell refuses any other unless this is given")
     p = sub.add_parser("replay", help="send recorded request bodies (bridge --capture-bodies) to one OpenRouter cell, through the bridge, the shaper and the ledger")
     p.add_argument("--bodies", required=True, metavar="DIR", help="the capture directory: 000001.body, 000002.body, ... sent in order")
-    p.add_argument("--max-usd", required=True, type=float, help="the run cap, USD: money is never a default")
+    p.add_argument("--max-usd", required=True, type=_positive_usd, help="the run cap, USD: money is never a default")
     p.add_argument("--matrix", default=mdef)
     p.add_argument("--cells", nargs="*", help="the one cell to replay against (a glob)")
     p.add_argument("--route", choices=sorted(replaymod.ROUTES), default="chat", help="chat: /v1/chat/completions (pi), messages: /v1/messages (Claude Code)")
     p.add_argument("--limit", type=int, help="send only the first N bodies")
     p.add_argument("--session", help="the work session the spend counts against (default $MODEL_BENCH_SESSION)")
+    p.add_argument("--ledger-path", metavar="FILE", help="the spend ledger (default: the shared one in the state dir); a remote cell refuses any other unless this is given")
     p = sub.add_parser("ledger", help="show the spend ledger, clear a halt, or settle open reservations from the upstream's own figures")
     p.add_argument("action", choices=["show", "clear-halt", "reconcile"])
     p.add_argument("--why", help="clear-halt: why it is safe to carry on (written into the ledger)")
     p.add_argument("--matrix", default=mdef, help="reconcile: where the remote runtime and its key variable are read from")
+    p.add_argument("--ledger-path", metavar="FILE", help="the spend ledger (default: the shared one in the state dir); a remote cell refuses any other unless this is given")
     p = sub.add_parser("report", help="cell x task-shape table from the recorded runs")
     p.add_argument("--runs", help=f"runs.jsonl (default {paths.runs_file()})")
     p.add_argument("--json", action="store_true")

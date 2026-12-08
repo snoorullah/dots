@@ -43,7 +43,8 @@ class Replay(RemoteBenchCase):
     def replay(self, fake, *argv, matrix_kw=None, probe=None):
         self.mf.write_text(or_matrix_text(fake.upstream, **(matrix_kw or {})))
         out = []
-        rc = cli.main(["replay", "--matrix", str(self.mf), "--bodies", str(self.bodies), "--max-usd", "0.01", *argv],
+        rc = cli.main(["replay", "--matrix", str(self.mf), "--bodies", str(self.bodies), "--max-usd", "0.01",
+                      "--ledger-path", str(self.tmp / "state" / "spend.jsonl"), *argv],
                       probe=probe or NoLocalReadings(), out=out.append)
         self.out = out
         return rc

@@ -306,7 +306,7 @@ class SpendRun(RemoteBenchCase):
         self.assertEqual(self.ledger_lines(), [], "a refused run reserves nothing")
 
     def test_a_second_run_is_refused_when_the_first_used_the_headroom(self):
-        f = self.fake(args=["--cost", "0.0009"])
+        f = self.fake(args=["--cost", "0.0009", "--key-limit", "0.2"])      # a paid cell's key is limited to at most the total cap plus 0.25
         models = [{"id": "m-one"}, {"id": "m-two"}]
         rc, recs, _ = self.run_bench(f, models, budget={"total_usd": 0.0015, "session_usd": 3, "week_usd": 15, "max_cost_per_run_usd": 0.001})
         self.assertEqual([r["outcome"]["status"] for r in recs], ["pass", "refused"])
@@ -340,7 +340,7 @@ class SpendRun(RemoteBenchCase):
         """Within one dispatcher the run cap always binds first (preflight reserves a whole run cap of headroom). A total, session or
         week cap can only be hit mid-run by someone else spending at the same time: simulated by seeding the shared ledger and
         letting preflight miss it."""
-        f = self.fake()
+        f = self.fake(args=["--key-limit", "0.2"])
         other = L.RunBudget(run="someone-else", cell="c", task="t", session="x", total=1, session_cap=1, week=1, run_cap=1, max_requests=30, retries=0)
         led = self.ledger()
         led.reserve("theirs", other, "m", 0.01)

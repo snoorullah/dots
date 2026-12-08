@@ -176,10 +176,11 @@ class RemoteBenchCase(unittest.TestCase):
         """One fake-agent entry: applies the reference patch (mode 'reference') after its `extra` flags."""
         return {"mode": mode, "extra": f'"--patch", "{self.task_dir / "reference.patch"}", {extra}', "tasks": str(self.tmp / "tasks")}
 
-    def run_bench(self, fake, models=None, agents=None, probe=None, cells=None, argv=(), **matrix_kw):
+    def run_bench(self, fake, models=None, agents=None, probe=None, cells=None, argv=(), ledger_flag=True, **matrix_kw):
         mf = self.tmp / "matrix.toml"
         agents = agents or [self.agent()]
         mf.write_text(or_matrix_text(fake.upstream, models, agents, **matrix_kw))
         probe = probe or NoLocalReadings()
-        rc = cli.main(["run", "--matrix", str(mf), "--repeat", "1", *(["--cells", *cells] if cells else []), *argv], probe=probe, out=self.lines.append)
+        rc = cli.main(["run", "--matrix", str(mf), "--repeat", "1", *(["--cells", *cells] if cells else []),
+                      *(["--ledger-path", str(self.tmp / "state" / "spend.jsonl")] if ledger_flag else []), *argv], probe=probe, out=self.lines.append)
         return rc, record.read_records(self.tmp / "state" / "runs.jsonl"), probe

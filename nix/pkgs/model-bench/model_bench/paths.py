@@ -10,6 +10,12 @@ def state_dir() -> Path:
     return Path(base) / "model-bench"
 
 
+def default_ledger() -> Path:
+    """The one spend ledger every dispatcher shares: under the user's state dir, whatever MODEL_BENCH_STATE says."""
+    base = os.environ.get("XDG_STATE_HOME") or str(Path.home() / ".local" / "state")
+    return Path(base) / "model-bench" / "spend.jsonl"
+
+
 def runs_file() -> Path:
     return state_dir() / "runs.jsonl"
 

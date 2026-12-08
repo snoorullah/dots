@@ -301,6 +301,9 @@ class Ledger:
             now = self.clock()
             if st.halt:
                 raise Refused("halt", f"the bench is halted: {st.halt}")
+            for scope, cap in (("run", rb.run_cap), ("total", rb.total), ("session", rb.session_cap), ("week", rb.week)):
+                if not (isinstance(cap, (int, float)) and math.isfinite(cap) and cap >= 0):      # a nan cap compares false with everything: it would never stop
+                    raise Refused(scope, f"budget: the {scope} cap {cap!r} is not a finite number of USD")
             mine = [e for e in st.entries.values() if e.run == rb.run and not e.void]
             if len(mine) >= rb.max_requests:
                 raise Refused("requests", f"budget: run request cap reached ({len(mine)} requests sent, cap {rb.max_requests})")
