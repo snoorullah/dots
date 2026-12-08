@@ -332,6 +332,18 @@ class Redirects(unittest.TestCase):
         self.assertEqual(len(RedirectHandler.seen), 1)
 
 
+class FreeEndpointListing(RemoteBenchCase):
+    def test_a_free_cell_reads_the_free_variants_own_endpoint_listing(self):
+        """The base model's listing holds the PAID endpoints; a `:free` pin lives only in the `:free` listing."""
+        f = self.fake()
+        with mock.patch("model_bench.remote._public_get", wraps=remote._public_get) as get:
+            remote.fetch_endpoints({"upstream": f.upstream}, "recursive/flint-v1.1:free")
+            remote.fetch_endpoints({"upstream": f.upstream}, "z-ai/glm-5.3-flash")
+        urls = [c.args[0] for c in get.call_args_list]
+        self.assertTrue(urls[0].endswith("/models/recursive/flint-v1.1:free/endpoints"), urls)
+        self.assertTrue(urls[1].endswith("/models/z-ai/glm-5.3-flash/endpoints"), urls)
+
+
 class Nits(RemoteBenchCase):
     def test_5d_the_cache_write_factor_is_the_worst_case_two(self):
         self.assertEqual(L.CACHE_WRITE_FACTOR, 2.0)

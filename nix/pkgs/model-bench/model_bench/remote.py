@@ -104,8 +104,10 @@ def _public_get(url: str, timeout: float = 15.0):
 
 def fetch_endpoints(cfg: dict, model_id: str) -> Optional[List[dict]]:
     """The public per-endpoint listing for a model (tag, quantization, pricing, ...), or None when it cannot be read."""
-    base = model_id.split(":", 1)[0]
-    d = _public_get(f"{_origin(cfg)}/v1/models/{quote(base, safe='/')}/endpoints")
+    base, _, variant = model_id.partition(":")
+    if variant != "free":       # the base model's listing is its paid endpoints; only `:free` has a listing of its own (any other suffix is denied)
+        variant = ""
+    d = _public_get(f"{_origin(cfg)}/v1/models/{quote(base, safe='/')}{':free' if variant else ''}/endpoints")
     eps = d.get("data", {}).get("endpoints") if isinstance(d, dict) and isinstance(d.get("data"), dict) else None
     return [e for e in eps if isinstance(e, dict)] if isinstance(eps, list) else None
 
