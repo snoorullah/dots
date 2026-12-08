@@ -109,6 +109,7 @@ class RemoteFacts:
     endpoints: Optional[List[dict]]            # the public endpoint listing for the model: [{tag, quantization, ...}]
     zdr_tags: Optional[Set[str]]               # the endpoint tags on the zero-data-retention list (read for the company lane only)
     sandbox: List[str]                         # sandbox.verdict()
+    seed_supported: bool = False               # the pinned endpoint lists `seed` among its supported parameters
 
 
 def decide_remote(f: RemoteFacts) -> Tuple[bool, List[str]]:

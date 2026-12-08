@@ -480,6 +480,13 @@ class OpenRouter(Runtime):
         self.port = free_port()
         self.endpoint = self.cfg["endpoint"].replace("{port}", str(self.port))
         self.facts = {"upstream": self.cfg["upstream"]}
+        self.seed_supported = False       # set by the runner from the pinned endpoint's supported_parameters
+
+    def sampling_in_effect(self) -> dict:
+        eff = {"temperature": self.sampling["temperature"], "seed_supported": self.seed_supported}
+        if self.seed_supported:
+            eff["seed"] = self.sampling["seed"]
+        return eff
 
     def start(self) -> dict:
         return {}               # nothing is loaded, so there is no load_s (absent, not 0)

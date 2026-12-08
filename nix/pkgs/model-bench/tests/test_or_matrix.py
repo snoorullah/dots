@@ -201,6 +201,26 @@ class RemoteRun(unittest.TestCase):
         posts = [(r["method"], r["path"]) for r in f.received() if r["method"] == "POST"]
         self.assertEqual(posts, [("POST", "/api/v1/chat/completions")])
 
+    def test_the_runner_pins_each_run_with_its_own_session_and_records_the_shape(self):
+        f = self.fake()
+        rc, recs, _ = self.run_bench(f, [{"id": "m-one"}, {"id": "m-two"}])
+        sent = [json.loads(r["body"]) for r in f.received() if r["method"] == "POST"]
+        self.assertEqual(len(sent), 2)
+        self.assertEqual(sent[0]["provider"]["only"], ["siliconflow/fp8"])
+        self.assertNotEqual(sent[0]["session_id"], sent[1]["session_id"])
+        self.assertEqual({s["session_id"] for s in sent}, {f"mb-{r['run_id']}" for r in recs})
+        self.assertEqual(sent[0]["max_tokens"], 25, "the fake agent asked for 25: under the clamp, so kept")
+        shape = json.loads(Path(recs[0]["artifacts"]["shape"]).read_text())
+        self.assertEqual((shape["pin"], shape["lane"], shape["session_id"]), ("siliconflow/fp8", "public", f"mb-{recs[0]['run_id']}"))
+        self.assertEqual(recs[0]["stack"]["sampling"]["in_effect"], {"temperature": 0, "seed_supported": False})
+
+    def test_the_seed_is_sent_only_where_the_pinned_endpoint_lists_it(self):
+        f = self.fake(endpoints=[{"tag": "siliconflow/fp8", "quantization": "fp8", "supported_parameters": ["seed", "tools"]}])
+        rc, recs, _ = self.run_bench(f)
+        (sent,) = [json.loads(r["body"]) for r in f.received() if r["method"] == "POST"]
+        self.assertEqual(sent["seed"], 42)
+        self.assertEqual(recs[0]["stack"]["sampling"]["in_effect"], {"temperature": 0, "seed": 42, "seed_supported": True})
+
     # P4 and the pin check, through the runner: refused, nothing sent, nothing re-routed
     def test_company_lane_hard_fails_no_fallback(self):
         f = self.fake(zdr=["other/endpoint"])

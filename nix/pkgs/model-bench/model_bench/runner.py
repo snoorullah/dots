@@ -138,7 +138,9 @@ class Bench:
                     # 1. preflight, before the model is (re)loaded: a saturated disk must refuse, not slow the run
                     if remote_cell:   # nothing here is on this machine: no disk, RAM, VRAM or GPU reading, no model file
                         if remote_pf is None:
-                            remote_pf = preflight.decide_remote(remote.gather(cell, self.sandbox, [paths.work_dir()]))
+                            facts = remote.gather(cell, self.sandbox, [paths.work_dir()])
+                            rt.seed_supported = facts.seed_supported
+                            remote_pf = preflight.decide_remote(facts)
                         ok, why = remote_pf
                     else:
                         store = rt.model_store() or (Path(cell.model_name) if cell.runtime["kind"] == "llama-server" else None)
@@ -363,10 +365,16 @@ class Bench:
             port = urlparse(rt.endpoint).port
             counter = agentmod.TurnCounter(cell.agent.get("turns", "none"), task.max_turns)
             before = rt.counters()
+            shape_args = {}
+            if not rt.local:     # what this run is pinned to, written beside the run's other artifacts so the record can prove it
+                shape_file = rdir / "shape.json"
+                shape_file.write_text(remote.shape_for(cell, self.m.sampling, f"mb-{rec['run_id']}", rt.seed_supported).to_json())
+                rec["artifacts"]["shape"] = str(shape_file)
+                shape_args = {"shape": shape_file}
             with (VramSampler(self.probe.vram_used_mib) if rt.local else NoVram()) as vram:
                 try:
                     with self.sandbox.bridge(run.bridge_dir, port if rt.local else None, cell.runtime["kind"], rdir / "bridge.jsonl",
-                                             **rt.bridge_args()):
+                                             **rt.bridge_args(), **shape_args):
                         w = self.sandbox.wrap(argv, env, run, port)
                         res = run_group(w.argv, wt_agent, w.env, task.timeout_s, rdir / "transcript.jsonl",
                                         rdir / "agent.stderr", counter)

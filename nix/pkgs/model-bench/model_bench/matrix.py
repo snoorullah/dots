@@ -28,6 +28,11 @@ class MatrixError(ValueError):
     pass
 
 
+# Model-id suffixes that change routing or billing (web search, throughput/price sorting, tool-call tuning). The shaper refuses
+# them in a request and a cell may not name them: a pinned, priced run must not be re-routed by a suffix.
+DENIED_SUFFIXES = ("online", "nitro", "floor", "exacto")
+
+
 class Lane(str, Enum):
     """Where a remote cell's prompts may go. `public` is for public repos only. `company` forces zero data retention and
     refuses to fall back to anything else (see shaper.py and preflight.decide_remote). Every remote cell declares one."""
@@ -92,6 +97,8 @@ def _check_remote_model(m: dict, kinds: dict) -> None:
         lane = m.get("lane", {}).get(rid)
         if lane not in {l.value for l in Lane}:
             raise MatrixError(f"model {m['id']}: lane.{rid} must be one of {[l.value for l in Lane]} (no default: declare where the prompts may go)")
+        if name.rpartition(":")[2].lower() in DENIED_SUFFIXES:
+            raise MatrixError(f"model {m['id']}: {name} carries a routing suffix the bench never uses ({', '.join(':' + x for x in DENIED_SUFFIXES)})")
         free = name.endswith(":free")
         if free and lane == Lane.COMPANY.value:
             raise MatrixError(f"model {m['id']}: a company-lane cell cannot use a free model ({name}): free endpoints may keep and train on prompts")

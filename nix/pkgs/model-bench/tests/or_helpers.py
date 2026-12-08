@@ -23,6 +23,17 @@ def make_key(dir_: Path, name="or.key", mode=0o600, text=None) -> tuple:
     return p, key
 
 
+def write_shape(dir_: Path, name="shape.json", **kw) -> Path:
+    """A shape file for the stub's default model and pin; `kw` overrides any Shape field."""
+    from model_bench.matrix import Lane
+    from model_bench.shaper import Shape
+    base = dict(model="stub/model", pin="siliconflow/fp8", lane=Lane.PUBLIC, quantization="fp8", price_prompt=0.07, price_completion=0.28,
+                temperature=0.0, seed=None, session_id="mb-test-run")
+    p = Path(dir_) / name
+    p.write_text(Shape(**{**base, **kw}).to_json())
+    return p
+
+
 class FakeOpenRouter:
     def __init__(self, tmp: Path, mode="ok", sse_delay=0.01, endpoints=None, zdr=None):
         self.port = runtime.free_port()

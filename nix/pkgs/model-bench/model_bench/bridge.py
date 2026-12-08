@@ -9,6 +9,10 @@ halves of a pipe cross the boundary through a unix socket in the run's bridge di
                                                                    for KIND (everything else gets a 403 and a log line);
                                                                    --capture-bodies writes each forwarded request body
                                                                    to DIR (local kinds only)
+          python bridge.py host   --sock S --kind openrouter --upstream https://HOST[/PREFIX] --key-env NAME --shape F [--log F]
+                                                                   the remote kind: forwards the allowlisted routes over TLS with
+                                                                   the key from the file whose path is in $NAME, after the
+                                                                   shaper (shaper.py) has pinned every POST body per F
   inside  python bridge.py inside --sock S --port PORT [--seed SRC DST] -- CMD...
                                                                    copies SRC (read-only) to DST (writable) first,
                                                                    listens on 127.0.0.1:PORT (same port, so
@@ -38,7 +42,7 @@ import sys
 import threading
 import time
 from dataclasses import dataclass
-from typing import Optional
+from typing import Callable, Optional
 from urllib.parse import urlsplit
 
 
@@ -175,10 +179,17 @@ def _body_plan(headers):
     return "none", 0
 
 
-def _copy_body(rfile, up, plan, n, sink: Optional[bytearray] = None):
+class _Null:
+    def sendall(self, data):
+        pass
+
+
+def _copy_body(rfile, up, plan, n, sink: Optional[bytearray] = None, limit: Optional[int] = None):
     """Forward exactly the body the head announced, nothing more. `sink` collects the body as the sender meant it
-    (chunked framing removed)."""
+    (chunked framing removed); with a `limit`, a body longer than that is a BadRequest(413)."""
     if plan == "length":
+        if limit is not None and n > limit:
+            raise BadRequest(413, f"request body over {limit} bytes")
         while n:
             data = rfile.read(min(n, 65536))
             if not data:
@@ -214,6 +225,8 @@ def _copy_body(rfile, up, plan, n, sink: Optional[bytearray] = None):
                 if sink is not None and payload:
                     sink += data[:payload]
                     payload -= min(payload, len(data))
+                    if limit is not None and len(sink) > limit:
+                        raise BadRequest(413, f"request body over {limit} bytes")
                 left -= len(data)
 
 
@@ -455,12 +468,51 @@ class Host:
     upstream: Upstream
     log: Log
     capture: Optional[Capture] = None
+    rewrite: Optional[Callable[[bytes], bytes]] = None    # remote kinds: the shaper, applied to every POST body before it is forwarded
+    max_body: int = 8 << 20
 
 
 def _reply(conn, status, reason, body):
     data = json.dumps({"error": {"message": body, "type": "model-bench-bridge"}}).encode()
     conn.sendall(f"HTTP/1.1 {status} {reason}\r\nContent-Type: application/json\r\nContent-Length: {len(data)}\r\n"
                  f"Connection: close\r\n\r\n".encode() + data)
+
+
+_REASON = {400: "Bad Request", 403: "Forbidden", 413: "Payload Too Large"}
+
+
+def _load_shaper():
+    """model_bench.shaper, from a script run (`python bridge.py host`, where the package is not on sys.path) or an import."""
+    try:
+        from model_bench import shaper
+    except ImportError:
+        sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+        from model_bench import shaper
+    return shaper
+
+
+def make_rewrite(shape_file: str) -> Callable[[bytes], bytes]:
+    """The function the host applies to every POST body: parse, shape (pure), serialize. Raises UpstreamError for a shape file that
+    cannot be used, BadRequest per request (400 not JSON, 403 refused by the shaper)."""
+    shaper = _load_shaper()
+    try:
+        with open(shape_file) as f:
+            spec = shaper.Shape.from_json(f.read())
+    except (OSError, ValueError) as e:
+        raise UpstreamError(f"cannot use the shape file: {e}")
+
+    def rewrite(raw: bytes) -> bytes:
+        try:
+            body = json.loads(raw)
+        except ValueError:
+            raise BadRequest(400, "request body is not valid JSON")
+        try:
+            out = shaper.shape(body, spec)
+        except shaper.Denied as e:
+            raise BadRequest(403, str(e))
+        return json.dumps(out, separators=(",", ":")).encode()
+
+    return rewrite
 
 
 def _handle(conn, host: Host) -> None:
@@ -484,6 +536,19 @@ def _handle(conn, host: Host) -> None:
                 log.write(method="?", path="?", verdict="deny", reason=e.why)
                 _reply(conn, e.status, "Bad Request", f"model-bench bridge: {e.why}")
             return
+        shaped = None
+        if host.rewrite is not None and method == "POST":      # the body is read whole, shaped, and forwarded with its new length
+            if any(k.lower() == "expect" and v.lower() == "100-continue" for k, v in headers):
+                conn.sendall(b"HTTP/1.1 100 Continue\r\n\r\n")
+            try:
+                raw = bytearray()
+                _copy_body(rfile, _Null(), plan, n, raw, host.max_body)
+                shaped = host.rewrite(bytes(raw))
+            except BadRequest as e:
+                log.write(method=method, path=path, verdict="deny", reason=e.why)
+                _reply(conn, e.status, _REASON.get(e.status, "Bad Request"), f"model-bench bridge: {e.why}")
+                return
+            plan, n = "length", len(shaped)
         try:
             up = host.upstream.connect()
         except OSError as e:
@@ -498,11 +563,14 @@ def _handle(conn, host: Host) -> None:
             out.append("Transfer-Encoding: chunked")
         out.append("Connection: close")
         up.sendall(("\r\n".join(out) + "\r\n\r\n").encode("latin-1"))
-        if any(k.lower() == "expect" and v.lower() == "100-continue" for k, v in headers):
+        if shaped is None and any(k.lower() == "expect" and v.lower() == "100-continue" for k, v in headers):
             conn.sendall(b"HTTP/1.1 100 Continue\r\n\r\n")
         sink = bytearray() if host.capture and plan != "none" else None
         try:
-            _copy_body(rfile, up, plan, n, sink)
+            if shaped is not None:
+                up.sendall(shaped)
+            else:
+                _copy_body(rfile, up, plan, n, sink)
         except BadRequest as e:
             log.write(method=method, path=path, verdict="deny", reason=e.why)
             _reply(conn, 400, "Bad Request", f"model-bench bridge: {e.why}")
@@ -574,6 +642,8 @@ def main(argv=None) -> int:
     h.add_argument("--target", type=int, help="port on 127.0.0.1 of the local runtime (local kinds)")
     h.add_argument("--upstream", help="remote kinds: https://HOST[/PREFIX], the one origin the host forwards to")
     h.add_argument("--key-env", help="remote kinds: NAME of the environment variable that holds the PATH of the key file")
+    h.add_argument("--shape", help="remote kinds: the per-run shape file (provider pin, caps, session) the shaper applies to every POST")
+    h.add_argument("--max-body-bytes", type=int, default=8 << 20, help="remote kinds: the largest request body the host will shape")
     h.add_argument("--insecure-upstream", action="store_true", help="tests only: allow a plain-http loopback upstream")
     h.add_argument("--kind", required=True, choices=sorted(ALLOW), help="runtime kind: selects the allowlist")
     h.add_argument("--log", help="append one JSON line per request: method, path, verdict (allow/deny), reason")
@@ -594,16 +664,18 @@ def main(argv=None) -> int:
         if a.kind in REMOTE_KINDS:
             if a.target is not None:
                 ap.error(f"--target is for local kinds; the {a.kind} host forwards to --upstream")
-            if not a.upstream or not a.key_env:
-                ap.error(f"the {a.kind} host needs --upstream and --key-env")
+            if not a.upstream or not a.key_env or not a.shape:
+                ap.error(f"the {a.kind} host needs --upstream, --key-env and --shape (an unshaped request has no pin and no cap)")
             path = os.environ.get(a.key_env)
             if not path:
                 ap.error(f"{a.key_env} is not set: it must hold the path of the key file")
             try:
                 upstream = parse_upstream(a.upstream, load_key_file(path), a.insecure_upstream)
+                rewrite = make_rewrite(a.shape)
             except UpstreamError as e:
                 ap.error(str(e))
         else:
+            rewrite = None
             if a.target is None:
                 ap.error(f"--target is required for the local kind {a.kind}")
             upstream = Upstream("127.0.0.1", a.target)
@@ -614,7 +686,8 @@ def main(argv=None) -> int:
         ls.bind(a.sock)
         os.chmod(a.sock, 0o600)
         ls.listen(64)
-        _serve_http(ls, Host(a.kind, upstream, Log(a.log), Capture(a.capture_bodies) if a.capture_bodies else None))
+        _serve_http(ls, Host(a.kind, upstream, Log(a.log), Capture(a.capture_bodies) if a.capture_bodies else None,
+                                rewrite, a.max_body_bytes))
         return 0
     if not cmd:
         ap.error("inside needs `-- CMD...`")

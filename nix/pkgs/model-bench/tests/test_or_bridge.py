@@ -14,7 +14,7 @@ from unittest import mock
 
 from model_bench import bridge
 from model_bench.sandbox import Sandbox
-from tests.or_helpers import KEY_ENV, FakeOpenRouter, make_key
+from tests.or_helpers import KEY_ENV, FakeOpenRouter, make_key, write_shape
 from tests.test_bridge import CHAT, exchange, req
 
 BRIDGE = Path(bridge.__file__)
@@ -32,7 +32,8 @@ class OrHost(unittest.TestCase):
         env.start()
         cls.addClassCleanup(env.stop)
         cls.log = cls.tmp / "bridge.jsonl"
-        cm = Sandbox().bridge(cls.tmp / "br", None, "openrouter", cls.log, upstream=cls.fake.upstream, key_env=KEY_ENV, insecure_upstream=True)
+        cm = Sandbox().bridge(cls.tmp / "br", None, "openrouter", cls.log, upstream=cls.fake.upstream, key_env=KEY_ENV, insecure_upstream=True,
+                              shape=write_shape(cls.tmp))
         cls.sock = cm.__enter__()
         cls.addClassCleanup(cm.__exit__, None, None, None)
 
@@ -75,7 +76,7 @@ class OrHost(unittest.TestCase):
         self.assertEqual(r["headers"]["anthropic-version"], "2023-06-01", "protocol headers pass")
         self.assertEqual(r["headers"]["content-type"], "application/json")
         self.assertEqual(r["headers"]["host"], f"127.0.0.1:{self.fake.port}", "Host names the upstream, not the client's")
-        self.assertEqual(r["body"], CHAT.decode())
+        self.assertEqual(json.loads(r["body"])["messages"], json.loads(CHAT)["messages"], "the body is shaped (see test_or_shaper), the conversation is untouched")
 
     # T5
     def test_or_bridge_never_writes_the_key_anywhere(self):
@@ -107,7 +108,7 @@ class OrHostRefusals(unittest.TestCase):
     def host(self, env=None, upstream="https://openrouter.ai/api", extra=()):
         e = {"PATH": os.environ["PATH"], **(env or {})}
         p = subprocess.run([sys.executable, str(BRIDGE), "host", "--sock", str(self.sock), "--kind", "openrouter", "--upstream", upstream,
-                            "--key-env", KEY_ENV, *extra], capture_output=True, text=True, timeout=20, stdin=subprocess.DEVNULL, env=e)
+                            "--key-env", KEY_ENV, "--shape", str(write_shape(self.tmp)), *extra], capture_output=True, text=True, timeout=20, stdin=subprocess.DEVNULL, env=e)
         return p
 
     def assert_refused(self, p, *words):
@@ -161,7 +162,8 @@ class OrHostRefusals(unittest.TestCase):
 
     def test_openrouter_host_needs_an_upstream_and_never_a_target(self):
         kf, _ = make_key(self.tmp)
-        p = subprocess.run([sys.executable, str(BRIDGE), "host", "--sock", str(self.sock), "--kind", "openrouter", "--key-env", KEY_ENV],
+        p = subprocess.run([sys.executable, str(BRIDGE), "host", "--sock", str(self.sock), "--kind", "openrouter", "--key-env", KEY_ENV,
+                            "--shape", str(write_shape(self.tmp))],
                            capture_output=True, text=True, timeout=20, env={"PATH": os.environ["PATH"], KEY_ENV: str(kf)})
         self.assert_refused(p, "--upstream")
         p = self.host({KEY_ENV: str(kf)}, extra=["--target", "9"])

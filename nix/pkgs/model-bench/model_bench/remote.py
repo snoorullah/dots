@@ -15,6 +15,7 @@ from urllib.parse import quote
 from .bridge import UpstreamError, key_forms, load_key_file, parse_upstream
 from .matrix import Cell, Lane
 from .preflight import RemoteFacts
+from .shaper import Shape
 
 SCAN_CHUNK = 1 << 20
 
@@ -122,8 +123,21 @@ def gather(cell: Cell, sandbox, binds=()) -> RemoteFacts:
                 remaining = info.get("limit_remaining")
             except KeyRefused as e:
                 problem = str(e)
-    return RemoteFacts(lane=cell.lane, free=cell.model_name.endswith(":free"), pin_tag=cell.model["endpoint_tag"][rid],
+    endpoints = fetch_endpoints(cfg, cell.model_name)
+    pin = cell.model["endpoint_tag"][rid]
+    hit = next((e for e in endpoints or [] if e.get("tag") == pin), {})
+    return RemoteFacts(lane=cell.lane, free=cell.model_name.endswith(":free"), pin_tag=pin,
                        quant=cell.model.get("quant"), key_problem=problem,
                        key_limit_remaining=float(remaining) if isinstance(remaining, (int, float)) else None,
-                       endpoints=fetch_endpoints(cfg, cell.model_name),
-                       zdr_tags=fetch_zdr_tags(cfg) if cell.lane is Lane.COMPANY else None, sandbox=sandbox.verdict())
+                       endpoints=endpoints, zdr_tags=fetch_zdr_tags(cfg) if cell.lane is Lane.COMPANY else None,
+                       sandbox=sandbox.verdict(), seed_supported="seed" in (hit.get("supported_parameters") or []))
+
+
+def shape_for(cell: Cell, sampling: dict, session_id: str, seed_supported: bool) -> Shape:
+    """The per-run pin the bridge host applies: this cell's model, endpoint, lane and price, this run's session, and the sampling
+    the matrix asks for (the seed only where the endpoint honours one)."""
+    rid = cell.runtime["id"]
+    price = cell.model.get("price_per_m", {}).get(rid, {})
+    return Shape(model=cell.model_name, pin=cell.model["endpoint_tag"][rid], lane=cell.lane, quantization=cell.model.get("quant"),
+                 price_prompt=price.get("prompt"), price_completion=price.get("completion"),
+                 temperature=float(sampling["temperature"]), seed=int(sampling["seed"]) if seed_supported else None, session_id=session_id)

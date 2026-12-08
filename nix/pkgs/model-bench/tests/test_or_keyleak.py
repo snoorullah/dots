@@ -16,7 +16,7 @@ from unittest import mock
 
 from model_bench import bridge, remote
 from model_bench.sandbox import BWRAP, RunPaths, Sandbox, SandboxError
-from tests.or_helpers import KEY_ENV, FakeOpenRouter, make_key
+from tests.or_helpers import KEY_ENV, FakeOpenRouter, make_key, write_shape
 from tests.test_bridge import CHAT, exchange, req
 
 REPO_TESTS = Path(__file__).resolve().parents[4] / "tests"
@@ -93,7 +93,8 @@ class K2KeyEnvNameIsStrippedFromChildren(unittest.TestCase):
         kf, _ = make_key(tmp)
         with mock.patch.dict(os.environ, {KEY_ENV: str(kf), "SOME_HARNESS_TOKEN": "tok-harness"}):
             with mock.patch("model_bench.sandbox.subprocess.Popen", wraps=subprocess.Popen) as popen:
-                with Sandbox().bridge(tmp / "br", None, "openrouter", upstream=fake.upstream, key_env=KEY_ENV, insecure_upstream=True):
+                with Sandbox().bridge(tmp / "br", None, "openrouter", upstream=fake.upstream, key_env=KEY_ENV, insecure_upstream=True,
+                                                shape=write_shape(tmp)):
                     env = popen.call_args.kwargs["env"]
         self.assertEqual(env[KEY_ENV], str(kf))
         self.assertNotIn("SOME_HARNESS_TOKEN", env)
@@ -111,7 +112,8 @@ class K3UpstreamErrorBodiesAreRedacted(unittest.TestCase):
         env.start()
         cls.addClassCleanup(env.stop)
         cls.log = cls.tmp / "bridge.jsonl"
-        cm = Sandbox().bridge(cls.tmp / "br", None, "openrouter", cls.log, upstream=cls.fake.upstream, key_env=KEY_ENV, insecure_upstream=True)
+        cm = Sandbox().bridge(cls.tmp / "br", None, "openrouter", cls.log, upstream=cls.fake.upstream, key_env=KEY_ENV, insecure_upstream=True,
+                              shape=write_shape(cls.tmp))
         cls.sock = cm.__enter__()
         cls.addClassCleanup(cm.__exit__, None, None, None)
 
