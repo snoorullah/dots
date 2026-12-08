@@ -74,6 +74,16 @@ names = { llama-server = "~/models/gguf/Huihui-Qwen3.6-27B-abliterated-ggml-mode
 sha256 = { llama-server = "1654c3cbde5561bb2b8fd60b6400f3fb6561aab5a00b69366936b9368cf5bd6b" }
 chat_template_sha256 = { llama-server = "e84f32a23fdda276" }
 
+# -- Qwen4-35B-A3B: Atomic's uncensored build, IQ2_XS (the only quant near 24 GB). A stretch entry with no twin yet:
+# the unedited files are another quant. 56B GGUF params, of which a 20B n-gram table that llama-server's default
+# `--lazy-mode auto` reads from disk on demand (tensors over 4 GiB), so it should not need to sit in VRAM.
+[[model]]
+id = "qwen4-35b-a3b-uncensored"
+quant = "IQ2_XS"
+edit = "uncensored (abliteration baked in, scale 1.8)"
+names = { llama-server = "~/models/gguf/Qwen4-35B-A3B-Uncensored-AD-IQ2_XS.gguf" }
+sha256 = { llama-server = "ba60e8649bc513ef28d8da0b2bd9ed647cfc1dc841cf50ccd442f483f8ea6e54" }
+
 # -- Tiny models (4B-class), Ollama-free: these have no Ollama tag, llama-server is the only runtime.
 [[model]]
 id = "qwen3.5-4b"
@@ -127,9 +137,10 @@ load_timeout_s = 900
 gpu_wrapper = "nixglhost"
 gpu_wrapper_hints = ["~/.nix-profile/bin/quickshell"]
 require_gpu = true
+# llama.cpp v1.1.1 (tag commit 731c0117, built from its own flake #cuda 2026-12-08): first release with the qwen4 tokenizer.
 # --jinja: chat template + tool calls. --metrics: the Prometheus counters the bench reads tokens/s from.
 # --temp 0 / --seed 42 are the server defaults for requests that send no sampling of their own.
-launch = ["~/models/llama-cpp-cuda/bin/llama-server", "-m", "{model}", "--host", "127.0.0.1", "--port", "{port}", "-ngl", "all", "-c", "32768",
+launch = ["~/models/llama-cpp-cuda-1.1.1/bin/llama-server", "-m", "{model}", "--host", "127.0.0.1", "--port", "{port}", "-ngl", "all", "-c", "32768",
           "--jinja", "--metrics", "--temp", "0", "--seed", "42"]
 
 # ---- agents. Flags below were read from `pi --help` (0.85.1) and `claude --help` (2.1.289).
