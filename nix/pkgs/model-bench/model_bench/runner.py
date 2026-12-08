@@ -222,6 +222,9 @@ class Bench:
                  "agent": {"id": cell.agent["id"], "kind": cell.agent.get("kind", "generic")},
                  "config_hash": cell.config_hash, "cell": cell.id,
                  "sampling": {"requested": dict(self.m.sampling)}}
+        for k in ("twin_of", "edit"):     # an edited model names its unedited control (and how it was edited)
+            if cell.model.get(k):
+                stack[k] = cell.model[k]
         if agent_version:
             stack["agent"]["version"] = agent_version
         stack.update(self._safe(rt.model_digest) or {})

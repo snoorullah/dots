@@ -135,8 +135,50 @@ class Validation(unittest.TestCase):
     def test_a_template_pin_must_be_hex_of_at_least_16(self):
         self.bad(BASE.replace('sha256 = {', 'chat_template_sha256 = { llama-server = "xyz" }\nsha256 = {'), "chat_template_sha256")
 
+    def test_twin_of_must_name_another_unedited_model(self):
+        self.bad(BASE.replace('id = "m2"', 'id = "m2"\ntwin_of = "ghost"'), "twin_of")
+        self.bad(BASE.replace('id = "m2"', 'id = "m2"\ntwin_of = "m2"'), "twin_of")
+        self.bad(BASE.replace('id = "m1"', 'id = "m1"\ntwin_of = "m2"').replace('id = "m2"', 'id = "m2"\ntwin_of = "m1"'), "twin_of")
+        m = load_text(BASE.replace('id = "m2"', 'id = "m2"\ntwin_of = "m1"\nedit = "abliterated"'))
+        self.assertEqual([x.get("twin_of") for x in m.models], [None, "m1"])
+
     def test_unknown_turn_counter(self):
         self.bad(BASE.replace('turns = "pi-json"', 'turns = "mystery"'), "turns")
+
+
+class Shipped(unittest.TestCase):
+    """The matrix.toml in the repo: a public file, so no absolute home path and no store hash, and every GGUF pinned."""
+
+    def test_it_loads_pins_every_gguf_and_has_no_machine_paths(self):
+        from model_bench import paths
+        text = paths.default_matrix().read_text()
+        m = M.load_matrix(paths.default_matrix())
+        self.assertNotIn("/home/", text)
+        self.assertNotRegex(text, r"/nix/store/[0-9a-z]{32}")
+        pins = M.gguf_pins(m)
+        self.assertGreaterEqual(len(pins), 8)
+        self.assertTrue(all(len(p["sha256"]) == 64 for p in pins.values()))
+        self.assertTrue(all(str(path).startswith(str(Path.home())) for path in pins))      # ~ was expanded
+        by_id = {x["id"]: x for x in m.models}
+        for x in m.models:
+            if x.get("twin_of"):
+                self.assertEqual(by_id[x["twin_of"]]["quant"][:2], x["quant"][:2], x["id"])     # same quant family as its control
+
+    def test_the_uncensored_files_have_a_twin_cell_for_every_agent(self):
+        from model_bench import paths
+        ids = [c.id for c in M.expand(M.load_matrix(paths.default_matrix()))]
+        for edited, control in (("qwen3.8-27b-uncensored", "qwen3.8-27b"), ("qwen3.6-27b-abliterated", "qwen3.6-27b")):
+            for agent in ("pi", "claude-code"):
+                self.assertIn(f"{edited}/llama-server/{agent}", ids)
+                self.assertIn(f"{control}/llama-server/{agent}", ids)
+
+    def test_the_tiny_models_have_an_ollama_free_cell(self):
+        from model_bench import paths
+        ids = [c.id for c in M.expand(M.load_matrix(paths.default_matrix()))]
+        for model in ("qwen3.5-4b", "qwen3-4b-instruct-2507", "gemma-4-e4b"):
+            self.assertIn(f"{model}/llama-server/pi", ids)
+            self.assertNotIn(f"{model}/ollama/pi", ids)
+        self.assertFalse([i for i in ids if i.startswith("nuextract3/")])      # excluded, with the reason in the file
 
 
 class Preflight(unittest.TestCase):

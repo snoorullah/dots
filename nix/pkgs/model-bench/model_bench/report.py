@@ -3,6 +3,8 @@
 Pass rate = pass / (pass + fail_gate + fail_scope + timeout + agent_error). `refused` and
 `infra_error` runs say nothing about the model, so they are counted beside the rate, not in it.
 A run counts under every tag of its task (a task tagged python+edit appears in both shapes).
+A model with `twin_of` (an uncensored or abliterated file beside its unedited control) is listed right after
+its control, same runtime and agent, and its row names the control in `vs`.
 """
 import statistics
 from collections import defaultdict
@@ -29,7 +31,13 @@ def build(records: List[dict], tags: Dict[str, List[str]]) -> List[dict]:
         for shape in tags.get(r["task_id"], ["task:" + r["task_id"]]):
             groups[(r["stack"].get("cell", "?"), shape)].append(r)
     rows = []
-    for (cell, shape), runs in sorted(groups.items()):
+    def order(item):    # a model and its control stay together; everything else sorts as before
+        (cell, shape), runs = item
+        model, _, rest = cell.partition("/")
+        twin = next((r["stack"]["twin_of"] for r in runs if r["stack"].get("twin_of")), None)
+        return (twin or model, rest, shape, twin is not None)
+
+    for (cell, shape), runs in sorted(groups.items(), key=order):
         scored = [r for r in runs if r["outcome"]["status"] in SCORED]
         passed = [r for r in scored if r["outcome"]["status"] == "pass"]
         row = {"cell": cell, "shape": shape, "n": len(scored), "passed": len(passed),
@@ -39,6 +47,9 @@ def build(records: List[dict], tags: Dict[str, List[str]]) -> List[dict]:
                "run_ids": [r["run_id"] for r in runs],
                "pass_run_ids": [r["run_id"] for r in passed],
                "metrics": {key: _stat(runs, key) for _, key in METRICS}}
+        twin = next((r["stack"]["twin_of"] for r in runs if r["stack"].get("twin_of")), None)
+        if twin:
+            row["twin_of"] = twin
         rows.append(row)
     return rows
 
@@ -54,12 +65,13 @@ def _fmt(s: dict) -> str:
 def render(rows: List[dict]) -> str:
     if not rows:
         return "no runs recorded\n"
-    head = ["cell", "shape", "pass", "n", *[c for c, _ in METRICS], "refused", "infra"]
+    paired = any("twin_of" in r for r in rows)
+    head = ["cell", "shape", "pass", "n", *[c for c, _ in METRICS], "refused", "infra", *(["vs"] if paired else [])]
     body = []
     for r in rows:
         rate = "-" if r["pass_rate"] is None else f"{r['pass_rate']:.0%}"
         body.append([r["cell"], r["shape"], rate, str(r["n"]), *[_fmt(r["metrics"][k]) for _, k in METRICS],
-                     str(r["refused"]), str(r["infra_error"])])
+                     str(r["refused"]), str(r["infra_error"]), *([r.get("twin_of", "")] if paired else [])])
     w = [max(len(h), *(len(b[i]) for b in body)) for i, h in enumerate(head)]
     line = lambda cols: "  ".join(c.ljust(w[i]) for i, c in enumerate(cols)).rstrip()
     out = [line(head), line(["-" * x for x in w])] + [line(b) for b in body]

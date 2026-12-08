@@ -188,6 +188,20 @@ class E2E(unittest.TestCase):
         self.assertFalse(self.marker.exists())
         self.assertTrue(any("chat template" in w for w in recs[0]["preflight"]["reasons"]), recs[0]["preflight"])
 
+    def test_an_edited_model_records_its_control(self):
+        txt = matrix_text(self.tmp, self.model, {"ok": ("reference", f'"--patch", "{self.task_dir / "reference.patch"}", ')}, self.marker)
+        txt = txt.replace('quant = "Q4"', 'quant = "Q4"\ntwin_of = "fake-control"\nedit = "abliterated"', 1)
+        txt += f'''
+[[model]]
+id = "fake-control"
+quant = "Q4"
+names = {{ "llama-server" = "{self.model}" }}
+sha256 = {{ "llama-server" = "{self.sha}" }}
+'''
+        rc, recs = self.run_bench({}, text=txt, cells=["fake-model/*"])
+        self.assertEqual(self.status(recs, "ok"), ["pass"])
+        self.assertEqual((recs[0]["stack"]["twin_of"], recs[0]["stack"]["edit"]), ("fake-control", "abliterated"))
+
     def test_ollama_models_are_not_vetted(self):
         rc, recs = self.run_bench({"ok": ("reference", f'"--patch", "{self.task_dir / "reference.patch"}", ')}, kind="ollama")
         self.assertNotIn("vet", recs[0]["stack"])

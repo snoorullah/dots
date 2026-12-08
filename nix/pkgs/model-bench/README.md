@@ -6,6 +6,7 @@ task's own gate, record everything. Every number it prints comes from a recorded
 ```
 model-bench preflight [--matrix F] [--cells GLOB...]   read the machine; exit 3 if a run would be refused
 model-bench validate <task-id> | --all                 gate fails on base, passes with the reference, reference in scope
+model-bench vet <file.gguf> [--sha256 H] [--json]      sha256 pin, bytes after the last tensor, chat-template scan; exit 1 on a finding
 model-bench run [--matrix F] [--tasks a,b] [--cells GLOB...] [--repeat 3]
 model-bench report [--json] [--runs F]                 cell x task-shape table, each number with its run ids
 ```
@@ -34,6 +35,45 @@ The gate's own files (overlay files and any path a gate argv names) are always f
 3. Timeouts and turn limits are enforced by the harness with process-group kills (exact pgid).
 4. Preflight refuses on a busy model disk, short RAM, high load, a foreign GPU process or a sandbox that does not work, and records `refused`.
 5. A value the bench could not measure is absent from the record. Never 0, never estimated.
+
+## Cell transitions
+
+When a cell ends the bench unloads what it loaded and then WAITS (up to `[preflight] settle_timeout_s`, default 90) until
+the runtime itself says it is gone (Ollama `/api/ps`; for llama-server the process has exited) and nvidia-smi's used VRAM is
+back within `vram_tolerance_mib` (default 512) of the lowest level seen when a cell began. Ollama's runner belongs to the
+`ollama` user, so nvidia-smi shows it as `[No data]`; without the wait the next cell's first preflight counted it as a
+foreign process and its VRAM as a RAM spill. If the deadline passes, the next cell's runs are recorded `refused` with the
+reason (and the numbers); nothing is run on a half-freed GPU.
+
+## Vetting a GGUF
+
+`model-bench vet` runs automatically before any llama-server load, once per cell; a failed vet records every run of the
+cell `refused` (reasons start with `vet:`), and `LlamaServer.start()` itself refuses a file the runner did not vet. It reads
+the header, metadata and tensor table, never tensor data, and never renders a template.
+
+| Check | Fails when |
+|---|---|
+| sha256 | it differs from `sha256 = { llama-server = "..." }` on the model in `matrix.toml`, or none is pinned |
+| end of file | bytes remain after the last tensor's data (zero alignment padding is allowed), or the file stops short of it |
+| header | not a GGUF, claims more tensors or strings than the file holds, or has a tensor type not in the size table (fails closed) |
+| chat templates | `tokenizer.chat_template` or a named one holds Python internals (`__x__`), `cycler`/`joiner`/`lipsum`, `os`, `popen`, `import`, `self.`, `attr`, `exec`/`eval` inside `{{ }}`/`{% %}`, or anywhere: `powershell`, `cmd.exe`, `curl`/`wget`, URLs, `.exe`, `base64`, `/dev/tcp`, shell one-liners |
+| template pin | optional `chat_template_sha256` (a prefix) differs from the template's sha256 |
+
+The result is `stack.vet` in the run record (sha256, pinned sha256, size, tensors, `trailing_bytes`, `template_sha256`,
+`template_flags`, `findings`). A model file is never modified. The scan does not prove a template is benign: a prompt-injection
+template with no code in it passes, which is what the recorded `template_sha256` and the optional pin are for.
+
+## llama-server needs the GPU wrapper here
+
+The nix-built llama-server sees no GPU unless started through `nixglhost`. The runtime sets `gpu_wrapper = "nixglhost"`; its
+path is found at launch (`gpu_wrapper_path`, `$MODEL_BENCH_GPU_WRAPPER`, `$PATH`, then the wrapper scripts named in
+`gpu_wrapper_hints`, which exec it by its store path), so no store path is committed. After the load the bench asks nvidia-smi
+whether the server's process tree holds at least `min_gpu_mib` (256) of VRAM. If not, or if nvidia-smi cannot be read, every run
+of the cell is `refused` and the server stopped (`require_gpu = false` turns the check off for a CPU-only runtime). The record
+keeps `stack.runtime.gpu_wrapper` and `gpu_mib`.
+
+An uncensored or abliterated model names its unedited control with `twin_of = "<model id>"` (and `edit = "..."`); `report`
+lists the pair adjacent, same runtime and agent, with the control in a `vs` column.
 
 ## The sandbox (mandatory)
 

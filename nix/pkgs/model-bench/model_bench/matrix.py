@@ -109,6 +109,13 @@ def load_matrix(path: Path) -> Matrix:
             if rid not in rt_ids:
                 raise MatrixError(f"model {m['id']}: names refers to unknown runtime {rid}")
         _check_pins(m, kinds)
+    by_id = {m["id"]: m for m in models}
+    for m in models:
+        t = m.get("twin_of")
+        if t is not None and (t not in by_id or t == m["id"]):
+            raise MatrixError(f"model {m['id']}: twin_of {t!r} must be the id of another model")
+        if t is not None and by_id[t].get("twin_of"):
+            raise MatrixError(f"model {m['id']}: twin_of {t!r} is itself an edited model; the control must be unedited")
     for r in runtimes:
         if r.get("kind") not in RUNTIME_KINDS:
             raise MatrixError(f"runtime {r['id']}: kind must be one of {RUNTIME_KINDS}")
