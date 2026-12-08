@@ -14,7 +14,8 @@ TURN_COUNTERS = ("pi-json", "claude-stream-json", "none")
 RUNTIME_KINDS = ("ollama", "llama-server")
 PREFLIGHT_DEFAULTS = {"max_disk_util": 0.30, "ram_factor": 1.15, "max_load_per_cpu": 0.5,
                       "max_foreign_gpu_mib": 512, "window_s": 3.0, "strict": True,
-                      "max_load_s": 120.0, "probe_mib": 512}
+                      "max_load_s": 120.0, "probe_mib": 512,
+                      "settle_timeout_s": 90.0, "vram_tolerance_mib": 512}
 
 
 class MatrixError(ValueError):

@@ -144,6 +144,11 @@ class Runtime:
     def own_pids(self) -> set:
         return {self.proc.pid} if self.proc else set()
 
+    def wait_gone(self, timeout_s: float) -> Optional[str]:
+        """After stop(): wait up to timeout_s until the runtime itself says what this bench loaded is gone.
+        None when it is; otherwise what it still reports. The default has nothing resident to wait for."""
+        return None
+
     def healthy(self) -> bool:
         try:
             http("GET", self.endpoint + self.cfg["health"], timeout=3, raw=True)
@@ -190,16 +195,20 @@ class Ollama(Runtime):
         return {"temperature": self.sampling["temperature"], "seed": self.sampling["seed"], **self.cfg.get("options", {}), **extra}
 
     loaded = False
+    started = False       # a load was asked for (it may have half-happened even if start() raised)
+    launched = False      # this bench spawned the server, so stopping it ends whatever it held
 
     def ensure_server(self) -> None:
         if not self.healthy():
             if not self.cfg.get("launch"):
                 raise InfraError(f"ollama at {self.endpoint} is not running and the matrix gives no launch argv")
             self._spawn([a.format(host="127.0.0.1") for a in self.cfg["launch"]])
+            self.launched = True
             self._wait_healthy(float(self.cfg.get("load_timeout_s", 60)))
 
     def start(self) -> dict:
         self.ensure_server()
+        self.started = True
         t0 = time.monotonic()
         r = http("POST", self.endpoint + "/api/generate",
                  {"model": self.model_name, "prompt": "", "stream": False, "keep_alive": self.cfg.get("keep_alive", "30m"),
@@ -218,6 +227,26 @@ class Ollama(Runtime):
                 pass
             self.loaded = False
         super().stop()
+
+    def wait_gone(self, timeout_s: float) -> Optional[str]:
+        """Ollama unloads asynchronously after keep_alive 0: poll /api/ps until the model is not listed."""
+        if not self.started:
+            return None
+        deadline, why = time.monotonic() + timeout_s, ""
+        while True:
+            try:
+                names = {m.get("name") or m.get("model") for m in http("GET", self.endpoint + "/api/ps", timeout=5).get("models", [])}
+                if not names & {self.model_name, self.model_name + ":latest"}:
+                    return None
+                why = (f"the runtime did not free the model: ollama /api/ps still lists {self.model_name} "
+                       f"after {timeout_s:g} s")
+            except InfraError as e:
+                if self.launched:       # the server this bench spawned is dead, and its model with it
+                    return None
+                why = f"cannot confirm the model is gone, ollama /api/ps is unreadable ({e})"
+            if time.monotonic() >= deadline:
+                return why
+            time.sleep(min(0.25, max(0.0, deadline - time.monotonic())))
 
     def version(self):
         try:
@@ -288,7 +317,19 @@ class LlamaServer(Runtime):
         self.endpoint = self.cfg["endpoint"].format(port=self.port, host="127.0.0.1")
         self._props: dict = {}
 
+    started = False
+
+    def wait_gone(self, timeout_s: float) -> Optional[str]:
+        """llama-server holds its model for the life of its process: gone means the process has exited."""
+        deadline = time.monotonic() + timeout_s
+        while self.proc is not None and self.proc.poll() is None:
+            if time.monotonic() >= deadline:
+                return f"llama-server pid {self.proc.pid} is still running after {timeout_s:g} s, so its model is still loaded"
+            time.sleep(0.05)
+        return None
+
     def start(self) -> dict:
+        self.started = True
         argv = [a.format(model=self.model_name, port=self.port, host="127.0.0.1") for a in self.cfg["launch"]]
         t0 = time.monotonic()
         self._spawn(argv)

@@ -68,6 +68,8 @@ class Bench:
         self.sandbox = sandbox or Sandbox()   # mandatory: there is no way to run an agent without it
         self.runs_file = runs_file or paths.runs_file()
         self.th = preflight.Thresholds.from_table(matrix.preflight)
+        self._vram_floor: Optional[int] = None            # lowest used VRAM seen when a cell began: what "gone" means
+        self._left: Optional[tuple] = None                # (cell id, runtime, reason) of a cell whose model did not leave
 
     # ------------------------------------------------------------------ one cell
     def run_cell(self, cell: Cell, tasks: List[Task], repeat: int) -> List[dict]:
@@ -77,6 +79,7 @@ class Bench:
         agent_version = _version([a for a in cell.agent.get("version_argv", [])])
         load_info: Optional[dict] = None
         start_error: Optional[str] = None
+        left_behind = self._previous_cell_left_something()
         try:
             try:
                 rt.ensure_server()
@@ -88,6 +91,10 @@ class Bench:
                     rdir = paths.run_dir(run_id)
                     rdir.mkdir(parents=True, exist_ok=True)
                     base_rec = self._base_record(run_id, cell, task, rt, agent_version, load_info is not None)
+                    if left_behind:  # the previous cell's model is still there: anything measured now would be wrong
+                        base_rec["preflight"] = {"ok": False, "reasons": [left_behind]}
+                        recs.append(self._finish(base_rec, "refused", rdir))
+                        continue
                     if start_error:  # nothing to measure without a runtime: say why, once per run
                         recs.append(self._finish(base_rec, "infra_error", rdir, reason=start_error))
                         continue
@@ -126,7 +133,49 @@ class Bench:
                         recs.append(self._finish(base_rec, "infra_error", rdir, reason=str(e)))
         finally:
             rt.stop()   # unloads only what this bench loaded, kills only what it launched
+            if getattr(rt, "started", False) and not left_behind:
+                # stop() only ASKS the runtime to let go; the next cell must not begin until it has
+                why = self._settle(rt, cell.id, self.th.settle_timeout_s)
+                self._left = (cell.id, rt, why) if why else None
+                if why:
+                    self.out(f"WARNING  {why}; the next cell will be refused")
         return recs
+
+    # ------------------------------------------------------------------ between cells
+    def _previous_cell_left_something(self) -> Optional[str]:
+        """Called as a cell begins. Notes the VRAM level (the lowest seen is "clean"). If the last cell left its
+        model behind, look once more: when it has gone since, carry on, otherwise this cell is refused."""
+        used = self._safe(self.probe.vram_used_mib)
+        if used is not None and (self._vram_floor is None or used < self._vram_floor):
+            self._vram_floor = used
+        if not self._left:
+            return None
+        cell_id, prev, why = self._left
+        if not self._settle(prev, cell_id, 0.0):
+            self._left = None
+            return None
+        return why
+
+    def _settle(self, rt, cell_id: str, timeout_s: float) -> Optional[str]:
+        """None when the runtime reports the model gone and used VRAM is back near the level seen before the bench's
+        first cell; otherwise the reason, with the numbers. Waits at most timeout_s in all."""
+        t0 = time.monotonic()
+        why = rt.wait_gone(timeout_s)
+        if why:
+            return f"cell {cell_id} left its model loaded: {why}"
+        floor, tol = self._vram_floor, self.th.vram_tolerance_mib
+        if floor is None:
+            return None            # no VRAM reading before the first cell, nothing to compare with
+        while True:
+            used = self._safe(self.probe.vram_used_mib)
+            if used is None:
+                return f"cell {cell_id}: used VRAM is unreadable after the cell, so the model leaving the GPU cannot be confirmed"
+            if used <= floor + tol:
+                return None
+            if time.monotonic() - t0 >= timeout_s:
+                return (f"cell {cell_id} did not free its VRAM: {used} MiB used {timeout_s:g} s after it ended, "
+                        f"{floor} MiB before the bench's first cell (+{tol} MiB tolerated)")
+            time.sleep(min(0.5, max(0.0, timeout_s - (time.monotonic() - t0))))
 
     @staticmethod
     def _safe(fn):

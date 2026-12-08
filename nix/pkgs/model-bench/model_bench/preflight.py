@@ -26,6 +26,8 @@ class Thresholds:
     max_load_s: float = 120.0         # a model must load from its disk within this, at the measured read speed
     probe_mib: int = 512              # how much of the largest model file the read probe reads (O_DIRECT)
     strict: bool = True               # an unmeasurable reading refuses
+    settle_timeout_s: float = 90.0    # after a cell: how long to wait for its model to leave the runtime and the VRAM
+    vram_tolerance_mib: int = 512     # VRAM may sit this far above the level seen before the bench's first cell
 
     @classmethod
     def from_table(cls, t: dict) -> "Thresholds":

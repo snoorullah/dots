@@ -19,6 +19,12 @@ ap.add_argument("--marker")
 ap.add_argument("--load-delay", type=float, default=0.0)
 ap.add_argument("--die", action="store_true")
 ap.add_argument("--reqlog", help="append one JSON line per request received: {method, path}, whatever the answer")
+ap.add_argument("--vramfile", help="ollama mode: write the VRAM the loaded model holds (MiB) here; the test probe reads it")
+ap.add_argument("--vram-mib", type=int, default=9000)
+ap.add_argument("--idle-mib", type=int, default=400)
+ap.add_argument("--unload-delay", type=float, default=0.0, help="ollama mode: seconds between keep_alive 0 and the model really leaving")
+ap.add_argument("--never-unload", action="store_true", help="ollama mode: keep_alive 0 is ignored, the model stays resident")
+ap.add_argument("--leak", action="store_true", help="ollama mode: after the first load the VRAM never drops, whatever /api/ps says")
 ap.add_argument("--sse-delay", type=float, default=0.01, help="seconds between streamed chunks")
 args = ap.parse_args()
 if args.die:
@@ -27,6 +33,21 @@ if args.die:
 READY_AT = time.monotonic() + args.load_delay
 LOCK = threading.Lock()
 C = {"pt": 0.0, "ps": 0.0, "gt": 0.0, "gs": 0.0}
+RESIDENT = set()          # ollama mode: names of the models /api/ps lists
+LEAKED = [False]
+
+
+def set_vram():
+    if args.vramfile:
+        with open(args.vramfile, "w") as f:
+            LEAKED[0] = LEAKED[0] or (args.leak and bool(RESIDENT))
+            f.write(str(args.vram_mib if RESIDENT or LEAKED[0] else args.idle_mib))
+
+
+def unload(name):
+    with LOCK:
+        RESIDENT.discard(name)
+        set_vram()
 
 
 def record(method, path):
@@ -147,6 +168,9 @@ class H(BaseHTTPRequestHandler):
         else:
             if self.path == "/api/version":
                 return self.send(200, {"version": "0.0.fake"})
+            if self.path == "/api/ps":
+                with LOCK:
+                    return self.send(200, {"models": [{"name": n, "model": n} for n in sorted(RESIDENT)]})
             if self.path == "/api/tags":
                 return self.send(200, {"models": [{"name": "fake:tag", "digest": "sha256:fakedigest", "size": 12345}]})
         self.send(404, {"error": "not found"})
@@ -172,8 +196,13 @@ class H(BaseHTTPRequestHandler):
             return self.send(200, final)
         if args.mode == "ollama" and self.path == "/api/generate":
             if b.get("keep_alive") == 0:
+                if not args.never_unload:
+                    threading.Timer(args.unload_delay, unload, [b.get("model", "")]).start()
                 return self.send(200, {"done": True})
             if b.get("prompt") == "":
+                with LOCK:
+                    RESIDENT.add(b.get("model", ""))
+                    set_vram()
                 return self.send(200, {"done": True, "load_duration": 300000000})
             final = {"done": True, "eval_count": 100, "eval_duration": 2000000000, "prompt_eval_count": 10, "prompt_eval_duration": 100000000}
             return self.stream([json.dumps({"response": "x", "done": False})] * 2 + [json.dumps(final)])
@@ -182,6 +211,7 @@ class H(BaseHTTPRequestHandler):
         self.send(404, {"error": "not found"})
 
 
+set_vram()
 srv = ThreadingHTTPServer(("127.0.0.1", args.port), H)
 if args.marker:
     with open(args.marker, "w") as f:
