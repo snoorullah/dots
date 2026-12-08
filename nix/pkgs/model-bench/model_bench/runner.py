@@ -101,7 +101,7 @@ class Bench:
         if remote_cell:
             rid = cell.runtime["id"]
             rt.facts.update(endpoint_tag=cell.model["endpoint_tag"][rid], quantization=cell.model["quant"])
-            self._remote = (os.environ.get(cell.runtime["key_env"]), rt.log_dir)
+            self.watch_key(cell, rt.log_dir)
         agent_version = _version([a for a in cell.agent.get("version_argv", [])])
         load_info: Optional[dict] = None
         start_error: Optional[str] = None
@@ -193,7 +193,7 @@ class Bench:
                     except rtmod.InfraError as e:
                         recs.append(self._finish(base_rec, "infra_error", rdir, reason=str(e)))
             if remote_cell and drift_base is not None and not self.halted:
-                self._drift_check(cell, drift_base)
+                self.drift_check(cell, drift_base)
         finally:
             self._remote = None
             rt.stop()   # unloads only what this bench loaded, kills only what it launched
@@ -314,7 +314,11 @@ class Bench:
         if eff:
             rec["stack"]["sampling"]["in_effect"] = eff
 
-    def budget_reasons(self, cell: Cell, task_id: str, rt) -> tuple:
+    def watch_key(self, cell: Cell, log_dir: Path) -> None:
+        """From here on every finished remote run is searched for the key (see leak_check)."""
+        self._remote = (os.environ.get(cell.runtime["key_env"]), log_dir)
+
+    def budget_reasons(self, cell: Cell, task_id: str, rt, run_cap: Optional[float] = None) -> tuple:
         """(reasons, key data): why the next run of this task on this cell may not start, from the spend ledger and the key's own
         limits. No [budget] table, a halted ledger, any cap that the run's projected cost would pass, a key with less credit left than
         that, a free model without the day's requests: each a reason with its numbers. Nothing is reserved here."""
@@ -324,7 +328,7 @@ class Bench:
         rid = cell.runtime["id"]
         price = cell.model.get("price_per_m", {}).get(rid) or {}
         free = cell.model_name.endswith(":free")
-        run_cap = b.run_cap(price.get("prompt"), price.get("completion"), rt.reasoning_supported)
+        run_cap = b.run_cap(price.get("prompt"), price.get("completion"), rt.reasoning_supported) if run_cap is None else run_cap
         try:
             usd, reqs = self.ledger.projection(cell.id, task_id, run_cap, b.profile_requests)
             why = self.ledger.check_run(b, self.session, run_cap, usd)
@@ -344,7 +348,7 @@ class Bench:
                 why.append(problem)
         return why, info
 
-    def _drift_check(self, cell: Cell, base: tuple) -> None:
+    def drift_check(self, cell: Cell, base: tuple) -> None:
         """After a remote cell: the key's own usage against what the ledger holds for the same span. Spend the ledger did not see
         halts the bench (and says so in the ledger, for every dispatcher): a route whose usage we failed to parse would otherwise
         spend unseen."""
@@ -363,7 +367,7 @@ class Bench:
             self.halted = why
             self.ledger.halt(why)
 
-    def _leak_check(self, rec: dict, rdir: Path) -> Optional[str]:
+    def leak_check(self, rec: dict, rdir: Path) -> Optional[str]:
         """After a remote run: is the key in the run dir, the runs file, the spend ledger, the runtime log or the record itself?
         Names the files, never the key. Anything found halts the matrix: the key must be rotated."""
         key_file, log_dir = self._remote
@@ -412,7 +416,7 @@ class Bench:
                         rec["preflight"] = {"ok": False, "reasons": [reason]}
                 if v and v.halt:      # a cap the whole bench spends against: nothing more runs
                     self.halted = self.halted or v.halt
-            leak = self._leak_check(rec, rdir)
+            leak = self.leak_check(rec, rdir)
             if leak:
                 status, reason, self.halted = "infra_error", leak, leak
         rec["outcome"]["status"] = status

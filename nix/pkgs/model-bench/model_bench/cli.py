@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 from typing import List, Optional
 
-from . import SCHEMA_VERSION, ledger as ledgermod, matrix as mx, paths, preflight, record, remote, report as rp, runtime as rtmod, vet as vetmod
+from . import SCHEMA_VERSION, ledger as ledgermod, matrix as mx, paths, preflight, record, remote, replay as replaymod, report as rp, runtime as rtmod, vet as vetmod
 from .runner import Bench
 from .sandbox import Sandbox
 from .task import TaskError, discover, validate_task
@@ -143,6 +143,29 @@ def cmd_run(a, out, probe, sandbox) -> int:
     return 0
 
 
+def cmd_replay(a, out, probe, sandbox) -> int:
+    """Send recorded request bodies (bridge --capture-bodies) to ONE remote cell through the bridge, the shaper and the ledger."""
+    m = mx.load_matrix(Path(a.matrix))
+    cells = mx.expand(m, a.cells)
+    if len(cells) != 1:
+        out(f"error: replay needs exactly one cell, {len(cells)} match: {[c.id for c in cells]}; name it with --cells")
+        return 2
+    cell = cells[0]
+    if cell.runtime["kind"] not in mx.REMOTE_KINDS:
+        out(f"error: {cell.id} is not a remote cell: there is nothing to replay recorded bodies against")
+        return 2
+    bodies = Path(a.bodies).expanduser()
+    if not bodies.is_dir():
+        out(f"error: {bodies} is not a directory")
+        return 2
+    why = sandbox.verdict()
+    if why:
+        for w in why:
+            out(f"REFUSED  {w}")
+        return 3
+    return replaymod.run(Bench(m, probe, out=out, sandbox=sandbox, session=a.session), cell, bodies, a.max_usd, a.route, a.limit, out)
+
+
 def cmd_ledger(a, out, probe, sandbox) -> int:
     """show: what the spend ledger holds. clear-halt: the only way out of a halt (a 402/403 limit, ledger drift), with the reason on
     record. reconcile: settle open reservations from the upstream's own per-generation figure, read host side with the key."""
@@ -205,6 +228,14 @@ def main(argv: Optional[List[str]] = None, probe=None, out=print, sandbox=None) 
     p.add_argument("--cells", nargs="*", help="cell id globs, e.g. 'qwen*/llama-server/pi'")
     p.add_argument("--repeat", type=int, default=3)
     p.add_argument("--session", help="the work session (login to logout) the spend counts against; default $MODEL_BENCH_SESSION, else one shared 'unattributed' session")
+    p = sub.add_parser("replay", help="send recorded request bodies (bridge --capture-bodies) to one OpenRouter cell, through the bridge, the shaper and the ledger")
+    p.add_argument("--bodies", required=True, metavar="DIR", help="the capture directory: 000001.body, 000002.body, ... sent in order")
+    p.add_argument("--max-usd", required=True, type=float, help="the run cap, USD: money is never a default")
+    p.add_argument("--matrix", default=mdef)
+    p.add_argument("--cells", nargs="*", help="the one cell to replay against (a glob)")
+    p.add_argument("--route", choices=sorted(replaymod.ROUTES), default="chat", help="chat: /v1/chat/completions (pi), messages: /v1/messages (Claude Code)")
+    p.add_argument("--limit", type=int, help="send only the first N bodies")
+    p.add_argument("--session", help="the work session the spend counts against (default $MODEL_BENCH_SESSION)")
     p = sub.add_parser("ledger", help="show the spend ledger, clear a halt, or settle open reservations from the upstream's own figures")
     p.add_argument("action", choices=["show", "clear-halt", "reconcile"])
     p.add_argument("--why", help="clear-halt: why it is safe to carry on (written into the ledger)")
@@ -219,7 +250,7 @@ def main(argv: Optional[List[str]] = None, probe=None, out=print, sandbox=None) 
         probe = preflight.SysProbe()
     sandbox = sandbox or Sandbox()
     try:
-        return {"preflight": cmd_preflight, "validate": cmd_validate, "vet": cmd_vet, "run": cmd_run, "report": cmd_report, "ledger": cmd_ledger}[a.cmd](a, out, probe, sandbox)
+        return {"preflight": cmd_preflight, "validate": cmd_validate, "vet": cmd_vet, "run": cmd_run, "report": cmd_report, "ledger": cmd_ledger, "replay": cmd_replay}[a.cmd](a, out, probe, sandbox)
     except (TaskError, mx.MatrixError, record.RecordError, ledgermod.LedgerError) as e:
         out(f"error: {e}")
         return 2

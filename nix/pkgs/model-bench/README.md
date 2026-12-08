@@ -8,6 +8,7 @@ model-bench preflight [--matrix F] [--cells GLOB...]   read the machine; exit 3 
 model-bench validate <task-id> | --all                 gate fails on base, passes with the reference, reference in scope
 model-bench vet <file.gguf> [--sha256 H] [--json]      sha256 pin, bytes after the last tensor, chat-template scan; exit 1 on a finding
 model-bench run [--matrix F] [--tasks a,b] [--cells GLOB...] [--repeat 3] [--session ID]
+model-bench replay --bodies DIR --max-usd N [--cells GLOB] [--route chat|messages] [--limit N]   recorded bodies -> one OpenRouter cell
 model-bench ledger show | clear-halt --why TEXT | reconcile   the spend ledger (OpenRouter cells): totals, the way out of a halt, settle open reservations
 model-bench report [--json] [--runs F]                 cell x task-shape table, each number with its run ids
 ```
@@ -183,3 +184,8 @@ The agent never sees the key, a price or the balance. Only the bridge host talks
 
 The work session (login to logout) is an input, not read from timetrack: pass `--session ID` (or `$MODEL_BENCH_SESSION`). Without it
 all spend counts against one shared `unattributed` session, which is the safe side.
+
+**Replay.** `bridge.py host --capture-bodies DIR` (local kinds only) records every request body a local run sent. `model-bench replay`
+sends them, in order, to ONE remote cell: same preflight as a run, each request reserved in the ledger and shaped (the cell's model and
+pin, the token caps) by the bridge host before it goes, the run cap is `--max-usd` (required) and the request cap is the number of
+bodies. It stops at the first failed request. The replay holds no key and has no other route upstream.
