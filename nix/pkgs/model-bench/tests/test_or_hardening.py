@@ -2,9 +2,14 @@
 
 Every class is one finding: cost-bearing request keys, the key's own limit, a short ledger write, the lane guard and the nits.
 """
+import os
+import shutil
+import tempfile
 import unittest
+from pathlib import Path
+from unittest import mock
 
-from model_bench import preflight, shaper
+from model_bench import ledger as L, preflight, shaper
 from model_bench.bridge import Upstream
 from model_bench.matrix import Lane
 from model_bench.shaper import Denied, Shape, shape
@@ -150,6 +155,48 @@ class KeyLimit(unittest.TestCase):
     def test_no_known_ceiling_refuses_a_paid_cell(self):
         ok, why = preflight.decide_remote(facts(key_limit=5.0, key_limit_max=None))
         self.assertFalse(ok)
+
+
+class ShortWrite(unittest.TestCase):
+    """probe_shortwrite: a short os.write left half a line that the next load cut off, after the request had been sent."""
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp(prefix="mb-short-"))
+        self.addCleanup(shutil.rmtree, self.tmp, True)
+        self.led = L.Ledger(self.tmp / "spend.jsonl")
+        self.rb = L.RunBudget(run="r1", cell="c", task="t", session="s", total=4.75, session_cap=3, week=15, run_cap=1.0, max_requests=30, retries=2)
+        self.real = os.write
+
+    def test_a_partial_write_is_finished_so_the_reservation_is_whole(self):
+        with mock.patch.object(L.os, "write", lambda fd, data: self.real(fd, data[: max(1, len(data) // 2)])):
+            self.led.reserve("req1", self.rb, "m", 0.9)
+        self.assertEqual(self.led.totals(), (0.0, 0.9))
+
+    def test_a_write_that_makes_no_progress_raises_and_leaves_no_half_line(self):
+        calls = []
+
+        def stall(fd, data):
+            calls.append(len(data))
+            return self.real(fd, data[: len(data) // 2]) if len(calls) == 1 else 0
+        with mock.patch.object(L.os, "write", stall):
+            with self.assertRaises(L.LedgerError):
+                self.led.reserve("req1", self.rb, "m", 0.9)
+        self.assertEqual(self.led.totals(), (0.0, 0.0))
+        self.assertEqual(self.led.path.read_bytes(), b"", "the half line was cut back out")
+
+    def test_a_failed_reserve_does_not_count_against_nor_hide_the_next(self):
+        def full(fd, data):
+            raise OSError(28, "No space left on device")
+        with mock.patch.object(L.os, "write", full):
+            with self.assertRaises(L.LedgerError):
+                self.led.reserve("req1", self.rb, "m", 0.9)
+        self.led.reserve("req2", self.rb, "m", 0.9)
+        self.assertEqual(self.led.totals(), (0.0, 0.9))
+
+    def test_a_failed_fsync_raises(self):
+        with mock.patch.object(L.os, "fsync", side_effect=OSError(5, "I/O error")):
+            with self.assertRaises(L.LedgerError):
+                self.led.reserve("req1", self.rb, "m", 0.9)
 
 
 if __name__ == "__main__":

@@ -15,6 +15,7 @@ reservation until `reconcile` settles it. `spent` is always settled + still-open
 that names the numbers) when that plus the new reservation would pass any cap: the per-run cap, the 30-requests-per-run cap, the
 total test cap, the work-session cap or the week cap. Stdlib only: bridge.py loads this file from a script run too.
 """
+import errno
 import fcntl
 import json
 import math
@@ -269,8 +270,24 @@ class Ledger:
         return _parse(raw)
 
     def _append(self, fd: int, **line) -> None:
-        os.write(fd, (json.dumps({"ts": round(self.clock(), 3), **line}, sort_keys=True, separators=(",", ":")) + "\n").encode())
-        os.fsync(fd)
+        """Write the whole line and fsync it, or cut back to where it began and raise LedgerError: a short write (a full disk part
+        way through a line) must never look like a reservation that was made. Under the flock, so the cut cannot hit another line."""
+        data = (json.dumps({"ts": round(self.clock(), 3), **line}, sort_keys=True, separators=(",", ":")) + "\n").encode()
+        start = os.fstat(fd).st_size
+        try:
+            done = 0
+            while done < len(data):
+                n = os.write(fd, data[done:])
+                if n <= 0:
+                    raise OSError(errno.EIO, "the ledger write made no progress")
+                done += n
+            os.fsync(fd)
+        except OSError as e:
+            try:
+                os.ftruncate(fd, start)
+            except OSError:
+                pass
+            raise LedgerError(f"cannot write the spend ledger: {e.strerror or e.__class__.__name__}")
 
     def state(self) -> State:
         with self._locked() as fd:
