@@ -155,14 +155,59 @@ launch = ["~/models/llama-cpp-cuda-1.1.1/bin/llama-server", "-m", "{model}", "--
           "--jinja", "--metrics", "--temp", "0", "--seed", "42"]
 
 # The remote runtime: the one outbound TLS connection is the bridge host's, the key file is read there and nowhere else.
-# A model gets a cell here only with its pin (endpoint_tag), its price (price_per_m, USD per 1M tokens; none for a :free id) and
-# its lane. Example, kept as a comment because endpoint tags change daily and are re-read from /endpoints before every stage:
-#   [[model]]
-#   id = "flint-free"
-#   quant = "bf16"
-#   names = { openrouter = "recursive/flint-v1.1:free" }
-#   endpoint_tag = { openrouter = "recursive/bf16" }
-#   lane = { openrouter = "public" }
+# ---- openrouter models. A model gets a cell here only with its pin (endpoint_tag), its price (price_per_m, USD per 1M tokens;
+# none for a :free id) and its lane. Endpoint tags change daily: re-read each from GET /api/v1/models/<id>/endpoints (public, no key;
+# the :free variant has its own listing) before every stage, and edit the pin here if it moved.
+#
+# Stage 0 (free, $0, max_price 0): the seven :free ids of research PLAN section 2a, re-read 2026-12-08. Public lane only.
+#   dropped  scaledown/toolcall:free        its one endpoint (scaledown/us) reports status -2 (down), 96.7% uptime, no reasoning; a
+#                                           constrained tool picker, not a coder. Add it back (quant unknown, tag scaledown/us) when it is up.
+#   not added perplexity/pplx-decider-v1.3:free  a router, not a coding agent: its endpoint lists no tools and no reasoning.
+#   kept     the six below, each endpoint lists tools; quant "unknown" is what the endpoint reports (OpenRouter's quantizations
+#            filter accepts "unknown"). Free endpoints may keep and train on prompts: public tasks only, never the company lane.
+# Throughput: 20 requests/min, 1000/day (the ledger's free_rpm and preflight's daily-quota check enforce it): about 3 candidates a day.
+[[model]]
+id = "flint-free"
+quant = "bf16"
+names = { openrouter = "recursive/flint-v1.1:free" }
+endpoint_tag = { openrouter = "recursive/bf16" }
+lane = { openrouter = "public" }
+
+[[model]]
+id = "particle-1-free"
+quant = "unknown"
+names = { openrouter = "particle-ai/particle-1:free" }
+endpoint_tag = { openrouter = "particle-ai/us" }
+lane = { openrouter = "public" }
+
+[[model]]
+id = "nemotron-3-5-lightning-free"
+quant = "nvfp4"
+names = { openrouter = "nvidia/nemotron-3.5-lightning:free" }
+endpoint_tag = { openrouter = "nvidia/nvfp4" }
+lane = { openrouter = "public" }
+
+[[model]]
+id = "nemotron-3-ultra-free"       # a measured-weak control (PLAN 2a)
+quant = "unknown"
+names = { openrouter = "nvidia/nemotron-3-ultra-550b-a55b:free" }
+endpoint_tag = { openrouter = "nvidia" }
+lane = { openrouter = "public" }
+
+[[model]]
+id = "gemma-4-31b-free"            # a weak-coder control (PLAN 2a); max output 32k
+quant = "unknown"
+names = { openrouter = "google/gemma-4-31b-it:free" }
+endpoint_tag = { openrouter = "google-ai-studio" }
+lane = { openrouter = "public" }
+
+[[model]]
+id = "gemma-4-26b-a4b-free"        # the second control; drop it if the 31b fails
+quant = "unknown"
+names = { openrouter = "google/gemma-4-26b-a4b-it:free" }
+endpoint_tag = { openrouter = "google-ai-studio" }
+lane = { openrouter = "public" }
+
 [[runtime]]
 id = "openrouter"
 kind = "openrouter"

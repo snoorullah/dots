@@ -344,6 +344,30 @@ class FreeEndpointListing(RemoteBenchCase):
         self.assertTrue(urls[1].endswith("/models/z-ai/glm-5.3-flash/endpoints"), urls)
 
 
+class ShippedFreeCells(unittest.TestCase):
+    """The stage-0 cells of the shipped matrix: free, public lane, one pin each, and never the router."""
+
+    @classmethod
+    def setUpClass(cls):
+        from model_bench import matrix as mx, paths
+        cls.cells = [c for c in mx.expand(mx.load_matrix(paths.default_matrix())) if c.runtime["kind"] == "openrouter"]
+
+    def test_every_shipped_openrouter_cell_is_a_free_public_one_named_after_its_model(self):
+        self.assertTrue(self.cells)
+        for c in self.cells:
+            with self.subTest(cell=c.id):
+                self.assertTrue(c.model_name.endswith(":free"))
+                self.assertIs(c.lane, Lane.PUBLIC)
+                self.assertTrue(c.model["id"].endswith("-free"))
+                self.assertNotIn("price_per_m", c.model)
+
+    def test_the_router_and_the_down_endpoint_are_not_cells(self):
+        names = {c.model_name for c in self.cells}
+        self.assertNotIn("perplexity/pplx-decider-v1.3:free", names)
+        self.assertNotIn("scaledown/toolcall:free", names)
+        self.assertEqual(len(names), 6)
+
+
 class Nits(RemoteBenchCase):
     def test_5d_the_cache_write_factor_is_the_worst_case_two(self):
         self.assertEqual(L.CACHE_WRITE_FACTOR, 2.0)

@@ -190,3 +190,11 @@ run sent and whose task they came from (`capture.json`); replay refuses unless t
 sends them, in order, to ONE remote cell: same preflight as a run, each request reserved in the ledger and shaped (the cell's model and
 pin, the token caps) by the bridge host before it goes, the run cap is `--max-usd` (required) and the request cap is the number of
 bodies. It stops at the first failed request. The replay holds no key and has no other route upstream.
+
+**Paid-stage guards.** A paid cell is refused unless its key has a spending limit of at most `total_usd` + 0.25. A remote cell
+refuses any ledger other than the shared default unless `--ledger-path FILE` is given. The shaper refuses `n`/`best_of` above 1,
+non-function tools, file/image/audio parts, `web_search_options`, `mcp_servers` and `container`, strips reasoning keys the
+endpoint does not list, and holds `max_price.request` and `.image` at 0. A private task never runs on a public-lane cell.
+
+**Stage 0 (free, `max_price` 0, public tasks only).** Cells `*-free/openrouter/pi`; re-read the pins from the public
+`/api/v1/models/<id>:free/endpoints` first.
