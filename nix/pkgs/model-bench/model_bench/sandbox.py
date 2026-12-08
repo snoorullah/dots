@@ -35,6 +35,7 @@ import os
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 from contextlib import contextmanager
 from dataclasses import dataclass, field
@@ -296,25 +297,38 @@ class Sandbox:
 
     # ------------------------------------------------------------------ the model-endpoint bridge (host half)
     @contextmanager
-    def bridge(self, bridge_dir: Path, port: int, kind: str, log: Optional[Path] = None,
-               capture_dir: Optional[Path] = None) -> Iterator[Path]:
-        """The host half of the bridge: an HTTP-aware forwarder that lets only `kind`'s allowlisted requests through."""
+    def bridge(self, bridge_dir: Path, port: Optional[int], kind: str, log: Optional[Path] = None,
+               capture_dir: Optional[Path] = None, upstream: Optional[str] = None, key_env: Optional[str] = None,
+               insecure_upstream: bool = False) -> Iterator[Path]:
+        """The host half of the bridge: an HTTP-aware forwarder that lets only `kind`'s allowlisted requests through.
+        A local kind forwards to 127.0.0.1:`port`. A remote kind forwards to `upstream` over TLS with the key read from the
+        file whose path is in the environment variable `key_env`; that variable reaches the bridge host and nothing else."""
         bridge_dir.mkdir(parents=True, exist_ok=True)
         os.chmod(bridge_dir, 0o700)
         sock = bridge_dir / "s"
         if len(str(sock)) > 100:
             raise SandboxError(f"bridge socket path too long for a unix socket: {sock}")
-        p = subprocess.Popen([sys.executable, str(BRIDGE_PY), "host", "--sock", str(sock), "--target", str(port), "--kind", kind,
-                              *(["--log", str(log)] if log else []),
-                              *(["--capture-bodies", str(capture_dir)] if capture_dir else [])],
-                             stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                             start_new_session=True)
+        argv = [sys.executable, str(BRIDGE_PY), "host", "--sock", str(sock), "--kind", kind,
+                *(["--target", str(port)] if port else []),
+                *(["--upstream", upstream, "--key-env", key_env] if upstream else []),
+                *(["--insecure-upstream"] if insecure_upstream else []),
+                *(["--log", str(log)] if log else []),
+                *(["--capture-bodies", str(capture_dir)] if capture_dir else [])]
+        env = None       # a local kind inherits the harness environment, as before
+        if upstream:     # a remote host gets only what it needs: no other variable of the harness reaches the process that holds the key
+            env = {k: os.environ[k] for k in ("PATH", "LANG", "SSL_CERT_FILE", "SSL_CERT_DIR") if k in os.environ}
+            if key_env and key_env in os.environ:
+                env[key_env] = os.environ[key_env]
+        err = tempfile.TemporaryFile()
+        p = subprocess.Popen(argv, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=err, env=env, start_new_session=True)
         try:
             for _ in range(100):
                 if sock.exists():
                     break
                 if p.poll() is not None:
-                    raise SandboxError(f"bridge exited {p.returncode} before it listened")
+                    err.seek(0)
+                    last = (err.read(2000).decode("utf-8", "replace").strip().splitlines() or [""])[-1]
+                    raise SandboxError(f"bridge exited {p.returncode} before it listened" + (f": {last}" if last else ""))
                 time.sleep(0.05)
             else:
                 raise SandboxError("bridge did not listen within 5 s")
@@ -322,3 +336,4 @@ class Sandbox:
         finally:
             kill_group(p.pid)      # exact pgid, never a name pattern
             p.wait()
+            err.close()

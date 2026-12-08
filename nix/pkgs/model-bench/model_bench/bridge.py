@@ -29,12 +29,15 @@ import json
 import os
 import shutil
 import socket
+import ssl
+import stat
 import subprocess
 import sys
 import threading
 import time
 from dataclasses import dataclass
 from typing import Optional
+from urllib.parse import urlsplit
 
 
 def _pump(src: socket.socket, dst: socket.socket) -> None:
@@ -92,6 +95,10 @@ _INFERENCE = frozenset({
 ALLOW = {
     "ollama": _INFERENCE,       # NOT /api/delete, /api/pull, /api/push, /api/create, /api/copy, /api/generate, /api/show, ...
     "llama-server": _INFERENCE,  # NOT /completion, /slots, /props, /metrics, /health, /lora-adapters, /v1/completions, ...
+    # OpenRouter: the three routes the agents use. Everything else, above all /key /keys /credits /generation (balance,
+    # key minting, per-request charges), is a 403 and never leaves the machine. The upstream's own prefix (`/api`) is
+    # added by the Upstream, so the agent's configured URL stays http://127.0.0.1:PORT and `/v1` is never doubled.
+    "openrouter": frozenset({("POST", "/v1/chat/completions"), ("POST", "/v1/messages"), ("GET", "/v1/models")}),
 }
 # Kinds whose upstream is not on this machine. They get no body capture: a captured body is a second copy of a prompt
 # that leaves the machine anyway.
@@ -220,6 +227,95 @@ class Log:
             f.write(json.dumps(kv, sort_keys=True) + "\n")
 
 
+# ---------------------------------------------------------------------------------------------------------- the upstream
+# Header names never forwarded to a remote upstream: any credential-looking name (the bridge sets its own Authorization),
+# anything that names this machine, and the encodings the bridge does not decode. Matching is on the lowercase name.
+_CRED_WORDS = ("authorization", "api-key", "apikey", "token", "cookie", "secret", "openrouter")
+_DROP_REMOTE = {"host", "referer", "http-referer", "origin", "x-title", "accept-encoding", "forwarded", "via"}
+_LOOPBACK = ("127.0.0.1", "localhost", "::1")
+
+
+class UpstreamError(Exception):
+    pass
+
+
+@dataclass
+class Upstream:
+    """Where a request goes. Local: 127.0.0.1:PORT, the head passes through. Remote: host:port over TLS, the path gets the
+    upstream's prefix, client credentials are dropped and `key` becomes the Bearer token."""
+    host: str
+    port: int
+    tls: bool = False
+    prefix: str = ""
+    key: Optional[str] = None
+
+    def connect(self) -> socket.socket:
+        sk = socket.create_connection((self.host, self.port), timeout=10)
+        if not self.tls:
+            return sk
+        try:
+            return ssl.create_default_context().wrap_socket(sk, server_hostname=self.host)
+        except OSError:
+            sk.close()
+            raise
+
+    def target(self, target: str) -> str:
+        return self.prefix + target
+
+    def headers(self, headers):
+        if self.key is None:
+            return [(k, v) for k, v in headers if k.lower() not in _HOP]
+        keep = [(k, v) for k, v in headers if k.lower() not in _HOP and k.lower() not in _DROP_REMOTE
+                and not any(w in k.lower() for w in _CRED_WORDS)]
+        default = 443 if self.tls else 80
+        return [("Host", self.host if self.port == default else f"{self.host}:{self.port}"), *keep,
+                ("Authorization", f"Bearer {self.key}"), ("Accept-Encoding", "identity"), ("X-Title", "model-bench")]
+
+
+def load_key_file(path: str) -> str:
+    """The key from a file, or UpstreamError. The file must not be readable by group or other (mode 0600), and its one line is
+    either the key or `NAME=key` (an env file, optionally `export`ed and quoted). No message ever holds the key."""
+    try:
+        fd = os.open(path, os.O_RDONLY)
+    except OSError as e:
+        raise UpstreamError(f"cannot read the key file: {e.strerror}")
+    with os.fdopen(fd, "rb") as f:
+        st = os.fstat(f.fileno())
+        if not stat.S_ISREG(st.st_mode):
+            raise UpstreamError("the key file is not a regular file")
+        if st.st_mode & 0o077:
+            raise UpstreamError(f"the key file has mode {stat.S_IMODE(st.st_mode):04o}; it must be 0600 (no group or other access)")
+        text = f.read(8192).decode("utf-8", "replace")
+    lines = [l.strip() for l in text.splitlines() if l.strip() and not l.strip().startswith("#")]
+    if not lines:
+        raise UpstreamError("the key file is empty")
+    if len(lines) != 1:
+        raise UpstreamError("the key file must hold one line: the key, or NAME=key")
+    line = lines[0]
+    if line.startswith("export "):
+        line = line[7:].strip()
+    name, eq, value = line.partition("=")
+    if eq and name.replace("_", "").isalnum() and name[:1].isalpha():
+        line = value.strip().strip("'\"")
+    if not line:
+        raise UpstreamError("the key file is empty")
+    if any(c.isspace() or not c.isprintable() for c in line):
+        raise UpstreamError("the key file's value holds whitespace or control characters")
+    return line
+
+
+def parse_upstream(url: str, key: str, insecure: bool) -> Upstream:
+    u = urlsplit(url)
+    if u.scheme not in ("http", "https") or not u.hostname or u.query or u.fragment or u.username:
+        raise UpstreamError(f"upstream must be https://HOST[:PORT][/PREFIX] with no query or credentials, not {url!r}")
+    if u.scheme == "http":
+        if not insecure:
+            raise UpstreamError("upstream must be https:// (the key travels in it); --insecure-upstream is for tests")
+        if u.hostname not in _LOOPBACK:
+            raise UpstreamError("--insecure-upstream is for a loopback host only: the key must never cross a network in clear")
+    return Upstream(u.hostname, u.port or (443 if u.scheme == "https" else 80), u.scheme == "https", u.path.rstrip("/"), key)
+
+
 class Capture:
     """One file per forwarded request body: `000001.body`, `000002.body`, ... in the order the bodies were complete."""
 
@@ -243,7 +339,7 @@ class Capture:
 class Host:
     """What one host half serves: the runtime kind (its allowlist), where it forwards, where it logs."""
     kind: str
-    target_port: int
+    upstream: Upstream
     log: Log
     capture: Optional[Capture] = None
 
@@ -255,7 +351,7 @@ def _reply(conn, status, reason, body):
 
 
 def _handle(conn, host: Host) -> None:
-    kind, log, target_port = host.kind, host.log, host.target_port
+    kind, log = host.kind, host.log
     up = None
     try:
         conn.settimeout(120)
@@ -276,13 +372,13 @@ def _handle(conn, host: Host) -> None:
                 _reply(conn, e.status, "Bad Request", f"model-bench bridge: {e.why}")
             return
         try:
-            up = socket.create_connection(("127.0.0.1", target_port), timeout=10)
+            up = host.upstream.connect()
         except OSError as e:
-            log.write(method=method, path=path, verdict="error", reason=f"upstream: {e}")
+            log.write(method=method, path=path, verdict="error", reason=f"upstream: {e.__class__.__name__}")
             _reply(conn, 502, "Bad Gateway", "model-bench bridge: the model runtime is not reachable")
             return
         up.settimeout(None)
-        out = [f"{method} {target} HTTP/1.1"] + [f"{k}: {v}" for k, v in headers if k.lower() not in _HOP]
+        out = [f"{method} {host.upstream.target(target)} HTTP/1.1"] + [f"{k}: {v}" for k, v in host.upstream.headers(headers)]
         if plan == "length":
             out.append(f"Content-Length: {n}")
         elif plan == "chunked":
@@ -366,8 +462,11 @@ def main(argv=None) -> int:
     sub = ap.add_subparsers(dest="side", required=True)
     h = sub.add_parser("host")
     h.add_argument("--sock", required=True)
-    h.add_argument("--target", type=int, help="port on 127.0.0.1 of the local runtime")
-    h.add_argument("--kind", required=True, choices=[*sorted(ALLOW), *REMOTE_KINDS], help="runtime kind: selects the allowlist")
+    h.add_argument("--target", type=int, help="port on 127.0.0.1 of the local runtime (local kinds)")
+    h.add_argument("--upstream", help="remote kinds: https://HOST[/PREFIX], the one origin the host forwards to")
+    h.add_argument("--key-env", help="remote kinds: NAME of the environment variable that holds the PATH of the key file")
+    h.add_argument("--insecure-upstream", action="store_true", help="tests only: allow a plain-http loopback upstream")
+    h.add_argument("--kind", required=True, choices=sorted(ALLOW), help="runtime kind: selects the allowlist")
     h.add_argument("--log", help="append one JSON line per request: method, path, verdict (allow/deny), reason")
     h.add_argument("--capture-bodies", metavar="DIR", help="write every forwarded request body to DIR (local kinds only)")
     i = sub.add_parser("inside")
@@ -384,9 +483,21 @@ def main(argv=None) -> int:
         if a.capture_bodies and a.kind in REMOTE_KINDS:
             ap.error(f"--capture-bodies is not allowed for the remote kind {a.kind}: a captured body is a second copy of a prompt that leaves the machine")
         if a.kind in REMOTE_KINDS:
-            ap.error(f"the {a.kind} host mode is not built yet")
-        if a.target is None:
-            ap.error(f"--target is required for the local kind {a.kind}")
+            if a.target is not None:
+                ap.error(f"--target is for local kinds; the {a.kind} host forwards to --upstream")
+            if not a.upstream or not a.key_env:
+                ap.error(f"the {a.kind} host needs --upstream and --key-env")
+            path = os.environ.get(a.key_env)
+            if not path:
+                ap.error(f"{a.key_env} is not set: it must hold the path of the key file")
+            try:
+                upstream = parse_upstream(a.upstream, load_key_file(path), a.insecure_upstream)
+            except UpstreamError as e:
+                ap.error(str(e))
+        else:
+            if a.target is None:
+                ap.error(f"--target is required for the local kind {a.kind}")
+            upstream = Upstream("127.0.0.1", a.target)
         _watch_parent()
         if os.path.exists(a.sock):
             os.unlink(a.sock)
@@ -394,7 +505,7 @@ def main(argv=None) -> int:
         ls.bind(a.sock)
         os.chmod(a.sock, 0o600)
         ls.listen(64)
-        _serve_http(ls, Host(a.kind, a.target, Log(a.log), Capture(a.capture_bodies) if a.capture_bodies else None))
+        _serve_http(ls, Host(a.kind, upstream, Log(a.log), Capture(a.capture_bodies) if a.capture_bodies else None))
         return 0
     if not cmd:
         ap.error("inside needs `-- CMD...`")

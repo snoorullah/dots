@@ -87,8 +87,7 @@ class CaptureRefusal(unittest.TestCase):
         self.assertFalse((Path(tempfile.gettempdir()) / "mb-never").exists(), "and before it creates the dir")
 
     def test_the_capture_flag_needs_a_local_kind_to_be_accepted(self):
-        for kind in bridge.ALLOW:
-            self.assertNotIn(kind, bridge.REMOTE_KINDS)
+        self.assertEqual({"ollama", "llama-server"}, set(bridge.ALLOW) - set(bridge.REMOTE_KINDS))
         self.assertIn("openrouter", bridge.REMOTE_KINDS)
 
 
