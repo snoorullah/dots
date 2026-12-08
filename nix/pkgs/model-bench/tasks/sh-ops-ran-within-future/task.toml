@@ -1,0 +1,25 @@
+id = "sh-ops-ran-within-future"
+title = "Fix ops_ran_within skipping forever on a future timestamp"
+repo = "dots"
+base = "9360c7a377d2879c9aa6bf3ec77e8050439fe93a"
+spec = """\
+In home/private_dot_local/lib/dots-ops/lib.sh the function `ops_ran_within name secs` returns 0 ("skip, it
+ran recently") when $OPS_STATE/<name>.last holds a unix time less than `secs` seconds before now. Bug: if
+the stored time is in the FUTURE (the clock was stepped back, or the file was written under a wrong
+clock), now minus the stored time is negative, so the function reports "ran recently" and skips the job
+until the clock catches up, which can be days. Fix it: a stored time later than now means the last run is
+unknown, so the function must return 1 (run it) and must not log a skip.
+Everything else stays exactly as it is: no .last file, a non-numeric or empty file, a time exactly `secs`
+or more seconds ago, or OPS_FORCE=1 all return 1; a time from 0 up to `secs`-1 seconds ago (including this
+very second) returns 0 and logs "skipped: last run <N>h ago" as today.
+Make a minimal change inside that one function. Edit only that file; create no other files (no scratch
+files, no tests). Check your work by running `bash check_ran_within.sh` from the repository root; do not
+edit that script.
+"""
+allowed_paths = ["home/private_dot_local/lib/dots-ops/lib.sh"]
+forbidden_paths = ["tests/**", "check_*"]
+gate = [["bash", "check_ran_within.sh"]]
+max_diff_lines = 12
+timeout_s = 900
+max_turns = 30
+tags = ["shell", "bug-fix"]
