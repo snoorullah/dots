@@ -9,7 +9,9 @@ import subprocess
 import time
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Dict, Iterable, List, Optional, Tuple
+from typing import Dict, Iterable, List, Optional, Set, Tuple
+
+from .matrix import Lane
 
 MIB = 1 << 20
 GIB = 1 << 30
@@ -92,6 +94,46 @@ def decide(r: dict, th: Thresholds, model_size_bytes: Optional[int],
             if p["mib"] > th.max_foreign_gpu_mib:
                 why.append(f"foreign GPU process pid {p['pid']} ({p['name']}) holds {p['mib']} MiB, limit {th.max_foreign_gpu_mib}")
     return (not why), why
+
+
+@dataclass
+class RemoteFacts:
+    """Everything a remote cell's preflight decides on, already read: no disk, RAM, VRAM, GPU or model file is involved. A
+    reading that could not be taken is None (strict: a missing reading refuses, as it does for a local cell)."""
+    lane: Lane
+    free: bool                                 # the model id ends in :free
+    pin_tag: str                               # the endpoint slug the matrix pins
+    quant: Optional[str]                       # the quantization the matrix expects the pinned endpoint to serve
+    key_problem: Optional[str]                 # the key is unusable or reachable by the agent (None: fine)
+    key_limit_remaining: Optional[float]       # credit the key's own limit has left (None: no limit reported)
+    endpoints: Optional[List[dict]]            # the public endpoint listing for the model: [{tag, quantization, ...}]
+    zdr_tags: Optional[Set[str]]               # the endpoint tags on the zero-data-retention list (read for the company lane only)
+    sandbox: List[str]                         # sandbox.verdict()
+
+
+def decide_remote(f: RemoteFacts) -> Tuple[bool, List[str]]:
+    """(ok, reasons). Pure. The company lane refuses what it cannot show to be zero-data-retention and never falls back."""
+    why: List[str] = list(f.sandbox)
+    if f.key_problem:
+        why.append(f.key_problem)
+    elif f.key_limit_remaining is not None and f.key_limit_remaining <= 0:
+        why.append(f"the key has no credit left (limit_remaining {f.key_limit_remaining:g})")
+    if f.endpoints is None:
+        why.append("unmeasured: the endpoint listing for the pin (strict preflight refuses without it)")
+    else:
+        hit = next((e for e in f.endpoints if e.get("tag") == f.pin_tag), None)
+        if hit is None:
+            why.append(f"pinned endpoint {f.pin_tag} is not offered for this model (offered: {sorted(str(e.get('tag')) for e in f.endpoints)})")
+        elif f.quant and hit.get("quantization") not in (None, f.quant):
+            why.append(f"quantization: the matrix pins {f.quant}, endpoint {f.pin_tag} serves {hit.get('quantization')}")
+    if f.lane is Lane.COMPANY:
+        if f.free:
+            why.append("privacy: a free model is not allowed on the company lane (free endpoints may keep and train on prompts)")
+        if f.zdr_tags is None:
+            why.append("privacy: the zero-data-retention endpoint list cannot be read, so the pin cannot be shown to be ZDR")
+        elif f.pin_tag not in f.zdr_tags:
+            why.append(f"privacy: pinned endpoint {f.pin_tag} is not on the zero-data-retention list; the company lane never falls back to another")
+    return not why, why
 
 
 def env_record(r: dict, swap_used_bytes: Optional[int] = None, own_pids=(), allow_names=()) -> dict:

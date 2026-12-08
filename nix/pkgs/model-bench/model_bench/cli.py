@@ -5,7 +5,7 @@ import sys
 from pathlib import Path
 from typing import List, Optional
 
-from . import SCHEMA_VERSION, matrix as mx, paths, preflight, record, report as rp, runtime as rtmod, vet as vetmod
+from . import SCHEMA_VERSION, matrix as mx, paths, preflight, record, remote, report as rp, runtime as rtmod, vet as vetmod
 from .runner import Bench
 from .sandbox import Sandbox
 from .task import TaskError, discover, validate_task
@@ -60,6 +60,13 @@ def cmd_preflight(a, out, probe, sandbox) -> int:
             continue
         seen.add(key)
         rt = rtmod.make_runtime(c.runtime, c.model_name, m.sampling, paths.state_dir() / "cells" / "preflight")
+        if not rt.local:        # nothing on this machine to read: the pin, the key, the sandbox and the lane
+            ok, why = preflight.decide_remote(remote.gather(c, sandbox, [paths.work_dir()]))
+            out(f"{'ok     ' if ok else 'REFUSED'}  {c.model['id']} on {c.runtime['id']}  (remote, lane {c.lane.value})")
+            for w in why:
+                out(f"          - {w}")
+            worst |= (not ok)
+            continue
         store = rt.model_store() or (Path(c.model_name) if c.runtime["kind"] == "llama-server" else None)
         size = None
         try:
@@ -125,6 +132,9 @@ def cmd_run(a, out, probe, sandbox) -> int:
     n = 0
     for c in cells:
         n += len(bench.run_cell(c, tasks, a.repeat))
+        if bench.halted:
+            out(f"HALT: {bench.halted}. {n} run(s) recorded in {paths.runs_file()}; the rest of the matrix was not run")
+            return 4
     out(f"{n} run(s) recorded in {paths.runs_file()}")
     return 0
 

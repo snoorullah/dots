@@ -6,6 +6,10 @@ answer, so a test can say "never reached upstream" on the stub's own log. Modes 
   ok        chat completions (SSE with a final usage chunk, or JSON), Anthropic messages, /models, /key
   echo-401  every POST answers 401 and echoes the request's Authorization header in the body, the way a careless upstream might
   mgmt      like ok, but /api/v1/key says is_management_key: true
+  echo-200  like ok, but chat completions answer 200 with the request's Authorization header echoed in the body
+
+Public listings (no key needed): GET /api/v1/models/<author>/<slug>/endpoints answers --endpoints (a JSON list of
+{tag, quantization}); GET /api/v1/endpoints/zdr answers --zdr (a JSON list of tags).
 """
 import argparse
 import json
@@ -16,7 +20,9 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 ap = argparse.ArgumentParser()
 ap.add_argument("--port", type=int, required=True)
 ap.add_argument("--reqlog")
-ap.add_argument("--mode", default="ok", choices=["ok", "echo-401", "mgmt"])
+ap.add_argument("--mode", default="ok", choices=["ok", "echo-401", "mgmt", "echo-200"])
+ap.add_argument("--endpoints", default='[{"tag": "siliconflow/fp8", "quantization": "fp8"}]')
+ap.add_argument("--zdr", default='["siliconflow/fp8"]')
 ap.add_argument("--sse-delay", type=float, default=0.01)
 args = ap.parse_args()
 LOCK = threading.Lock()
@@ -67,6 +73,11 @@ class H(BaseHTTPRequestHandler):
         path = self.path.split("?")[0]
         if path == "/api/v1/models":
             return self.send(200, {"data": [{"id": "stub/model"}]})
+        if path.startswith("/api/v1/models/") and path.endswith("/endpoints"):
+            _, _, _, _, author, slug, _ = path.split("/")
+            return self.send(200, {"data": {"id": f"{author}/{slug}", "endpoints": json.loads(args.endpoints)}})
+        if path == "/api/v1/endpoints/zdr":
+            return self.send(200, {"data": [{"tag": t} for t in json.loads(args.zdr)]})
         if path == "/api/v1/key":
             return self.send(200, {"data": {"label": "stub", "limit": 5, "usage": 0.0, "limit_remaining": 5,
                                             "is_free_tier": False, "is_management_key": args.mode == "mgmt"}})
@@ -84,6 +95,9 @@ class H(BaseHTTPRequestHandler):
             b = {}
         model = b.get("model", "stub/model")
         if path == "/api/v1/chat/completions":
+            if args.mode == "echo-200":
+                return self.send(200, {"id": "gen-stub", "model": model, "provider": PROVIDER, "choices": [],
+                                       "echo": {"Authorization": self.headers.get("Authorization", "")}})
             if b.get("stream"):
                 return self.stream(chat_chunks(model))
             return self.send(200, {"id": "gen-stub", "object": "chat.completion", "model": model, "provider": PROVIDER,

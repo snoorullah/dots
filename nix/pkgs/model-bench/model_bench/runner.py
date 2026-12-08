@@ -5,6 +5,8 @@ model (timed) -> per run: probe, fresh clone at base, agent INSIDE THE SANDBOX u
 scope check, clean second clone + gate -> record. The agent never computes the diff, never runs the
 gate that counts, and never sees the gate's files as writable.
 """
+import json
+import os
 import shutil
 import subprocess
 import threading
@@ -14,7 +16,8 @@ from typing import Callable, List, Optional
 from urllib.parse import urlparse
 
 from . import agent as agentmod
-from . import gitutil, paths, preflight, record, runtime as rtmod, vet as vetmod
+from . import bridge
+from . import gitutil, paths, preflight, record, remote, runtime as rtmod, vet as vetmod
 from .sandbox import RunPaths, Sandbox, SandboxError
 from .gate import gate_passed, run_gate
 from .matrix import Cell, Matrix
@@ -47,6 +50,17 @@ class VramSampler:
         self._t.join(timeout=5)
 
 
+class NoVram:
+    """Stands in for VramSampler on a remote runtime: there is no VRAM of ours to sample."""
+    peak = None
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *a):
+        pass
+
+
 def _now() -> str:
     return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
 
@@ -70,16 +84,24 @@ class Bench:
         self.th = preflight.Thresholds.from_table(matrix.preflight)
         self._vram_floor: Optional[int] = None            # lowest used VRAM seen when a cell began: what "gone" means
         self._left: Optional[tuple] = None                # (cell id, runtime, reason) of a cell whose model did not leave
+        self.halted: Optional[str] = None                 # set when a run must stop the whole matrix (a key was found in an artifact)
+        self._remote: Optional[tuple] = None              # (key file path, runtime log dir) while a remote cell runs
 
     # ------------------------------------------------------------------ one cell
     def run_cell(self, cell: Cell, tasks: List[Task], repeat: int) -> List[dict]:
         recs: List[dict] = []
         cell_dir = paths.state_dir() / "cells" / (cell.id.replace("/", "__") + "-" + record.new_run_id())
         rt = rtmod.make_runtime(cell.runtime, cell.model_name, self.m.sampling, cell_dir)
+        remote_cell = not rt.local
+        remote_pf: Optional[tuple] = None                 # a remote cell's preflight, read once per cell
+        if remote_cell:
+            rid = cell.runtime["id"]
+            rt.facts.update(endpoint_tag=cell.model["endpoint_tag"][rid], quantization=cell.model["quant"])
+            self._remote = (os.environ.get(cell.runtime["key_env"]), rt.log_dir)
         agent_version = _version([a for a in cell.agent.get("version_argv", [])])
         load_info: Optional[dict] = None
         start_error: Optional[str] = None
-        left_behind = self._previous_cell_left_something()
+        left_behind = None if remote_cell else self._previous_cell_left_something()   # a remote cell leaves nothing, and reads no VRAM
         vet = self._vet(cell, rt)
         no_gpu: Optional[str] = None       # set once the started server turns out not to use the GPU
         try:
@@ -89,6 +111,8 @@ class Bench:
                 start_error = str(e)
             for task in tasks:
                 for n in range(repeat):
+                    if self.halted:
+                        break
                     run_id = record.new_run_id()
                     rdir = paths.run_dir(run_id)
                     rdir.mkdir(parents=True, exist_ok=True)
@@ -112,17 +136,22 @@ class Bench:
                         recs.append(self._finish(base_rec, "infra_error", rdir, reason=start_error))
                         continue
                     # 1. preflight, before the model is (re)loaded: a saturated disk must refuse, not slow the run
-                    store = rt.model_store() or (Path(cell.model_name) if cell.runtime["kind"] == "llama-server" else None)
-                    size = self._safe(rt.model_size)
-                    started = load_info is not None
-                    r = self.probe.readings(store, self.th.window_s, self.th.probe_mib)
-                    ok, why = preflight.decide(r, self.th, size, rt.own_pids() if started else (),
-                                               rt.gpu_names if started else (), resident=started)
-                    why = [*why, *self.sandbox.verdict()]   # no working sandbox, no run
-                    ok = not why
-                    base_rec["env"] = preflight.env_record(r, own_pids=rt.own_pids() if started else (),
-                                                           allow_names=rt.gpu_names if started else ())
-                    base_rec["preflight"] = {"ok": ok, "reasons": why}
+                    if remote_cell:   # nothing here is on this machine: no disk, RAM, VRAM or GPU reading, no model file
+                        if remote_pf is None:
+                            remote_pf = preflight.decide_remote(remote.gather(cell, self.sandbox, [paths.work_dir()]))
+                        ok, why = remote_pf
+                    else:
+                        store = rt.model_store() or (Path(cell.model_name) if cell.runtime["kind"] == "llama-server" else None)
+                        size = self._safe(rt.model_size)
+                        started = load_info is not None
+                        r = self.probe.readings(store, self.th.window_s, self.th.probe_mib)
+                        ok, why = preflight.decide(r, self.th, size, rt.own_pids() if started else (),
+                                                   rt.gpu_names if started else (), resident=started)
+                        why = [*why, *self.sandbox.verdict()]   # no working sandbox, no run
+                        ok = not why
+                        base_rec["env"] = preflight.env_record(r, own_pids=rt.own_pids() if started else (),
+                                                               allow_names=rt.gpu_names if started else ())
+                    base_rec["preflight"] = {"ok": ok, "reasons": list(why)}
                     if not ok:
                         recs.append(self._finish(base_rec, "refused", rdir))
                         continue
@@ -130,7 +159,8 @@ class Bench:
                     if load_info is None:
                         try:
                             load_info = rt.start()
-                            base_rec["metrics"]["model_load_s"] = round(load_info["load_s"], 3)
+                            if "load_s" in load_info:
+                                base_rec["metrics"]["model_load_s"] = round(load_info["load_s"], 3)
                             if "load_s_runtime" in load_info:
                                 base_rec["metrics"]["model_load_s_runtime"] = round(load_info["load_s_runtime"], 3)
                             self._fill_stack(base_rec, rt)
@@ -152,6 +182,7 @@ class Bench:
                     except rtmod.InfraError as e:
                         recs.append(self._finish(base_rec, "infra_error", rdir, reason=str(e)))
         finally:
+            self._remote = None
             rt.stop()   # unloads only what this bench loaded, kills only what it launched
             if getattr(rt, "started", False) and not left_behind:
                 # stop() only ASKS the runtime to let go; the next cell must not begin until it has
@@ -222,6 +253,8 @@ class Bench:
                  "agent": {"id": cell.agent["id"], "kind": cell.agent.get("kind", "generic")},
                  "config_hash": cell.config_hash, "cell": cell.id,
                  "sampling": {"requested": dict(self.m.sampling)}}
+        if cell.lane is not None:         # a remote cell says where its prompts were allowed to go
+            stack["lane"] = cell.lane.value
         for k in ("twin_of", "edit"):     # an edited model names its unedited control (and how it was edited)
             if cell.model.get(k):
                 stack[k] = cell.model[k]
@@ -268,7 +301,27 @@ class Bench:
         if eff:
             rec["stack"]["sampling"]["in_effect"] = eff
 
+    def _leak_check(self, rec: dict, rdir: Path) -> Optional[str]:
+        """After a remote run: is the key in the run dir, the runs file, the spend ledger, the runtime log or the record itself?
+        Names the files, never the key. Anything found halts the matrix: the key must be rotated."""
+        key_file, log_dir = self._remote
+        if not key_file:
+            return None
+        try:
+            hits = remote.scan_artifacts(key_file, [rdir, self.runs_file, paths.state_dir() / "spend.jsonl", log_dir / "runtime.log"])
+            if remote.holds_key(key_file, json.dumps(rec).encode()):
+                hits.append(Path("<this run's record>"))
+        except bridge.UpstreamError as e:
+            return f"key_leak_check: the key cannot be read to search for it ({e})"
+        if hits:
+            return "key_leak: the key was found in " + ", ".join(sorted({h.name for h in hits})[:5]) + "; rotate it"
+        return None
+
     def _finish(self, rec: dict, status: str, rdir: Path, reason: Optional[str] = None, **outcome) -> dict:
+        if self._remote is not None:
+            leak = self._leak_check(rec, rdir)
+            if leak:
+                status, reason, self.halted = "infra_error", leak, leak
         rec["outcome"]["status"] = status
         rec["outcome"].update(outcome)
         if reason:
@@ -292,7 +345,8 @@ class Bench:
             for k, name in (("tokens_per_s", "probe_tokens_per_s"), ("prompt_tokens_per_s", "probe_prompt_tokens_per_s")):
                 if k in probe:
                     m[name] = round(probe[k], 3)
-            m["probe_source"] = probe["source"]
+            if "source" in probe:
+                m["probe_source"] = probe["source"]
 
             base_sha = gitutil.checkout_add(repo, wt_agent, task.base, task.overlay)
             try:   # BEFORE the agent runs: copy .git to a harness-owned dir, read the alternates once, record what .git is
@@ -309,9 +363,10 @@ class Bench:
             port = urlparse(rt.endpoint).port
             counter = agentmod.TurnCounter(cell.agent.get("turns", "none"), task.max_turns)
             before = rt.counters()
-            with VramSampler(self.probe.vram_used_mib) as vram:
+            with (VramSampler(self.probe.vram_used_mib) if rt.local else NoVram()) as vram:
                 try:
-                    with self.sandbox.bridge(run.bridge_dir, port, cell.runtime["kind"], rdir / "bridge.jsonl"):
+                    with self.sandbox.bridge(run.bridge_dir, port if rt.local else None, cell.runtime["kind"], rdir / "bridge.jsonl",
+                                             **rt.bridge_args()):
                         w = self.sandbox.wrap(argv, env, run, port)
                         res = run_group(w.argv, wt_agent, w.env, task.timeout_s, rdir / "transcript.jsonl",
                                         rdir / "agent.stderr", counter)

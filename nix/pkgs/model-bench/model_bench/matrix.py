@@ -7,13 +7,17 @@ import re
 import string
 import tomllib
 from dataclasses import dataclass
+from enum import Enum
 from pathlib import Path
 from typing import Dict, List, Optional
+from urllib.parse import urlsplit
 
 PLACEHOLDERS = {"prompt", "endpoint", "model_name", "model", "port", "host", "agent_dir", "workdir",
                 "max_turns", "temperature", "seed"}
 TURN_COUNTERS = ("pi-json", "claude-stream-json", "none")
-RUNTIME_KINDS = ("ollama", "llama-server")
+RUNTIME_KINDS = ("ollama", "llama-server", "openrouter")
+REMOTE_KINDS = ("openrouter",)     # the runtime lives off this machine: no GGUF, no VRAM, no disk reading, the bridge holds a key
+_SLUG = re.compile(r"[a-z0-9][a-z0-9._-]*(/[a-z0-9][a-z0-9._-]*)*")
 PREFLIGHT_DEFAULTS = {"max_disk_util": 0.30, "ram_factor": 1.15, "max_load_per_cpu": 0.5,
                       "max_foreign_gpu_mib": 512, "window_s": 3.0, "strict": True,
                       "max_load_s": 120.0, "probe_mib": 512,
@@ -24,6 +28,13 @@ class MatrixError(ValueError):
     pass
 
 
+class Lane(str, Enum):
+    """Where a remote cell's prompts may go. `public` is for public repos only. `company` forces zero data retention and
+    refuses to fall back to anything else (see shaper.py and preflight.decide_remote). Every remote cell declares one."""
+    PUBLIC = "public"
+    COMPANY = "company"
+
+
 @dataclass
 class Cell:
     id: str
@@ -32,6 +43,7 @@ class Cell:
     agent: dict
     model_name: str
     config_hash: str
+    lane: Optional[Lane] = None     # remote cells only
 
 
 @dataclass
@@ -59,6 +71,60 @@ def _check_pins(m: dict, kinds: dict) -> None:
     for rid in m["names"]:
         if kinds.get(rid) == "llama-server" and rid not in m.get("sha256", {}):
             raise MatrixError(f"model {m['id']}: a GGUF for runtime {rid} needs sha256 = {{ {rid} = \"...\" }} (vet refuses an unpinned file)")
+
+
+def _check_remote_model(m: dict, kinds: dict) -> None:
+    """A model reachable on an openrouter runtime carries its pin (endpoint_tag), its price (unless it is a :free id) and its
+    lane. No pin, no price or no lane: no cell. The same tables on a local runtime would mean nothing, so they are refused."""
+    for field in ("endpoint_tag", "lane", "price_per_m"):
+        t = m.get(field, {})
+        if not isinstance(t, dict):
+            raise MatrixError(f"model {m['id']}: {field} must map runtime id -> value")
+        for rid in t:
+            if kinds.get(rid) not in REMOTE_KINDS:
+                raise MatrixError(f"model {m['id']}: {field} names runtime {rid}, which is not a remote runtime")
+    for rid, name in m["names"].items():
+        if kinds.get(rid) not in REMOTE_KINDS:
+            continue
+        tag = m.get("endpoint_tag", {}).get(rid)
+        if not isinstance(tag, str) or not _SLUG.fullmatch(tag):
+            raise MatrixError(f"model {m['id']}: endpoint_tag.{rid} must be the pinned endpoint slug, like provider/variant (lowercase)")
+        lane = m.get("lane", {}).get(rid)
+        if lane not in {l.value for l in Lane}:
+            raise MatrixError(f"model {m['id']}: lane.{rid} must be one of {[l.value for l in Lane]} (no default: declare where the prompts may go)")
+        free = name.endswith(":free")
+        if free and lane == Lane.COMPANY.value:
+            raise MatrixError(f"model {m['id']}: a company-lane cell cannot use a free model ({name}): free endpoints may keep and train on prompts")
+        price = m.get("price_per_m", {}).get(rid)
+        if price is None and not free:
+            raise MatrixError(f"model {m['id']}: price_per_m.{rid} = {{ prompt = .., completion = .. }} (USD per 1M tokens) is required for a paid model")
+        if price is not None and (not isinstance(price, dict) or set(price) != {"prompt", "completion"}
+                                  or any(isinstance(v, bool) or not isinstance(v, (int, float)) or v < 0 for v in price.values())):
+            raise MatrixError(f"model {m['id']}: price_per_m.{rid} must be {{ prompt = N, completion = N }} with non-negative numbers")
+
+
+def _check_remote_runtime(r: dict) -> None:
+    if "launch" in r:
+        raise MatrixError(f"runtime {r['id']}: an openrouter runtime has no launch (nothing runs on this machine)")
+    up = r.get("upstream")
+    if not isinstance(up, str):
+        raise MatrixError(f"runtime {r['id']}: openrouter needs upstream (https://HOST[/PREFIX])")
+    u = urlsplit(up)
+    insecure = r.get("insecure_upstream", False)
+    if u.scheme not in ("http", "https") or not u.hostname or u.query or u.fragment or u.username:
+        raise MatrixError(f"runtime {r['id']}: upstream must be https://HOST[/PREFIX] with no query or credentials")
+    if u.scheme == "http" and not (insecure is True and u.hostname in ("127.0.0.1", "localhost", "::1")):
+        raise MatrixError(f"runtime {r['id']}: upstream must be https (insecure_upstream = true allows plain http to a loopback host only, for tests)")
+    if insecure and u.scheme == "https":
+        raise MatrixError(f"runtime {r['id']}: insecure_upstream only applies to a plain-http loopback upstream")
+    env = r.get("key_env")
+    if not isinstance(env, str):
+        raise MatrixError(f"runtime {r['id']}: openrouter needs key_env, the NAME of the variable that holds the key file's path")
+    if not re.fullmatch(r"[A-Z_][A-Z0-9_]*_KEY_FILE", env):
+        raise MatrixError(f"runtime {r['id']}: key_env must be a variable NAME ending in _KEY_FILE (never a key or a path)")
+    t = r.get("request_timeout_s", 600)
+    if isinstance(t, bool) or not isinstance(t, (int, float)) or t <= 0:
+        raise MatrixError(f"runtime {r['id']}: request_timeout_s must be a positive number")
 
 
 def gguf_pins(m: Matrix) -> Dict[Path, dict]:
@@ -109,6 +175,7 @@ def load_matrix(path: Path) -> Matrix:
             if rid not in rt_ids:
                 raise MatrixError(f"model {m['id']}: names refers to unknown runtime {rid}")
         _check_pins(m, kinds)
+        _check_remote_model(m, kinds)
     by_id = {m["id"]: m for m in models}
     for m in models:
         t = m.get("twin_of")
@@ -123,6 +190,8 @@ def load_matrix(path: Path) -> Matrix:
             if not isinstance(r.get(k), str):
                 raise MatrixError(f"runtime {r['id']}: missing {k}")
         _check_templates(f"runtime {r['id']}", [r["endpoint"], *r.get("launch", [])])
+        if r["kind"] in REMOTE_KINDS:
+            _check_remote_runtime(r)
         if r["kind"] == "llama-server":
             launch = r.get("launch")
             if not launch or "{model}" not in " ".join(launch):
@@ -166,7 +235,8 @@ def expand(m: Matrix, patterns: Optional[List[str]] = None) -> List[Cell]:
                 name = mod["names"][rt["id"]]
                 if rt["kind"] == "llama-server":
                     name = os.path.expanduser(name)       # a GGUF path may start with ~ (no home directory in a public file)
-                cells.append(Cell(cid, mod, rt, ag, name, _hash(cfg)))
+                lane = Lane(mod["lane"][rt["id"]]) if rt["kind"] in REMOTE_KINDS else None
+                cells.append(Cell(cid, mod, rt, ag, name, _hash(cfg), lane))
     if patterns:
         cells = [c for c in cells if any(fnmatch.fnmatchcase(c.id, p) for p in patterns)]
         if not cells:

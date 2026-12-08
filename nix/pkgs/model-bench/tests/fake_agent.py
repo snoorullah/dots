@@ -15,6 +15,7 @@ ap.add_argument("--patch")
 ap.add_argument("--endpoint")
 ap.add_argument("--workdir")
 ap.add_argument("--hit", action="store_true")
+ap.add_argument("--print-response", action="store_true")   # with --hit: put the runtime's answer in the transcript
 ap.add_argument("--token", default="")        # unique string the harness-side test scans /proc for
 ap.add_argument("--home-marker")
 ap.add_argument("--tmp-marker")
@@ -65,7 +66,9 @@ turn()
 if a.hit and a.endpoint:  # generate 25 tokens on the runtime so its counters move during the "agent run"
     req = urllib.request.Request(a.endpoint + "/v1/chat/completions", method="POST", headers={"Content-Type": "application/json"},
                                  data=json.dumps({"model": "m", "messages": [{"role": "user", "content": "x"}], "max_tokens": 25}).encode())
-    urllib.request.urlopen(req, timeout=10).read()
+    answer = urllib.request.urlopen(req, timeout=10).read()
+    if a.print_response:
+        print(json.dumps({"type": "probe", "name": "response", "ok": True, "detail": answer.decode("utf-8", "replace")}), flush=True)
 if a.mode == "reference":
     subprocess.run(["git", "apply", "--whitespace=nowarn", a.patch], check=True)
 elif a.mode == "wrong":

@@ -4,12 +4,17 @@ Nothing here runs in the sandbox. The key is read from its file at the moment it
 in an exception message: every error names what is wrong, never the value.
 """
 import json
+import os
 import urllib.error
+import urllib.parse
 import urllib.request
 from pathlib import Path
-from typing import Iterable, List
+from typing import Iterable, List, Optional
+from urllib.parse import quote
 
 from .bridge import UpstreamError, key_forms, load_key_file, parse_upstream
+from .matrix import Cell, Lane
+from .preflight import RemoteFacts
 
 SCAN_CHUNK = 1 << 20
 
@@ -64,3 +69,61 @@ def scan_artifacts(key_file, roots: Iterable) -> List[Path]:
             except OSError:
                 continue
     return hits
+
+
+def holds_key(key_file, data: bytes) -> bool:
+    """True when `data` holds the key, raw or as base64."""
+    return any(f in data for f in key_forms(load_key_file(str(key_file))))
+
+
+def _origin(cfg: dict) -> str:
+    u = urllib.parse.urlsplit(cfg["upstream"])
+    return f"{u.scheme}://{u.netloc}{u.path.rstrip('/')}"
+
+
+def _public_get(url: str, timeout: float = 15.0):
+    """The parsed JSON of an unauthenticated GET, or None when it cannot be read (no key is sent)."""
+    try:
+        with urllib.request.urlopen(urllib.request.Request(url, headers={"Accept": "application/json"}), timeout=timeout) as r:
+            return json.loads(r.read(8 << 20))
+    except (OSError, ValueError):
+        return None
+
+
+def fetch_endpoints(cfg: dict, model_id: str) -> Optional[List[dict]]:
+    """The public per-endpoint listing for a model (tag, quantization, pricing, ...), or None when it cannot be read."""
+    base = model_id.split(":", 1)[0]
+    d = _public_get(f"{_origin(cfg)}/v1/models/{quote(base, safe='/')}/endpoints")
+    eps = d.get("data", {}).get("endpoints") if isinstance(d, dict) and isinstance(d.get("data"), dict) else None
+    return [e for e in eps if isinstance(e, dict)] if isinstance(eps, list) else None
+
+
+def fetch_zdr_tags(cfg: dict) -> Optional[set]:
+    """The endpoint tags on the zero-data-retention list, or None when it cannot be read."""
+    d = _public_get(f"{_origin(cfg)}/v1/endpoints/zdr")
+    rows = d.get("data") if isinstance(d, dict) else None
+    return {r["tag"] for r in rows if isinstance(r, dict) and isinstance(r.get("tag"), str)} if isinstance(rows, list) else None
+
+
+def gather(cell: Cell, sandbox, binds=()) -> RemoteFacts:
+    """Read what a remote cell's preflight decides on. Host side only; the key file is read here and nowhere else."""
+    cfg, rid = cell.runtime, cell.runtime["id"]
+    insecure = bool(cfg.get("insecure_upstream", False))
+    key_env = cfg["key_env"]
+    path = os.environ.get(key_env)
+    problem, remaining = None, None
+    if not path:
+        problem = f"{key_env} is not set: it must hold the path of the key file"
+    else:
+        problem = sandbox.key_path_problem(Path(path), binds)
+        if problem is None:
+            try:
+                info = check_key(cfg["upstream"], path, insecure)
+                remaining = info.get("limit_remaining")
+            except KeyRefused as e:
+                problem = str(e)
+    return RemoteFacts(lane=cell.lane, free=cell.model_name.endswith(":free"), pin_tag=cell.model["endpoint_tag"][rid],
+                       quant=cell.model.get("quant"), key_problem=problem,
+                       key_limit_remaining=float(remaining) if isinstance(remaining, (int, float)) else None,
+                       endpoints=fetch_endpoints(cfg, cell.model_name),
+                       zdr_tags=fetch_zdr_tags(cfg) if cell.lane is Lane.COMPANY else None, sandbox=sandbox.verdict())

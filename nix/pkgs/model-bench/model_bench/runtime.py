@@ -147,6 +147,7 @@ def parse_prometheus(txt: str, names: List[str]) -> Dict[str, float]:
 
 class Runtime:
     gpu_names: List[str] = []
+    local = True        # False: the model runs off this machine, so nothing about this machine's disk, RAM or GPU applies
 
     def __init__(self, cfg: dict, model_name: str, sampling: dict, log_dir: Path):
         self.cfg, self.model_name, self.sampling, self.log_dir = cfg, model_name, sampling, log_dir
@@ -222,6 +223,7 @@ class Runtime:
     def sampling_in_effect(self) -> dict: return {}
     def counters(self) -> Optional[Dict[str, float]]: return None
     def probe(self) -> dict: raise NotImplementedError
+    def bridge_args(self) -> dict: return {}     # extra keyword arguments for Sandbox.bridge (a remote runtime's upstream and key)
 
 
 class Ollama(Runtime):
@@ -468,7 +470,32 @@ def counters_delta(before: Optional[dict], after: Optional[dict]) -> dict:
     return out
 
 
-KINDS = {"ollama": Ollama, "llama-server": LlamaServer}
+class OpenRouter(Runtime):
+    """A remote runtime: nothing to start, load or stop, and no warm-up request (it would cost money for a number the agent run
+    already gives). The agent still talks to a local port; the bridge host owns the one TLS connection and the key."""
+    local = False
+
+    def __init__(self, *a, **k):
+        super().__init__(*a, **k)
+        self.port = free_port()
+        self.endpoint = self.cfg["endpoint"].replace("{port}", str(self.port))
+        self.facts = {"upstream": self.cfg["upstream"]}
+
+    def start(self) -> dict:
+        return {}               # nothing is loaded, so there is no load_s (absent, not 0)
+
+    def stop(self) -> None:
+        pass
+
+    def probe(self) -> dict:
+        return {}
+
+    def bridge_args(self) -> dict:
+        return {"upstream": self.cfg["upstream"], "key_env": self.cfg["key_env"],
+                "insecure_upstream": bool(self.cfg.get("insecure_upstream", False))}
+
+
+KINDS = {"ollama": Ollama, "llama-server": LlamaServer, "openrouter": OpenRouter}
 
 
 def make_runtime(cfg: dict, model_name: str, sampling: dict, log_dir: Path) -> Runtime:
