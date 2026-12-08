@@ -1,4 +1,5 @@
 import unittest
+from pathlib import Path
 
 from model_bench import matrix as M
 from tests.helpers import tmpdir
@@ -8,6 +9,7 @@ BASE = '''
 id = "m1"
 quant = "Q4_K_M"
 names = { ollama = "m1:tag", llama-server = "/models/m1.gguf" }
+sha256 = { llama-server = "abababababababababababababababababababababababababababababababab" }
 
 [[model]]
 id = "m2"
@@ -78,6 +80,18 @@ class Expand(unittest.TestCase):
         self.assertEqual(c["m1/ollama/pi"].model_name, "m1:tag")
         self.assertEqual(c["m1/llama-server/pi"].model_name, "/models/m1.gguf")
 
+    def test_a_leading_tilde_in_a_gguf_path_is_the_home_directory(self):
+        m = load_text(BASE.replace('"/models/m1.gguf"', '"~/models/gguf/m1.gguf"'))
+        c = {c.id: c for c in M.expand(m)}
+        self.assertEqual(c["m1/llama-server/pi"].model_name, str(Path.home() / "models/gguf/m1.gguf"))
+        self.assertEqual(c["m1/ollama/pi"].model_name, "m1:tag")
+
+    def test_pins_by_file_path(self):
+        m = load_text(BASE.replace('"/models/m1.gguf"', '"~/models/gguf/m1.gguf"').replace(
+            'sha256 = {', 'chat_template_sha256 = { llama-server = "7f0e529032c25183" }\nsha256 = {'))
+        pins = M.gguf_pins(m)
+        self.assertEqual(pins, {Path.home() / "models/gguf/m1.gguf": {"sha256": "ab" * 32, "template": "7f0e529032c25183"}})
+
     def test_config_hash_is_stable_and_follows_the_config(self):
         a = {c.id: c.config_hash for c in M.expand(load())}
         b = {c.id: c.config_hash for c in M.expand(load())}
@@ -108,6 +122,18 @@ class Validation(unittest.TestCase):
 
     def test_launch_needs_model_placeholder_for_server_runtimes(self):
         self.bad(BASE.replace('["llama-server", "-m", "{model}", "--port", "{port}"]', '["llama-server", "--port", "{port}"]'), "model")
+
+    def test_a_gguf_without_a_pinned_sha256_cannot_be_vetted(self):
+        self.bad(BASE.replace('sha256 = { llama-server = "%s" }\n' % ("ab" * 32), ""), "m1.*sha256")
+
+    def test_the_pin_must_be_a_full_sha256(self):
+        self.bad(BASE.replace("ab" * 32, "abc123"), "64 hex")
+
+    def test_a_pin_for_a_runtime_without_a_name(self):
+        self.bad(BASE.replace('names = { ollama = "m2:tag" }', 'names = { ollama = "m2:tag" }\nsha256 = { llama-server = "%s" }' % ("cd" * 32)), "llama-server.*no name")
+
+    def test_a_template_pin_must_be_hex_of_at_least_16(self):
+        self.bad(BASE.replace('sha256 = {', 'chat_template_sha256 = { llama-server = "xyz" }\nsha256 = {'), "chat_template_sha256")
 
     def test_unknown_turn_counter(self):
         self.bad(BASE.replace('turns = "pi-json"', 'turns = "mystery"'), "turns")

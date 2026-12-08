@@ -1,11 +1,11 @@
-"""model-bench preflight | validate | run | report"""
+"""model-bench preflight | validate | vet | run | report"""
 import argparse
 import json
 import sys
 from pathlib import Path
 from typing import List, Optional
 
-from . import SCHEMA_VERSION, matrix as mx, paths, preflight, record, report as rp, runtime as rtmod
+from . import SCHEMA_VERSION, matrix as mx, paths, preflight, record, report as rp, runtime as rtmod, vet as vetmod
 from .runner import Bench
 from .sandbox import Sandbox
 from .task import TaskError, discover, validate_task
@@ -78,6 +78,33 @@ def cmd_preflight(a, out, probe, sandbox) -> int:
     return 3 if worst else 0
 
 
+def cmd_vet(a, out, probe, sandbox) -> int:
+    """Exit 0 when the file passes every check, 1 with the findings when it does not. Reads the file, never writes it."""
+    f = Path(a.file).expanduser()
+    pin, tpl = a.sha256, None
+    if pin is None:     # the pin comes from the matrix, by the file's path
+        pins = mx.gguf_pins(mx.load_matrix(Path(a.matrix)))
+        hit = next((v for k, v in pins.items() if k.resolve() == f.resolve()), None)
+        if hit:
+            pin, tpl = hit["sha256"], hit.get("template")
+    v = vetmod.vet_file(f, pin, tpl)
+    if a.json:
+        out(json.dumps(v, indent=2, sort_keys=True))
+        return 0 if v["ok"] else 1
+    out(f"{'ok     ' if v['ok'] else 'FAILED '}  {f.name}")
+    for k in ("size", "sha256", "sha256_pinned", "gguf_version", "arch", "name", "tensors", "kv", "alignment", "data_end",
+              "trailing_bytes", "template_sha256", "template_sha256_pinned"):
+        if k in v:
+            out(f"          {k:22} {v[k]}")
+    for name, h in sorted(v.get("named_template_sha256", {}).items()):
+        out(f"          {'template ' + name:22} {h}")
+    if "template_sha256" in v or v.get("named_template_sha256"):
+        out(f"          {'template_flags':22} {', '.join(v['template_flags']) or 'none'}")
+    for x in v["findings"]:
+        out(f"          - {x}")
+    return 0 if v["ok"] else 1
+
+
 def cmd_run(a, out, probe, sandbox) -> int:
     m = mx.load_matrix(Path(a.matrix))
     cells = mx.expand(m, a.cells)
@@ -120,6 +147,11 @@ def main(argv: Optional[List[str]] = None, probe=None, out=print, sandbox=None) 
     p = sub.add_parser("validate", help="prove a task: gate fails on base, passes with the reference, reference in scope")
     p.add_argument("task", nargs="?")
     p.add_argument("--all", action="store_true")
+    p = sub.add_parser("vet", help="check a GGUF before it is loaded: sha256 pin, bytes after the last tensor, chat template")
+    p.add_argument("file")
+    p.add_argument("--matrix", default=mdef, help="where the sha256 pin is read from")
+    p.add_argument("--sha256", help="pin to use instead of the matrix's")
+    p.add_argument("--json", action="store_true")
     p = sub.add_parser("run", help="run cells x tasks x repeat, record every run")
     p.add_argument("--matrix", default=mdef)
     p.add_argument("--tasks", help="comma-separated task ids (default: all)")
@@ -133,7 +165,7 @@ def main(argv: Optional[List[str]] = None, probe=None, out=print, sandbox=None) 
         probe = preflight.SysProbe()
     sandbox = sandbox or Sandbox()
     try:
-        return {"preflight": cmd_preflight, "validate": cmd_validate, "run": cmd_run, "report": cmd_report}[a.cmd](a, out, probe, sandbox)
+        return {"preflight": cmd_preflight, "validate": cmd_validate, "vet": cmd_vet, "run": cmd_run, "report": cmd_report}[a.cmd](a, out, probe, sandbox)
     except (TaskError, mx.MatrixError, record.RecordError) as e:
         out(f"error: {e}")
         return 2

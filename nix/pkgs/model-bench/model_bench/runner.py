@@ -14,7 +14,7 @@ from typing import Callable, List, Optional
 from urllib.parse import urlparse
 
 from . import agent as agentmod
-from . import gitutil, paths, preflight, record, runtime as rtmod
+from . import gitutil, paths, preflight, record, runtime as rtmod, vet as vetmod
 from .sandbox import RunPaths, Sandbox, SandboxError
 from .gate import gate_passed, run_gate
 from .matrix import Cell, Matrix
@@ -80,6 +80,7 @@ class Bench:
         load_info: Optional[dict] = None
         start_error: Optional[str] = None
         left_behind = self._previous_cell_left_something()
+        vet = self._vet(cell, rt)
         try:
             try:
                 rt.ensure_server()
@@ -91,8 +92,15 @@ class Bench:
                     rdir = paths.run_dir(run_id)
                     rdir.mkdir(parents=True, exist_ok=True)
                     base_rec = self._base_record(run_id, cell, task, rt, agent_version, load_info is not None)
+                    if vet:
+                        base_rec["stack"]["vet"] = vet
                     if left_behind:  # the previous cell's model is still there: anything measured now would be wrong
                         base_rec["preflight"] = {"ok": False, "reasons": [left_behind]}
+                        recs.append(self._finish(base_rec, "refused", rdir))
+                        continue
+                    if vet and not vet["ok"]:   # a GGUF that failed vet is never handed to llama-server
+                        base_rec["stack"]["vet"] = vet
+                        base_rec["preflight"] = {"ok": False, "reasons": [f"vet: {x}" for x in vet["findings"]]}
                         recs.append(self._finish(base_rec, "refused", rdir))
                         continue
                     if start_error:  # nothing to measure without a runtime: say why, once per run
@@ -140,6 +148,18 @@ class Bench:
                 if why:
                     self.out(f"WARNING  {why}; the next cell will be refused")
         return recs
+
+    # ------------------------------------------------------------------ before a llama-server load
+    @staticmethod
+    def _vet(cell: Cell, rt) -> Optional[dict]:
+        """Every GGUF is vetted before llama-server may load it, once per cell. The runtime itself refuses to start
+        a model that was not marked vetted here, so no code path loads an unchecked file."""
+        if cell.runtime["kind"] != "llama-server":
+            return None
+        res = vetmod.vet_file(Path(cell.model_name), cell.model.get("sha256", {}).get(cell.runtime["id"]),
+                              cell.model.get("chat_template_sha256", {}).get(cell.runtime["id"]))
+        rt.vetted = res["ok"]
+        return res
 
     # ------------------------------------------------------------------ between cells
     def _previous_cell_left_something(self) -> Optional[str]:

@@ -2,6 +2,8 @@
 import fnmatch
 import hashlib
 import json
+import os
+import re
 import string
 import tomllib
 from dataclasses import dataclass
@@ -42,6 +44,37 @@ class Matrix:
     sampling: dict
 
 
+def _check_pins(m: dict, kinds: dict) -> None:
+    """A GGUF is loaded only after `vet`, and vet needs the sha256 pinned here: no pin, no cell."""
+    for field, rx, what in (("sha256", r"[0-9a-f]{64}", "64 hex digits (lowercase sha256)"),
+                            ("chat_template_sha256", r"[0-9a-f]{16,64}", "16 to 64 lowercase hex digits (a prefix of the template's sha256)")):
+        pins = m.get(field, {})
+        if not isinstance(pins, dict):
+            raise MatrixError(f"model {m['id']}: {field} must map runtime id -> hex")
+        for rid, v in pins.items():
+            if rid not in m["names"]:
+                raise MatrixError(f"model {m['id']}: {field} names runtime {rid}, which has no name for this model")
+            if not isinstance(v, str) or not re.fullmatch(rx, v):
+                raise MatrixError(f"model {m['id']}: {field}.{rid} must be {what}")
+    for rid in m["names"]:
+        if kinds.get(rid) == "llama-server" and rid not in m.get("sha256", {}):
+            raise MatrixError(f"model {m['id']}: a GGUF for runtime {rid} needs sha256 = {{ {rid} = \"...\" }} (vet refuses an unpinned file)")
+
+
+def gguf_pins(m: Matrix) -> Dict[Path, dict]:
+    """GGUF path -> {"sha256", "template"?} for every llama-server model in the matrix."""
+    kinds = {r["id"]: r["kind"] for r in m.runtimes}
+    out: Dict[Path, dict] = {}
+    for mod in m.models:
+        for rid, name in mod["names"].items():
+            if kinds[rid] == "llama-server":
+                pin = {"sha256": mod["sha256"][rid]}
+                if rid in mod.get("chat_template_sha256", {}):
+                    pin["template"] = mod["chat_template_sha256"][rid]
+                out[Path(os.path.expanduser(name))] = pin
+    return out
+
+
 def _fields(tpl: str):
     return {f for _, f, _, _ in string.Formatter().parse(tpl) if f}
 
@@ -68,12 +101,14 @@ def load_matrix(path: Path) -> Matrix:
         if len(set(ids)) != len(ids):
             raise MatrixError(f"duplicate {kind} id in {ids}")
     rt_ids = {r["id"] for r in runtimes}
+    kinds = {r["id"]: r.get("kind") for r in runtimes}
     for m in models:
         if not isinstance(m.get("names"), dict) or not m["names"]:
             raise MatrixError(f"model {m['id']}: names must map runtime id -> name or GGUF path")
         for rid in m["names"]:
             if rid not in rt_ids:
                 raise MatrixError(f"model {m['id']}: names refers to unknown runtime {rid}")
+        _check_pins(m, kinds)
     for r in runtimes:
         if r.get("kind") not in RUNTIME_KINDS:
             raise MatrixError(f"runtime {r['id']}: kind must be one of {RUNTIME_KINDS}")
@@ -121,7 +156,10 @@ def expand(m: Matrix, patterns: Optional[List[str]] = None) -> List[Cell]:
                     continue
                 cid = f"{mod['id']}/{rt['id']}/{ag['id']}"
                 cfg = {"model": mod, "runtime": rt, "agent": ag, "sampling": m.sampling}
-                cells.append(Cell(cid, mod, rt, ag, mod["names"][rt["id"]], _hash(cfg)))
+                name = mod["names"][rt["id"]]
+                if rt["kind"] == "llama-server":
+                    name = os.path.expanduser(name)       # a GGUF path may start with ~ (no home directory in a public file)
+                cells.append(Cell(cid, mod, rt, ag, name, _hash(cfg)))
     if patterns:
         cells = [c for c in cells if any(fnmatch.fnmatchcase(c.id, p) for p in patterns)]
         if not cells:

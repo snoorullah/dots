@@ -21,6 +21,7 @@ from unittest import mock
 from model_bench import cli, record
 from model_bench.sandbox import BWRAP, RunPaths, Sandbox
 from tests import test_e2e as e2e
+from tests.gguf_fixture import build_gguf
 from tests.helpers import make_repo, make_task, tmpdir
 
 HOME = Path.home()
@@ -48,7 +49,7 @@ class BenchCase(unittest.TestCase):
         cls.repo, cls.base, cls.ref = make_repo(cls.tmp)
         cls.task_dir = make_task(cls.tmp, cls.repo, cls.base, cls.ref, timeout_s=20, max_turns=50, allowed_paths=cls.ALLOWED)
         cls.model = cls.tmp / "model.gguf"
-        cls.model.write_bytes(b"fake weights")
+        build_gguf(cls.model)
         cls.marker = cls.tmp / "runtime-started"
         env = {"MODEL_BENCH_STATE": str(cls.tmp / "state"), "MODEL_BENCH_PUBLIC_TASKS": str(cls.tmp / "tasks"),
                "MODEL_BENCH_PRIVATE_TASKS": str(cls.tmp / "none"), "MB_FAKE_TOKEN": "tok-" + uuid.uuid4().hex}

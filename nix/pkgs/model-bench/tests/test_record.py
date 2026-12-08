@@ -31,6 +31,15 @@ class Schema(unittest.TestCase):
     def test_good_record_passes(self):
         R.validate_record(good())
 
+    def test_stack_vet_is_checked(self):
+        ok = {"ok": True, "findings": [], "sha256": "ab" * 32}
+        r = good()
+        r["stack"]["vet"] = ok
+        R.validate_record(r)
+        self.bad(lambda r: r["stack"].update(vet={**ok, "findings": ["x"]}), "vet.ok")
+        self.bad(lambda r: r["stack"].update(vet={"ok": False, "findings": [], "sha256": "ab" * 32}), "vet.ok")
+        self.bad(lambda r: r["stack"].update(vet={"ok": True, "findings": []}), "stack.vet")
+
     def test_wrong_schema_version(self):
         self.bad(lambda r: r.update(v=2), "v")
 

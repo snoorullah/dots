@@ -318,6 +318,7 @@ class LlamaServer(Runtime):
         self._props: dict = {}
 
     started = False
+    vetted = False        # set by the runner once `vet` passed for this model file; start() refuses without it
 
     def wait_gone(self, timeout_s: float) -> Optional[str]:
         """llama-server holds its model for the life of its process: gone means the process has exited."""
@@ -329,6 +330,8 @@ class LlamaServer(Runtime):
         return None
 
     def start(self) -> dict:
+        if not self.vetted:
+            raise InfraError(f"refusing to load {self.model_name}: it has not passed `model-bench vet`")
         self.started = True
         argv = [a.format(model=self.model_name, port=self.port, host="127.0.0.1") for a in self.cfg["launch"]]
         t0 = time.monotonic()

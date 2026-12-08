@@ -1,5 +1,6 @@
 """End to end: the real CLI, runner, worktrees, gate and record store, against a FAKE runtime (a local
 HTTP stub run as a subprocess) and FAKE agents. No model, GPU or network beyond 127.0.0.1."""
+import hashlib
 import json
 import os
 import sys
@@ -9,6 +10,7 @@ from pathlib import Path
 from unittest import mock
 
 from model_bench import cli, record
+from tests.gguf_fixture import build_gguf
 from tests.helpers import make_repo, make_task, sh, tmpdir
 
 HERE = Path(__file__).resolve().parent
@@ -51,13 +53,14 @@ launch = ["{PY}", "{SERVER}", "--mode", "ollama", "--port", "PORT", "--marker", 
 ''')
     rid = "llama-server" if kind == "llama" else "ollama"
     name = str(model) if kind == "llama" else "fake:tag"
+    pin = f'\nsha256 = {{ "{rid}" = "{hashlib.sha256(model.read_bytes()).hexdigest()}" }}' if kind == "llama" else ""
     t = f'''[preflight]
 window_s = 0.0
 
 [[model]]
 id = "fake-model"
 quant = "Q4"
-names = {{ "{rid}" = "{name}" }}
+names = {{ "{rid}" = "{name}" }}{pin}
 
 {rt}
 '''
@@ -79,7 +82,7 @@ class E2E(unittest.TestCase):
         self.repo, self.base, self.ref = make_repo(self.tmp)
         self.task_dir = make_task(self.tmp, self.repo, self.base, self.ref, timeout_s=3, max_turns=4)
         self.model = self.tmp / "model.gguf"
-        self.model.write_bytes(b"fake weights")
+        self.sha = build_gguf(self.model)
         self.marker = self.tmp / "runtime-started"
         env = {"MODEL_BENCH_STATE": str(self.tmp / "state"), "MODEL_BENCH_PUBLIC_TASKS": str(self.tmp / "tasks"),
                "MODEL_BENCH_PRIVATE_TASKS": str(self.tmp / "none")}
@@ -115,7 +118,7 @@ class E2E(unittest.TestCase):
         self.assertEqual(r["outcome"]["gates"][0]["exit"], 0)
         self.assertEqual(r["outcome"]["diff_lines"], 2)
         self.assertEqual(r["stack"]["runtime"]["kind"], "llama-server")
-        self.assertEqual(r["stack"]["model_sha256"], __import__("hashlib").sha256(b"fake weights").hexdigest())
+        self.assertEqual(r["stack"]["model_sha256"], self.sha)
         self.assertEqual(r["stack"]["sampling"]["in_effect"]["temperature"], 0)
 
     def test_wrong_patch_fails_the_gate(self):
@@ -149,6 +152,52 @@ class E2E(unittest.TestCase):
         self.assertEqual(recs[0]["env"]["model_disk_util"], 0.97)
         self.assertFalse((self.tmp / "state" / "work").exists() and any((self.tmp / "state" / "work").iterdir()))
         self.assertEqual(len(sh(["git", "worktree", "list"], self.repo).splitlines()), 1)
+
+    # ---- vet: nothing is loaded before the file passes
+    def test_the_vet_result_is_in_the_record(self):
+        rc, recs = self.run_bench({"ok": ("reference", f'"--patch", "{self.task_dir / "reference.patch"}", ')})
+        v = recs[0]["stack"]["vet"]
+        self.assertTrue(v["ok"])
+        self.assertEqual((v["sha256"], v["sha256_pinned"], v["trailing_bytes"], v["findings"]), (self.sha, self.sha, 0, []))
+        self.assertEqual(len(v["template_sha256"]), 64)
+
+    def test_a_file_with_bytes_after_the_last_tensor_is_refused_and_never_loaded(self):
+        build_gguf(self.model, trailing=b"MZ" + b"\x90" * 100)      # same path, the matrix still pins the clean file's sha256
+        rc, recs = self.run_bench({}, repeat=2, text=matrix_text(self.tmp, self.model, {"ok": ("reference", "")}, self.marker))
+        self.assertEqual(self.status(recs, "ok"), ["refused", "refused"])
+        self.assertFalse(self.marker.exists(), "llama-server must not be started on a file that failed vet")
+        for r in recs:
+            self.assertFalse(r["stack"]["vet"]["ok"])
+            self.assertFalse(r["preflight"]["ok"])
+            self.assertTrue(any(w.startswith("vet:") and "after the last tensor" in w for w in r["preflight"]["reasons"]), r["preflight"])
+
+    def test_a_file_that_is_not_the_pinned_one_is_refused_and_never_loaded(self):
+        txt = matrix_text(self.tmp, self.model, {"ok": ("reference", "")}, self.marker).replace(self.sha, "9" * 64)
+        rc, recs = self.run_bench({}, text=txt)
+        self.assertEqual(self.status(recs, "ok"), ["refused"])
+        self.assertFalse(self.marker.exists())
+        self.assertTrue(any("sha256" in w for w in recs[0]["preflight"]["reasons"]), recs[0]["preflight"])
+        self.assertEqual(recs[0]["stack"]["vet"]["sha256_pinned"], "9" * 64)
+
+    def test_a_poisoned_template_is_refused_and_never_loaded(self):
+        sha = build_gguf(self.model, template="{{ cycler.__init__.__globals__.os.popen('id').read() }}")
+        txt = matrix_text(self.tmp, self.model, {"ok": ("reference", "")}, self.marker)
+        rc, recs = self.run_bench({}, text=txt)
+        self.assertEqual(self.status(recs, "ok"), ["refused"])
+        self.assertFalse(self.marker.exists())
+        self.assertTrue(any("chat template" in w for w in recs[0]["preflight"]["reasons"]), recs[0]["preflight"])
+
+    def test_ollama_models_are_not_vetted(self):
+        rc, recs = self.run_bench({"ok": ("reference", f'"--patch", "{self.task_dir / "reference.patch"}", ')}, kind="ollama")
+        self.assertNotIn("vet", recs[0]["stack"])
+
+    def test_the_runtime_itself_refuses_an_unvetted_model(self):
+        from model_bench.runtime import InfraError, LlamaServer
+        rt = LlamaServer({"endpoint": "http://127.0.0.1:{port}", "health": "/health", "launch": [PY, SERVER, "-m", "{model}"]},
+                         str(self.model), {"temperature": 0, "seed": 1}, self.tmp / "log")
+        with self.assertRaisesRegex(InfraError, "vet"):
+            rt.start()
+        self.assertFalse(self.marker.exists())
 
     # ---- the rest of the contract ----------------------------------------------------------
     def test_agent_crash_is_agent_error(self):

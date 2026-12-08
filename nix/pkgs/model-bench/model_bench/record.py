@@ -60,6 +60,13 @@ def validate_record(r: dict) -> None:
             problems.append("stack.sandbox may only hold string tool, version, profile_hash")
         elif "profile_hash" in sbx and len(sbx["profile_hash"]) != 64:
             problems.append("stack.sandbox.profile_hash must be a sha256 hex digest")
+    vet = r["stack"].get("vet")
+    if vet is not None:
+        if (not isinstance(vet, dict) or not isinstance(vet.get("ok"), bool) or not isinstance(vet.get("findings"), list)
+                or not all(isinstance(x, str) for x in vet["findings"]) or not isinstance(vet.get("sha256"), str)):
+            problems.append("stack.vet needs ok (bool), findings (list of strings) and sha256")
+        elif vet["ok"] == bool(vet["findings"]):
+            problems.append("stack.vet.ok must be true exactly when findings is empty")
     o, pf = r["outcome"], r["preflight"]
     st = o.get("status")
     if st not in STATUSES:
