@@ -18,7 +18,7 @@ from model_bench import matrix as M, shaper
 from model_bench.matrix import Lane
 from model_bench.sandbox import Sandbox
 from model_bench.shaper import Denied, Shape, shape
-from tests.or_helpers import KEY_ENV, FakeOpenRouter, make_key, or_matrix_text
+from tests.or_helpers import KEY_ENV, FakeOpenRouter, make_key, or_matrix_text, spend_args, spend_argv
 from tests.test_bridge import exchange, req
 from tests.test_matrix import load_text
 
@@ -34,6 +34,21 @@ def spec(**kw) -> Shape:
 
 
 class ShaperPure(unittest.TestCase):
+    def test_the_reasoning_cap_is_set_where_the_shape_has_one_and_the_agents_own_is_dropped(self):
+        out = shape({**BODY, "reasoning": {"effort": "high", "max_tokens": 30_000}}, spec(reasoning_max_tokens=2048))
+        self.assertEqual(out["reasoning"], {"max_tokens": 2048})
+        self.assertNotIn("reasoning", shape(BODY, spec()), "no cap in the shape, none invented")
+        self.assertEqual(shape({**BODY, "reasoning": {"effort": "low"}}, spec())["reasoning"], {"effort": "low"}, "and the agent's own passes where the shape has none")
+
+    def test_the_reasoning_cap_stays_below_the_output_cap(self):
+        out = shape({**BODY, "max_tokens": 100}, spec(reasoning_max_tokens=2048))
+        self.assertEqual((out["max_tokens"], out["reasoning"]["max_tokens"]), (100, 99), "the output cap includes the reasoning, so the reasoning cap is under it")
+        self.assertNotIn("reasoning", shape({**BODY, "max_tokens": 1}, spec(reasoning_max_tokens=2048)))
+
+    def test_max_tokens_comes_from_the_shape_not_a_constant(self):
+        self.assertEqual(shape(BODY, spec(max_tokens=600))["max_tokens"], 600)
+        self.assertEqual(shape({**BODY, "max_tokens": 50}, spec(max_tokens=600))["max_tokens"], 50)
+
     # T10
     def test_or_shaper_merges_provider_pin_and_temperature(self):
         out = shape(BODY, spec())
@@ -180,7 +195,7 @@ class ShapedBridge(unittest.TestCase):
         cls.shapefile.write_text(spec(seed=None).to_json())
         cls.log = cls.tmp / "bridge.jsonl"
         cm = Sandbox().bridge(cls.tmp / "br", None, "openrouter", cls.log, upstream=cls.fake.upstream, key_env=KEY_ENV,
-                              insecure_upstream=True, shape=cls.shapefile, max_body_bytes=4096)
+                              insecure_upstream=True, shape=cls.shapefile, max_body_bytes=4096, **spend_args(cls.tmp))
         cls.sock = cm.__enter__()
         cls.addClassCleanup(cm.__exit__, None, None, None)
 
@@ -253,7 +268,7 @@ class ShapedBridge(unittest.TestCase):
         self.assertNotEqual(p.returncode, 0)
         self.assertIn("--shape", p.stderr)
         p = subprocess.run([sys.executable, str(Path(bridge.__file__)), "host", "--sock", str(self.tmp / "s3"), "--kind", "openrouter",
-                            "--upstream", "https://openrouter.ai/api", "--key-env", KEY_ENV, "--shape", str(self.tmp / "missing.json")],
+                            "--upstream", "https://openrouter.ai/api", "--key-env", KEY_ENV, "--shape", str(self.tmp / "missing.json"), *spend_argv(self.tmp)],
                            capture_output=True, text=True, env={"PATH": os.environ["PATH"], KEY_ENV: str(self.keyfile)}, timeout=20)
         self.assertNotEqual(p.returncode, 0)
         self.assertIn("shape", p.stderr)

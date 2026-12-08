@@ -385,53 +385,59 @@ def _dechunk(raw: bytes) -> bytes:
         i = j + 2 + n + 2
 
 
-def _head_fields(head: bytes):
-    """(status line parts, {lowercase name: value}) of a response head."""
+@dataclass
+class Response:
+    """An upstream answer read up to its head: the bytes so far, the status, and the headers (lowercase names)."""
+    buf: bytes
+    rest: bytes
+    status: int
+    lines: list
+    hdr: dict
+
+
+def _read_response(up, host: "Host") -> Optional[Response]:
+    buf = b""
+    while b"\r\n\r\n" not in buf and len(buf) <= MAX_HEAD:
+        data = up.recv(65536)
+        if not data:
+            break
+        buf += data
+    head, sep, rest = buf.partition(b"\r\n\r\n")
+    first = head.split(b"\r\n", 1)[0].split(b" ", 2)
+    if not sep or len(first) < 2 or not first[1].isdigit():
+        host.log.write(verdict="error", reason="upstream: unreadable response head")
+        return None
     lines = head.decode("latin-1").split("\r\n")
-    return lines, {n.strip().lower(): v.strip() for n, _, v in (l.partition(":") for l in lines[1:]) if n.strip()}
+    hdr = {n.strip().lower(): v.strip() for n, _, v in (l.partition(":") for l in lines[1:]) if n.strip()}
+    host.log.write(verdict="response", status=int(first[1]))
+    return Response(buf, rest, int(first[1]), lines, hdr)
 
 
 def _usage_line(host: "Host", ctx: dict, status: int, line: dict) -> None:
     if host.usage is not None and ctx["method"] == "POST":      # a listing is not a billed request
-        host.usage.write(req=ctx["req"], path=ctx["path"], status=status, stream=ctx["stream"], **line)
+        host.usage.write(req=ctx["req"], path=ctx["path"], status=status, stream=ctx["stream"], attempt=ctx["attempt"], **line)
 
 
-def _relay(conn, up, host: "Host", ctx: dict) -> None:
-    """The upstream's answer back to the agent. A local runtime's answer passes through byte for byte. A remote upstream's
-    answer is read up to its head first: a 2xx/3xx streams on unbuffered (and is read on the side by the usage tee), an error
-    (4xx/5xx) is buffered so the key can be redacted out of the body the agent sees and out of the log, in case the upstream
-    echoes the credential back."""
-    key = host.upstream.key
+def _relay_local(conn, up) -> None:
+    """A local runtime's answer passes through byte for byte, as it arrives."""
+    while True:
+        data = up.recv(65536)
+        if not data:
+            return
+        conn.sendall(data)
+
+
+def _relay(conn, up, host: "Host", ctx: dict, r: Response) -> None:
+    """A remote upstream's 2xx/3xx answer streams on unbuffered, and is read on the side by the usage tee. When it is done (or the
+    agent hung up, or the upstream dropped the stream) the request is accounted: its usage line, and its settlement in the ledger."""
     tee = None
-    if key is None:
-        buf, rest = b"", b""
-    else:
-        buf = b""
-        while b"\r\n\r\n" not in buf and len(buf) <= MAX_HEAD:
-            data = up.recv(65536)
-            if not data:
-                break
-            buf += data
-        head, sep, rest = buf.partition(b"\r\n\r\n")
-        first = head.split(b"\r\n", 1)[0].split(b" ", 2)
-        if not sep or len(first) < 2 or not first[1].isdigit():
-            host.log.write(verdict="error", reason="upstream: unreadable response head")
-            _reply(conn, 502, "Bad Gateway", "model-bench bridge: the upstream answer was not HTTP")
-            return
-        status = int(first[1])
-        host.log.write(verdict="response", status=status)
-        if status >= 400:
-            _relay_error(conn, up, host, head, rest, status, ctx)
-            return
-        if host.usage is not None and ctx["method"] == "POST":
-            _, hdr = _head_fields(head)
-            tee = _load("usage").UsageTee(sse="text/event-stream" in hdr.get("content-type", "").lower(),
-                                          chunked="chunked" in hdr.get("transfer-encoding", "").lower())
+    if ctx["method"] == "POST" and (host.usage is not None or host.spend is not None):
+        tee = _load("usage").UsageTee(sse="text/event-stream" in r.hdr.get("content-type", "").lower(),
+                                      chunked="chunked" in r.hdr.get("transfer-encoding", "").lower())
     try:
-        if buf:
-            if tee:
-                tee.feed(rest)
-            conn.sendall(buf)
+        if tee:
+            tee.feed(r.rest)
+        conn.sendall(r.buf)
         while True:
             data = up.recv(65536)
             if not data:
@@ -440,35 +446,51 @@ def _relay(conn, up, host: "Host", ctx: dict) -> None:
                 tee.feed(data)
             conn.sendall(data)      # as it arrives: no buffering, SSE passes through chunk by chunk
     finally:
-        if tee:     # also when the agent hung up or the upstream dropped the stream: the line says `complete: false`
-            _usage_line(host, ctx, status, tee.line())
+        if tee:
+            line = tee.line()
+            _usage_line(host, ctx, r.status, line)
+            if host.spend is not None:
+                host.spend.account(ctx["req"], line, host.log)
 
 
-def _relay_error(conn, up, host: "Host", head: bytes, rest: bytes, status: int, ctx: dict) -> None:
+def _error_answer(up, host: "Host", r: Response):
+    """(body, header lines) of an upstream 4xx/5xx with the key redacted out of everything the agent or the log will see: an
+    upstream may echo the credential back."""
     key = host.upstream.key
-    body = rest
+    body = r.rest
     while len(body) < MAX_ERROR_BODY:
         data = up.recv(65536)
         if not data:
             break
         body += data
     truncated = len(body) >= MAX_ERROR_BODY
-    lines, lower = _head_fields(head)
-    hdrs = [(n.strip(), v.strip()) for n, _, v in (l.partition(":") for l in lines[1:]) if n.strip()]
-    reason = redact(" ".join(lines[0].split(" ", 2)[2:]).encode("latin-1", "replace"), key).decode("latin-1") or "Error"
-    if "chunked" in lower.get("transfer-encoding", "").lower():
+    hdrs = [(n.strip(), v.strip()) for n, _, v in (l.partition(":") for l in r.lines[1:]) if n.strip()]
+    reason = redact(" ".join(r.lines[0].split(" ", 2)[2:]).encode("latin-1", "replace"), key).decode("latin-1") or "Error"
+    if "chunked" in r.hdr.get("transfer-encoding", "").lower():
         body = _dechunk(body)
-    if lower.get("content-encoding", "identity").lower() != "identity":
-        body = json.dumps({"error": {"message": f"upstream error {status}; the body was encoded and is withheld"}}).encode()
+    if r.hdr.get("content-encoding", "identity").lower() != "identity":
+        body = json.dumps({"error": {"message": f"upstream error {r.status}; the body was encoded and is withheld"}}).encode()
     else:
         if truncated:
             body = body[:max(0, len(body) - len(key) * 2)]     # a cut-off copy of the key must not survive the cut
         body = redact(body, key)
-    host.log.write(verdict="response", status=status, body=body[:500].decode("utf-8", "replace"))
-    _usage_line(host, ctx, status, _load("usage").error_line(status, body, lower.get("retry-after")))
-    out = [f"HTTP/1.1 {status} {reason}"]
+    out = [f"HTTP/1.1 {r.status} {reason}"]
     out += [f"{n}: {redact(v.encode('latin-1', 'replace'), key).decode('latin-1')}" for n, v in hdrs if n.lower() not in _NOT_KEPT]
     out += [f"Content-Length: {len(body)}", "Connection: close"]
+    return body, out
+
+
+def _account_error(host: "Host", ctx: dict, r: Response, body: bytes) -> None:
+    host.log.write(verdict="response", status=r.status, body=body[:500].decode("utf-8", "replace"))
+    line = _load("usage").error_line(r.status, body, r.hdr.get("retry-after"))
+    _usage_line(host, ctx, r.status, line)
+    if host.spend is not None and ctx["method"] == "POST":
+        host.spend.account(ctx["req"], line, host.log)
+
+
+def _relay_error(conn, up, host: "Host", ctx: dict, r: Response) -> None:
+    body, out = _error_answer(up, host, r)
+    _account_error(host, ctx, r, body)
     conn.sendall(("\r\n".join(out) + "\r\n\r\n").encode("latin-1") + body)
 
 
@@ -501,6 +523,7 @@ class Host:
     rewrite: Optional[Callable[[bytes], bytes]] = None    # remote kinds: the shaper, applied to every POST body before it is forwarded
     max_body: int = 8 << 20
     usage: Optional[Log] = None                           # remote kinds: one line per forwarded request, read from its answer
+    spend: Optional[object] = None                        # remote kinds: ledger.Spend, the write-ahead reservation of every billed request
 
 
 def _reply(conn, status, reason, body):
@@ -523,7 +546,7 @@ def _load(name: str):
 
 def make_rewrite(shape_file: str) -> Callable[[bytes], bytes]:
     """The function the host applies to every POST body: parse, shape (pure), serialize. Raises UpstreamError for a shape file that
-    cannot be used, BadRequest per request (400 not JSON, 403 refused by the shaper)."""
+    cannot be used, BadRequest per request (400 not JSON, 403 refused by the shaper). Returns (rewrite, the Shape it applies)."""
     shaper = _load("shaper")
     try:
         with open(shape_file) as f:
@@ -542,7 +565,118 @@ def make_rewrite(shape_file: str) -> Callable[[bytes], bytes]:
             raise BadRequest(403, str(e))
         return json.dumps(out, separators=(",", ":")).encode()
 
-    return rewrite
+    return rewrite, spec
+
+
+def _send_head(up, host: Host, method: str, target: str, headers, plan: str, n: int) -> None:
+    out = [f"{method} {host.upstream.target(target)} HTTP/1.1"] + [f"{k}: {v}" for k, v in host.upstream.headers(headers)]
+    if plan == "length":
+        out.append(f"Content-Length: {n}")
+    elif plan == "chunked":
+        out.append("Transfer-Encoding: chunked")
+    out.append("Connection: close")
+    up.sendall(("\r\n".join(out) + "\r\n\r\n").encode("latin-1"))
+
+
+def _watch_hangup(conn, holder: list) -> None:
+    """The agent hung up (or sent a second request): stop the runtime working for nobody. `holder[0]` is the upstream socket in use."""
+    def watch():
+        try:
+            conn.recv(1)
+        except OSError:
+            return
+        try:
+            holder[0].shutdown(socket.SHUT_RDWR)
+        except OSError:
+            pass
+
+    threading.Thread(target=watch, daemon=True).start()
+
+
+MAX_RETRY_WAIT = 10.0
+
+
+def _retry_wait(r: Response, attempt: int) -> float:
+    ra = r.hdr.get("retry-after", "")
+    return min(float(ra), MAX_RETRY_WAIT) if ra.isdigit() else min(2.0 ** attempt, MAX_RETRY_WAIT)
+
+
+def _deny_budget(conn, host: Host, ctx: dict, why) -> None:
+    """A request the ledger refused: it never leaves the machine. The agent sees a 403 that names the cap; the usage line records the
+    denial (the runner reads its scope to classify the run and to halt the matrix when a shared cap was hit)."""
+    host.log.write(method=ctx["method"], path=ctx["path"], verdict="deny", reason=str(why))
+    if host.usage is not None:
+        host.usage.write(req=ctx["req"], path=ctx["path"], denied=str(why), scope=getattr(why, "scope", "ledger"))
+    _reply(conn, 403, "Forbidden", f"model-bench bridge: {why}")
+
+
+def _forward_remote(conn, host: Host, method: str, target: str, headers, shaped: Optional[bytes], path: str):
+    """One agent request to the remote upstream, with its money kept honest. Per attempt: reserve the worst case in the ledger BEFORE
+    anything is sent (a refusal is a 403 and nothing leaves), send, read the answer's head. A 429 or 5xx before any token is
+    re-sent (at most `retries` times, each attempt with its own reservation inside the same caps, so the run cap and the request cap
+    bound the retries); every other answer is relayed, and accounted when it ends. Returns the last upstream socket."""
+    log, spend = host.log, host.spend
+    billed = method == "POST"
+    holder: list = [None]
+    stream = bool(shaped is not None and json.loads(shaped).get("stream") is True)
+    attempt = 0
+    ledger = _load("ledger")
+    while True:
+        ctx = {"req": uuid.uuid4().hex[:16], "method": method, "path": path, "stream": stream, "attempt": attempt}
+        if billed:
+            try:
+                spend.reserve(ctx["req"], shaped)
+            except ledger.Refused as why:
+                _deny_budget(conn, host, ctx, why)
+                return holder[0]
+            except (ledger.LedgerError, OSError) as e:      # a ledger that cannot be written is a bridge that sends nothing
+                log.write(method=method, path=path, verdict="error", reason=f"ledger: {e}")
+                _reply(conn, 503, "Service Unavailable", "model-bench bridge: the spend ledger cannot be written, so nothing is sent")
+                return holder[0]
+        try:
+            up = host.upstream.connect()
+        except OSError as e:
+            if billed:
+                spend.void(ctx["req"], f"connect failed: {e.__class__.__name__}", log)      # not a byte left the machine
+            log.write(method=method, path=path, verdict="error", reason=f"upstream: {e.__class__.__name__}")
+            _reply(conn, 502, "Bad Gateway", "model-bench bridge: the model runtime is not reachable")
+            return holder[0]
+        up.settimeout(None)
+        first = holder[0] is None
+        holder[0] = up
+        try:
+            _send_head(up, host, method, target, headers, "length" if shaped is not None else "none", len(shaped or b""))
+            if shaped is not None:
+                up.sendall(shaped)
+        except OSError as e:                       # it may have arrived: the reservation stays
+            log.write(method=method, path=path, verdict="error", reason=f"upstream: send failed ({e.__class__.__name__})")
+            _reply(conn, 502, "Bad Gateway", "model-bench bridge: the model runtime dropped the request")
+            return up
+        log.write(method=method, path=path, verdict="allow", **({"attempt": attempt} if attempt else {}))
+        if first:
+            conn.settimeout(None)
+            _watch_hangup(conn, holder)
+        r = _read_response(up, host)
+        if r is None:
+            _reply(conn, 502, "Bad Gateway", "model-bench bridge: the upstream answer was not HTTP")
+            if billed:
+                spend.account(ctx["req"], {"complete": False}, log)
+            return up
+        if r.status >= 400:
+            if billed and attempt < spend.rb.retries and (r.status == 429 or r.status >= 500):
+                body, _ = _error_answer(up, host, r)
+                _account_error(host, ctx, r, body)
+                try:
+                    up.close()
+                except OSError:
+                    pass
+                time.sleep(_retry_wait(r, attempt))
+                attempt += 1
+                continue
+            _relay_error(conn, up, host, ctx, r)
+        else:
+            _relay(conn, up, host, ctx, r)
+        return up
 
 
 def _handle(conn, host: Host) -> None:
@@ -579,6 +713,9 @@ def _handle(conn, host: Host) -> None:
                 _reply(conn, e.status, _REASON.get(e.status, "Bad Request"), f"model-bench bridge: {e.why}")
                 return
             plan, n = "length", len(shaped)
+        if host.spend is not None:           # remote kinds: reserve, send, read the answer, retry what is safe to retry, settle
+            up = _forward_remote(conn, host, method, target, headers, shaped, path)
+            return
         try:
             up = host.upstream.connect()
         except OSError as e:
@@ -586,21 +723,12 @@ def _handle(conn, host: Host) -> None:
             _reply(conn, 502, "Bad Gateway", "model-bench bridge: the model runtime is not reachable")
             return
         up.settimeout(None)
-        out = [f"{method} {host.upstream.target(target)} HTTP/1.1"] + [f"{k}: {v}" for k, v in host.upstream.headers(headers)]
-        if plan == "length":
-            out.append(f"Content-Length: {n}")
-        elif plan == "chunked":
-            out.append("Transfer-Encoding: chunked")
-        out.append("Connection: close")
-        up.sendall(("\r\n".join(out) + "\r\n\r\n").encode("latin-1"))
+        _send_head(up, host, method, target, headers, plan, n)
         if shaped is None and any(k.lower() == "expect" and v.lower() == "100-continue" for k, v in headers):
             conn.sendall(b"HTTP/1.1 100 Continue\r\n\r\n")
         sink = bytearray() if host.capture and plan != "none" else None
         try:
-            if shaped is not None:
-                up.sendall(shaped)
-            else:
-                _copy_body(rfile, up, plan, n, sink)
+            _copy_body(rfile, up, plan, n, sink)
         except BadRequest as e:
             log.write(method=method, path=path, verdict="deny", reason=e.why)
             _reply(conn, 400, "Bad Request", f"model-bench bridge: {e.why}")
@@ -608,22 +736,8 @@ def _handle(conn, host: Host) -> None:
         extra = {"captured": host.capture.save(bytes(sink))} if sink is not None else {}
         log.write(method=method, path=path, verdict="allow", **extra)
         conn.settimeout(None)
-        up_sock = up
-
-        def watch():     # the agent hung up (or sent a second request): stop the runtime working for nobody
-            try:
-                conn.recv(1)
-            except OSError:
-                return
-            for how in (socket.SHUT_RDWR,):
-                try:
-                    up_sock.shutdown(how)
-                except OSError:
-                    pass
-
-        threading.Thread(target=watch, daemon=True).start()
-        ctx = {"req": uuid.uuid4().hex[:16], "method": method, "path": path, "stream": bool(shaped is not None and json.loads(shaped).get("stream") is True)}
-        _relay(conn, up, host, ctx)
+        _watch_hangup(conn, [up])
+        _relay_local(conn, up)
     except OSError:
         pass
     finally:
@@ -675,6 +789,8 @@ def main(argv=None) -> int:
     h.add_argument("--key-env", help="remote kinds: NAME of the environment variable that holds the PATH of the key file")
     h.add_argument("--shape", help="remote kinds: the per-run shape file (provider pin, caps, session) the shaper applies to every POST")
     h.add_argument("--usage", help="remote kinds: append one JSON line per forwarded request (tokens, cost, serving provider)")
+    h.add_argument("--ledger", help="remote kinds: the spend ledger (spend.jsonl): every billed request is reserved in it before it is sent")
+    h.add_argument("--budget", help="remote kinds: the per-run budget file (run, cell, session, caps) the ledger holds this host to")
     h.add_argument("--max-body-bytes", type=int, default=8 << 20, help="remote kinds: the largest request body the host will shape")
     h.add_argument("--insecure-upstream", action="store_true", help="tests only: allow a plain-http loopback upstream")
     h.add_argument("--kind", required=True, choices=sorted(ALLOW), help="runtime kind: selects the allowlist")
@@ -696,18 +812,29 @@ def main(argv=None) -> int:
         if a.kind in REMOTE_KINDS:
             if a.target is not None:
                 ap.error(f"--target is for local kinds; the {a.kind} host forwards to --upstream")
-            if not a.upstream or not a.key_env or not a.shape:
-                ap.error(f"the {a.kind} host needs --upstream, --key-env and --shape (an unshaped request has no pin and no cap)")
+            need = {"--upstream": a.upstream, "--key-env": a.key_env, "--shape": a.shape, "--usage": a.usage, "--ledger": a.ledger, "--budget": a.budget}
+            missing = [k for k, v in need.items() if not v]
+            if missing:
+                ap.error(f"the {a.kind} host needs {', '.join(need)}; missing {', '.join(missing)} (an unshaped, unmetered request has no pin and no cap)")
             path = os.environ.get(a.key_env)
             if not path:
                 ap.error(f"{a.key_env} is not set: it must hold the path of the key file")
             try:
                 upstream = parse_upstream(a.upstream, load_key_file(path), a.insecure_upstream)
-                rewrite = make_rewrite(a.shape)
+                rewrite, spec = make_rewrite(a.shape)
+                ledger = _load("ledger")
+                try:
+                    with open(a.budget) as f:
+                        rb = ledger.RunBudget.from_json(f.read())
+                except OSError as e:
+                    raise UpstreamError(f"cannot use the budget file: {e.strerror}")
+                except ValueError as e:
+                    raise UpstreamError(str(e))
+                spend = ledger.Spend(ledger.Ledger(a.ledger), rb, spec.model, spec.price_prompt, spec.price_completion, spec.price_margin)
             except UpstreamError as e:
                 ap.error(str(e))
         else:
-            rewrite = None
+            rewrite = spend = None
             if a.target is None:
                 ap.error(f"--target is required for the local kind {a.kind}")
             upstream = Upstream("127.0.0.1", a.target)
@@ -719,7 +846,7 @@ def main(argv=None) -> int:
         os.chmod(a.sock, 0o600)
         ls.listen(64)
         _serve_http(ls, Host(a.kind, upstream, Log(a.log), Capture(a.capture_bodies) if a.capture_bodies else None,
-                                rewrite, a.max_body_bytes, Log(a.usage) if a.usage else None))
+                                rewrite, a.max_body_bytes, Log(a.usage) if a.usage else None, spend))
         return 0
     if not cmd:
         ap.error("inside needs `-- CMD...`")

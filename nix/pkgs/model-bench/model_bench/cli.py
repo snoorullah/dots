@@ -1,11 +1,12 @@
 """model-bench preflight | validate | vet | run | report"""
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 from typing import List, Optional
 
-from . import SCHEMA_VERSION, matrix as mx, paths, preflight, record, remote, report as rp, runtime as rtmod, vet as vetmod
+from . import SCHEMA_VERSION, ledger as ledgermod, matrix as mx, paths, preflight, record, remote, report as rp, runtime as rtmod, vet as vetmod
 from .runner import Bench
 from .sandbox import Sandbox
 from .task import TaskError, discover, validate_task
@@ -61,7 +62,10 @@ def cmd_preflight(a, out, probe, sandbox) -> int:
         seen.add(key)
         rt = rtmod.make_runtime(c.runtime, c.model_name, m.sampling, paths.state_dir() / "cells" / "preflight")
         if not rt.local:        # nothing on this machine to read: the pin, the key, the sandbox and the lane
-            ok, why = preflight.decide_remote(remote.gather(c, sandbox, [paths.work_dir()]))
+            ok, why = preflight.decide_remote(remote.gather(c, sandbox, [paths.work_dir()], m.budget))
+            extra, _ = Bench(m, probe, out=out, sandbox=sandbox).budget_reasons(c, "-", rt)       # the caps, for a run of a task never run before
+            why = [*why, *extra]
+            ok = ok and not extra
             out(f"{'ok     ' if ok else 'REFUSED'}  {c.model['id']} on {c.runtime['id']}  (remote, lane {c.lane.value})")
             for w in why:
                 out(f"          - {w}")
@@ -128,7 +132,7 @@ def cmd_run(a, out, probe, sandbox) -> int:
             for p in v.problems:
                 out(f"  - {p}")
             return 1
-    bench = Bench(m, probe, out=out, sandbox=sandbox)
+    bench = Bench(m, probe, out=out, sandbox=sandbox, session=a.session)
     n = 0
     for c in cells:
         n += len(bench.run_cell(c, tasks, a.repeat))
@@ -136,6 +140,39 @@ def cmd_run(a, out, probe, sandbox) -> int:
             out(f"HALT: {bench.halted}. {n} run(s) recorded in {paths.runs_file()}; the rest of the matrix was not run")
             return 4
     out(f"{n} run(s) recorded in {paths.runs_file()}")
+    return 0
+
+
+def cmd_ledger(a, out, probe, sandbox) -> int:
+    """show: what the spend ledger holds. clear-halt: the only way out of a halt (a 402/403 limit, ledger drift), with the reason on
+    record. reconcile: settle open reservations from the upstream's own per-generation figure, read host side with the key."""
+    led = ledgermod.Ledger(paths.state_dir() / "spend.jsonl")
+    if a.action == "show":
+        st = led.state()
+        settled, held = st.split()
+        out(f"settled {settled:.6f} USD, reserved {held:.6f} USD, total {settled + held:.6f} USD  ({sum(e.is_open for e in st.entries.values())} open of {len(st.entries)} requests)")
+        for name, key in (("session", lambda e: e.session), ("week", lambda e: e.week)):
+            for k in sorted({key(e) for e in st.entries.values()}):
+                out(f"  {name} {k}: {st.spent(lambda e, k=k, key=key: key(e) == k):.6f}")
+        out(f"halted: {st.halt}" if st.halt else "not halted")
+        return 0
+    if a.action == "clear-halt":
+        if not led.state().halt:
+            out("not halted: nothing to clear")
+            return 1
+        led.clear_halt(a.why)
+        out(f"halt cleared: {a.why}")
+        return 0
+    m = mx.load_matrix(Path(a.matrix))
+    rt = next((r for r in m.runtimes if r["kind"] in mx.REMOTE_KINDS), None)
+    path = os.environ.get(rt["key_env"]) if rt else None
+    if not rt or not path:
+        out("reconcile needs a remote runtime in the matrix and its key file variable set")
+        return 2
+    done = led.reconcile(lambda gen: remote.fetch_generation_cost(rt, path, gen))
+    for req, usd in done:
+        out(f"settled {req} at {usd:.6f} USD")
+    out(f"{len(done)} settled")
     return 0
 
 
@@ -167,15 +204,22 @@ def main(argv: Optional[List[str]] = None, probe=None, out=print, sandbox=None) 
     p.add_argument("--tasks", help="comma-separated task ids (default: all)")
     p.add_argument("--cells", nargs="*", help="cell id globs, e.g. 'qwen*/llama-server/pi'")
     p.add_argument("--repeat", type=int, default=3)
+    p.add_argument("--session", help="the work session (login to logout) the spend counts against; default $MODEL_BENCH_SESSION, else one shared 'unattributed' session")
+    p = sub.add_parser("ledger", help="show the spend ledger, clear a halt, or settle open reservations from the upstream's own figures")
+    p.add_argument("action", choices=["show", "clear-halt", "reconcile"])
+    p.add_argument("--why", help="clear-halt: why it is safe to carry on (written into the ledger)")
+    p.add_argument("--matrix", default=mdef, help="reconcile: where the remote runtime and its key variable are read from")
     p = sub.add_parser("report", help="cell x task-shape table from the recorded runs")
     p.add_argument("--runs", help=f"runs.jsonl (default {paths.runs_file()})")
     p.add_argument("--json", action="store_true")
     a = ap.parse_args(argv)
+    if a.cmd == "ledger" and a.action == "clear-halt" and not a.why:
+        ap.error("clear-halt needs --why: the reason goes on record")
     if probe is None:
         probe = preflight.SysProbe()
     sandbox = sandbox or Sandbox()
     try:
-        return {"preflight": cmd_preflight, "validate": cmd_validate, "vet": cmd_vet, "run": cmd_run, "report": cmd_report}[a.cmd](a, out, probe, sandbox)
-    except (TaskError, mx.MatrixError, record.RecordError) as e:
+        return {"preflight": cmd_preflight, "validate": cmd_validate, "vet": cmd_vet, "run": cmd_run, "report": cmd_report, "ledger": cmd_ledger}[a.cmd](a, out, probe, sandbox)
+    except (TaskError, mx.MatrixError, record.RecordError, ledgermod.LedgerError) as e:
         out(f"error: {e}")
         return 2

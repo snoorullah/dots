@@ -17,7 +17,7 @@ from urllib.parse import urlparse
 
 from . import agent as agentmod
 from . import bridge
-from . import gitutil, paths, preflight, record, remote, runtime as rtmod, usage as usagemod, vet as vetmod
+from . import gitutil, ledger as ledgermod, paths, preflight, record, remote, runtime as rtmod, usage as usagemod, vet as vetmod
 from .sandbox import RunPaths, Sandbox, SandboxError
 from .gate import gate_passed, run_gate
 from .matrix import Cell, Matrix
@@ -77,8 +77,11 @@ def _version(argv: Optional[List[str]]) -> Optional[str]:
 
 
 class Bench:
-    def __init__(self, matrix: Matrix, probe, out=print, runs_file: Optional[Path] = None, sandbox: Optional[Sandbox] = None):
+    def __init__(self, matrix: Matrix, probe, out=print, runs_file: Optional[Path] = None, sandbox: Optional[Sandbox] = None,
+                 ledger: Optional[ledgermod.Ledger] = None, session: Optional[str] = None):
         self.m, self.probe, self.out = matrix, probe, out
+        self.ledger = ledger or ledgermod.Ledger(paths.state_dir() / "spend.jsonl")      # one file, one lock, every dispatcher
+        self.session = session or os.environ.get("MODEL_BENCH_SESSION") or ledgermod.UNATTRIBUTED   # login to logout: an input, see README
         self.sandbox = sandbox or Sandbox()   # mandatory: there is no way to run an agent without it
         self.runs_file = runs_file or paths.runs_file()
         self.th = preflight.Thresholds.from_table(matrix.preflight)
@@ -94,6 +97,7 @@ class Bench:
         rt = rtmod.make_runtime(cell.runtime, cell.model_name, self.m.sampling, cell_dir)
         remote_cell = not rt.local
         remote_pf: Optional[tuple] = None                 # a remote cell's preflight, read once per cell
+        drift_base: Optional[tuple] = None                # (key usage, settled, held) just before the cell's first run
         if remote_cell:
             rid = cell.runtime["id"]
             rt.facts.update(endpoint_tag=cell.model["endpoint_tag"][rid], quantization=cell.model["quant"])
@@ -138,10 +142,15 @@ class Bench:
                     # 1. preflight, before the model is (re)loaded: a saturated disk must refuse, not slow the run
                     if remote_cell:   # nothing here is on this machine: no disk, RAM, VRAM or GPU reading, no model file
                         if remote_pf is None:
-                            facts = remote.gather(cell, self.sandbox, [paths.work_dir()])
-                            rt.seed_supported = facts.seed_supported
+                            facts = remote.gather(cell, self.sandbox, [paths.work_dir()], self.m.budget)
+                            rt.seed_supported, rt.reasoning_supported = facts.seed_supported, facts.reasoning_supported
                             remote_pf = preflight.decide_remote(facts)
                         ok, why = remote_pf
+                        extra, info = self.budget_reasons(cell, task.id, rt)       # spend caps, per run: the ledger moves between runs
+                        why = [*why, *extra]
+                        ok = ok and not extra
+                        if ok and drift_base is None and info is not None:
+                            drift_base = (info.get("usage"), *self.ledger.totals())
                     else:
                         store = rt.model_store() or (Path(cell.model_name) if cell.runtime["kind"] == "llama-server" else None)
                         size = self._safe(rt.model_size)
@@ -183,6 +192,8 @@ class Bench:
                         recs.append(self._one_run(base_rec, cell, task, rt, rdir, n))
                     except rtmod.InfraError as e:
                         recs.append(self._finish(base_rec, "infra_error", rdir, reason=str(e)))
+            if remote_cell and drift_base is not None and not self.halted:
+                self._drift_check(cell, drift_base)
         finally:
             self._remote = None
             rt.stop()   # unloads only what this bench loaded, kills only what it launched
@@ -303,6 +314,55 @@ class Bench:
         if eff:
             rec["stack"]["sampling"]["in_effect"] = eff
 
+    def budget_reasons(self, cell: Cell, task_id: str, rt) -> tuple:
+        """(reasons, key data): why the next run of this task on this cell may not start, from the spend ledger and the key's own
+        limits. No [budget] table, a halted ledger, any cap that the run's projected cost would pass, a key with less credit left than
+        that, a free model without the day's requests: each a reason with its numbers. Nothing is reserved here."""
+        b = self.m.budget
+        if b is None:
+            return ["no [budget] table in the matrix: a remote cell never runs without its spend caps"], None
+        rid = cell.runtime["id"]
+        price = cell.model.get("price_per_m", {}).get(rid) or {}
+        free = cell.model_name.endswith(":free")
+        run_cap = b.run_cap(price.get("prompt"), price.get("completion"), rt.reasoning_supported)
+        try:
+            usd, reqs = self.ledger.projection(cell.id, task_id, run_cap, b.profile_requests)
+            why = self.ledger.check_run(b, self.session, run_cap, usd)
+        except ledgermod.LedgerError as e:
+            return [f"budget: {e}"], None
+        try:
+            info = remote.key_data(cell)
+        except remote.KeyRefused as e:
+            return [*why, str(e)], None
+        left = info.get("limit_remaining")
+        if isinstance(left, (int, float)) and not isinstance(left, bool) and left < usd - ledgermod.EPS:
+            why.append(f"credit: the key has {left:g} USD left under its own limit, this run is projected at {usd:.6f}")
+        if free:
+            quota = (info.get("free_model_daily_requests") or {}).get("remaining")
+            problem = preflight.free_quota_problem(quota if isinstance(quota, int) else None, reqs)
+            if problem:
+                why.append(problem)
+        return why, info
+
+    def _drift_check(self, cell: Cell, base: tuple) -> None:
+        """After a remote cell: the key's own usage against what the ledger holds for the same span. Spend the ledger did not see
+        halts the bench (and says so in the ledger, for every dispatcher): a route whose usage we failed to parse would otherwise
+        spend unseen."""
+        try:
+            now = remote.key_data(cell).get("usage")
+        except remote.KeyRefused:
+            return
+        usage0, settled0, held0 = base
+        if not all(isinstance(x, (int, float)) and not isinstance(x, bool) for x in (usage0, now)):
+            return
+        settled1, held1 = self.ledger.totals()
+        ds = settled1 - settled0
+        why = ledgermod.drift(ds, max(0.0, (settled1 + held1) - (settled0 + held0) - ds), now - usage0,
+                              self.m.budget.price_drift_pct if self.m.budget else 10.0)
+        if why:
+            self.halted = why
+            self.ledger.halt(why)
+
     def _leak_check(self, rec: dict, rdir: Path) -> Optional[str]:
         """After a remote run: is the key in the run dir, the runs file, the spend ledger, the runtime log or the record itself?
         Names the files, never the key. Anything found halts the matrix: the key must be rotated."""
@@ -320,13 +380,15 @@ class Bench:
         return None
 
     @staticmethod
-    def _apply_usage(rec: dict, rdir: Path) -> Optional[str]:
+    def _usage_lines(rdir: Path) -> Optional[List[dict]]:
+        f = rdir / "usage.jsonl"
+        return [json.loads(l) for l in f.read_text().splitlines() if l.strip()] if f.exists() else None
+
+    @staticmethod
+    def _apply_usage(rec: dict, lines: List[dict]) -> Optional[str]:
         """A remote run's usage lines summed into its record: tokens, cost, the providers that served it. Returns the reason when a
         provider other than the pin served a request (such a run is not comparable, whatever the gate said)."""
-        f = rdir / "usage.jsonl"
-        if not f.exists():
-            return None
-        s = usagemod.summarize([json.loads(l) for l in f.read_text().splitlines() if l.strip()], rec["stack"]["runtime"]["endpoint_tag"])
+        s = usagemod.summarize(lines, rec["stack"]["runtime"]["endpoint_tag"])
         rec["metrics"].update(s.metrics)
         if s.providers:
             rec["stack"]["runtime"]["providers_served"] = s.providers
@@ -338,9 +400,16 @@ class Bench:
 
     def _finish(self, rec: dict, status: str, rdir: Path, reason: Optional[str] = None, **outcome) -> dict:
         if self._remote is not None:
-            mismatch = self._apply_usage(rec, rdir)
-            if mismatch:
-                status, reason = "infra_error", mismatch
+            lines = self._usage_lines(rdir)
+            if lines is not None:
+                mismatch = self._apply_usage(rec, lines)
+                v = usagemod.verdict(lines, status)
+                if mismatch:
+                    status, reason = "infra_error", mismatch
+                elif v and v.status != status:
+                    status, reason = v.status, v.reason
+                if v and v.halt:      # a cap the whole bench spends against: nothing more runs
+                    self.halted = self.halted or v.halt
             leak = self._leak_check(rec, rdir)
             if leak:
                 status, reason, self.halted = "infra_error", leak, leak
@@ -387,13 +456,21 @@ class Bench:
             before = rt.counters()
             shape_args = {}
             if not rt.local:     # what this run is pinned to, written beside the run's other artifacts so the record can prove it
+                shape = remote.shape_for(cell, self.m.sampling, f"mb-{rec['run_id']}", rt.seed_supported, self.m.budget, rt.reasoning_supported)
                 shape_file = rdir / "shape.json"
-                shape_file.write_text(remote.shape_for(cell, self.m.sampling, f"mb-{rec['run_id']}", rt.seed_supported).to_json())
+                shape_file.write_text(shape.to_json())
                 rec["artifacts"]["shape"] = str(shape_file)
+                b = self.m.budget
+                budget_file = rdir / "budget.json"
+                budget_file.write_text(ledgermod.RunBudget(
+                    run=rec["run_id"], cell=cell.id, task=task.id, session=self.session, total=b.total_usd, session_cap=b.session_usd,
+                    week=b.week_usd, run_cap=b.run_cap(shape.price_prompt, shape.price_completion, rt.reasoning_supported),
+                    max_requests=b.max_requests_per_run, retries=b.retries, free_rpm=b.free_rpm if shape.free else None).to_json())
+                rec["artifacts"]["budget"] = str(budget_file)
                 usage_file = rdir / "usage.jsonl"
                 usage_file.touch(mode=0o600)       # a run that sent nothing still has its (empty) usage: requests = 0
                 rec["artifacts"]["usage"] = str(usage_file)
-                shape_args = {"shape": shape_file, "usage": usage_file}
+                shape_args = {"shape": shape_file, "usage": usage_file, "ledger": self.ledger.path, "budget": budget_file}
             with (VramSampler(self.probe.vram_used_mib) if rt.local else NoVram()) as vram:
                 try:
                     with self.sandbox.bridge(run.bridge_dir, port if rt.local else None, cell.runtime["kind"], rdir / "bridge.jsonl",

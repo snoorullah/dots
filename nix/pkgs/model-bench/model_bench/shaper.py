@@ -38,8 +38,9 @@ class Shape:
     temperature: float
     seed: Optional[int]                # None: the endpoint does not list `seed`, so none is sent
     session_id: str                    # one per run: the cache-affinity key
-    max_tokens: int = MAX_TOKENS
+    max_tokens: int = MAX_TOKENS       # from the matrix's [budget]
     price_margin: float = PRICE_MARGIN
+    reasoning_max_tokens: Optional[int] = None    # sent as reasoning.max_tokens where the pinned endpoint lists reasoning
 
     def __post_init__(self):
         if not self.model or not self.pin or not self.session_id:
@@ -48,8 +49,8 @@ class Shape:
             raise ValueError(f"model {self.model} carries a routing suffix the bench never uses")
         if not self.free and (self.price_prompt is None or self.price_completion is None):
             raise ValueError("a paid model needs price_prompt and price_completion (the max_price ceiling comes from them)")
-        if self.max_tokens < 1 or self.price_margin < 1:
-            raise ValueError("max_tokens must be >= 1 and price_margin >= 1")
+        if self.max_tokens < 1 or self.price_margin < 1 or (self.reasoning_max_tokens is not None and self.reasoning_max_tokens < 1):
+            raise ValueError("max_tokens must be >= 1, price_margin >= 1 and reasoning_max_tokens, when set, >= 1")
 
     @property
     def free(self) -> bool:
@@ -135,6 +136,11 @@ def shape(body: Any, spec: Shape) -> Dict[str, Any]:
             out["max_tokens"] = min(req.max_tokens, spec.max_tokens)
     else:
         out["max_tokens"] = min(req.max_tokens if req.max_tokens is not None else spec.max_tokens, spec.max_tokens)
+    if spec.reasoning_max_tokens is not None:     # the output cap includes the reasoning, so the reasoning cap sits under it
+        out.pop("reasoning", None)
+        room = min(out[k] for k in ("max_tokens", "max_completion_tokens") if k in out) - 1
+        if min(spec.reasoning_max_tokens, room) >= 1:
+            out["reasoning"] = {"max_tokens": min(spec.reasoning_max_tokens, room)}
     out["temperature"] = spec.temperature
     if spec.seed is not None:
         out["seed"] = spec.seed

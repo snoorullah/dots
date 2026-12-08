@@ -17,6 +17,17 @@ strict = true            # a reading that cannot be taken refuses
 temperature = 0
 seed = 42
 
+# Spend caps for the openrouter runtime, in USD (public: only numbers). A remote cell is refused without this table. The ledger
+# (spend.jsonl, one lock for every dispatcher) reserves each request's worst case BEFORE it is sent and refuses a run when
+# spent + reserved + projected would pass any cap. The key's own `limit` (5) sits above total_usd as the backstop.
+[budget]
+total_usd = 4.75          # the whole test: the ledger stops here, not at the key's 5.00
+session_usd = 3.0         # one work session, login to logout (the session id is an input: --session or $MODEL_BENCH_SESSION)
+week_usd = 15.0           # one ISO week, Monday 00:00 UTC
+max_tokens = 4096         # per request; the shaper clamps whatever the agent asks for
+reasoning_max_tokens = 2048   # sent as reasoning.max_tokens where the pinned endpoint lists reasoning
+max_requests_per_run = 30     # every HTTP request counts, the agent's own retries included
+
 # ---- models. `names` maps a runtime id to the model name (ollama) or GGUF path (llama-server).
 [[model]]
 id = "qwen3-coder-30b"
@@ -142,6 +153,24 @@ require_gpu = true
 # --temp 0 / --seed 42 are the server defaults for requests that send no sampling of their own.
 launch = ["~/models/llama-cpp-cuda-1.1.1/bin/llama-server", "-m", "{model}", "--host", "127.0.0.1", "--port", "{port}", "-ngl", "all", "-c", "32768",
           "--jinja", "--metrics", "--temp", "0", "--seed", "42"]
+
+# The remote runtime: the one outbound TLS connection is the bridge host's, the key file is read there and nowhere else.
+# A model gets a cell here only with its pin (endpoint_tag), its price (price_per_m, USD per 1M tokens; none for a :free id) and
+# its lane. Example, kept as a comment because endpoint tags change daily and are re-read from /endpoints before every stage:
+#   [[model]]
+#   id = "flint-free"
+#   quant = "bf16"
+#   names = { openrouter = "recursive/flint-v1.1:free" }
+#   endpoint_tag = { openrouter = "recursive/bf16" }
+#   lane = { openrouter = "public" }
+[[runtime]]
+id = "openrouter"
+kind = "openrouter"
+endpoint = "http://127.0.0.1:{port}"
+health = "/v1/models"
+upstream = "https://openrouter.ai/api"
+key_env = "MODEL_BENCH_OPENROUTER_KEY_FILE"
+request_timeout_s = 600
 
 # ---- agents. Flags below were read from `pi --help` (0.85.1) and `claude --help` (2.1.289).
 [[agent]]

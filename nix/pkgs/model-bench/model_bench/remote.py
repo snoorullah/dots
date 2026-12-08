@@ -13,6 +13,7 @@ from typing import Iterable, List, Optional
 from urllib.parse import quote
 
 from .bridge import UpstreamError, key_forms, load_key_file, parse_upstream
+from .ledger import Budget
 from .matrix import Cell, Lane
 from .preflight import RemoteFacts
 from .shaper import Shape
@@ -106,13 +107,38 @@ def fetch_zdr_tags(cfg: dict) -> Optional[set]:
     return {r["tag"] for r in rows if isinstance(r, dict) and isinstance(r.get("tag"), str)} if isinstance(rows, list) else None
 
 
-def gather(cell: Cell, sandbox, binds=()) -> RemoteFacts:
+def key_data(cell: Cell) -> dict:
+    """The key's own `data` (limit, remaining, usage, free-tier quota), read host side with the key. KeyRefused when it cannot be read or
+    is a management key."""
+    cfg = cell.runtime
+    path = os.environ.get(cfg["key_env"])
+    if not path:
+        raise KeyRefused(f"{cfg['key_env']} is not set: it must hold the path of the key file")
+    return check_key(cfg["upstream"], path, bool(cfg.get("insecure_upstream", False)))
+
+
+def fetch_generation_cost(cfg: dict, key_file, gen: str, timeout: float = 15.0) -> Optional[float]:
+    """What OpenRouter charged for one generation (`total_cost`, USD), read host side with the key: the way an aborted or cost-less
+    request is settled. None when it cannot be read; the request then stays charged at its reservation."""
+    try:
+        key = load_key_file(str(key_file))
+        up = parse_upstream(cfg["upstream"], key, bool(cfg.get("insecure_upstream", False)))
+        url = f"{'https' if up.tls else 'http'}://{up.host}:{up.port}{up.prefix}/v1/generation?id={quote(gen, safe='')}"
+        request = urllib.request.Request(url, headers={"Authorization": f"Bearer {key}", "Accept": "application/json"})
+        with urllib.request.urlopen(request, timeout=timeout) as r:
+            cost = json.loads(r.read(1 << 20))["data"]["total_cost"]
+    except (UpstreamError, OSError, ValueError, KeyError, TypeError):
+        return None
+    return float(cost) if isinstance(cost, (int, float)) and not isinstance(cost, bool) and cost >= 0 else None
+
+
+def gather(cell: Cell, sandbox, binds=(), budget: Optional[Budget] = None) -> RemoteFacts:
     """Read what a remote cell's preflight decides on. Host side only; the key file is read here and nowhere else."""
     cfg, rid = cell.runtime, cell.runtime["id"]
     insecure = bool(cfg.get("insecure_upstream", False))
     key_env = cfg["key_env"]
     path = os.environ.get(key_env)
-    problem, remaining = None, None
+    problem, remaining, usage = None, None, None
     if not path:
         problem = f"{key_env} is not set: it must hold the path of the key file"
     else:
@@ -121,23 +147,32 @@ def gather(cell: Cell, sandbox, binds=()) -> RemoteFacts:
             try:
                 info = check_key(cfg["upstream"], path, insecure)
                 remaining = info.get("limit_remaining")
+                usage = info.get("usage")
             except KeyRefused as e:
                 problem = str(e)
     endpoints = fetch_endpoints(cfg, cell.model_name)
     pin = cell.model["endpoint_tag"][rid]
     hit = next((e for e in endpoints or [] if e.get("tag") == pin), {})
-    return RemoteFacts(lane=cell.lane, free=cell.model_name.endswith(":free"), pin_tag=pin,
+    price = cell.model.get("price_per_m", {}).get(rid)
+    return RemoteFacts(pinned_price=(price["prompt"], price["completion"]) if price else None,
+                       price_drift_pct=budget.price_drift_pct if budget else 10.0,
+                       reasoning_supported="reasoning" in (hit.get("supported_parameters") or []),
+                       key_usage=float(usage) if isinstance(usage, (int, float)) and not isinstance(usage, bool) else None,
+                       lane=cell.lane, free=cell.model_name.endswith(":free"), pin_tag=pin,
                        quant=cell.model.get("quant"), key_problem=problem,
                        key_limit_remaining=float(remaining) if isinstance(remaining, (int, float)) else None,
                        endpoints=endpoints, zdr_tags=fetch_zdr_tags(cfg) if cell.lane is Lane.COMPANY else None,
                        sandbox=sandbox.verdict(), seed_supported="seed" in (hit.get("supported_parameters") or []))
 
 
-def shape_for(cell: Cell, sampling: dict, session_id: str, seed_supported: bool) -> Shape:
-    """The per-run pin the bridge host applies: this cell's model, endpoint, lane and price, this run's session, and the sampling
-    the matrix asks for (the seed only where the endpoint honours one)."""
+def shape_for(cell: Cell, sampling: dict, session_id: str, seed_supported: bool, budget: Optional[Budget] = None,
+              reasoning_supported: bool = False) -> Shape:
+    """The per-run pin the bridge host applies: this cell's model, endpoint, lane and price, this run's session, the sampling
+    the matrix asks for (the seed only where the endpoint honours one) and the token caps of the [budget] (the reasoning cap only
+    where the endpoint lists reasoning)."""
+    caps = {"max_tokens": budget.max_tokens, "reasoning_max_tokens": budget.reasoning_max_tokens if reasoning_supported else None} if budget else {}
     rid = cell.runtime["id"]
     price = cell.model.get("price_per_m", {}).get(rid, {})
     return Shape(model=cell.model_name, pin=cell.model["endpoint_tag"][rid], lane=cell.lane, quantization=cell.model.get("quant"),
                  price_prompt=price.get("prompt"), price_completion=price.get("completion"),
-                 temperature=float(sampling["temperature"]), seed=int(sampling["seed"]) if seed_supported else None, session_id=session_id)
+                 temperature=float(sampling["temperature"]), seed=int(sampling["seed"]) if seed_supported else None, session_id=session_id, **caps)

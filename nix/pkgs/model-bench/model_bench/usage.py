@@ -235,6 +235,34 @@ def _billing_unknown(l: dict) -> bool:
     return "cost" not in l
 
 
+@dataclass
+class Verdict:
+    """What the usage lines say about how a run ended, when that is not the agent's doing: the status to record, why, and (when a cap
+    shared with other dispatchers was hit) the reason to halt the whole bench."""
+    status: str
+    reason: str
+    halt: Optional[str] = None
+
+
+# the caps more than one dispatcher spends against: hitting one stops the whole bench, not just this run
+SHARED_SCOPES = ("total", "session", "week", "halt")
+
+
+def verdict(lines: List[dict], status: str) -> Optional[Verdict]:
+    """A request the bridge refused for budget is the run's own cap (`run`, `requests`) or a shared one. Either way the agent got no
+    answer, so a run that did not pass is `infra_error`, not a quality number. A run that passed anyway keeps its pass; a shared cap
+    halts the bench regardless."""
+    denied = [l for l in lines if "denied" in l]
+    if not denied:
+        return None
+    first = next((l for l in denied if l.get("scope") in SHARED_SCOPES), denied[0])
+    text = first["denied"]
+    halt = text if first.get("scope") in SHARED_SCOPES else None
+    if status == "pass" and not halt:
+        return None
+    return Verdict("infra_error" if status != "pass" else status, text, halt)
+
+
 def summarize(lines: List[dict], pin_tag: str) -> Summary:
     """The run's metrics from its usage lines (a line the bridge denied is not a request): token classes summed where any request
     carried them, `cost_usd` only when every request's cost is known."""

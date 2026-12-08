@@ -40,6 +40,8 @@ ap.add_argument("--serve-as")
 ap.add_argument("--cost", type=float, default=0.000001)
 ap.add_argument("--key-usage-scale", type=float, default=1.0)
 ap.add_argument("--generation-cost", type=float, default=0.000001)
+ap.add_argument("--peek", help="a file whose text at the moment each POST arrives is stored in that request's reqlog row as `peek`")
+ap.add_argument("--free-remaining", type=int, help="GET /api/v1/key reports free_model_daily_requests.remaining = N")
 ap.add_argument("--endpoints", default='[{"tag": "siliconflow/fp8", "quantization": "fp8", "pricing": {"prompt": "0.00000007", "completion": "0.00000028"}}]')
 ap.add_argument("--zdr", default='["siliconflow/fp8"]')
 ap.add_argument("--sse-delay", type=float, default=0.01)
@@ -115,6 +117,11 @@ class H(BaseHTTPRequestHandler):
         if args.reqlog:
             row = {"method": method, "path": self.path, "headers": {k.lower(): v for k, v in self.headers.items()},
                    "body": raw.decode("utf-8", "replace")}
+            if args.peek and method == "POST":
+                try:
+                    row["peek"] = open(args.peek).read()
+                except OSError:
+                    row["peek"] = None
             with LOCK, open(args.reqlog, "a") as f:
                 f.write(json.dumps(row) + "\n")
 
@@ -153,8 +160,9 @@ class H(BaseHTTPRequestHandler):
         if path == "/api/v1/key":
             with LOCK:
                 used = SERVED["cost"] * args.key_usage_scale
+            extra = {"free_model_daily_requests": {"used": 0, "limit": 1000, "remaining": args.free_remaining}} if args.free_remaining is not None else {}
             return self.send(200, {"data": {"label": "stub", "limit": 5, "usage": used, "limit_remaining": 5 - used,
-                                            "is_free_tier": False, "is_management_key": args.mode == "mgmt"}})
+                                            "is_free_tier": False, "is_management_key": args.mode == "mgmt", **extra}})
         self.send(404, {"error": {"message": "not found"}})
 
     def fail(self):

@@ -12,6 +12,8 @@ from pathlib import Path
 from typing import Dict, List, Optional
 from urllib.parse import urlsplit
 
+from .ledger import Budget
+
 PLACEHOLDERS = {"prompt", "endpoint", "model_name", "model", "port", "host", "agent_dir", "workdir",
                 "max_turns", "temperature", "seed"}
 TURN_COUNTERS = ("pi-json", "claude-stream-json", "none")
@@ -59,6 +61,7 @@ class Matrix:
     excludes: List[dict]
     preflight: dict
     sampling: dict
+    budget: Optional[Budget] = None      # the spend caps: a remote cell is refused without them
 
 
 def _check_pins(m: dict, kinds: dict) -> None:
@@ -219,8 +222,14 @@ def load_matrix(path: Path) -> Matrix:
                 raise MatrixError(f"exclude names unknown {k} {v}")
         if not any(k in ids for k in e):
             raise MatrixError(f"exclude {e} names no model, runtime or agent")
+    budget = None
+    if "budget" in d:
+        try:
+            budget = Budget.from_table(d["budget"])
+        except ValueError as e:
+            raise MatrixError(str(e))
     return Matrix(models, runtimes, agents, excludes, {**PREFLIGHT_DEFAULTS, **d.get("preflight", {})},
-                  {"temperature": 0, "seed": 42, **d.get("sampling", {})})
+                  {"temperature": 0, "seed": 42, **d.get("sampling", {})}, budget)
 
 
 def _hash(cell: dict) -> str:

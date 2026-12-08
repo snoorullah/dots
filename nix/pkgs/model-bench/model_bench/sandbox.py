@@ -314,7 +314,7 @@ class Sandbox:
     def bridge(self, bridge_dir: Path, port: Optional[int], kind: str, log: Optional[Path] = None,
                capture_dir: Optional[Path] = None, upstream: Optional[str] = None, key_env: Optional[str] = None,
                insecure_upstream: bool = False, shape: Optional[Path] = None, max_body_bytes: Optional[int] = None,
-               usage: Optional[Path] = None) -> Iterator[Path]:
+               usage: Optional[Path] = None, ledger: Optional[Path] = None, budget: Optional[Path] = None) -> Iterator[Path]:
         """The host half of the bridge: an HTTP-aware forwarder that lets only `kind`'s allowlisted requests through.
         A local kind forwards to 127.0.0.1:`port`. A remote kind forwards to `upstream` over TLS with the key read from the
         file whose path is in the environment variable `key_env`; that variable reaches the bridge host and nothing else."""
@@ -329,6 +329,8 @@ class Sandbox:
                 *(["--insecure-upstream"] if insecure_upstream else []),
                 *(["--shape", str(shape)] if shape else []),
                 *(["--usage", str(usage)] if usage else []),
+                *(["--ledger", str(ledger)] if ledger else []),
+                *(["--budget", str(budget)] if budget else []),
                 *(["--max-body-bytes", str(max_body_bytes)] if max_body_bytes else []),
                 *(["--log", str(log)] if log else []),
                 *(["--capture-bodies", str(capture_dir)] if capture_dir else [])]

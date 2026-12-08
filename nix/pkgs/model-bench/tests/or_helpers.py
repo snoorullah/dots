@@ -74,11 +74,34 @@ class FakeOpenRouter:
         self.proc.wait()
 
 
-def or_matrix_text(upstream: str, models=None, agents=None, runtime_extra="") -> str:
+BUDGET = {"total_usd": 4.75, "session_usd": 3.0, "week_usd": 15.0}
+
+
+def spend_args(dir_: Path, **over) -> dict:
+    """The ledger, usage and budget files a remote bridge host needs, for a test that starts the host itself (Sandbox.bridge kwargs)."""
+    from model_bench.ledger import RunBudget
+    rb = dict(run="run-1", cell="m/openrouter/a", task="t1", session="s1", total=4.75, session_cap=3.0, week=15.0, run_cap=0.05, max_requests=30, retries=0)
+    rb.update(over)
+    d = Path(dir_)
+    budget = d / "budget.json"
+    budget.write_text(RunBudget(**rb).to_json())
+    return {"ledger": d / "spend.jsonl", "usage": d / "usage.jsonl", "budget": budget}
+
+
+def spend_argv(dir_: Path, **over) -> list:
+    """The same as host argv, for a test that runs `bridge.py host` itself."""
+    a = spend_args(dir_, **over)
+    return ["--ledger", str(a["ledger"]), "--usage", str(a["usage"]), "--budget", str(a["budget"])]
+
+
+def or_matrix_text(upstream: str, models=None, agents=None, runtime_extra="", budget=BUDGET) -> str:
     """A matrix with one openrouter runtime (pointing at the stub over plain http, loopback), `models` (dicts: id, name, tag,
     quant, lane, price; a key set to None is left out of the matrix) and `agents` (dicts: id, mode, extra argv text, tasks).
     Every field a test does not name takes the plain public default."""
-    t = f"""[[runtime]]
+    t = ""
+    if budget is not None:
+        t += "[budget]\n" + "".join(f"{k} = {v}\n" for k, v in budget.items()) + "\n"
+    t += f"""[[runtime]]
 id = "openrouter"
 kind = "openrouter"
 endpoint = "http://127.0.0.1:{{port}}"

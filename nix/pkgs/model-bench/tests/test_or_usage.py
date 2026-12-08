@@ -15,7 +15,7 @@ from unittest import mock
 
 from model_bench import usage
 from model_bench.sandbox import Sandbox
-from tests.or_helpers import KEY_ENV, FakeOpenRouter, RemoteBenchCase, make_key, write_shape
+from tests.or_helpers import KEY_ENV, FakeOpenRouter, RemoteBenchCase, make_key, spend_args, write_shape
 from tests.test_bridge import exchange, req
 
 CHAT_STREAM = json.dumps({"model": "m", "stream": True, "messages": [{"role": "user", "content": "x"}]}).encode()
@@ -194,9 +194,12 @@ class Bridge(unittest.TestCase):
     def host(self, mode="ok", args=()):
         fake = FakeOpenRouter(self.tmp, mode=mode, args=args)
         self.addCleanup(fake.stop)
-        self.usage = self.tmp / f"usage-{fake.port}.jsonl"
+        d = self.tmp / f"h{fake.port}"
+        d.mkdir()
+        spend = spend_args(d)
+        self.usage = spend["usage"]
         cm = Sandbox().bridge(self.tmp / f"br{fake.port}", None, "openrouter", self.tmp / f"b{fake.port}.jsonl", upstream=fake.upstream, key_env=KEY_ENV,
-                              insecure_upstream=True, shape=write_shape(self.tmp), usage=self.usage)
+                              insecure_upstream=True, shape=write_shape(self.tmp), **spend)
         sock = cm.__enter__()
         self.addCleanup(cm.__exit__, None, None, None)
         return fake, sock

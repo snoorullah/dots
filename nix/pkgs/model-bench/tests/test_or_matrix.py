@@ -98,15 +98,34 @@ class MatrixShape(unittest.TestCase):
             load_text(or_matrix_text("http://127.0.0.1:9/api").replace("insecure_upstream = true\n", ""))
         self.assertTrue(load_text(or_matrix_text("http://127.0.0.1:9/api")))
 
+    def test_a_budget_table_becomes_the_matrixs_caps(self):
+        m = load(budget={"total_usd": 4.75, "session_usd": 3, "week_usd": 15, "max_tokens": 2048, "reasoning_max_tokens": 1024})
+        self.assertEqual((m.budget.total_usd, m.budget.session_usd, m.budget.week_usd, m.budget.max_tokens), (4.75, 3, 15, 2048))
+        self.assertIsNone(load(budget=None).budget, "no table, no caps: a remote cell is refused at preflight")
+
+    def test_a_broken_budget_table_is_a_matrix_error(self):
+        for bad in ({"total_usd": 4.75, "session_usd": 3}, {"total_usd": 0, "session_usd": 3, "week_usd": 15},
+                    {"total_usd": 4.75, "session_usd": 3, "week_usd": 15, "reasoning_max_tokens": 9999}):
+            with self.subTest(bad=bad):
+                with self.assertRaises(M.MatrixError) as cm:
+                    load(budget=bad)
+                self.assertIn("budget", str(cm.exception))
+
     def test_the_shipped_matrix_loads_and_never_sets_the_insecure_flag(self):
         p = Path(M.__file__).resolve().parent.parent / "matrix.toml"
         self.assertNotIn("insecure_upstream", p.read_text())
-        self.assertTrue(M.load_matrix(p))
+        m = M.load_matrix(p)
+        self.assertEqual((m.budget.total_usd, m.budget.session_usd, m.budget.week_usd, m.budget.max_requests_per_run), (4.75, 3.0, 15.0, 30))
+
+
+def ep(prompt="0.00000007", completion="0.00000028", **kw) -> dict:
+    """A listed endpoint: its pin, quantization and price per token (strings, as the API gives them)."""
+    return {"tag": "siliconflow/fp8", "quantization": "fp8", "pricing": {"prompt": prompt, "completion": completion}, **kw}
 
 
 def facts(**kw) -> preflight.RemoteFacts:
     base = dict(lane=Lane.PUBLIC, free=False, pin_tag="siliconflow/fp8", quant="fp8", key_problem=None, key_limit_remaining=5.0,
-                endpoints=[{"tag": "siliconflow/fp8", "quantization": "fp8"}], zdr_tags={"siliconflow/fp8"}, sandbox=[])
+                endpoints=[ep()], zdr_tags={"siliconflow/fp8"}, sandbox=[], pinned_price=(0.07, 0.28))
     base.update(kw)
     return preflight.RemoteFacts(**base)
 
@@ -122,7 +141,7 @@ class RemotePreflightDecision(unittest.TestCase):
         for kw, word in ((dict(sandbox=["sandbox unusable: x"]), "sandbox"), (dict(key_problem="key file is visible"), "key file"),
                          (dict(key_limit_remaining=0.0), "credit"), (dict(endpoints=None), "unmeasured"),
                          (dict(endpoints=[{"tag": "other/fp8", "quantization": "fp8"}]), "siliconflow/fp8"),
-                         (dict(endpoints=[{"tag": "siliconflow/fp8", "quantization": "bf16"}]), "quantization")):
+                         (dict(endpoints=[ep(quantization="bf16")]), "quantization")):
             with self.subTest(**{k: v for k, v in kw.items()}):
                 ok, why = preflight.decide_remote(facts(**kw))
                 self.assertFalse(ok)
@@ -137,6 +156,54 @@ class RemotePreflightDecision(unittest.TestCase):
                 ok, why = preflight.decide_remote(facts(**co, **kw))
                 self.assertFalse(ok)
                 self.assertTrue(all(w.startswith("privacy:") for w in why) and why, why)
+
+    # L6
+    def test_price_drift_over_ten_percent_refuses_with_both_prices(self):
+        for kw, drifted in ((dict(), False), (dict(prompt="0.000000077", completion="0.000000308"), False),     # exactly +10%: allowed
+                            (dict(prompt="0.0000000771"), True), (dict(completion="0.00000032"), True),
+                            (dict(prompt="0.00000003", completion="0.00000028"), True),                          # a cut is a drift too: the pin is stale
+                            (dict(prompt="0.00000007", completion="0.00000028", ), False)):
+            with self.subTest(**kw):
+                ok, why = preflight.decide_remote(facts(endpoints=[ep(**kw)]))
+                self.assertEqual(not ok, drifted, why)
+                if drifted:
+                    self.assertEqual(len(why), 1)
+                    self.assertTrue(why[0].startswith("price drift:"), why)
+                    self.assertIn("0.07", why[0])
+                    self.assertIn("0.28", why[0])
+        ok, why = preflight.decide_remote(facts(endpoints=[ep(prompt="0.00000015")]))
+        self.assertIn("0.15 / 0.28", why[0])
+        self.assertIn("matrix pins 0.07 / 0.28", why[0])
+
+    def test_the_drift_allowance_is_the_budgets_not_a_constant(self):
+        ok, _ = preflight.decide_remote(facts(endpoints=[ep(prompt="0.00000008")], price_drift_pct=20.0))
+        self.assertTrue(ok)
+        ok, _ = preflight.decide_remote(facts(endpoints=[ep(prompt="0.00000008")], price_drift_pct=5.0))
+        self.assertFalse(ok)
+
+    def test_an_endpoint_without_a_readable_price_refuses_rather_than_assume(self):
+        for e in (ep() | {"pricing": None}, {k: v for k, v in ep().items() if k != "pricing"}, ep(prompt="free"), ep(completion="-1")):
+            with self.subTest(e=e):
+                ok, why = preflight.decide_remote(facts(endpoints=[e]))
+                self.assertFalse(ok)
+                self.assertTrue(any("price" in w and "unmeasured" in w for w in why), why)
+
+    def test_a_free_model_must_list_a_zero_price(self):
+        free = dict(free=True, pinned_price=None)
+        self.assertEqual(preflight.decide_remote(facts(endpoints=[ep("0", "0")], **free)), (True, []))
+        ok, why = preflight.decide_remote(facts(endpoints=[ep("0.0000001", "0")], **free))
+        self.assertFalse(ok)
+        self.assertTrue(why[0].startswith("price drift:"), why)
+        self.assertIn("free", why[0])
+
+    # T29
+    def test_free_quota_guard_is_a_pure_check_on_remaining_against_projected_requests(self):
+        self.assertIsNone(preflight.free_quota_problem(1000, 8))
+        self.assertIsNone(preflight.free_quota_problem(8, 8))
+        self.assertIsNone(preflight.free_quota_problem(None, 8), "the key reports no free quota (not a free key): nothing to guard")
+        why = preflight.free_quota_problem(5, 8)
+        self.assertIn("5 requests left", why)
+        self.assertIn("8", why)
 
     def test_the_public_lane_does_not_ask_for_the_zdr_list(self):
         self.assertEqual(preflight.decide_remote(facts(zdr_tags=None)), (True, []))

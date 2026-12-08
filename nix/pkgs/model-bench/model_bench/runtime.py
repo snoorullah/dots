@@ -481,6 +481,7 @@ class OpenRouter(Runtime):
         self.endpoint = self.cfg["endpoint"].replace("{port}", str(self.port))
         self.facts = {"upstream": self.cfg["upstream"]}
         self.seed_supported = False       # set by the runner from the pinned endpoint's supported_parameters
+        self.reasoning_supported = False  # likewise: the shaper caps reasoning only where the endpoint lists it
 
     def sampling_in_effect(self) -> dict:
         eff = {"temperature": self.sampling["temperature"], "seed_supported": self.seed_supported}

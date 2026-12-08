@@ -110,6 +110,48 @@ class RemoteFacts:
     zdr_tags: Optional[Set[str]]               # the endpoint tags on the zero-data-retention list (read for the company lane only)
     sandbox: List[str]                         # sandbox.verdict()
     seed_supported: bool = False               # the pinned endpoint lists `seed` among its supported parameters
+    reasoning_supported: bool = False          # the pinned endpoint lists `reasoning`: the shaper may cap it
+    pinned_price: Optional[Tuple[float, float]] = None    # the matrix's price_per_m, (prompt, completion) USD per 1M tokens; None for :free
+    price_drift_pct: float = 10.0              # how far the live price may be from the pinned one before the cell is refused
+    key_usage: Optional[float] = None          # the key's all-time `usage`, USD, read when the facts were gathered
+    free_remaining: Optional[int] = None       # free-tier requests the key may still make today (None: not reported)
+
+
+def _per_m(v) -> Optional[float]:
+    """An endpoint's price per token, as the API gives it (a decimal string), in USD per 1M tokens; None when it cannot be read."""
+    try:
+        x = float(v) * 1e6
+    except (TypeError, ValueError):
+        return None
+    return x if x >= 0 and x == x and x != float("inf") else None
+
+
+def price_problem(f: RemoteFacts, hit: dict) -> Optional[str]:
+    """Why the live price of the pinned endpoint refuses the cell: unreadable, a free model that is priced, or a price further from the
+    matrix's than the allowance in either direction (a cut means the pin is stale as surely as a rise means it is dear)."""
+    live = hit.get("pricing") if isinstance(hit.get("pricing"), dict) else {}
+    lp, lc = _per_m(live.get("prompt")), _per_m(live.get("completion"))
+    if lp is None or lc is None:
+        return (f"unmeasured: the price of endpoint {f.pin_tag} (a price that cannot be read cannot be checked against the matrix's; "
+                f"strict preflight refuses without it)")
+    if f.pinned_price is None:
+        if lp > 0 or lc > 0:
+            return (f"price drift: endpoint {f.pin_tag} lists {lp:.4g} / {lc:.4g} USD per 1M tokens (prompt / completion) "
+                    f"for a model the matrix runs free: a free cell may not be billed")
+        return None
+    pp, pc = f.pinned_price
+    worst = max((abs(l - p) / p * 100 if p > 0 else (float("inf") if l > 0 else 0.0)) for l, p in ((lp, pp), (lc, pc)))
+    if round(worst, 6) > f.price_drift_pct:
+        return (f"price drift: endpoint {f.pin_tag} lists {lp:.4g} / {lc:.4g} USD per 1M tokens (prompt / completion), "
+                f"the matrix pins {pp:.4g} / {pc:.4g}: {worst:.0f}% apart, over the {f.price_drift_pct:g}% allowed")
+    return None
+
+
+def free_quota_problem(remaining: Optional[int], projected_requests: int) -> Optional[str]:
+    """Why a free-model run is refused for want of daily quota (None: fine, or the key reports no free quota to guard)."""
+    if remaining is None or remaining >= projected_requests:
+        return None
+    return f"free tier: {remaining} requests left today, this run is projected at {projected_requests}"
 
 
 def decide_remote(f: RemoteFacts) -> Tuple[bool, List[str]]:
@@ -125,8 +167,12 @@ def decide_remote(f: RemoteFacts) -> Tuple[bool, List[str]]:
         hit = next((e for e in f.endpoints if e.get("tag") == f.pin_tag), None)
         if hit is None:
             why.append(f"pinned endpoint {f.pin_tag} is not offered for this model (offered: {sorted(str(e.get('tag')) for e in f.endpoints)})")
-        elif f.quant and hit.get("quantization") not in (None, f.quant):
-            why.append(f"quantization: the matrix pins {f.quant}, endpoint {f.pin_tag} serves {hit.get('quantization')}")
+        else:
+            if f.quant and hit.get("quantization") not in (None, f.quant):
+                why.append(f"quantization: the matrix pins {f.quant}, endpoint {f.pin_tag} serves {hit.get('quantization')}")
+            problem = price_problem(f, hit)
+            if problem:
+                why.append(problem)
     if f.lane is Lane.COMPANY:
         if f.free:
             why.append("privacy: a free model is not allowed on the company lane (free endpoints may keep and train on prompts)")

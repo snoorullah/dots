@@ -7,7 +7,8 @@ task's own gate, record everything. Every number it prints comes from a recorded
 model-bench preflight [--matrix F] [--cells GLOB...]   read the machine; exit 3 if a run would be refused
 model-bench validate <task-id> | --all                 gate fails on base, passes with the reference, reference in scope
 model-bench vet <file.gguf> [--sha256 H] [--json]      sha256 pin, bytes after the last tensor, chat-template scan; exit 1 on a finding
-model-bench run [--matrix F] [--tasks a,b] [--cells GLOB...] [--repeat 3]
+model-bench run [--matrix F] [--tasks a,b] [--cells GLOB...] [--repeat 3] [--session ID]
+model-bench ledger show | clear-halt --why TEXT | reconcile   the spend ledger (OpenRouter cells): totals, the way out of a halt, settle open reservations
 model-bench report [--json] [--runs F]                 cell x task-shape table, each number with its run ids
 ```
 
@@ -19,6 +20,7 @@ model-bench report [--json] [--runs F]                 cell x task-shape table, 
 | private tasks | `~/.config/dots-work/model-bench/tasks/` only, never in the repo |
 | matrix | `matrix.toml` (`--matrix` for another) |
 | run records | `~/.local/state/model-bench/runs.jsonl`, artifacts in `runs/<run_id>/` |
+| spend ledger | `~/.local/state/model-bench/spend.jsonl` (append-only, one flock for every dispatcher) |
 
 ## A task
 
@@ -159,3 +161,25 @@ Not prevented: see `Known gaps` below.
 
 `bash tests/model-bench.sh` from the repo root. Real runtime and agents are never touched: the end-to-end
 test runs a local HTTP stub (`tests/fake_server.py`) and fake agents (`tests/fake_agent.py`).
+
+## Money: the OpenRouter lane
+
+The agent never sees the key, a price or the balance. Only the bridge host talks to the upstream, and it does it through the ledger.
+
+1. **Reserve first.** Before a billed request is sent, its worst case (`max_tokens` x completion price + the input estimate, both at
+   the pinned price plus the 10% `max_price` margin) is written to `spend.jsonl` and fsynced. `spent` = settled + open reservations.
+2. **Settle after.** The cost in the answer's `usage` replaces the reservation. A cut-off, dropped, mid-stream-errored or cost-less
+   request stays charged at its reservation until `model-bench ledger reconcile` reads the real charge from `/generation` (host
+   side, with the key). A 4xx the upstream refused costs nothing; a request that never left the machine is voided.
+3. **Caps, from `[budget]` in the matrix** (no table, no remote cell): total test cap, work-session cap, ISO-week cap, a per-run
+   cap (3x the unpadded profile, at least $0.005; $0 for a `:free` id) and 30 requests per run, retries included. A run is refused
+   when spent + reserved + projected would pass any of them; a request is denied (403, never sent) at the same test.
+4. **Retries** of a 429 or 5xx are the bridge's, at most `retries` times, each attempt with its own reservation inside the same caps.
+5. **A 402, or a 403 that names a limit, halts the whole bench** (a `halt` line in the ledger; every dispatcher stops).
+   `model-bench ledger clear-halt --why ...` is the only way out.
+6. **Price drift**: before each cell the live endpoint price is compared with `price_per_m`; more than `price_drift_pct` (10) apart refuses.
+7. **Key vs ledger**: after each cell the key's own `usage` growth is compared with what the ledger can account for; spend the ledger
+   did not see halts the bench.
+
+The work session (login to logout) is an input, not read from timetrack: pass `--session ID` (or `$MODEL_BENCH_SESSION`). Without it
+all spend counts against one shared `unattributed` session, which is the safe side.
