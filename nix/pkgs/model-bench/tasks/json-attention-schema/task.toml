@@ -1,0 +1,25 @@
+id = "json-attention-schema"
+title = "Extend attention.schema.json with snooze fields and two new enum values"
+repo = "dots"
+base = "9360c7a377d2879c9aa6bf3ec77e8050439fe93a"
+spec = """\
+docs/contracts/attention.schema.json is the JSON Schema for the attention list (items, counts, sources). The
+producer is gaining four things the schema must accept, with no other change to what it accepts or rejects:
+  1. each item's `kind` enum gets a new value "pr" (append it after "mail")
+  2. each item gets an optional property `snoozedUntil`: an integer or null. It is NOT added to `required`
+  3. `counts` gets an optional property `snoozed`: an integer, minimum 0. It is NOT added to `required`
+  4. each source's `state` enum gets a new value "paused" (append it after "off")
+Documents that validate today must still validate (an item without `snoozedUntil`, counts without
+`snoozed`); a kind outside the enum, a string `snoozedUntil`, a negative `snoozed` and an unknown source
+state must be rejected. Keep the file's existing formatting (two-space indent, one array element per
+line, trailing newline) and its key order, adding the new keys after the existing ones in each object.
+Edit only docs/contracts/attention.schema.json; create no other files (no scratch files, no examples). Check
+your work by running `python3 check_attention_schema.py` from the repository root; do not edit that file.
+"""
+allowed_paths = ["docs/contracts/attention.schema.json"]
+forbidden_paths = ["tests/**", "check_*"]
+gate = [["python3", "check_attention_schema.py"]]
+max_diff_lines = 40
+timeout_s = 900
+max_turns = 30
+tags = ["json", "schema"]
