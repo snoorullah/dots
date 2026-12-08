@@ -499,11 +499,23 @@ def _relay_error(conn, up, host: "Host", ctx: dict, r: Response) -> None:
 class Capture:
     """One file per forwarded request body: `000001.body`, `000002.body`, ... in the order the bodies were complete."""
 
-    def __init__(self, path):
+    META = "capture.json"      # {"source": "public" | "private" | "mixed" | "unknown"}: whose prompts the bodies hold
+
+    def __init__(self, path, source: Optional[str] = None):
         self.dir, self.lock = path, threading.Lock()
         os.makedirs(path, mode=0o700, exist_ok=True)
         os.chmod(path, 0o700)
+        self._record_source(source or "unknown")
         self.n = max([int(f[:-5]) for f in os.listdir(path) if f.endswith(".body") and f[:-5].isdigit()] or [0])
+
+    def _record_source(self, source: str) -> None:
+        """Note which kind of task fed this directory. A directory fed by two different sources is `mixed`; replay trusts only `public`."""
+        meta = os.path.join(self.dir, self.META)
+        prior = capture_source(self.dir) if os.path.exists(meta) else None
+        merged = source if prior is None or prior == source else "mixed"
+        fd = os.open(meta, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "w") as f:
+            json.dump({"source": merged}, f)
 
     def save(self, body: bytes) -> str:
         with self.lock:
@@ -513,6 +525,16 @@ class Capture:
         with os.fdopen(fd, "wb") as f:
             f.write(body)
         return name
+
+
+def capture_source(path) -> str:
+    """The source recorded for a capture directory: public, private, mixed, or `unknown` (no record, or one that cannot be read)."""
+    try:
+        with open(os.path.join(path, Capture.META)) as f:
+            v = json.load(f).get("source")
+    except (OSError, ValueError, AttributeError):
+        return "unknown"
+    return v if v in ("public", "private", "mixed") else "unknown"
 
 
 @dataclass
@@ -798,6 +820,7 @@ def main(argv=None) -> int:
     h.add_argument("--kind", required=True, choices=sorted(ALLOW), help="runtime kind: selects the allowlist")
     h.add_argument("--log", help="append one JSON line per request: method, path, verdict (allow/deny), reason")
     h.add_argument("--capture-bodies", metavar="DIR", help="write every forwarded request body to DIR (local kinds only)")
+    h.add_argument("--capture-source", choices=("public", "private"), help="with --capture-bodies: whose task the bodies come from; replay refuses anything but public")
     i = sub.add_parser("inside")
     i.add_argument("--sock", required=True)
     i.add_argument("--port", type=int, required=True)
@@ -847,7 +870,7 @@ def main(argv=None) -> int:
         ls.bind(a.sock)
         os.chmod(a.sock, 0o600)
         ls.listen(64)
-        _serve_http(ls, Host(a.kind, upstream, Log(a.log), Capture(a.capture_bodies) if a.capture_bodies else None,
+        _serve_http(ls, Host(a.kind, upstream, Log(a.log), Capture(a.capture_bodies, a.capture_source) if a.capture_bodies else None,
                                 rewrite, a.max_body_bytes, Log(a.usage) if a.usage else None, spend))
         return 0
     if not cmd:

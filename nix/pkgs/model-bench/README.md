@@ -185,7 +185,8 @@ The agent never sees the key, a price or the balance. Only the bridge host talks
 The work session (login to logout) is an input, not read from timetrack: pass `--session ID` (or `$MODEL_BENCH_SESSION`). Without it
 all spend counts against one shared `unattributed` session, which is the safe side.
 
-**Replay.** `bridge.py host --capture-bodies DIR` (local kinds only) records every request body a local run sent. `model-bench replay`
+**Replay.** `bridge.py host --capture-bodies DIR --capture-source public|private` (local kinds only) records every request body a local
+run sent and whose task they came from (`capture.json`); replay refuses unless that is `public`. `model-bench replay`
 sends them, in order, to ONE remote cell: same preflight as a run, each request reserved in the ledger and shaped (the cell's model and
 pin, the token caps) by the bridge host before it goes, the run cap is `--max-usd` (required) and the request cap is the number of
 bodies. It stops at the first failed request. The replay holds no key and has no other route upstream.

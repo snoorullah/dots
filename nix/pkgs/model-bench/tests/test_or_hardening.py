@@ -2,6 +2,7 @@
 
 Every class is one finding: cost-bearing request keys, the key's own limit, a short ledger write, the lane guard and the nits.
 """
+import json
 import os
 import shutil
 import tempfile
@@ -9,11 +10,11 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from model_bench import ledger as L, preflight, shaper
-from model_bench.bridge import Upstream
+from model_bench import cli, ledger as L, preflight, shaper
+from model_bench.bridge import Capture, Upstream, capture_source
 from model_bench.matrix import Lane
 from model_bench.shaper import Denied, Shape, shape
-from tests.or_helpers import RemoteBenchCase, NoLocalReadings
+from tests.or_helpers import RemoteBenchCase, NoLocalReadings, or_matrix_text
 from tests.test_or_shaper import BODY, spec
 
 
@@ -197,6 +198,87 @@ class ShortWrite(unittest.TestCase):
         with mock.patch.object(L.os, "fsync", side_effect=OSError(5, "I/O error")):
             with self.assertRaises(L.LedgerError):
                 self.led.reserve("req1", self.rb, "m", 0.9)
+
+
+class LaneGuard(RemoteBenchCase):
+    """A private task's prompts (its repo, its spec) must not go to a public-lane endpoint, however the cell was pinned."""
+
+    def with_task_source(self, private: bool):
+        empty = self.tmp / "empty"
+        empty.mkdir(exist_ok=True)
+        roots = {"MODEL_BENCH_PUBLIC_TASKS": str(empty), "MODEL_BENCH_PRIVATE_TASKS": str(self.tmp / "tasks")} if private else {}
+        p = mock.patch.dict(os.environ, roots)
+        p.start()
+        self.addCleanup(p.stop)
+
+    def test_a_private_task_on_a_public_lane_cell_is_refused_and_nothing_is_sent(self):
+        self.with_task_source(private=True)
+        f = self.fake()
+        rc, recs, _ = self.run_bench(f)
+        (r,) = recs
+        self.assertEqual(r["outcome"]["status"], "refused")
+        why = " ".join(r["preflight"]["reasons"])
+        self.assertIn("private", why)
+        self.assertIn("public", why)
+        self.assertEqual([x for x in f.received() if x["method"] == "POST"], [])
+
+    def test_a_public_task_on_a_public_lane_cell_still_runs(self):
+        self.with_task_source(private=False)
+        rc, recs, _ = self.run_bench(self.fake())
+        self.assertEqual(recs[0]["outcome"]["status"], "pass", recs[0])
+
+    def test_a_private_task_on_a_company_lane_cell_is_not_refused_for_its_source(self):
+        self.with_task_source(private=True)
+        rc, recs, _ = self.run_bench(self.fake(zdr=["siliconflow/fp8"]), [{"lane": "company"}])
+        self.assertNotIn("private", " ".join(recs[0]["preflight"]["reasons"]))
+
+
+class CaptureSource(unittest.TestCase):
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp(prefix="mb-capsrc-"))
+        self.addCleanup(shutil.rmtree, self.tmp, True)
+
+    def test_the_capture_records_the_source_of_the_task_that_made_it(self):
+        Capture(self.tmp / "c", "public").save(b"{}")
+        self.assertEqual(capture_source(self.tmp / "c"), "public")
+
+    def test_a_capture_fed_by_two_sources_is_mixed_and_one_without_a_record_is_unknown(self):
+        Capture(self.tmp / "c", "public")
+        Capture(self.tmp / "c", "private")
+        self.assertEqual(capture_source(self.tmp / "c"), "mixed")
+        (self.tmp / "bare").mkdir()
+        self.assertEqual(capture_source(self.tmp / "bare"), "unknown")
+        Capture(self.tmp / "d")
+        self.assertEqual(capture_source(self.tmp / "d"), "unknown")
+
+
+class ReplayLane(RemoteBenchCase):
+    def replay(self, source):
+        bodies = self.tmp / "bodies"
+        bodies.mkdir()
+        (bodies / "000001.body").write_bytes(b'{"model":"qwen","messages":[{"role":"user","content":"hi"}]}')
+        if source is not None:
+            (bodies / "capture.json").write_text(json.dumps({"source": source}))
+        f = self.fake()
+        mf = self.tmp / "matrix.toml"
+        mf.write_text(or_matrix_text(f.upstream))
+        out = []
+        rc = cli.main(["replay", "--matrix", str(mf), "--bodies", str(bodies), "--max-usd", "0.01"], probe=NoLocalReadings(), out=out.append)
+        return rc, out, [r for r in f.received() if r["method"] == "POST"]
+
+    def test_a_capture_from_a_private_mixed_or_unrecorded_task_is_refused(self):
+        for source in ("private", "mixed", "unknown", None):
+            with self.subTest(source=source):
+                shutil.rmtree(self.tmp / "bodies", True)
+                rc, out, posts = self.replay(source)
+                self.assertEqual(rc, 3, out)
+                self.assertTrue(any("public" in l for l in out), out)
+                self.assertEqual(posts, [])
+
+    def test_a_capture_from_a_public_task_replays(self):
+        rc, out, posts = self.replay("public")
+        self.assertEqual(rc, 0, out)
+        self.assertEqual(len(posts), 1)
 
 
 if __name__ == "__main__":

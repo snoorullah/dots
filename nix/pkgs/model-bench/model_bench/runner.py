@@ -20,7 +20,7 @@ from . import bridge
 from . import gitutil, ledger as ledgermod, paths, preflight, record, remote, runtime as rtmod, usage as usagemod, vet as vetmod
 from .sandbox import RunPaths, Sandbox, SandboxError
 from .gate import gate_passed, run_gate
-from .matrix import Cell, Matrix
+from .matrix import Cell, Lane, Matrix
 from .proc import clean_env, run_group
 from .scope import check_scope
 from .task import Task, all_forbidden
@@ -123,6 +123,12 @@ class Bench:
                     base_rec = self._base_record(run_id, cell, task, rt, agent_version, load_info is not None)
                     if vet:
                         base_rec["stack"]["vet"] = vet
+                    if remote_cell and cell.lane is Lane.PUBLIC and task.source == "private":
+                        # a private task's repo and spec must not reach an endpoint that may keep prompts: the lane is the promise
+                        base_rec["preflight"] = {"ok": False, "reasons": [
+                            f"lane: task {task.id} is private and cell {cell.id} is on the public lane; a private task runs only on a company-lane cell"]}
+                        recs.append(self._finish(base_rec, "refused", rdir))
+                        continue
                     if left_behind:  # the previous cell's model is still there: anything measured now would be wrong
                         base_rec["preflight"] = {"ok": False, "reasons": [left_behind]}
                         recs.append(self._finish(base_rec, "refused", rdir))

@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import List, Optional, Tuple
 
 from . import ledger as ledgermod, paths, preflight, record, remote, runtime as rtmod, usage as usagemod
+from .bridge import capture_source
 from .matrix import Cell
 from .sandbox import SandboxError
 
@@ -58,6 +59,12 @@ def run(bench, cell: Cell, bodies_dir: Path, max_usd: float, route: str, limit: 
     if not files:
         out(f"error: no *.body files in {bodies_dir}")
         return 2
+    source = capture_source(bodies_dir)
+    if source != "public":
+        out(f"REFUSED  {cell.id}  (replay of {len(files)} bodies)")
+        out(f"          - lane: the capture in {bodies_dir} is recorded as {source!r}; a replay goes to a public endpoint, so every body must "
+            f"come from a public task (capture with `bridge.py host --capture-bodies DIR --capture-source public`)")
+        return 3
     b = bench.m.budget
     task = f"replay:{bodies_dir.name}"
     rt = rtmod.make_runtime(cell.runtime, cell.model_name, bench.m.sampling, paths.state_dir() / "cells" / "replay")

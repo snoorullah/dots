@@ -27,6 +27,7 @@ class Replay(RemoteBenchCase):
         self.bodies.mkdir()
         for i in range(3):
             (self.bodies / f"{i + 1:06d}.body").write_bytes(body(i, **({"stream": True} if i == 2 else {})))
+        (self.bodies / "capture.json").write_text(json.dumps({"source": "public"}))      # replay refuses a capture not known to be public
         self.mf = self.tmp / "matrix.toml"
 
     def ledger(self):
