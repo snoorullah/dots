@@ -1,0 +1,13 @@
+diff --git a/nix/pkgs/adhanpy.nix b/nix/pkgs/adhanpy.nix
+index 0e2d98c..fc95301 100644
+--- a/nix/pkgs/adhanpy.nix
++++ b/nix/pkgs/adhanpy.nix
+@@ -5,4 +5,8 @@ python3Packages.buildPythonPackage rec {
+   src = fetchPypi { inherit pname version; hash = "sha256-m2Zw+NVj1h1Pn95YEWXL5pLJF3ELaUy2teITD/yQJoA="; };
+   build-system = [ python3Packages.setuptools ];
+   pythonImportsCheck = [ "adhanpy" ];
++  meta = {
++    description = "Islamic prayer times calculation library";
++    homepage = "https://pypi.org/project/adhanpy/";
++  };
+ }
