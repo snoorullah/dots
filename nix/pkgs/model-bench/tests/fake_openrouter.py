@@ -16,7 +16,8 @@ answer, so a test can say "never reached upstream" on the stub's own log. Modes 
 
 The provider a response names is the pin's provider (the first `provider.only` of the request, "siliconflow/fp8" -> "siliconflow")
 unless --serve-as names another one. --cost is the `usage.cost` of every answer; GET /api/v1/key reports `usage` as the sum of
-the costs served, times --key-usage-scale. GET /api/v1/generation?id=ID answers --generation-cost.
+the costs served, times --key-usage-scale; with --first-cost-from-read R the first answer's cost shows there only from the R-th key read
+on (OpenRouter's counter can show a cost minutes after the answer). GET /api/v1/generation?id=ID answers --generation-cost.
 
 Public listings (no key needed): GET /api/v1/models/<author>/<slug>/endpoints answers --endpoints (a JSON list of
 {tag, quantization, pricing?}); GET /api/v1/endpoints/zdr answers --zdr (a JSON list of tags).
@@ -40,6 +41,7 @@ ap.add_argument("--fail-first", type=int, default=0)
 ap.add_argument("--serve-as")
 ap.add_argument("--cost", type=float, default=0.000001)
 ap.add_argument("--key-usage-scale", type=float, default=1.0)
+ap.add_argument("--first-cost-from-read", type=int, default=0)
 ap.add_argument("--generation-cost", type=float, default=0.000001)
 ap.add_argument("--peek", help="a file whose text at the moment each POST arrives is stored in that request's reqlog row as `peek`")
 ap.add_argument("--key-limit", default="5", help="GET /api/v1/key reports this `limit` (a number, or `null` for a key with no spending limit)")
@@ -50,7 +52,7 @@ ap.add_argument("--sse-delay", type=float, default=0.01)
 args = ap.parse_args()
 KEY_LIMIT = None if args.key_limit == "null" else float(args.key_limit)
 LOCK = threading.Lock()
-SERVED = {"cost": 0.0, "posts": 0}
+SERVED = {"cost": 0.0, "posts": 0, "key_reads": 0, "log": []}   # log: the cost of each answer, in order
 
 
 def provider_of(body):
@@ -74,6 +76,7 @@ def usage(prompt=5, completion=2, anthropic=False):
 def served(u):
     with LOCK:
         SERVED["cost"] += u.get("cost", 0.0)
+        SERVED["log"].append(u.get("cost", 0.0))
 
 
 ECHO = [""]      # set per request in do_POST: the Authorization header, for midstream-echo
@@ -165,7 +168,10 @@ class H(BaseHTTPRequestHandler):
             return self.send(200, {"data": {"id": self.path.partition("id=")[2], "total_cost": args.generation_cost}})
         if path == "/api/v1/key":
             with LOCK:
-                used = SERVED["cost"] * args.key_usage_scale
+                SERVED["key_reads"] += 1
+                late = SERVED["log"][:1] if SERVED["key_reads"] < args.first_cost_from_read else []
+                seen = SERVED["cost"] - sum(late)
+                used = seen * args.key_usage_scale
             extra = {"free_model_daily_requests": {"used": 0, "limit": 1000, "remaining": args.free_remaining}} if args.free_remaining is not None else {}
             return self.send(200, {"data": {"label": "stub", "limit": KEY_LIMIT, "usage": used,
                                             "limit_remaining": None if KEY_LIMIT is None else KEY_LIMIT - used,

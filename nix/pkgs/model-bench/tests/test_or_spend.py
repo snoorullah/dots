@@ -464,6 +464,26 @@ class SpendRun(RemoteBenchCase):
         self.assertEqual([r["outcome"]["status"] for r in recs], ["pass", "pass"])
         self.assertEqual(rc, 0)
 
+    def lagged(self, scale="1"):
+        # three cells, three key reads each: the first cell's cost reaches the key's usage only at the second cell's last read
+        f = self.fake(args=["--cost", "0.02", "--key-usage-scale", scale, "--first-cost-from-read", "6"])
+        budget = {"total_usd": 4.75, "session_usd": 3, "week_usd": 15, "max_cost_per_run_usd": 0.05}
+        return self.run_bench(f, [{"id": "m-one"}, {"id": "m-two"}, {"id": "m-three"}], budget=budget)
+
+    def test_a_key_counter_that_lags_into_the_next_cell_does_not_halt(self):
+        # Seen live 2026-12-10: the first cell's last charges reached the key's usage only during the second cell, and a per-cell
+        # comparison called them unseen spend. Key and ledger agreed to the cent overall.
+        rc, recs, _ = self.lagged()
+        self.assertEqual([r["outcome"]["status"] for r in recs], ["pass"] * 3, self.lines)
+        self.assertEqual(rc, 0)
+        self.assertNotIn("halt", [l["t"] for l in self.ledger_lines()])
+
+    def test_unseen_spend_still_halts_when_the_counter_also_lags(self):
+        rc, recs, _ = self.lagged(scale="2")
+        self.assertNotEqual(rc, 0)
+        self.assertLess(len(recs), 3)
+        self.assertIn("halt", [l["t"] for l in self.ledger_lines()])
+
 
 class LedgerCli(RemoteBenchCase):
     """`model-bench ledger show | clear-halt | reconcile`: the human's view of spend.jsonl, and the only way out of a halt."""

@@ -9,6 +9,7 @@ the order is write-ahead:
   void      the request was never sent (the connection failed before a byte left): the reservation is released
   gen       the generation id the answer carried: lets `reconcile` read the real charge from /generation later
   halt      the whole bench stops until a human writes `clear`
+  anchor    the key's own usage and the ledger's totals at one moment: drift is measured from here (see `Ledger.anchor_at`)
 
 A request that is cut off, dropped, crashed over or answered without a cost simply has no settle line: it stays charged at its
 reservation until `reconcile` settles it. `spent` is always settled + still-open reservations, and `reserve` refuses (a `Refused`
@@ -178,8 +179,8 @@ class Entry:
 
 
 class State:
-    def __init__(self, entries: Dict[str, Entry], halt: Optional[str]):
-        self.entries, self.halt = entries, halt
+    def __init__(self, entries: Dict[str, Entry], halt: Optional[str], anchor: Optional[Tuple[float, float, float]] = None):
+        self.entries, self.halt, self.anchor = entries, halt, anchor     # anchor: (key usage, settled, held), the last one written
 
     def split(self, pred: Callable[[Entry], bool] = lambda e: True) -> Tuple[float, float]:
         """(settled, open): what the matching requests cost for certain, and what is still held at a reservation."""
@@ -201,6 +202,7 @@ class State:
 def _parse(raw: bytes) -> State:
     entries: Dict[str, Entry] = {}
     halt: Optional[str] = None
+    anchor: Optional[Tuple[float, float, float]] = None
     lines = raw.split(b"\n")
     for n, line in enumerate(lines):
         if not line.strip():
@@ -223,11 +225,13 @@ def _parse(raw: bytes) -> State:
                 halt = str(d.get("reason", "halted"))
             elif t == "clear":
                 halt = None
+            elif t == "anchor":
+                anchor = (float(d["key_usage"]), float(d["settled"]), float(d["held"]))
             else:
                 raise KeyError(t)
         except (ValueError, KeyError, TypeError) as e:
             raise LedgerError(f"spend ledger line {n + 1} is not usable ({e.__class__.__name__}); refusing to spend until it is repaired")
-    return State(entries, halt)
+    return State(entries, halt, anchor)
 
 
 class Ledger:
@@ -370,6 +374,46 @@ class Ledger:
         if not runs:
             return default_usd, default_requests
         return max(round(sum(e.charge for e in es), 10) for es in runs.values()), max(len(es) for es in runs.values())
+
+    def settle_late(self, run: str, lines: List[dict]) -> List[Tuple[str, float]]:
+        """After a run's bridge host has stopped: settle each of its still-open reservations from the usage line the host wrote for
+        that request, by the rules of `Spend.account`. The host writes the usage line first and settles second, so a host stopped
+        between the two (the run's last answer, seen 2026-12-10) leaves a request charged at its reservation with its cost on disk."""
+        out: List[Tuple[str, float]] = []
+        with self._locked() as fd:
+            st = self._load(fd)
+            last = {l.get("req"): l for l in lines}         # a retried request has a line per attempt: the last one is its answer
+            for line in last.values():
+                e = st.entries.get(line.get("req"))
+                if e is None or e.run != run or not e.is_open:
+                    continue
+                err = line.get("err") or {}
+                status = line.get("status") if isinstance(line.get("status"), int) else err.get("status")
+                if isinstance(status, int) and 400 <= status < 500:
+                    usd, source = 0.0, f"http {status}, after the host stopped"
+                elif line.get("complete") and isinstance(line.get("cost"), (int, float)) and not isinstance(line.get("cost"), bool):
+                    usd, source = float(line["cost"]), "usage, after the host stopped"
+                else:
+                    continue
+                self._append(fd, req=e.req, t="settle", usd=round(usd, 10), source=source)
+                e.settled = usd
+                out.append((e.req, usd))
+        return out
+
+    def anchor_at(self, key_usage) -> Optional[Tuple[float, float, float]]:
+        """The (key usage, settled, held) that drift is measured from, or None when the key gave no usage number. Written once, at the first reading, and again only when the
+        key reads below it (a new key, or its usage reset). Not per cell: OpenRouter's usage can show a cost minutes after the
+        answer, so a span that starts while one is still on its way sees it land and calls it unseen spend (seen 2026-12-10, a
+        0.00076 USD halt when key and ledger agreed to the cent). From one anchor a late cost is only ever late, never unseen."""
+        if not isinstance(key_usage, (int, float)) or isinstance(key_usage, bool) or not math.isfinite(key_usage):
+            return None
+        with self._locked() as fd:
+            st = self._load(fd)
+            if st.anchor is not None and key_usage >= st.anchor[0]:
+                return st.anchor
+            settled, held = st.split()
+            self._append(fd, t="anchor", key_usage=key_usage, settled=settled, held=held)
+            return key_usage, settled, held
 
     def totals(self) -> Tuple[float, float]:
         """(settled, still reserved) over the whole ledger."""

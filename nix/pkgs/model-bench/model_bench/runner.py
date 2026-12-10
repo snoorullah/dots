@@ -157,7 +157,7 @@ class Bench:
                         why = [*why, *extra]
                         ok = ok and not extra
                         if ok and drift_base is None and info is not None:
-                            drift_base = (info.get("usage"), *self.ledger.totals())
+                            drift_base = self.ledger.anchor_at(info.get("usage"))
                     else:
                         store = rt.model_store() or (Path(cell.model_name) if cell.runtime["kind"] == "llama-server" else None)
                         size = self._safe(rt.model_size)
@@ -422,6 +422,7 @@ class Bench:
         if self._remote is not None:
             lines = self._usage_lines(rdir)
             if lines is not None:
+                self.ledger.settle_late(rec["run_id"], lines)
                 mismatch = self._apply_usage(rec, lines)
                 v = usagemod.verdict(lines, status, rec["stack"].get("lane", "public"))
                 if mismatch:

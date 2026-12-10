@@ -308,6 +308,55 @@ class Drift(unittest.TestCase):
         self.assertTrue(L.drift(10.0, 0.0, 10.06))
 
 
+class Anchor(LedgerCase):
+    """Drift is measured from one anchor per key, not per cell: a cost that reaches the key's usage late stays late, never unseen."""
+
+    def test_the_first_reading_anchors_and_later_ones_keep_it(self):
+        req = self.reserve(0.01)
+        self.led.settle(req, 0.004, "usage")
+        self.assertEqual(self.led.anchor_at(0.5), (0.5, 0.004, 0.0))
+        self.reserve(0.02)
+        self.assertEqual(self.led.anchor_at(0.9), (0.5, 0.004, 0.0), "a higher reading measures from the same anchor")
+        self.assertEqual([l["t"] for l in map(json.loads, self.path.read_text().splitlines())].count("anchor"), 1)
+
+    def test_a_key_that_reads_below_its_anchor_anchors_again(self):
+        self.led.anchor_at(0.5)
+        self.reserve(0.02)
+        self.assertEqual(self.led.anchor_at(0.0), (0.0, 0.0, 0.02), "a new key, or a reset: measure from here")
+
+    def test_a_reading_that_is_not_a_number_anchors_nothing(self):
+        for v in (None, "0.1", True, float("nan")):
+            self.assertIsNone(self.led.anchor_at(v))
+        self.assertIsNone(self.led.state().anchor)
+
+
+class SettleLate(LedgerCase):
+    """A host stopped between writing a request's usage line and settling it (the run's last answer) leaves its cost on disk; the
+    runner settles from that line after the host is gone."""
+
+    def test_an_open_request_with_a_complete_cost_is_settled_from_its_line(self):
+        req = self.reserve(0.01, run="r1", run_cap=1)
+        got = self.led.settle_late("r1", [{"req": req, "status": 200, "complete": True, "cost": 0.000075}])
+        self.assertEqual(got, [(req, 0.000075)])
+        self.assertEqual(self.led.totals(), (0.000075, 0.0))
+
+    def test_only_this_runs_open_requests_and_only_known_costs(self):
+        mine, other, done = self.reserve(0.01, run="r1", run_cap=1), self.reserve(0.01, run="r2", run_cap=1), self.reserve(0.01, run="r1", run_cap=1)
+        self.led.settle(done, 0.002, "usage")
+        cut = self.reserve(0.01, run="r1", run_cap=1)
+        lines = [{"req": other, "complete": True, "cost": 0.001}, {"req": done, "complete": True, "cost": 0.009},
+                 {"req": cut, "status": 200, "complete": False}, {"req": mine, "status": 200, "complete": True, "cost": 0.003}]
+        self.assertEqual(self.led.settle_late("r1", lines), [(mine, 0.003)])
+        self.assertEqual(self.led.totals(), (0.005, 0.02), "the other run's and the cut-off request stay held at their reservations")
+
+    def test_a_retried_request_is_settled_by_its_last_attempt(self):
+        req = self.reserve(0.01, run="r1", run_cap=1)
+        lines = [{"req": req, "status": 429, "err": {"status": 429}, "retried": True}, {"req": req, "status": 200, "complete": True, "cost": 0.004}]
+        self.assertEqual(self.led.settle_late("r1", lines), [(req, 0.004)])
+        req2 = self.reserve(0.01, run="r1", run_cap=1)
+        self.assertEqual(self.led.settle_late("r1", [{"req": req2, "status": 400, "err": {"status": 400}}]), [(req2, 0.0)], "a 4xx ran nothing")
+
+
 class Reconcile(LedgerCase):
     # L5
     def test_generation_reconcile_settles(self):

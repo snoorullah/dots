@@ -88,7 +88,7 @@ def run(bench, cell: Cell, bodies_dir: Path, max_usd: float, route: str, limit: 
         run=run_id, cell=cell.id, task=task, session=bench.session, total=b.total_usd, session_cap=b.session_usd, week=b.week_usd,
         run_cap=max_usd, max_requests=len(files), retries=b.retries, free_rpm=b.free_rpm if shape.free else None).to_json())
     (rdir / "usage.jsonl").touch(mode=0o600)
-    base = (info.get("usage"), *bench.ledger.totals()) if info else None
+    base = bench.ledger.anchor_at(info.get("usage")) if info else None
     bridge_dir = paths.work_dir() / run_id / "bridge"
     bench.watch_key(cell, rt.log_dir)
     sent, failed = 0, None
@@ -109,6 +109,7 @@ def run(bench, cell: Cell, bodies_dir: Path, max_usd: float, route: str, limit: 
     finally:
         shutil.rmtree(bridge_dir.parent, ignore_errors=True)
     lines = [json.loads(l) for l in (rdir / "usage.jsonl").read_text().splitlines() if l.strip()]
+    bench.ledger.settle_late(run_id, lines)
     s = usagemod.summarize(lines, shape.pin)
     v = usagemod.verdict(lines, "fail_gate" if failed else "pass", cell.lane.value)
     leak = bench.leak_check({}, rdir)
