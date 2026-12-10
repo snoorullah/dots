@@ -65,9 +65,11 @@ class TeeParsing(unittest.TestCase):
 
     # T17
     def test_or_usage_from_anthropic_message_delta(self):
+        # The Messages shape's input_tokens leaves out the cache read and write; the Chat shape's prompt_tokens holds them.
+        # prompt_tokens is the Chat meaning on both routes (seen live 2026-12-10: input_tokens 1 + cache_read 36 = chat's 37).
         got = tee(MSG_SSE)
         self.assertEqual((got["prompt_tokens"], got["completion_tokens"], got["cached_tokens"], got["cache_write_tokens"], got["cost"]),
-                         (9, 5, 4, 1, 0.002))
+                         (14, 5, 4, 1, 0.002))
         self.assertNotIn("reasoning_tokens", got, "the Messages shape carries none: absent, not 0")
         self.assertTrue(got["complete"])
 
@@ -224,7 +226,7 @@ class Bridge(unittest.TestCase):
         status, _, body, _ = exchange(sock, req("POST", "/v1/messages", MSG_STREAM))
         self.assertEqual(status, 200)
         (u,) = self.lines()
-        self.assertEqual((u["path"], u["prompt_tokens"], u["completion_tokens"], u["cached_tokens"], u["cache_write_tokens"]), ("/v1/messages", 5, 2, 3, 1))
+        self.assertEqual((u["path"], u["prompt_tokens"], u["completion_tokens"], u["cached_tokens"], u["cache_write_tokens"]), ("/v1/messages", 9, 2, 3, 1))
 
     def test_a_json_answer_leaves_a_usage_line_too(self):
         fake, sock = self.host()
@@ -297,7 +299,7 @@ class RecordIntegration(RemoteBenchCase):
     def test_the_messages_route_is_counted_too(self):
         r = self.one(self.fake(), agents=[self.agent(extra='"--hit", "--route", "messages", "--stream", ')])
         m = r["metrics"]
-        self.assertEqual((m["prompt_tokens"], m["generated_tokens"], m["cached_tokens"], m["cache_write_tokens"]), (5, 2, 3, 1))
+        self.assertEqual((m["prompt_tokens"], m["generated_tokens"], m["cached_tokens"], m["cache_write_tokens"]), (9, 2, 3, 1))  # input 5 + cache read 3 + cache write 1
         self.assertNotIn("reasoning_tokens", m)
 
     # T20

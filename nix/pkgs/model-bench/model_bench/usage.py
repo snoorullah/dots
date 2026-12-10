@@ -163,7 +163,10 @@ class UsageTee:
                 u[k] = {**v, **self._final[k]}
         out: dict = {}
         pt, ct = u.get("prompt_tokens_details") or {}, u.get("completion_tokens_details") or {}
-        for name, value in (("prompt_tokens", _first(u.get("prompt_tokens"), u.get("input_tokens"))),
+        prompt = _first(u.get("prompt_tokens"))
+        if prompt is None and _first(u.get("input_tokens")) is not None:     # Messages: input_tokens excludes the cache read and write
+            prompt = sum(_first(u.get(k)) or 0 for k in ("input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens"))
+        for name, value in (("prompt_tokens", prompt),
                             ("completion_tokens", _first(u.get("completion_tokens"), u.get("output_tokens"))),
                             ("reasoning_tokens", _first(ct.get("reasoning_tokens"))),
                             ("cached_tokens", _first(pt.get("cached_tokens"), u.get("cache_read_input_tokens"))),
