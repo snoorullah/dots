@@ -426,6 +426,14 @@ def _redact_obj(v, key: Optional[str]):
     return v
 
 
+def clean_cache_status(v: Optional[str]) -> Optional[str]:
+    """The response cache's verdict (HIT, MISS) from `X-OpenRouter-Cache-Status`, or `other` for any value that is not a short plain word:
+    an upstream header is never copied into the usage line as it came."""
+    if v is None:
+        return None
+    return v.strip().upper() if re.fullmatch(r"[A-Za-z]{1,12}", v.strip()) else "other"
+
+
 def _usage_line(host: "Host", ctx: dict, status: int, line: dict) -> None:
     if host.usage is not None and ctx["method"] == "POST":      # a listing is not a billed request
         host.usage.write(req=ctx["req"], path=ctx["path"], status=status, stream=ctx["stream"], attempt=ctx["attempt"], **line)
@@ -461,6 +469,9 @@ def _relay(conn, up, host: "Host", ctx: dict, r: Response) -> None:
     finally:
         if tee:
             line = _redact_obj(tee.line(), host.upstream.key)       # a mid-stream error may echo the credential back, as an error body may
+            status = clean_cache_status(r.hdr.get("x-openrouter-cache-status"))
+            if status:
+                line["cache_status"] = status
             _usage_line(host, ctx, r.status, line)
             if host.spend is not None:
                 host.spend.account(ctx["req"], line, host.log)
@@ -561,6 +572,7 @@ class Host:
     max_body: int = 8 << 20
     usage: Optional[Log] = None                           # remote kinds: one line per forwarded request, read from its answer
     spend: Optional[object] = None                        # remote kinds: ledger.Spend, the write-ahead reservation of every billed request
+    extra_headers: tuple = ()                             # remote kinds: headers the HOST adds to every POST (never copied from the agent: see _CRED_WORDS)
 
 
 def _reply(conn, status, reason, body):
@@ -606,7 +618,8 @@ def make_rewrite(shape_file: str) -> Callable[[bytes], bytes]:
 
 
 def _send_head(up, host: Host, method: str, target: str, headers, plan: str, n: int) -> None:
-    out = [f"{method} {host.upstream.target(target)} HTTP/1.1"] + [f"{k}: {v}" for k, v in host.upstream.headers(headers)]
+    extra = host.extra_headers if method == "POST" and host.upstream.key is not None else ()
+    out = [f"{method} {host.upstream.target(target)} HTTP/1.1"] + [f"{k}: {v}" for k, v in (*host.upstream.headers(headers), *extra)]
     if plan == "length":
         out.append(f"Content-Length: {n}")
     elif plan == "chunked":
@@ -872,7 +885,7 @@ def main(argv=None) -> int:
             except UpstreamError as e:
                 ap.error(str(e))
         else:
-            rewrite = spend = None
+            rewrite = spend = spec = None
             if a.target is None:
                 ap.error(f"--target is required for the local kind {a.kind}")
             upstream = Upstream("127.0.0.1", a.target)
@@ -884,7 +897,8 @@ def main(argv=None) -> int:
         os.chmod(a.sock, 0o600)
         ls.listen(64)
         _serve_http(ls, Host(a.kind, upstream, Log(a.log), Capture(a.capture_bodies, a.capture_source) if a.capture_bodies else None,
-                                rewrite, a.max_body_bytes, Log(a.usage) if a.usage else None, spend))
+                                rewrite, a.max_body_bytes, Log(a.usage) if a.usage else None, spend,
+                                (("X-OpenRouter-Cache", "true"),) if spec is not None and spec.response_cache else ()))
         return 0
     if not cmd:
         ap.error("inside needs `-- CMD...`")

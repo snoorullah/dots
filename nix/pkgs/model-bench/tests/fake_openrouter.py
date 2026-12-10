@@ -53,6 +53,7 @@ args = ap.parse_args()
 KEY_LIMIT = None if args.key_limit == "null" else float(args.key_limit)
 LOCK = threading.Lock()
 SERVED = {"cost": 0.0, "posts": 0, "key_reads": 0, "log": []}   # log: the cost of each answer, in order
+CACHED = set()      # body hashes the response cache has seen (only requests that sent X-OpenRouter-Cache: true use it)
 
 
 def provider_of(body):
@@ -65,7 +66,7 @@ def provider_of(body):
 
 def usage(prompt=5, completion=2, anthropic=False):
     """The usage object of one answer. Chat Completions shape by default, the Anthropic Messages shape when asked."""
-    cost = {} if args.mode == "no-cost" else {"cost": args.cost, "cost_details": {"upstream_inference_cost": None}}
+    cost = {} if args.mode == "no-cost" else {"cost": 0 if CACHE_STATUS[0] == "HIT" else args.cost, "cost_details": {"upstream_inference_cost": None}}
     if anthropic:
         return {"input_tokens": prompt, "output_tokens": completion, "cache_read_input_tokens": 3, "cache_creation_input_tokens": 1, **cost}
     return {"prompt_tokens": prompt, "completion_tokens": completion, "total_tokens": prompt + completion,
@@ -79,6 +80,7 @@ def served(u):
         SERVED["log"].append(u.get("cost", 0.0))
 
 
+CACHE_STATUS = [None]     # set per request in do_POST: HIT or MISS when the request asked for the response cache, else None
 ECHO = [""]      # set per request in do_POST: the Authorization header, for midstream-echo
 
 
@@ -139,12 +141,16 @@ class H(BaseHTTPRequestHandler):
         self.send_response(code)
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(data)))
+        if CACHE_STATUS[0] and code == 200:
+            self.send_header("X-OpenRouter-Cache-Status", CACHE_STATUS[0])
         self.end_headers()
         self.wfile.write(data)
 
     def stream(self, lines, abort=False):
         self.send_response(200)
         self.send_header("Content-Type", "text/event-stream")
+        if CACHE_STATUS[0]:
+            self.send_header("X-OpenRouter-Cache-Status", CACHE_STATUS[0])
         self.end_headers()
         for l in lines:
             self.wfile.write((l + "\n").encode())
@@ -205,6 +211,12 @@ class H(BaseHTTPRequestHandler):
         except ValueError:
             b = {}
         model, provider = b.get("model", "stub/model"), provider_of(b)
+        CACHE_STATUS[0] = None
+        if self.headers.get("X-OpenRouter-Cache", "").lower() == "true":
+            h = hash(raw)
+            with LOCK:
+                CACHE_STATUS[0] = "HIT" if h in CACHED else "MISS"
+                CACHED.add(h)
         ECHO[0] = f" (Authorization: {self.headers.get('Authorization', '')})" if args.mode == "midstream-echo" else ""
         if path == "/api/v1/chat/completions":
             if args.mode == "echo-200":

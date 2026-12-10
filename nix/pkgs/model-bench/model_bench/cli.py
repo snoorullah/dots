@@ -7,7 +7,8 @@ import sys
 from pathlib import Path
 from typing import List, Optional
 
-from . import SCHEMA_VERSION, ledger as ledgermod, matrix as mx, paths, preflight, record, remote, replay as replaymod, report as rp, runtime as rtmod, vet as vetmod
+from .bridge import Capture
+from . import SCHEMA_VERSION, ledger as ledgermod, matrix as mx, paths, preflight, record, remote, replay as replaymod, report as rp, runtime as rtmod, synth, vet as vetmod
 from .runner import Bench
 from .sandbox import Sandbox
 from .task import TaskError, discover, validate_task
@@ -177,7 +178,8 @@ def cmd_replay(a, out, probe, sandbox) -> int:
             out(f"REFUSED  {w}")
         return 3
     led, explicit = _ledger(a, out)
-    return replaymod.run(Bench(m, probe, out=out, sandbox=sandbox, session=a.session, ledger=led, ledger_explicit=explicit), cell, bodies, a.max_usd, a.route, a.limit, out)
+    return replaymod.run(Bench(m, probe, out=out, sandbox=sandbox, session=a.session, ledger=led, ledger_explicit=explicit), cell, bodies, a.max_usd, a.route, a.limit, out,
+                          a.session_id == "run", a.bust_cache, a.response_cache, a.repeat)
 
 
 def cmd_ledger(a, out, probe, sandbox) -> int:
@@ -221,6 +223,33 @@ def cmd_report(a, out, probe, sandbox) -> int:
     return 0
 
 
+def cmd_synth(a, out, probe, sandbox) -> int:
+    spec = a.spec
+    if a.task:
+        task = next((t for t in discover(paths.public_tasks(), paths.private_tasks()) if t.id == a.task), None)
+        if task is None:
+            out(f"error: no task {a.task!r}")
+            return 2
+        if task.source != "public":
+            out(f"error: task {a.task} is not public: a synthetic body series goes to a public endpoint, so it is built from public tasks only")
+            return 2
+        spec = task.spec
+    out_dir = Path(a.out).expanduser()
+    if out_dir.exists() and any(out_dir.glob("*.body")):
+        out(f"error: {out_dir} already holds bodies; use a new directory")
+        return 2
+    try:
+        bodies = synth.build(spec, a.turns, a.prefix_tokens, a.seed)
+    except ValueError as e:
+        out(f"error: {e}")
+        return 2
+    cap = Capture(str(out_dir), "public")
+    for b in bodies:
+        cap.save(b)
+    out(f"{len(bodies)} bodies in {out_dir} (first {len(bodies[0])} bytes, last {len(bodies[-1])} bytes, seed {a.seed!r}); capture marked public")
+    return 0
+
+
 def _positive_usd(text: str) -> float:
     try:
         v = float(text)
@@ -261,8 +290,19 @@ def main(argv: Optional[List[str]] = None, probe=None, out=print, sandbox=None) 
     p.add_argument("--cells", nargs="*", help="the one cell to replay against (a glob)")
     p.add_argument("--route", choices=sorted(replaymod.ROUTES), default="chat", help="chat: /v1/chat/completions (pi), messages: /v1/messages (Claude Code)")
     p.add_argument("--limit", type=int, help="send only the first N bodies")
+    p.add_argument("--repeat", type=int, default=1, help="send each body N times in a row (the identical-request check of the response cache); default 1")
+    p.add_argument("--session-id", choices=("run", "none"), default="run", help="run: the run's session_id goes upstream (default); none: no session_id is sent")
+    p.add_argument("--bust-cache", action="store_true", help="a fresh nonce at the head of every system prompt, so no prefix can be cached")
+    p.add_argument("--response-cache", action="store_true", help="the bridge host adds X-OpenRouter-Cache: true to every request (a hit is billed 0); off by default")
     p.add_argument("--session", help="the work session the spend counts against (default $MODEL_BENCH_SESSION)")
     p.add_argument("--ledger-path", metavar="FILE", help="the spend ledger (default: the shared one in the state dir); a remote cell refuses any other unless this is given")
+    p = sub.add_parser("synth-bodies", help="write a numbered series of pi-shaped request bodies from a public task's spec, for replay (no model, no network)")
+    p.add_argument("--out", required=True, metavar="DIR", help="an empty or new directory; it is marked as a public capture")
+    p.add_argument("--task", help="a PUBLIC task id: its spec is the user prompt (a private task is refused)")
+    p.add_argument("--spec", default="Fix the failing check with the smallest change.", help="the prompt text when no --task is given")
+    p.add_argument("--turns", type=int, default=10)
+    p.add_argument("--prefix-tokens", type=int, default=30000, help="approximate size of the shared prefix (4 characters per token)")
+    p.add_argument("--seed", default="0", help="changes the prefix: give every experiment arm its own seed so one arm cannot warm another's cache")
     p = sub.add_parser("ledger", help="show the spend ledger, clear a halt, or settle open reservations from the upstream's own figures")
     p.add_argument("action", choices=["show", "clear-halt", "reconcile"])
     p.add_argument("--why", help="clear-halt: why it is safe to carry on (written into the ledger)")
@@ -278,7 +318,7 @@ def main(argv: Optional[List[str]] = None, probe=None, out=print, sandbox=None) 
         probe = preflight.SysProbe()
     sandbox = sandbox or Sandbox()
     try:
-        return {"preflight": cmd_preflight, "validate": cmd_validate, "vet": cmd_vet, "run": cmd_run, "report": cmd_report, "ledger": cmd_ledger, "replay": cmd_replay}[a.cmd](a, out, probe, sandbox)
+        return {"preflight": cmd_preflight, "validate": cmd_validate, "vet": cmd_vet, "run": cmd_run, "report": cmd_report, "ledger": cmd_ledger, "replay": cmd_replay, "synth-bodies": cmd_synth}[a.cmd](a, out, probe, sandbox)
     except (TaskError, mx.MatrixError, record.RecordError, ledgermod.LedgerError) as e:
         out(f"error: {e}")
         return 2

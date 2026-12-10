@@ -191,6 +191,29 @@ sends them, in order, to ONE remote cell: same preflight as a run, each request 
 pin, the token caps) by the bridge host before it goes, the run cap is `--max-usd` (required) and the request cap is the number of
 bodies. It stops at the first failed request. The replay holds no key and has no other route upstream.
 
+**Stage 1b tooling.** `model-bench synth-bodies --out DIR [--task PUBLIC_ID] --turns 10 --prefix-tokens 30000 --seed S` writes a
+pi-shaped body series (turn n+1 contains turn n; one shared prefix) and marks it a public capture. Give each experiment arm its own
+`--seed`, or one arm warms the next one's cache. `replay` has opt-in switches, all off by default (today's behaviour is unchanged):
+`--session-id none` (no `session_id` upstream), `--bust-cache` (fresh `[nonce N]` first in every system prompt), `--response-cache`
+(the host adds `X-OpenRouter-Cache: true`; the agent's own `openrouter` headers are still dropped) and `--repeat N` (each body N
+times in a row). The usage line records `cache_status` (HIT, MISS, other) and the replay prints `cached/prompt` and `cache HIT x of y`.
+The shipped `matrix.toml` holds free cells only (a test guards that), so the paid 1b cell lives in a local copy: `cp matrix.toml
+~/.config/model-bench/matrix-1b.toml`, append this block, and pass `--matrix` and `MODEL_BENCH_OPENROUTER_KEY_FILE` as usual.
+```
+[[model]]
+id = "glm-5-3-flash"
+quant = "fp4"
+names = { openrouter = "z-ai/glm-5.3-flash" }
+endpoint_tag = { openrouter = "relace/fp4" }
+lane = { openrouter = "public" }
+price_per_m = { openrouter = { prompt = 0.04, completion = 0.078 } }
+```
+A HIT whose answer carries no `cost` stays an open reservation: the ledger is not loosened for it.
+`:batch` is not a model suffix on the inference routes. Batches go through `POST /api/v1/batches` (and `GET /api/v1/batches/{id}[/results]`),
+which are outside `ALLOW["openrouter"]`, so the batch lane is dropped and the allowlist stays as it is. Should a `:batch` id ever
+be sent on `/v1/chat/completions`, the shaper would forward it today (`DENIED_SUFFIXES` has no `batch`); adding `batch` there is a
+tightening the owner may want, and is not done here.
+
 **Paid-stage guards.** A paid cell is refused unless its key has a spending limit of at most `total_usd` + 0.25. A remote cell
 refuses any ledger other than the shared default unless `--ledger-path FILE` is given. The shaper refuses `n`/`best_of` above 1,
 non-function tools, file/image/audio parts, `web_search_options`, `mcp_servers` and `container`, strips reasoning keys the

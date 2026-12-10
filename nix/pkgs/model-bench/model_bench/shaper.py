@@ -48,6 +48,8 @@ class Shape:
     price_margin: float = PRICE_MARGIN
     reasoning_max_tokens: Optional[int] = None    # sent as reasoning.max_tokens where the pinned endpoint lists reasoning
     reasoning_supported: bool = False             # the pinned endpoint lists `reasoning`: only then do the agent's reasoning keys pass
+    send_session_id: bool = True                  # False: no session_id goes upstream (the cache-affinity experiment's control arm; replay only)
+    response_cache: bool = False                  # True: the host adds `X-OpenRouter-Cache: true` to every POST (replay only; a hit is billed 0)
 
     def __post_init__(self):
         if not self.model or not self.pin or not self.session_id:
@@ -188,7 +190,8 @@ def shape(body: Any, spec: Shape) -> Dict[str, Any]:
     out["temperature"] = spec.temperature
     if spec.seed is not None:
         out["seed"] = spec.seed
-    out["session_id"] = spec.session_id
+    if spec.send_session_id:
+        out["session_id"] = spec.session_id
     out["usage"] = {"include": True}
     out["provider"] = _provider(spec)
     return out

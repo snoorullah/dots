@@ -8,9 +8,11 @@ the upstream: this module imports no HTTP client for it and never opens the key 
 
 The run cap is the caller's (`--max-usd`, required: money is never a default) and the request cap is the number of bodies sent.
 """
+import dataclasses
 import json
 import shutil
 import socket
+import uuid
 from pathlib import Path
 from typing import List, Optional, Tuple
 
@@ -52,10 +54,50 @@ def _message(raw: bytes) -> str:
         return raw[:120].decode("utf-8", "replace")
 
 
-def run(bench, cell: Cell, bodies_dir: Path, max_usd: float, route: str, limit: Optional[int], out) -> int:
-    """Replay the bodies of `bodies_dir` in order against `cell`. Exit code: 0 all sent, 1 a request failed (the replay stops there), 3
-    refused before sending, 4 the bench halted (a limit, a leak, ledger drift)."""
-    files: List[Path] = sorted(bodies_dir.glob("*.body"))[:limit]
+def bust(raw: bytes, route: str, nonce: str) -> bytes:
+    """`raw` with `[nonce N]` as the first line of its system prompt: the cache-buster arm. Every request then differs from the first
+    token on, so no provider can reuse a prefix. The rest of the body is untouched."""
+    body = json.loads(raw)
+    tag = f"[nonce {nonce}]"
+    if route == "messages":
+        sysp = body.get("system")
+        if isinstance(sysp, str):
+            body["system"] = f"{tag}\n{sysp}"
+        elif isinstance(sysp, list) and sysp and isinstance(sysp[0], dict) and isinstance(sysp[0].get("text"), str):
+            sysp[0]["text"] = f"{tag}\n{sysp[0]['text']}"
+        else:
+            body["system"] = tag
+    else:
+        msgs = body.setdefault("messages", [])
+        if msgs and msgs[0].get("role") == "system" and isinstance(msgs[0].get("content"), str):
+            msgs[0]["content"] = f"{tag}\n{msgs[0]['content']}"
+        elif msgs and msgs[0].get("role") == "system" and isinstance(msgs[0].get("content"), list) and msgs[0]["content"] \
+                and isinstance(msgs[0]["content"][0], dict) and isinstance(msgs[0]["content"][0].get("text"), str):
+            msgs[0]["content"][0]["text"] = f"{tag}\n{msgs[0]['content'][0]['text']}"
+        else:
+            msgs.insert(0, {"role": "system", "content": tag})
+    return json.dumps(body, separators=(",", ":")).encode()
+
+
+def _ratio(lines: List[dict]) -> Optional[str]:
+    """`cached/prompt X (warm turns Y)` from the usage lines that report both, or None."""
+    rows = [l for l in lines if "denied" not in l and l.get("prompt_tokens")]
+    if not rows:
+        return None
+    def r(ls):
+        p = sum(l["prompt_tokens"] for l in ls)
+        return sum(l.get("cached_tokens", 0) for l in ls) / p if p else 0.0
+    warm = f", warm turns (all but the first) {r(rows[1:]):.2f}" if len(rows) > 1 else ""
+    return f"cached/prompt {r(rows):.2f}{warm}"
+
+
+def run(bench, cell: Cell, bodies_dir: Path, max_usd: float, route: str, limit: Optional[int], out, session_id: bool = True,
+        bust_cache: bool = False, response_cache: bool = False, repeat: int = 1) -> int:
+    """Replay the bodies of `bodies_dir` in order against `cell`, each `repeat` times in a row. Exit code: 0 all sent, 1 a request failed
+    (the replay stops there), 3 refused before sending, 4 the bench halted (a limit, a leak, ledger drift).
+    The experiment switches, all off by default: `session_id=False` sends no session id, `bust_cache` puts a fresh nonce at the head
+    of every system prompt, `response_cache` asks OpenRouter's response cache (the host adds the header; a hit is billed 0)."""
+    files: List[Path] = [f for f in sorted(bodies_dir.glob("*.body"))[:limit] for _ in range(max(1, repeat))]
     if not files:
         out(f"error: no *.body files in {bodies_dir}")
         return 2
@@ -82,7 +124,8 @@ def run(bench, cell: Cell, bodies_dir: Path, max_usd: float, route: str, limit: 
     run_id = "replay-" + record.new_run_id()
     rdir = paths.run_dir(run_id)
     rdir.mkdir(parents=True, exist_ok=True)
-    shape = remote.shape_for(cell, bench.m.sampling, f"mb-{run_id}", rt.seed_supported, b, rt.reasoning_supported)
+    shape = dataclasses.replace(remote.shape_for(cell, bench.m.sampling, f"mb-{run_id}", rt.seed_supported, b, rt.reasoning_supported),
+                                send_session_id=session_id, response_cache=response_cache)
     (rdir / "shape.json").write_text(shape.to_json())
     (rdir / "budget.json").write_text(ledgermod.RunBudget(
         run=run_id, cell=cell.id, task=task, session=bench.session, total=b.total_usd, session_cap=b.session_usd, week=b.week_usd,
@@ -96,7 +139,10 @@ def run(bench, cell: Cell, bodies_dir: Path, max_usd: float, route: str, limit: 
         with bench.sandbox.bridge(bridge_dir, None, cell.runtime["kind"], rdir / "bridge.jsonl", **rt.bridge_args(), shape=rdir / "shape.json",
                                   usage=rdir / "usage.jsonl", ledger=bench.ledger.path, budget=rdir / "budget.json") as sock:
             for i, f in enumerate(files, 1):
-                status, rest = post_unix(sock, ROUTES[route], f.read_bytes())
+                raw = f.read_bytes()
+                if bust_cache:
+                    raw = bust(raw, route, uuid.uuid4().hex[:12])
+                status, rest = post_unix(sock, ROUTES[route], raw)
                 sent += 1
                 out(f"{i}/{len(files)}  {f.name}  HTTP {status}")
                 if status != 200:
@@ -124,6 +170,12 @@ def run(bench, cell: Cell, bodies_dir: Path, max_usd: float, route: str, limit: 
     out(f"{sent} of {len(files)} bodies sent, {m.get('requests', 0)} requests, "
         + (f"cost {m['cost_usd']:.6f} USD" if "cost_usd" in m else "cost not fully reported (open reservations stay charged)")
         + f"; ledger: {settled:.6f} settled + {held:.6f} reserved USD; artifacts in {rdir}")
+    ratio = _ratio(lines)
+    hits = sum(l.get("cache_status") == "HIT" for l in lines)
+    if ratio:
+        out(ratio)
+    if any("cache_status" in l for l in lines):
+        out(f"cache HIT {hits} of {len(lines)}")
     if s.mismatch:
         out(f"WARNING  {s.mismatch}")
     if bench.halted:
