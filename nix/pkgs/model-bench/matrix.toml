@@ -24,7 +24,8 @@ seed = 42
 total_usd = 4.75          # the whole test: the ledger stops here, not at the key's 5.00
 session_usd = 3.0         # one work session, login to logout (the session id is an input: --session or $MODEL_BENCH_SESSION)
 week_usd = 15.0           # one ISO week, Monday 00:00 UTC
-max_tokens = 4096         # per request; the shaper clamps whatever the agent asks for
+max_tokens = 8192         # per request; the shaper clamps whatever the agent asks for. 4096 cut test-writing turns off
+                          # mid-reasoning on 2026-12-10 (stopReason length, no file written): reasoning.max_tokens is not always honoured
 reasoning_max_tokens = 2048   # sent as reasoning.max_tokens where the pinned endpoint lists reasoning
 max_requests_per_run = 30     # every HTTP request counts, the agent's own retries included
 

@@ -19,7 +19,7 @@ The tests must check each of these behaviours of the current code:
   6. `load_rules(path)` returns the list of `[[rule]]` tables of a TOML file, and [] when it has none
 A checker runs your tests against the real module (they must pass) and against deliberately broken
 copies of it (they must fail), so every behaviour above has to be asserted on its own.
-Do NOT edit categorize.py. Create no files other than that one test file (no scratch files). Check your
+Keep the whole change within 90 lines (the test file is your entire diff). Do NOT edit categorize.py. Create no files other than that one test file (no scratch files). Check your
 work by running `bash check_categorize_tests.sh` from the repository root; do not edit that script.
 """
 allowed_paths = ["nix/pkgs/timetrack/tests/test_categorize.py"]
