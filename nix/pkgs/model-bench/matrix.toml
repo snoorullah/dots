@@ -208,6 +208,72 @@ names = { openrouter = "google/gemma-4-26b-a4b-it:free" }
 endpoint_tag = { openrouter = "google-ai-studio" }
 lane = { openrouter = "public" }
 
+# Stage 1c (paid, public lane, 2026-12-10): PLAN-v2 section 4. Pins and prices re-read today from the public endpoints listing;
+# every pin is on the ZDR list. glm-5.3-flash fell from 0.04 to 0.0356 in, which the >10% drift check would have refused.
+[[model]]
+id = "glm-5.3-flash"
+quant = "fp4"
+names = { openrouter = "z-ai/glm-5.3-flash" }
+endpoint_tag = { openrouter = "relace/fp4" }
+lane = { openrouter = "public" }
+price_per_m = { openrouter = { prompt = 0.0356, completion = 0.0784 } }
+
+[[model]]
+id = "deepseek-v4.1-flash"
+quant = "fp4"
+names = { openrouter = "deepseek/deepseek-v4.1-flash-1017" }
+endpoint_tag = { openrouter = "sail-research/fp4" }
+lane = { openrouter = "public" }
+price_per_m = { openrouter = { prompt = 0.02, completion = 0.2 } }
+
+[[model]]
+id = "gpt-oss-120b"
+quant = "fp4"
+names = { openrouter = "openai/gpt-oss-120b" }
+endpoint_tag = { openrouter = "near-ai/fp4" }
+lane = { openrouter = "public" }
+price_per_m = { openrouter = { prompt = 0.03, completion = 0.15 } }
+
+[[model]]
+id = "qwen4-35b-a3b"
+quant = "fp8"
+names = { openrouter = "qwen/qwen4-35b-a3b" }
+endpoint_tag = { openrouter = "primeintellect/fp8" }
+lane = { openrouter = "public" }
+price_per_m = { openrouter = { prompt = 0.06, completion = 0.36 } }
+
+[[model]]
+id = "particle-1"
+quant = "unknown"
+names = { openrouter = "particle-ai/particle-1" }
+endpoint_tag = { openrouter = "particle-ai/us" }
+lane = { openrouter = "public" }
+price_per_m = { openrouter = { prompt = 0.07, completion = 0.5 } }
+
+[[model]]
+id = "deepseek-v3.2"
+quant = "fp4"
+names = { openrouter = "deepseek/deepseek-v3.2" }
+endpoint_tag = { openrouter = "deepinfra/fp4" }
+lane = { openrouter = "public" }
+price_per_m = { openrouter = { prompt = 0.26, completion = 0.38 } }
+
+[[model]]
+id = "qwen3-coder-next"   # no reasoning on this endpoint
+quant = "bf16"
+names = { openrouter = "qwen/qwen3-coder-next" }
+endpoint_tag = { openrouter = "parasail/bf16" }
+lane = { openrouter = "public" }
+price_per_m = { openrouter = { prompt = 0.12, completion = 0.8 } }
+
+[[model]]
+id = "claude-haiku-5.5"   # the cost baseline; endpoint lists no seed
+quant = "unknown"
+names = { openrouter = "anthropic/claude-haiku-5.5" }
+endpoint_tag = { openrouter = "google-vertex/global" }
+lane = { openrouter = "public" }
+price_per_m = { openrouter = { prompt = 0.1, completion = 0.5 } }
+
 [[runtime]]
 id = "openrouter"
 kind = "openrouter"
