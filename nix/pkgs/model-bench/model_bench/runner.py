@@ -76,6 +76,19 @@ def _version(argv: Optional[List[str]]) -> Optional[str]:
         return None
 
 
+def vram_reason(cell_id: str, used: int, floor: int, tol: int, procs, own_pids=(), allow_names=()) -> str:
+    """Why used VRAM is still above the floor after a cell ended. A process the bench did not start holds it (another session's
+    `llm` call, a desktop app): name that process, because the cell is not at fault. Only when nothing foreign is on the GPU, or
+    the process list cannot be read, is the cell the one that did not free its memory."""
+    others = preflight.foreign(procs or [], own_pids, allow_names) if procs else []
+    if others:
+        worst = max(others, key=lambda p: p.get("mib") or 0)
+        return (f"the GPU is held by a process the bench did not start: pid {worst['pid']} ({worst['name']}) "
+                f"holds {worst.get('mib')} MiB, {used} MiB used in all, {floor} MiB before the bench's first cell "
+                f"(+{tol} MiB tolerated); cell {cell_id} had already ended")
+    return (f"cell {cell_id} did not free its VRAM: {used} MiB used, "
+            f"{floor} MiB before the bench's first cell (+{tol} MiB tolerated)")
+
 class Bench:
     def __init__(self, matrix: Matrix, probe, out=print, runs_file: Optional[Path] = None, sandbox: Optional[Sandbox] = None,
                  ledger: Optional[ledgermod.Ledger] = None, session: Optional[str] = None, ledger_explicit: bool = False):
@@ -256,8 +269,8 @@ class Bench:
             if used <= floor + tol:
                 return None
             if time.monotonic() - t0 >= timeout_s:
-                return (f"cell {cell_id} did not free its VRAM: {used} MiB used {timeout_s:g} s after it ended, "
-                        f"{floor} MiB before the bench's first cell (+{tol} MiB tolerated)")
+                return vram_reason(cell_id, used, floor, tol, self._safe(getattr(self.probe, "gpu_processes", lambda: None)),
+                                   own_pids=self._safe(rt.own_pids) or (), allow_names=getattr(rt, "gpu_names", ()) or ())
             time.sleep(min(0.5, max(0.0, timeout_s - (time.monotonic() - t0))))
 
     @staticmethod

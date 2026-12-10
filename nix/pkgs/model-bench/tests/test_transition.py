@@ -125,6 +125,38 @@ load_timeout_s = 20
         self.assertRegex(" ".join(by["second"]["preflight"]["reasons"]), r"VRAM.*9000 MiB.*400 MiB")
 
 
+class WhoHoldsTheVram(unittest.TestCase):
+    """Seen 2026-12-10: another session's `llm` call loaded an Ollama model onto the GPU, and the bench's warning named the cell
+    that had just ended ("did not free its VRAM"). The reason must name whoever actually holds the memory."""
+
+    def reason(self, procs, cell="qwen4/llama-server/pi"):
+        from model_bench.runner import vram_reason
+        return vram_reason(cell, used=9911, floor=527, tol=512, procs=procs, own_pids=(), allow_names=())
+
+    def test_a_foreign_process_holding_the_vram_is_named_and_the_cell_is_not_blamed(self):
+        why = self.reason([{"pid": 208507, "name": "/usr/local/lib/ollama/llama-server", "mib": 9396}])
+        self.assertIn("208507", why)
+        self.assertIn("ollama", why)
+        self.assertIn("9911", why)
+        self.assertNotIn("did not free", why)
+
+    def test_with_no_foreign_process_the_cell_is_still_blamed(self):
+        why = self.reason([])
+        self.assertIn("did not free", why)
+        self.assertIn("qwen4/llama-server/pi", why)
+        self.assertIn("9911", why)
+        self.assertIn("527", why)
+
+    def test_an_unreadable_process_list_falls_back_to_blaming_the_cell(self):
+        self.assertIn("did not free", self.reason(None))
+
+    def test_the_benchs_own_runtime_is_not_foreign(self):
+        from model_bench.runner import vram_reason
+        procs = [{"pid": 4242, "name": "/opt/llama/bin/llama-server", "mib": 9000}]
+        why = vram_reason("c", used=9911, floor=527, tol=512, procs=procs, own_pids={4242}, allow_names=())
+        self.assertIn("did not free", why)
+
+
 class WaitGone(unittest.TestCase):
     def test_a_llama_server_process_that_is_still_alive_is_reported(self):
         from model_bench.runtime import LlamaServer

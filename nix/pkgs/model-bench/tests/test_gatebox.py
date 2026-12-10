@@ -167,5 +167,60 @@ class GateProfile(unittest.TestCase):
                          sb.profile_hash(["/usr/bin/true"], RunPaths(Path("/x/other"), Path("/c"), [])))
 
 
+class InterpreterPrefix(unittest.TestCase):
+    """Found 2026-12-10: with a uv/venv python3 first on PATH, EVERY gate exited 127. `resolve` takes argv[0] from PATH, and a
+    relocatable interpreter needs its own prefix (lib/ beside bin/), not just its binary, so binding the file alone cannot start it."""
+
+    def prefix(self, hidden_root: Path) -> Path:
+        d = hidden_root / "venv"
+        (d / "bin").mkdir(parents=True)
+        (d / "lib" / "python3.12").mkdir(parents=True)
+        exe = d / "bin" / "python3.12"
+        exe.write_bytes(b"#!/bin/sh\nexit 0\n")
+        exe.chmod(0o755)
+        return d
+
+    def test_an_interpreter_under_a_hidden_root_binds_its_prefix_not_only_its_binary(self):
+        with tmpdir() as t:
+            home = Path(t) / "home"
+            home.mkdir()
+            d = self.prefix(home)
+            sb = Sandbox(home=home)
+            binds, _ = sb.runtime([str(d / "bin" / "python3.12")], {}, RunPaths(Path(t) / "gate", None, []), agent=False)
+            self.assertIn(d, [p for p, _ in binds], f"the prefix {d} must be bound; got {binds}")
+
+    def test_a_binary_with_no_prefix_layout_is_still_bound_as_one_file(self):
+        with tmpdir() as t:
+            home = Path(t) / "home"
+            (home / "bin").mkdir(parents=True)
+            exe = home / "bin" / "tool"
+            exe.write_bytes(b"#!/bin/sh\nexit 0\n")
+            exe.chmod(0o755)
+            sb = Sandbox(home=home)
+            binds, _ = sb.runtime([str(exe)], {}, RunPaths(Path(t) / "gate", None, []), agent=False)
+            self.assertIn(exe, [p for p, _ in binds])
+            self.assertNotIn(home / "bin", [p for p, _ in binds])
+            self.assertNotIn(home, [p for p, _ in binds])
+
+    def test_the_sandbox_home_is_never_bound_whole_even_with_a_lib_beside_bin(self):
+        with tmpdir() as t:
+            home = Path(t) / "home"
+            (home / "bin").mkdir(parents=True)
+            (home / "lib").mkdir()
+            exe = home / "bin" / "python3.12"
+            exe.write_bytes(b"#!/bin/sh\nexit 0\n")
+            exe.chmod(0o755)
+            sb = Sandbox(home=home)
+            binds, _ = sb.runtime([str(exe)], {}, RunPaths(Path(t) / "gate", None, []), agent=False)
+            got = [p for p, _ in binds]
+            self.assertNotIn(home, got, "binding $HOME would expose every secret in it")
+            self.assertIn(exe, got)
+
+    def test_a_system_interpreter_needs_no_bind(self):
+        sb = Sandbox()
+        binds, _ = sb.runtime(["/usr/bin/python3"], {}, RunPaths(Path("/w/gate"), None, []), agent=False)
+        self.assertEqual([p for p, _ in binds if "python" in str(p)], [])
+
+
 if __name__ == "__main__":
     unittest.main()

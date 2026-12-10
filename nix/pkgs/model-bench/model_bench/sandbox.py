@@ -95,13 +95,19 @@ def _under(path: Path, roots) -> bool:
     return any(path == Path(r) or Path(r) in path.parents for r in roots)
 
 
-def runtime_root(real: Path) -> Path:
-    """What to bind for an executable: a node package is bound whole, anything else is bound as one file."""
+def runtime_root(real: Path, never=()) -> Path:
+    """What to bind for an executable: a node package is bound whole, a relocatable interpreter installation (`<prefix>/bin/python3.12`
+    with `<prefix>/lib` beside it) is bound whole because it cannot start without its own lib/, and anything else is bound as one
+    file. `never` names paths that must never be bound whole (the sandbox's $HOME, a hidden root): they fall back to the file."""
     parts = real.parts
     if "node_modules" in parts:
         i = parts.index("node_modules")
         n = 3 if i + 1 < len(parts) and parts[i + 1].startswith("@") else 2
         return Path(*parts[:i + n])
+    if real.parent.name == "bin":
+        prefix = real.parent.parent
+        if (prefix / "lib").is_dir() and not any(prefix == Path(n) for n in never):
+            return prefix
     return real
 
 
@@ -198,7 +204,7 @@ class Sandbox:
                 binds.append((p, why))
 
         real0 = Path(cmd[0])
-        want(runtime_root(real0), RO_REASONS["agent"])
+        want(runtime_root(real0, never=[*hidden, str(self.home)]), RO_REASONS["agent"])
         sb = shebang(real0)
         if sb:
             interp = Path(sb[0])
@@ -207,7 +213,7 @@ class Sandbox:
                 if tool:
                     d = tool.parent if not _under(tool.parent, hidden) else Path(os.path.realpath(tool)).parent
                     path_dirs.append(str(d))
-                    want(runtime_root(Path(os.path.realpath(tool))), RO_REASONS["interpreter"])
+                    want(runtime_root(Path(os.path.realpath(tool)), never=[*hidden, str(self.home)]), RO_REASONS["interpreter"])
             else:
                 want(interp, RO_REASONS["interpreter"])
         if agent:    # the in-sandbox end of the model-endpoint bridge; the gate has no network and no bridge
