@@ -119,4 +119,27 @@ done
 
 # R28: everything uses ~/.nix-profile, NixOS included (home-manager.useUserPackages = false)
 if grep -rIl '/etc/profiles/per-user' "$out" "$nixos"; then echo "LINT: files above use /etc/profiles/per-user (R28: use ~/.nix-profile)"; exit 1; fi
+# R-priv: no file under docs/work-factory/ may name a private identifier (an employer, its domain, its repos, its hosts,
+# a ticket id). That tree is written from private planning notes, so it is the one place a name can slip in unnoticed.
+# The denylist itself is private -- writing those names into this public script would publish them -- so it lives in the
+# hand-copied ~/.config/dots-work/public-denylist.txt, one extended regex per line, # comments and blanks ignored.
+# Without that file the check is skipped and says so: a fresh clone must still be able to run the suite.
+# The REST of the repo is only counted, not failed: a sweep of its fixtures, tests and file names is its own change
+# (120 files, 380 lines as of 2026-12-10), and a gate that is already red teaches nothing.
+deny="${DOTS_PUBLIC_DENYLIST:-$HOME/.config/dots-work/public-denylist.txt}"
+if [ -r "$deny" ]; then
+  pats="$(grep -vE '^[[:space:]]*(#|$)' "$deny" | paste -sd'|')"
+  if [ -n "$pats" ]; then
+    guarded="$(cd "$root" && git ls-files -z -- 'docs/work-factory' | xargs -0 -r grep -nIiE -- "$pats" 2>/dev/null)"
+    if [ -n "$guarded" ]; then
+      printf '%s\n' "$guarded" | head -20
+      echo "LINT: files above name a private identifier (this repo is public); redact them"; exit 1
+    fi
+    rest="$(cd "$root" && git ls-files -z | grep -zv '^docs/work-factory/' | grep -zv '^tests/lint.sh$' \
+            | xargs -0 -r grep -nIiE -- "$pats" 2>/dev/null | wc -l)"
+    [ "$rest" -gt 0 ] && echo "lint: R-priv backlog: $rest line(s) outside docs/work-factory still name a private identifier"
+  fi
+else
+  echo "lint: no private denylist at $deny, R-priv skipped"
+fi
 echo "lint ok"
