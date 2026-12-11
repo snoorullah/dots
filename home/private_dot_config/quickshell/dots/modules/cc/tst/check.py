@@ -392,12 +392,23 @@ def check_agents_time():
     report(img.count(is_amber, (208, 150, 1700, 1060)) > 30, "agents page: unanswered gaps are amber")
     layout("agents-metrics", g)
     gw = probe("agents-metrics-wide")["agPg"]
-    report(not gw["out"], "agents page 1920x1080: no text runs outside the box it sits in", str(gw["out"][:3]))
+    # the page is a scrolling Flickable: a line that starts below its viewport is scrolled to, not clipped; sideways or upward is a bug
+    stray = [t for t in gw["out"] if not (gw["flickPage"] and t["b"]["y"] >= t["host"]["y"] + t["host"]["h"])]
+    report(not stray, "agents page 1920x1080: no text runs outside the box it sits in (lines below the scrolling page are reached by scrolling)", str(stray[:3]))
     report(all(c["x"] + c["w"] <= gw["page"]["x"] + gw["page"]["w"] for c in gw["cols"]), "agents page 1920x1080: no card leaves the page", str(gw["cols"]))
     p2 = probe("agents-metrics-none")["ag"]
     report(p2["metricTokens"] == "-" and p2["metricCost"] == "n/a" and p2["awayRows"] == 0 and p2["awayEmpty"] == 1, "agents page: no files says so, not zeros", str((p2["metricTokens"], p2["awayEmpty"])))
     p3 = probe("agents-metrics-partial")["ag"]
     report(p3["metricCost"] == "n/a" and p3["awayRows"] == 0 and p3["awayEmpty"] == 1, "agents page: null cost reads n/a, an empty away list says so", str((p3["metricCost"], p3["awayEmpty"])))
+    o = a["offload"]
+    report(o["card"] == 1 and o["empty"] == 0 and re.match(r"^\$\d", o["saved"]) and "estimate" in o["note"], "agents page: the Offload card shows savings, labelled an estimate", str(o))
+    report(o["lanes"] == 3 and o["ledger"].startswith("OpenRouter: spent $") and o["queue"].endswith("in flight") and "loaded " in o["local"], "agents page: Offload lanes, OpenRouter ledger, queue and loaded model", str(o))
+    report(o["flags"] == 2 and o["badge"] == "2 flags", "agents page: Offload flags are listed, with a quiet count badge", str((o["flags"], o["badge"])))
+    cols = {c["name"]: c for c in gw["cols"]}
+    report("offloadCard" in cols and cols["offloadCard"]["y"] >= cols["metricsCard"]["y"] + cols["metricsCard"]["h"] and cols["offloadCard"]["x"] == cols["metricsCard"]["x"], "agents page 1920x1080: the Offload card sits under the metrics card", str(cols.get("offloadCard")))
+    for tag in ("agents-metrics-none", "agents-metrics-partial"):
+        e = probe(tag)["ag"]["offload"]
+        report(e["card"] == 1 and e["empty"] == 1 and e["saved"] == "" and e["lanes"] == 0 and e["flags"] == 0, "agents page: no models block, the Offload card says so and draws no zeros (" + tag + ")", str(e))
     kx = probe("keys-agents-time")
     report(kx["k"]["page"] == "time" and kx["k"]["timeTab"] == "Agents" and kx["k"]["pane"] == "list", "agents page: t opens Time > Agents", str((kx["k"]["page"], kx["k"]["timeTab"])))
 

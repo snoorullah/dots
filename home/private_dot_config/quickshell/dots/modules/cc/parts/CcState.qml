@@ -66,6 +66,18 @@ Singleton {
     onLoaded: root.awayText = text()
     onLoadFailed: root.awayText = ""
   }
+  // obs/report-latest.json: the nightly flags the Offload card shows (dots-overview obs report --write). Optional.
+  property string offloadReportPath: Feed.dir + "/obs/report-latest.json"
+  property string offloadReportText: ""
+  FileView {
+    path: root.offloadReportPath
+    watchChanges: true
+    printErrors: false
+    onFileChanged: reload()
+    onLoaded: root.offloadReportText = text()
+    onLoadFailed: root.offloadReportText = ""
+  }
+  readonly property var offloadReport: { try { var r = JSON.parse(offloadReportText); return r && typeof r === "object" ? r : null } catch (e) { return null } }
   readonly property var agentMetrics: AM.parse(agentMetricsText)
   readonly property var awayModel: AM.away(awayText)
   // ref -> title, so a ticket's key can be said the way the rest of the panel says it

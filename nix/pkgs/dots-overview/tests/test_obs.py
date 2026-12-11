@@ -102,6 +102,29 @@ class TestRollup(unittest.TestCase):
         self.assertEqual(r["claude"]["weekFreshToDate"], 180)
         self.assertEqual(r["claude"]["weekCap"], 120_000_000)
 
+    def test_weekly_fraction_is_week_to_date_over_the_cap(self):
+        cd = {}
+        for d in ("2026-03-09", D0):
+            cd.update(cdays(d, {"claude-sonnet-5-5": [30_000_000, 0, 0, 5, 1]}))
+        r = self.day([], cd)
+        self.assertEqual(r["claude"]["weekly_fraction"], 0.5)
+        self.assertTrue(r["claude"]["capIsProxy"])
+        self.assertEqual(obs.rollup_day(D0, [], {}, self.P, am.DayMap(), NOW, self.R, 0)["claude"]["weekly_fraction"], 0.0)
+
+    def test_cap_override_file(self):
+        s = helpers.Scratch()
+        s.setUp()
+        f = s.root / "r.json"
+        f.write_text(json.dumps({"claudeWeeklyCapFresh": 60_000_000}))
+        rules = obs.load_rules(f)
+        self.assertEqual(rules["claudeWeeklyCapFresh"], 60_000_000)
+        cd = cdays(D0, {"claude-sonnet-5-5": [30_000_000, 0, 0, 0, 1]})
+        r = obs.rollup_day(D0, [], cd, self.P, am.DayMap(), NOW, rules, 0)
+        self.assertEqual(r["claude"]["weekly_fraction"], 0.5)
+        for bad in ("nope", json.dumps({"claudeWeeklyCapFresh": -5}), json.dumps({"claudeWeeklyCapFresh": "x"})):
+            f.write_text(bad)
+            self.assertEqual(obs.load_rules(f)["claudeWeeklyCapFresh"], 120_000_000)
+
     def test_savings_use_countable_runs_only(self):
         r = self.day([ev(prompt=1_000_000, cached=0, out=0), ev(ok=False, prompt=5_000_000), ev(src="bench", offloaded=False, prompt=9_000_000)])
         self.assertAlmostEqual(r["savings"]["claudeUsd"], 2.0)
@@ -308,6 +331,9 @@ class TestMain(helpers.Scratch):
         rc = obs.main(["report", "--write"], now=NOW, events=([ev()], {}), claude=cdays(), outdir=cache)
         self.assertEqual(rc, 0)
         self.assertIn("FLAGS", (cache / "report-latest.md").read_text())
+        j = json.loads((cache / "report-latest.json").read_text())
+        self.assertIn("flags", j)
+        self.assertIn("savings", j)
 
 
 class TestUnits(unittest.TestCase):

@@ -50,7 +50,7 @@ A message written more than once (streaming) is counted once, the last write win
 
 ### 1a. The `models` block (additive, data only)
 
-`agent-metrics.json` also carries `models` (writer `dots_overview/model_metrics.py`). No UI reads it yet.
+`agent-metrics.json` also carries `models` (writer `dots_overview/model_metrics.py`). The Offload card on the Agents page (`parts/OffloadCard.qml`, `js/Offload.js`) draws it; without `models` the card says so.
 
 | Key | Content |
 |---|---|
@@ -84,6 +84,11 @@ Rollup `v1`: `routes.{claude,local,openrouter}` (tasks, tokens, usd, pass rate w
 per-model rows), `cheapShare.{tasks,tokens}`, `claude.{freshTokens,weekFreshToDate,weekCap}`, `savings`, `bench`,
 `candidates.added`, `escalations` (null: nothing records escalations yet). Claude fresh = input + output + cache write.
 Flag rules (thresholds, wording, next action) are data in `dots_overview/data/obs_rules.json`.
+`claude.weekly_fraction` = fresh tokens this ISO week to date divided by `claude.weekCap`. The cap is a PROXY: Anthropic's own
+weekly limit cannot be read from here. It is `claudeWeeklyCapFresh` in `data/obs_rules.json` (120M); override it in
+`~/.config/dots-overview/obs-rules.json`, e.g. `{"claudeWeeklyCapFresh": 100000000}`. `model-bench delegate` reads the
+newest rollup's `weekly_fraction` (>= 0.90 unlocks its two reserve models). `obs report --write` also writes
+`obs/report-latest.json`, which the Offload card reads for its flags.
 Units: `dots-overview-obs.service` and `.timer` (nightly 23:55 and once after login), shipped disabled like the others.
 
 ---

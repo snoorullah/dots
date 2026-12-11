@@ -189,6 +189,15 @@ def main():
                 doc["models"] = models_block()
             json.dump(doc, f, indent=1, sort_keys=True)
             f.write("\n")
+        if kind == "full":
+            os.makedirs(os.path.join(out, "obs"))
+            with open(os.path.join(out, "obs", "report-latest.json"), "w") as f:
+                json.dump({"v": 1, "day": "2025-10-30", "empty": False,
+                           "flags": [{"id": "claude_cap_pace", "text": "Claude fresh tokens: 90,000,000 so far this week, on course for 150,000,000 of 120,000,000.",
+                                      "action": "Hand today's mechanical work to pi; keep Claude for judgment and review."},
+                                     {"id": "candidates_waiting", "text": "2 failed delegate runs are waiting to become bench tasks.",
+                                      "action": "Review the oldest in candidates.jsonl and add them as bench tasks."}]}, f, indent=1, sort_keys=True)
+                f.write("\n")
         with open(os.path.join(out, "away.json"), "w") as f:
             json.dump(away(kind), f, indent=1, sort_keys=True)
             f.write("\n")

@@ -33,8 +33,28 @@ def obs_dir():
     return config.STATE_DIR / "obs"
 
 
-def load_rules():
-    return json.loads(RULES.read_text())
+USER_RULES = config.HOME / ".config" / "dots-overview" / "obs-rules.json"
+
+
+def load_rules(extra=None):
+    """The rules file, with an optional override of its top-level keys (e.g. `claudeWeeklyCapFresh`).
+
+    `claudeWeeklyCapFresh` is a PROXY for Anthropic's own weekly limit, which cannot be read from here. Set it in
+    ~/.config/dots-overview/obs-rules.json: {"claudeWeeklyCapFresh": 100000000}. A bad override is ignored.
+    `model-bench delegate` reads the newest rollup's claude.weekly_fraction (fresh week to date / this cap)."""
+    rules = json.loads(RULES.read_text())
+    path = Path(extra) if extra else (USER_RULES if USER_RULES.is_file() else None)
+    if path and path.is_file():
+        try:
+            over = json.loads(path.read_text())
+            cap = over.get("claudeWeeklyCapFresh")
+            if isinstance(cap, (int, float)) and not isinstance(cap, bool) and cap > 0:
+                rules["claudeWeeklyCapFresh"] = int(cap)
+            if isinstance(over.get("minSamples"), dict):
+                rules["minSamples"].update({k: v for k, v in over["minSamples"].items() if isinstance(v, int)})
+        except (ValueError, OSError, AttributeError):
+            pass
+    return rules
 
 
 def _fresh(in_, out, cw):
@@ -117,7 +137,8 @@ def rollup_day(day, events, claude_days, prices, daymap, now, rules, cands_added
             "routes": {k: routes[k] for k in ROUTES},
             "cheapShare": {"tasks": (cheap_tasks / all_tasks) if all_tasks else None,
                            "tokens": (cheap_fresh / (cheap_fresh + claude_fresh)) if (cheap_fresh + claude_fresh) else None},
-            "claude": {"freshTokens": claude_fresh, "weekFreshToDate": wtd, "weekCap": rules["claudeWeeklyCapFresh"]},
+            "claude": {"freshTokens": claude_fresh, "weekFreshToDate": wtd, "weekCap": rules["claudeWeeklyCapFresh"],
+                       "weekly_fraction": round(wtd / rules["claudeWeeklyCapFresh"], 6), "capIsProxy": True},
             "savings": sav,
             "bench": {"runs": len(bench), "passed": sum(1 for e in bench if e["ok"])},
             "candidates": {"added": cands_added},
@@ -399,6 +420,7 @@ def main(argv=None, now=None, events=None, claude=None, outdir=None, daymap=None
         path = outdir / "report-latest.md"
         path.write_text(txt)
         os.chmod(path, 0o600)
+        atomic.write_json(outdir / "report-latest.json", rep)       # the Control Centre's Offload card reads this
         print(f"obs report: wrote {path}")
     else:
         print(txt, end="")
