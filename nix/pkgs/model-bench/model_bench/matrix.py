@@ -32,6 +32,8 @@ class MatrixError(ValueError):
 
 # Model-id suffixes that change routing or billing (web search, throughput/price sorting, tool-call tuning). The shaper refuses
 # them in a request and a cell may not name them: a pinned, priced run must not be re-routed by a suffix.
+# a model entry may carry `reserve = "<rule>"`: `delegate` uses it for work only when the rule holds (benching it is never gated)
+RESERVE_RULES = ("claude-weekly-90",)
 DENIED_SUFFIXES = ("online", "nitro", "floor", "exacto")
 
 
@@ -189,6 +191,8 @@ def load_matrix(path: Path) -> Matrix:
         _check_remote_model(m, kinds)
     by_id = {m["id"]: m for m in models}
     for m in models:
+        if m.get("reserve") not in (None, *RESERVE_RULES):
+            raise MatrixError(f"model {m['id']}: reserve must be one of {RESERVE_RULES}")
         t = m.get("twin_of")
         if t is not None and (t not in by_id or t == m["id"]):
             raise MatrixError(f"model {m['id']}: twin_of {t!r} must be the id of another model")

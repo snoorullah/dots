@@ -218,6 +218,10 @@ Each refusal prints its reason and records `refused`.
 - a prompt over 100 000 bytes
 - a diff with a symlink, a gitlink or a nested `.git`
 - more than one cell for `--cell`
+- a reserve model (`reserve = "claude-weekly-90"` on the model in the matrix) unless Claude's weekly limit is
+  at least 90% spent: pass `--claude-limit-reached`, or the newest `~/.local/state/dots-overview/obs/YYYY-MM-DD.json`
+  must read `claude.weekly_fraction >= 0.90` (absent counts as below). Recorded as `reserve_override: flag|reading|none`.
+  `run` and `replay` are not gated: measuring a reserve model is allowed.
 
 After a ledger halt only a human clears it:
 `model-bench ledger clear-halt --why TEXT`.

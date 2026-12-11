@@ -175,6 +175,9 @@ class UsageTee:
                             ("cost_upstream", _first((u.get("cost_details") or {}).get("upstream_inference_cost")))):
             if value is not None:
                 out[name] = value
+        searches = _searches(u)
+        if searches:
+            out["web_searches"] = searches
         if self.provider:
             out["provider"] = self.provider
         if self.gen:
@@ -183,6 +186,23 @@ class UsageTee:
             out["err"] = self.err
         out["complete"] = bool(self._final) and ("prompt_tokens" in out or "completion_tokens" in out) and self.err is None
         return out
+
+
+def _searches(u: dict) -> int:
+    """How many web searches the usage object says the request ran (0: none reported). OpenRouter's docs
+    (openrouter.ai/docs/guides/features/server-tools, /web-search): `usage.server_tool_use_details.web_search_requests` counts searches
+    by server tools, provider-native search may report only that counter, and `usage.cost` includes the search charge. The Anthropic
+    Messages shape carries `usage.server_tool_use.web_search_requests`. A `cost_details` line whose name mentions search and is above
+    zero is read as one search too (OpenRouter documents no such key; it is here so a charge shown only as a cost line still halts)."""
+    n = 0
+    for blk in ("server_tool_use_details", "server_tool_use"):
+        d = u.get(blk)
+        n = max(n, int(_first((d or {}).get("web_search_requests") if isinstance(d, dict) else None) or 0))
+    n = max(n, int(_first(u.get("web_search_requests")) or 0))
+    cd = u.get("cost_details")
+    if isinstance(cd, dict) and any("search" in str(k).lower() and (_first(v) or 0) > 0 for k, v in cd.items()):
+        n = max(n, 1)
+    return n
 
 
 def _first(*vals):
@@ -258,6 +278,13 @@ def is_limit(err: dict) -> bool:
     return s == 402 or (s == 403 and bool(err.get("limit_source")))
 
 
+def search_reason(line: dict) -> str:
+    """The halt reason for an answer that reports a web search: the bench never requests one, so a search means something upstream
+    ran it anyway and may have billed it."""
+    return (f"web search: request {line.get('req', '?')} reported {line['web_searches']} web search(es) in its usage; "
+            f"the bench never requests a search (a per-search charge is outside max_price)")
+
+
 def limit_reason(err: dict) -> str:
     return " ".join(["limit: HTTP", str(err.get("status")), *([err["limit_source"]] if err.get("limit_source") else []),
                      *([f"({err['message']})"] if err.get("message") else [])])
@@ -289,6 +316,10 @@ def verdict(lines: List[dict], status: str, lane: str = "public") -> Optional[Ve
     limit = next((e for e in errs if is_limit(e)), None)
     if limit:
         why = limit_reason(limit)
+        return Verdict("infra_error" if status != "pass" else status, why, why)
+    searched = next((l for l in lines if l.get("web_searches")), None)
+    if searched:
+        why = search_reason(searched)
         return Verdict("infra_error" if status != "pass" else status, why, why)
     denied = [l for l in lines if "denied" in l]
     if denied:

@@ -12,6 +12,7 @@ The command never applies, merges or pushes anything. It writes diff.patch and p
 import dataclasses
 import fnmatch
 import hashlib
+import json
 import os
 import shlex
 from dataclasses import dataclass, field
@@ -31,6 +32,41 @@ DEFAULT_TIMEOUT_S = 900
 
 class DelegateError(ValueError):
     """A usage error: exit 2, nothing was run."""
+
+
+RESERVE_THRESHOLD = 0.90      # the share of Claude's weekly limit that must be spent before a reserve model may be used for work
+
+
+def obs_dir() -> Path:
+    return Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local" / "state") / "dots-overview" / "obs"
+
+
+def claude_weekly_fraction() -> Optional[float]:
+    """Claude's weekly usage as a fraction (0.92 = 92%), from `claude.weekly_fraction` in the newest YYYY-MM-DD.json of the
+    dots-overview obs rollup; None when the file or the key is absent or unreadable (callers treat that as below the threshold)."""
+    d = obs_dir()
+    try:
+        newest = max(d.glob("[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9].json"), key=lambda p: p.name)
+        doc = json.loads(newest.read_text())
+        v = doc.get("claude.weekly_fraction", (doc.get("claude") or {}).get("weekly_fraction"))
+    except (ValueError, OSError, AttributeError):
+        return None
+    return float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) and 0 <= v <= 10 else None
+
+
+def reserve_override(cell: mx.Cell, flag: bool) -> str:
+    """`flag`, `reading` or `none` for the rule that lets a reserve model do work; DelegateError (nothing is sent) when it is a reserve
+    model and the rule does not hold. A model that is no reserve returns `none`. `run` and `replay` never call this."""
+    if not cell.model.get("reserve"):
+        return "none"
+    if flag:
+        return "flag"
+    frac = claude_weekly_fraction()
+    if frac is not None and frac >= RESERVE_THRESHOLD:
+        return "reading"
+    seen = f"the reading is {frac:.0%}" if frac is not None else f"no reading in {obs_dir()}/YYYY-MM-DD.json (claude.weekly_fraction)"
+    raise DelegateError(f"{cell.model['id']} is a reserve model (rule {cell.model['reserve']}): it is used for work only when Claude's weekly "
+                        f"limit is at least {RESERVE_THRESHOLD:.0%} spent, and {seen}. Override: pass --claude-limit-reached, or wait for the reading")
 
 
 def paid_matrix() -> Path:
@@ -220,8 +256,9 @@ def summary(rec: dict, repo: Path, cell: mx.Cell) -> List[str]:
     return out
 
 
-def attempt(bench, cell: mx.Cell, task: DelegateTask, routed: str, why: str, repo: Path, out, retry_of: Optional[str] = None) -> dict:
-    bench.delegate_meta = {"routed": routed, "route_reason": why, **({"retry_of": retry_of} if retry_of else {}),
+def attempt(bench, cell: mx.Cell, task: DelegateTask, routed: str, why: str, repo: Path, out, retry_of: Optional[str] = None,
+            override: str = "none") -> dict:
+    bench.delegate_meta = {"routed": routed, "route_reason": why, "reserve_override": override, **({"retry_of": retry_of} if retry_of else {}),
                            **({"requested_model": bench.requested_model} if bench.requested_model else {})}
     (rec,) = bench.run_cell(cell, [task], 1)
     for line in summary(rec, repo, cell):
@@ -261,6 +298,10 @@ def run(a, out, probe, sandbox, ledger_for) -> int:
             cloud, cnote = str(e), ""
         if all(isinstance(c, str) for c in (local, cloud)):
             raise DelegateError(cloud)
+    override = "none"
+    for c in ([cell] if not auto else [c for c in (local, cloud) if not isinstance(c, str)]):     # before anything is sent
+        o = reserve_override(c, a.claude_limit_reached)
+        override = o if o != "none" else override
     task = DelegateTask(prompt, repo, base, a.max_turns, a.timeout, parse_gates(a.gate))
     if gitutil.git(["status", "--porcelain", "--untracked-files=no"], repo, check=False).stdout.strip():
         out(f"WARNING  {repo} has uncommitted changes: the agent works on a clone of {base[:12]}, so it does not see them")
@@ -270,11 +311,12 @@ def run(a, out, probe, sandbox, ledger_for) -> int:
     bench.requested_model = None if a.cell else mid
     if not auto:
         rec = attempt(bench, cell, task, "local" if cell.lane is None else "cloud",
-                      f"chosen: {'--cell ' + a.cell if a.cell else '--tier ' + a.tier}" + (f" ({cnote})" if not a.cell and a.tier == "cloud" and cnote else ""), repo, out)
+                      f"chosen: {'--cell ' + a.cell if a.cell else '--tier ' + a.tier}" + (f" ({cnote})" if not a.cell and a.tier == "cloud" and cnote else ""), repo, out,
+                      override=override)
     else:
         why = [f"no local cell: {local}"] if isinstance(local, str) else local_reasons(m, local, probe, sandbox)
         if not why:
-            rec = attempt(bench, local, task, "local", "the local preflight passes now", repo, out)
+            rec = attempt(bench, local, task, "local", "the local preflight passes now", repo, out, override=override)
             st = rec["outcome"]["status"]
             if st in ("refused", "infra_error") and not bench.halted:      # nothing was measured: the cloud cell gets the one retry
                 why = [f"local attempt {rec['run_id']} was {st}: " + "; ".join(rec["preflight"]["reasons"] or [rec["outcome"].get("reason", "no reason recorded")])
@@ -282,11 +324,11 @@ def run(a, out, probe, sandbox, ledger_for) -> int:
                 if isinstance(cloud, str):
                     out(f"no cloud cell to retry on: {cloud}")
                 else:
-                    rec = attempt(bench, cloud, task, "cloud", why[0], repo, out, retry_of=rec["run_id"])
+                    rec = attempt(bench, cloud, task, "cloud", why[0], repo, out, retry_of=rec["run_id"], override=override)
         elif isinstance(cloud, str):
             raise DelegateError(f"the local cell cannot run now ({'; '.join(why)}) and there is no cloud cell: {cloud}")
         else:
-            rec = attempt(bench, cloud, task, "cloud", "local preflight fails now: " + "; ".join(why) + (f" ({cnote})" if cnote else ""), repo, out)
+            rec = attempt(bench, cloud, task, "cloud", "local preflight fails now: " + "; ".join(why) + (f" ({cnote})" if cnote else ""), repo, out, override=override)
     if bench.halted:
         out(f"HALT: {bench.halted}")
         return 4

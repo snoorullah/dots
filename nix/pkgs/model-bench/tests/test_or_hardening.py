@@ -89,6 +89,34 @@ class CostBearingKeys(unittest.TestCase):
         self.assertIn("content-type", names)
 
 
+class SearchEnablingBodies(unittest.TestCase):
+    """Every shape that could make OpenRouter or a provider run a search is denied before anything is sent (docs cited in shaper.py)."""
+    def test_each_search_enabling_body_is_denied(self):
+        bodies = {
+            "plugins web": {"plugins": [{"id": "web", "max_results": 3}]},
+            "web_search_options": {"web_search_options": {"search_context_size": "low"}},
+            "openrouter server tool": {"tools": [{"type": "openrouter:web_search", "parameters": {"max_results": 3}}]},
+            "openai web_search": {"tools": [{"type": "web_search"}]},
+            "openai web_search_preview": {"tools": [{"type": "web_search_preview"}]},
+            "anthropic web_search": {"tools": [{"type": "web_search_20250305", "name": "web_search", "max_uses": 5}]},
+            "other hosted tool": {"tools": [{"type": "code_interpreter"}]},
+            "tool_choice web search": {"tools": [{"type": "function", "function": {"name": "f"}}], "tool_choice": {"type": "web_search"}},
+            "web_search key": {"web_search": True},
+            "search_parameters": {"search_parameters": {"mode": "on"}},
+            "online suffix": {"model": "stub/model:online"},
+            "online suffix, upper": {"model": "stub/model:ONLINE"},
+        }
+        for name, extra in bodies.items():
+            with self.subTest(name), self.assertRaises(Denied):
+                shape({**BODY, **extra}, spec())
+
+    def test_function_tools_and_function_tool_choice_still_pass(self):
+        b = {**BODY, "tools": [{"type": "function", "function": {"name": "f", "parameters": {"type": "object"}}}],
+             "tool_choice": {"type": "function", "function": {"name": "f"}}}
+        self.assertEqual(shape(b, spec())["tool_choice"], b["tool_choice"])
+        self.assertEqual(shape({**BODY, "tool_choice": "auto"}, spec())["tool_choice"], "auto")
+
+
 def facts(**kw):
     eps = [{"tag": "relace/fp4", "quantization": "fp4", "pricing": {"prompt": "0.00000004", "completion": "0.000000078"}}]
     base = dict(lane=Lane.PUBLIC, free=False, pin_tag="relace/fp4", quant="fp4", key_problem=None, key_limit_remaining=1.0,
@@ -99,10 +127,25 @@ def facts(**kw):
 
 
 class EndpointExtraPrices(unittest.TestCase):
-    def test_an_endpoint_with_a_per_request_image_or_search_price_is_refused(self):
-        for k in ("request", "image", "web_search"):
+    def test_an_endpoint_with_a_per_request_or_image_price_is_refused(self):
+        for k in ("request", "image"):
             f = facts()
             f.endpoints[0]["pricing"][k] = "0.01"
+            ok, why = preflight.decide_remote(f)
+            self.assertFalse(ok, k)
+            self.assertTrue(any(k in w for w in why), why)
+
+    def test_an_endpoint_with_only_a_web_search_price_passes_and_is_noted(self):
+        f = facts()
+        f.endpoints[0]["pricing"]["web_search"] = "0.01"
+        self.assertEqual(preflight.decide_remote(f), (True, []))
+        self.assertTrue(preflight.lists_web_search(f))
+        self.assertFalse(preflight.lists_web_search(facts()))
+
+    def test_a_web_search_price_does_not_excuse_a_request_or_image_price(self):
+        for k in ("request", "image"):
+            f = facts()
+            f.endpoints[0]["pricing"].update({"web_search": "0.01", k: "0.01"})
             ok, why = preflight.decide_remote(f)
             self.assertFalse(ok, k)
             self.assertTrue(any(k in w for w in why), why)

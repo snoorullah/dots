@@ -120,6 +120,8 @@ quant = "{m.get("quant", "fp8")}"
 names = {{ openrouter = "{m.get("name", "stub/model")}" }}
 endpoint_tag = {{ openrouter = "{m.get("tag", "siliconflow/fp8")}" }}
 """
+        if m.get("reserve"):
+            t += f'reserve = "{m["reserve"]}"\n'
         if lane is not None:
             t += f'lane = {{ openrouter = "{lane}" }}\n'
         if price is not None:

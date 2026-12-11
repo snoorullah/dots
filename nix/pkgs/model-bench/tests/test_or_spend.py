@@ -192,6 +192,28 @@ class SpendHost(unittest.TestCase):
         self.assertIn("halted", json.loads(body)["error"]["message"])
         self.assertEqual(self.posts(), [])
 
+    def test_an_answer_that_reports_a_web_search_halts_the_ledger_and_settles_its_cost(self):
+        for how in ("details", "anthropic", "cost"):
+            with self.subTest(how):
+                sock = self.host(fake_args=["--cost", "0.02", "--search", "1", "--search-as", how])
+                status, _, _, _ = exchange(sock, req("POST", "/v1/chat/completions", CHAT))
+                self.assertEqual(status, 200)
+                st = self.led.state()
+                self.assertIn("web search", st.halt or "")
+                (rid,) = [l["req"] for l in self.ledger_lines() if l["t"] == "reserve"]
+                self.assertIn(rid, st.halt, "the halt names the request")
+                (settle,) = [l for l in self.ledger_lines() if l["t"] == "settle"]
+                self.assertEqual(settle["usd"], 0.02)
+                status, _, body, _ = exchange(sock, req("POST", "/v1/chat/completions", CHAT))
+                self.assertEqual(status, 403, "and nothing more is sent")
+                self.assertIn("halted", json.loads(body)["error"]["message"])
+
+    def test_a_normal_answer_does_not_halt(self):
+        sock = self.host(fake_args=["--cost", "0.02"])
+        exchange(sock, req("POST", "/v1/chat/completions", CHAT))
+        self.assertIsNone(self.led.state().halt)
+        self.assertEqual([l["usd"] for l in self.ledger_lines() if l["t"] == "settle"], [0.02])
+
     def test_a_free_model_reserves_nothing_but_still_counts_its_requests(self):
         sock = self.host(fake_args=["--cost", "0"], shape=dict(model="stub/model:free", price_prompt=None, price_completion=None), run_cap=0.0, max_requests=2)
         codes = [exchange(sock, req("POST", "/v1/chat/completions", CHAT))[0] for _ in range(3)]

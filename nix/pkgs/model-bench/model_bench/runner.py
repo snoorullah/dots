@@ -168,6 +168,8 @@ class Bench:
                             facts = remote.gather(cell, self.sandbox, [paths.work_dir()], self.m.budget)
                             rt.seed_supported, rt.reasoning_supported = facts.seed_supported, facts.reasoning_supported
                             remote_pf = preflight.decide_remote(facts)
+                            if preflight.lists_web_search(facts):      # allowed: the shaper blocks any search and the ledger halts on one
+                                base_rec["stack"]["web_search_priced"] = True
                         ok, why = remote_pf
                         extra, info = self.budget_reasons(cell, task.id, rt)       # spend caps, per run: the ledger moves between runs
                         why = [*why, *extra]

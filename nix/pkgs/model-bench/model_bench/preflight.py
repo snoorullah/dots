@@ -128,6 +128,16 @@ def _per_m(v) -> Optional[float]:
     return x if x >= 0 and x == x and x != float("inf") else None
 
 
+def lists_web_search(f: "RemoteFacts") -> bool:
+    """True when the pinned endpoint lists a nonzero per-search price. It is allowed (see price_problem); the run's stack records it."""
+    hit = next((e for e in f.endpoints or [] if e.get("tag") == f.pin_tag), {})
+    live = hit.get("pricing") if isinstance(hit.get("pricing"), dict) else {}
+    try:
+        return float(live.get("web_search")) != 0
+    except (TypeError, ValueError):
+        return live.get("web_search") is not None
+
+
 def price_problem(f: RemoteFacts, hit: dict) -> Optional[str]:
     """Why the live price of the pinned endpoint refuses the cell: unreadable, a free model that is priced, or a price further from the
     matrix's than the allowance in either direction (a cut means the pin is stale as surely as a rise means it is dear)."""
@@ -136,7 +146,9 @@ def price_problem(f: RemoteFacts, hit: dict) -> Optional[str]:
     if lp is None or lc is None:
         return (f"unmeasured: the price of endpoint {f.pin_tag} (a price that cannot be read cannot be checked against the matrix's; "
                 f"strict preflight refuses without it)")
-    for k in ("request", "image", "web_search"):      # per-request, per-image and per-search charges are outside max_price's token prices
+    # per-request and per-image charges are outside max_price's token prices. A per-search price (`web_search`) is allowed: the shaper
+    # denies every field that could enable a search and the ledger halts on a usage that reports one, so it can never be billed.
+    for k in ("request", "image"):
         v = live.get(k)
         if v is None:
             continue

@@ -6,7 +6,7 @@ pin (one endpoint, no fallback, a price ceiling), its caps and its session come 
 and the agent's own values for those keys are discarded, not merged. Keys the shaper does not own pass through untouched.
 
 Refused outright (Denied, never forwarded): `plugins`, a `models` fallback list, `preset`, `route`, `web_search_options`,
-`mcp_servers`, `container`, more than one choice (`n`, `best_of`), a tool whose type is not "function", a file/image/audio
+`mcp_servers`, `container`, `web_search`, `search_parameters`, more than one choice (`n`, `best_of`), a tool whose type is not "function", a file/image/audio
 content part, and a model id with a routing suffix (:online :nitro :floor :exacto). Reasoning keys (`reasoning`,
 `reasoning_effort`, `thinking`) are stripped unless the pinned endpoint lists reasoning, and clamped under the output cap if it does. Kept pure and free of I/O so every rule is a unit test.
 """
@@ -19,7 +19,15 @@ from .matrix import DENIED_SUFFIXES, Lane
 MAX_TOKENS = 4096        # per request: no single request may ask for more
 PRICE_MARGIN = 1.10      # the provider's max_price is the pinned price plus 10%: a drift past that is refused upstream
 # keys the agent may not send at all (not "overwritten": their presence means it tried to route, bill or extend the run itself)
-DENIED_KEYS = ("plugins", "models", "preset", "route", "web_search_options", "mcp_servers", "container")
+# Web search is enabled in OpenRouter's current docs (openrouter.ai/docs/guides/features/server-tools/web-search and /plugins) by:
+#   `plugins: [{id: "web"}]` (deprecated), the `:online` model suffix (deprecated), `tools: [{type: "openrouter:web_search"}]` (the
+#   server tool), and `web_search_options` (the chat-completions search-context field). A provider-native search tool arrives as a
+#   `tools` entry too (OpenAI `web_search`/`web_search_preview`, Anthropic `web_search_20250305`). All of these are denied: plugins,
+#   web_search_options and the suffix below, every tool whose type is not function/custom, and a tool_choice of any other type.
+#   `web_search` and `search_parameters` are not documented request keys; they are denied as well, as a cheap belt over the braces.
+DENIED_KEYS = ("plugins", "models", "preset", "route", "web_search_options", "mcp_servers", "container", "web_search", "search_parameters")
+TOOL_TYPES = ("function", "custom")            # the only tool types a request may carry (an Anthropic client tool names no type)
+CHOICE_TYPES = ("auto", "none", "any", "tool", "function", "required", "custom", "allowed_tools")
 # content parts that carry a file, an image or audio: each is billed per page, per image or per second beyond its text
 DENIED_PARTS = ("file", "image_url", "input_audio", "image", "document", "video_url", "input_video", "audio")
 # keys that ask for reasoning; they cost output tokens, so they pass only where the pinned endpoint lists `reasoning`
@@ -121,8 +129,11 @@ class Request:
             if k in body and (isinstance(body[k], bool) or not isinstance(body[k], int) or body[k] != 1):
                 raise Denied(f"`{k}` must be 1: more than one choice multiplies the cost of a request")
         for t in body.get("tools") or []:
-            if not isinstance(t, dict) or t.get("type", "function") not in ("function", "custom"):
+            if not isinstance(t, dict) or t.get("type", "function") not in TOOL_TYPES:
                 raise Denied("only function tools are allowed: a server-side tool (web search, code execution, ...) is billed per use")
+        tc = body.get("tool_choice")
+        if isinstance(tc, dict) and tc.get("type", "function") not in CHOICE_TYPES:
+            raise Denied("tool_choice may only pick a function tool: a server-side tool (web search, ...) is billed per use")
         _check_parts(body.get("messages"))
         owned = {"model", "max_tokens", "max_completion_tokens", *OWNED}
         return cls(model, caps["max_tokens"], caps["max_completion_tokens"], {k: v for k, v in body.items() if k not in owned})

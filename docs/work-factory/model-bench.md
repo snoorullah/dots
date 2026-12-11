@@ -181,10 +181,16 @@ request --> shaper (pin, caps, deny list) --> RESERVE (fsync) --> upstream
 - Price drift over 10% against `price_per_m` refuses the cell.
 - After each cell, key usage is compared to what the ledger saw. Unseen spend halts the bench.
 - A paid cell needs a key limit of at most total + $0.25.
-- Per-search billing endpoints are refused.
+- Per-request and per-image billing endpoints are refused.
+- A per-search price (`web_search`) is allowed and noted in the stack (`web_search_priced`).
+  It can never be billed: the shaper denies every way to ask for a search.
 - Private tasks never run on a public-lane cell. Free endpoints may keep prompts.
 - Company lane refuses endpoints not on the zero-data-retention list.
 - The shaper rejects `n`/`best_of` above 1, non-function tools, file/image/audio parts, fallbacks and plugins.
+- Search is denied at every door: `plugins`, `web_search_options`, `web_search`, `search_parameters`,
+  any tool not `function`/`custom` (`openrouter:web_search`, `web_search_preview`, ...), a non-function `tool_choice`, `:online`.
+- An answer whose usage reports a search (`server_tool_use_details` or `server_tool_use` `.web_search_requests`,
+  or a search line in `cost_details`) halts the ledger, naming the request. It is still settled at its real cost.
 
 ---
 

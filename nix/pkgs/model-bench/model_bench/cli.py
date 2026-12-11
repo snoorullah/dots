@@ -316,6 +316,8 @@ def main(argv: Optional[List[str]] = None, probe=None, out=print, sandbox=None) 
     p.add_argument("--max-turns", type=int, default=delegatemod.DEFAULT_MAX_TURNS)
     p.add_argument("--timeout", type=int, default=delegatemod.DEFAULT_TIMEOUT_S, metavar="S", help="seconds for the agent, and for each gate command")
     p.add_argument("--max-usd", type=_positive_usd, help="the run's own spend cap, USD (a priced cell); the ledger's caps apply as ever")
+    p.add_argument("--claude-limit-reached", action="store_true", help="assert that Claude's weekly limit is >=90%% spent, which lets a reserve model (`reserve = \"claude-weekly-90\"` in the matrix) run; "
+                   "without it the newest dots-overview obs file's claude.weekly_fraction must read >= 0.90")
     p.add_argument("--gate", action="append", metavar="CMD", help="a command (one string, split like a shell would) run in the gate sandbox on a clean clone with the diff applied; repeatable, all must exit 0")
     g = p.add_mutually_exclusive_group()
     g.add_argument("--prompt", help="the task, as text")

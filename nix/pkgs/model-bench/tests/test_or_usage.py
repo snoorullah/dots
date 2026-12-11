@@ -334,3 +334,30 @@ class RecordIntegration(RemoteBenchCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SearchSignals(unittest.TestCase):
+    """What usage carries for a web search (OpenRouter server-tools docs): server_tool_use_details / server_tool_use .web_search_requests,
+    or a search line in cost_details."""
+    def chat(self, extra):
+        return json.dumps({"id": "g", "choices": [{"delta": {}, "finish_reason": "stop"}],
+                           "usage": {"prompt_tokens": 3, "completion_tokens": 1, "cost": 0.01, **extra}}).encode()
+
+    def test_each_signal_reads_as_a_search(self):
+        for extra in ({"server_tool_use_details": {"tool_calls_requested": 1, "web_search_requests": 2}},
+                      {"server_tool_use": {"web_search_requests": 1}}, {"web_search_requests": 1},
+                      {"cost_details": {"web_search_cost": 0.01}}):
+            with self.subTest(extra):
+                self.assertGreaterEqual(tee(b"data: " + self.chat(extra) + b"\n\n")["web_searches"], 1)
+
+    def test_no_search_signal_leaves_the_line_clean(self):
+        for extra in ({}, {"server_tool_use_details": {"tool_calls_requested": 0}}, {"server_tool_use": {"web_search_requests": 0}},
+                      {"cost_details": {"upstream_inference_cost": 0.002, "web_search_cost": 0}}):
+            with self.subTest(extra):
+                self.assertNotIn("web_searches", tee(b"data: " + self.chat(extra) + b"\n\n"))
+
+    def test_the_verdict_halts_and_names_the_request(self):
+        v = usage.verdict([{"req": "r7", "complete": True, "cost": 0.01, "web_searches": 1}], "pass")
+        self.assertEqual(v.status, "pass")
+        self.assertIn("r7", v.halt)
+        self.assertIn("web search", v.halt)

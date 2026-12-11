@@ -27,7 +27,7 @@ from dataclasses import asdict, dataclass, fields
 from pathlib import Path
 from typing import Callable, Dict, Iterator, List, Optional, Tuple
 
-from .usage import is_limit, limit_reason
+from .usage import is_limit, limit_reason, search_reason
 
 BYTES_PER_TOKEN = 3          # a request body of N bytes is at most N/3 input tokens: the estimate rounds up
 CACHE_WRITE_FACTOR = 2.0     # the matrix prices no cache write; the dearest write (Anthropic's 1h cache) costs this much over a plain input token
@@ -483,6 +483,8 @@ class Spend:
         try:
             if is_limit(err):         # our money ran out: nothing more is sent, by this run or any other, until a human clears it
                 self.ledger.halt(limit_reason(err))
+            if line.get("web_searches"):     # a search the bench never asked for: settle it below at its real cost, then stop everything
+                self.ledger.halt(search_reason({**line, "req": req}))
             if line.get("gen"):
                 self.ledger.note_gen(req, line["gen"])
             if isinstance(err.get("status"), int) and 400 <= err["status"] < 500:

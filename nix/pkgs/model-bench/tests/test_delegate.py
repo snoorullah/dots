@@ -287,6 +287,69 @@ class AutoProbe(FakeProbe):
         return r
 
 
+class ReserveModels(Cloud):
+    """A model with `reserve = "claude-weekly-90"` does work only when Claude's weekly limit is >=90% spent; benching it is never gated."""
+    RES = [{"reserve": "claude-weekly-90"}]
+
+    def setUp(self):
+        super().setUp()
+        self.obs = self.tmp / "xdg" / "dots-overview" / "obs"
+        self.obs.mkdir(parents=True)
+        env = mock.patch.dict(os.environ, {"XDG_STATE_HOME": str(self.tmp / "xdg")})
+        env.start()
+        self.addCleanup(env.stop)
+
+    def rollup(self, fraction, day="2026-12-11"):
+        (self.obs / f"{day}.json").write_text(json.dumps({"claude": {"weekly_fraction": fraction}}))
+
+    def refused(self, f, rc, recs):
+        self.assertEqual(rc, 2, self.lines)
+        self.assertEqual(recs, [])
+        self.assertEqual([x for x in f.received() if x["method"] == "POST"], [], "nothing was sent")
+        self.assertTrue(any("reserve model" in l and "claude-weekly-90" in l and "--claude-limit-reached" in l for l in self.lines), self.lines)
+
+    def test_refused_by_default_with_the_rule_and_the_override_named(self):
+        f = self.fake(zdr=["siliconflow/fp8"])
+        rc, recs = self.delegate(f, models=self.RES)
+        self.refused(f, rc, recs)
+
+    def test_refused_with_a_rollup_at_half(self):
+        self.rollup(0.5)
+        f = self.fake(zdr=["siliconflow/fp8"])
+        rc, recs = self.delegate(f, models=self.RES)
+        self.refused(f, rc, recs)
+
+    def test_allowed_with_the_flag(self):
+        f = self.fake(zdr=["siliconflow/fp8"])
+        rc, recs = self.delegate(f, models=self.RES, argv=["--claude-limit-reached"])
+        self.assertEqual(rc, 0, self.lines)
+        self.assertEqual(recs[0]["reserve_override"], "flag")
+
+    def test_allowed_with_a_reading_at_92_percent_in_the_newest_file(self):
+        self.rollup(0.1, day="2026-12-09")
+        self.rollup(0.92, day="2026-12-11")
+        f = self.fake(zdr=["siliconflow/fp8"])
+        rc, recs = self.delegate(f, models=self.RES)
+        self.assertEqual(rc, 0, self.lines)
+        self.assertEqual(recs[0]["reserve_override"], "reading")
+
+    def test_a_model_that_is_no_reserve_records_none(self):
+        f = self.fake(zdr=["siliconflow/fp8"])
+        rc, recs = self.delegate(f)
+        self.assertEqual((rc, recs[0]["reserve_override"]), (0, "none"))
+
+    def test_an_unknown_rule_is_a_matrix_error(self):
+        f = self.fake(zdr=["siliconflow/fp8"])
+        rc, _ = self.delegate(f, models=[{"reserve": "whenever"}])
+        self.assertEqual(rc, 2)
+
+    def test_a_bench_run_is_not_gated(self):
+        f = self.fake(zdr=["siliconflow/fp8"])
+        rc, recs, _ = self.run_bench(f, models=self.RES)
+        self.assertEqual(rc, 0, self.lines)
+        self.assertEqual(recs[0]["outcome"]["status"], "pass")
+
+
 class DelegateAuto(Cloud):
     """--tier auto: the local cell when its preflight passes now, else the cloud cell; one cloud retry after a local infra failure."""
 

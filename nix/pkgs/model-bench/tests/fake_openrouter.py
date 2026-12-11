@@ -48,6 +48,8 @@ ap.add_argument("--key-limit", default="5", help="GET /api/v1/key reports this `
 ap.add_argument("--free-remaining", type=int, help="GET /api/v1/key reports free_model_daily_requests.remaining = N")
 ap.add_argument("--endpoints", default='[{"tag": "siliconflow/fp8", "quantization": "fp8", "pricing": {"prompt": "0.00000007", "completion": "0.00000028"}}]')
 ap.add_argument("--zdr", default='["siliconflow/fp8"]')
+ap.add_argument("--search", type=int, default=0, help="every answer's usage reports this many web searches")
+ap.add_argument("--search-as", default="details", choices=["details", "anthropic", "cost"], help="where usage reports them: server_tool_use_details, server_tool_use, or a cost_details line")
 ap.add_argument("--sse-delay", type=float, default=0.01)
 args = ap.parse_args()
 KEY_LIMIT = None if args.key_limit == "null" else float(args.key_limit)
@@ -67,6 +69,11 @@ def provider_of(body):
 def usage(prompt=5, completion=2, anthropic=False):
     """The usage object of one answer. Chat Completions shape by default, the Anthropic Messages shape when asked."""
     cost = {} if args.mode == "no-cost" else {"cost": 0 if CACHE_STATUS[0] == "HIT" else args.cost, "cost_details": {"upstream_inference_cost": None}}
+    if args.search:
+        if args.search_as == "cost":
+            cost["cost_details"] = {"upstream_inference_cost": None, "web_search_cost": 0.01 * args.search}
+        else:
+            cost["server_tool_use" if args.search_as == "anthropic" else "server_tool_use_details"] = {"web_search_requests": args.search}
     if anthropic:
         return {"input_tokens": prompt, "output_tokens": completion, "cache_read_input_tokens": 3, "cache_creation_input_tokens": 1, **cost}
     return {"prompt_tokens": prompt, "completion_tokens": completion, "total_tokens": prompt + completion,
