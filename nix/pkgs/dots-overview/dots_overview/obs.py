@@ -256,7 +256,8 @@ def build_report(rollups, candidates, rules, now):
     elapsed = today.weekday() + 1
     wtd = latest["claude"]["weekFreshToDate"] if latest and latest["day"] == iso(0) else 0
     proj = int(round(wtd / elapsed * 7)) if elapsed else 0
-    rep["claude"] = {"weekFreshToDate": wtd, "projectedWeek": proj, "cap": cap, "daysElapsed": elapsed}
+    rep["claude"] = {"weekFreshToDate": wtd, "projectedWeek": proj, "cap": cap, "daysElapsed": elapsed,
+                     "weeklyFraction": round(wtd / cap, 6) if cap else 0.0}
     rep["candidates"] = {"count": len(candidates), "oldest": candidates[:5]}
 
     ms, rs = rules["minSamples"], {r["id"]: r for r in rules["flags"]}

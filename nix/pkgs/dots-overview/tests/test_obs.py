@@ -281,6 +281,12 @@ class TestFlags(unittest.TestCase):
         self.assertIn("2 failed", f["candidates_waiting"]["text"])
         self.assertNotIn("candidates_waiting", self.flags(week(D0), self.prev_week())[0])
 
+    def test_report_carries_weekly_fraction(self):
+        cur = week(D0, local_tasks=1)
+        cur[0] = roll(D0, local_tasks=1, fresh=1, wtd=60_000_000)
+        f, rep = self.flags(cur, self.prev_week(local_tasks=1))
+        self.assertEqual(rep["claude"]["weeklyFraction"], 0.5)
+
     def test_every_flag_has_one_action(self):
         for r in self.R["flags"]:
             self.assertTrue(r["action"] and r["text"] and r["id"])
