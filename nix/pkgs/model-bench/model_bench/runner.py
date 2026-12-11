@@ -103,6 +103,7 @@ class Bench:
         self._left: Optional[tuple] = None                # (cell id, runtime, reason) of a cell whose model did not leave
         self.halted: Optional[str] = None                 # set when a run must stop the whole matrix (a key was found in an artifact)
         self._remote: Optional[tuple] = None              # (key file path, runtime log dir) while a remote cell runs
+        self.delegate_meta: dict = {}                     # `delegate`: routed, route_reason, retry_of: copied into every delegate record
         self.run_cap_override: Optional[float] = None     # `delegate --max-usd`: replaces the derived per-run cap of a priced cell
 
     # ------------------------------------------------------------------ one cell
@@ -305,7 +306,7 @@ class Bench:
                "outcome": {"status": "infra_error", "gates": [], "scope_violations": [], "diff_lines": 0},
                "metrics": {}, "artifacts": {}}
         if getattr(task, "delegate", False):      # an ad-hoc run: the prompt's hash stands in for the task, the prompt itself is never recorded
-            rec.update(kind="delegate", prompt_sha256=task.hash)
+            rec.update(kind="delegate", prompt_sha256=task.hash, **self.delegate_meta)
         return rec
 
     def _launch(self, cell: Cell, rt, prompt: str, agent_dir: Path, workdir: Path, max_turns: int):

@@ -241,7 +241,7 @@ model-bench run [--matrix F] [--tasks a,b] [--cells GLOB...] [--repeat 3] [--ses
 model-bench replay --bodies DIR --max-usd N [--cells GLOB] [--limit N]
 model-bench ledger show | clear-halt --why TEXT | reconcile
 model-bench report [--json] [--runs F]
-model-bench delegate --repo DIR (--prompt TEXT | --prompt-file F) [--tier local|cloud | --cell GLOB] [--lane company|public] [--gate CMD]
+model-bench delegate --repo DIR (--prompt TEXT | --prompt-file F) [--tier auto|local|cloud | --cell GLOB] [--lane company|public] [--gate CMD]
 ```
 
 `delegate` is the bench's machinery pointed at one ad-hoc task, for real work. See [delegate.md](delegate.md).

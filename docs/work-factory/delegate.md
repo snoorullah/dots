@@ -37,15 +37,17 @@ Do not use it for:
 - anything irreversible
 - a task you cannot state in one prompt
 
-Measured: both default cells passed 14 of 14 bench tasks.
+Measured: both cells passed 14 of 14 bench tasks.
 Cloud costs about $0.0004 a run.
 Local costs nothing.
+
+The default tier is `auto`: local when the GPU is free, else cloud.
 
 ---
 
 ## 3. Commands
 
-Before the first cloud run:
+Before the first cloud run (and before any `auto` run, which may need it):
 
 ```
 export MODEL_BENCH_OPENROUTER_KEY_FILE=<path of the key file>
@@ -59,12 +61,13 @@ It sees `--base` (default `HEAD`), not your uncommitted edits.
 
 | Case | Command |
 |---|---|
-| local task | `model-bench delegate --repo . --tier local --prompt-file spec.md --gate "pytest -q"` |
-| cloud, company repo | `model-bench delegate --repo . --prompt-file spec.md --gate "pytest -q"` |
-| cloud, public repo | `model-bench delegate --repo . --lane public --prompt-file spec.md --gate "pytest -q"` |
+| default: local if free, else cloud | `model-bench delegate --repo . --prompt-file spec.md --gate "pytest -q"` |
+| local only | `model-bench delegate --repo . --tier local --prompt-file spec.md --gate "pytest -q"` |
+| cloud only, company repo | `model-bench delegate --repo . --tier cloud --prompt-file spec.md --gate "pytest -q"` |
+| cloud only, public repo | `model-bench delegate --repo . --tier cloud --lane public --prompt-file spec.md --gate "pytest -q"` |
 
-Cloud is the default tier.
-`--lane company` is the default lane.
+`--tier auto` and `--lane company` are the defaults.
+On a public repo add `--lane public`, whatever the tier.
 
 Write the spec as: files to touch, the behaviour, the check command.
 
@@ -106,7 +109,7 @@ No `apply` line is printed for it.
 |---|---|---|
 | `--repo DIR` | required | git repo to clone |
 | `--base REF` | `HEAD` | commit the clone is made at |
-| `--tier` | `cloud` | `cloud`: `deepseek-v4.1-flash/openrouter/pi`; `local`: `qwen3.6-27b-coding/ollama/pi` |
+| `--tier` | `auto` | `auto`: see section 6; `cloud`: `deepseek-v4.1-flash/openrouter/pi`; `local`: `qwen3.6-27b-coding/ollama/pi` |
 | `--cell GLOB` | none | one exact cell instead of a tier |
 | `--lane` | `company` | see below |
 | `--matrix PATH` | private paid matrix, else shipped | where cells come from |
@@ -124,7 +127,34 @@ That file is the default matrix when it exists.
 
 ---
 
-## 6. Lanes
+## 6. Auto routing
+
+`--tier auto` picks local only if its preflight would pass right now:
+
+1. no foreign GPU process over the threshold
+2. Ollama is not serving another model (`/api/ps`)
+3. enough free VRAM and RAM for the model
+4. disk, load and sandbox are fine
+
+Otherwise it runs the cloud cell, same lane rules.
+
+If the local run is refused or fails for an infra reason
+(GPU taken mid-run, load timeout), it retries **once** on the cloud.
+Both attempts are recorded.
+The second carries `retry_of: <local run id>`.
+
+The decision shows in the summary and the record:
+
+```
+route     cloud: local preflight fails now: foreign GPU process pid 2658976 ...
+```
+
+Record fields: `routed` (`local` or `cloud`), `route_reason`.
+An explicit `--tier` or `--cell` never falls back.
+
+---
+
+## 7. Lanes
 
 | Lane | Prompts may go to | Use for |
 |---|---|---|
@@ -139,7 +169,7 @@ The bench cannot tell a public repo from a private one.
 
 ---
 
-## 7. Caps
+## 8. Caps
 
 Cloud runs go through the same spend ledger as every bench run.
 
@@ -155,7 +185,7 @@ The caps come from `[budget]` in the matrix.
 
 ---
 
-## 8. What it refuses
+## 9. What it refuses
 
 Each refusal prints its reason and records `refused`.
 
@@ -165,7 +195,7 @@ Each refusal prints its reason and records `refused`.
 - company lane and a free model
 - a live price more than 10% off the matrix price
 - a halted ledger, or any cap that the run would pass
-- a local cell while the GPU, RAM, disk or CPU is busy
+- an explicit local tier while the GPU, RAM, disk or CPU is busy (`auto` goes to the cloud instead)
 - a prompt over 100 000 bytes
 - a diff with a symlink, a gitlink or a nested `.git`
 - more than one cell for `--cell`
@@ -175,7 +205,7 @@ After a ledger halt only a human clears it:
 
 ---
 
-## 9. Where things land
+## 10. Where things land
 
 | What | Where |
 |---|---|

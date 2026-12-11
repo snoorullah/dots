@@ -3,7 +3,10 @@ OpenRouter: no model, no GPU, no network beyond 127.0.0.1."""
 import hashlib
 import json
 import os
+import socket
+import subprocess
 import sys
+import time
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -162,8 +165,8 @@ class Tiers(unittest.TestCase):
         self.assertFalse([mod["id"] for mod in m.models if mod.get("price_per_m")], "paid cells live in the private matrix only")
 
 
-class DelegateRemote(RemoteBenchCase):
-    """A cloud cell: the real bridge host and ledger against the OpenRouter stub."""
+class Cloud(RemoteBenchCase):
+    """The real bridge host and ledger against the OpenRouter stub. Holds no tests itself."""
 
     def setUp(self):
         super().setUp()
@@ -185,6 +188,11 @@ class DelegateRemote(RemoteBenchCase):
 
     def ledger_lines(self):
         return [json.loads(l) for l in self.ledger.read_text().splitlines()] if self.ledger.exists() else []
+
+
+
+class DelegateRemote(Cloud):
+    """A cloud cell."""
 
     def test_a_cloud_run_reserves_and_settles_in_the_ledger_and_records_its_cost(self):
         f = self.fake(zdr=["siliconflow/fp8"], args=["--cost", "0.0042"])
@@ -261,6 +269,112 @@ class DelegateRemote(RemoteBenchCase):
         rc, recs = self.delegate(f)
         from model_bench import report
         self.assertEqual(report.build(recs, {}), [])
+
+
+class AutoProbe(FakeProbe):
+    """`foreign`: a process outside the bench holds the GPU. `busy_after`: the disk saturates from that readings call on (the GPU is
+    taken between the router's look and the run's own preflight)."""
+
+    def __init__(self, foreign=False, busy_after=None):
+        super().__init__()
+        self.foreign, self.busy_after = foreign, busy_after
+
+    def readings(self, store, window_s, probe_mib=512):
+        r = super().readings(store, window_s, probe_mib)
+        if self.busy_after is not None and self.calls > self.busy_after:
+            r["disk_util"] = 0.97
+        r["gpu_processes"] = [{"pid": 4242, "name": "/usr/bin/other-gpu-job", "mib": 9000}] if self.foreign else []
+        return r
+
+
+class DelegateAuto(Cloud):
+    """--tier auto: the local cell when its preflight passes now, else the cloud cell; one cloud retry after a local infra failure."""
+
+    def setUp(self):
+        super().setUp()
+        self.zdr = ["siliconflow/fp8"]
+
+    def ollama(self, *args):
+        from model_bench import runtime
+        port = runtime.free_port()
+        proc = subprocess.Popen([sys.executable, str(Path(__file__).resolve().parent / "fake_server.py"), "--mode", "ollama", "--port", str(port), *args],
+                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+        self.addCleanup(lambda: (proc.kill(), proc.wait()))
+        for _ in range(100):
+            try:
+                socket.create_connection(("127.0.0.1", port), timeout=0.2).close()
+                break
+            except OSError:
+                time.sleep(0.05)
+        return port
+
+    def auto(self, port, probe, argv=()):
+        f = self.fake(zdr=self.zdr)
+        mf = self.tmp / "matrix.toml"
+        mf.write_text(or_matrix_text(f.upstream, [{"id": "deepseek-v4.1-flash"}], [{**self.agent(), "id": "pi"}]) + f"""
+[[runtime]]
+id = "ollama"
+kind = "ollama"
+endpoint = "http://127.0.0.1:{port}"
+health = "/api/version"
+load_timeout_s = 20
+
+[[model]]
+id = "qwen3.6-27b-coding"
+quant = "Q4_K_M"
+names = {{ ollama = "fake:tag" }}
+
+[preflight]
+window_s = 0.0
+""")
+        rc = cli.main(["delegate", "--repo", str(self.repo), "--matrix", str(mf), "--prompt", PROMPT, "--max-turns", "10", "--timeout", "30",
+                       "--ledger-path", str(self.ledger), *argv], probe=probe, out=self.lines.append)
+        return rc, record.read_records(self.tmp / "state" / "runs.jsonl"), f
+
+    def posts(self, f):
+        return [x for x in f.received() if x["method"] == "POST"]
+
+    def test_a_free_gpu_runs_locally_and_sends_nothing_to_the_cloud(self):
+        rc, recs, f = self.auto(self.ollama(), AutoProbe())
+        self.assertEqual(rc, 0, self.lines)
+        (r,) = recs
+        self.assertEqual((r["routed"], r["stack"]["cell"], r["outcome"]["status"]), ("local", delegate.TIERS["local"], "pass"))
+        self.assertIn("passes", r["route_reason"])
+        self.assertEqual(self.posts(f), [])
+        self.assertTrue(any(l.startswith("route     local") for l in self.lines), self.lines)
+
+    def test_a_foreign_gpu_process_sends_the_task_to_the_cloud(self):
+        rc, recs, f = self.auto(self.ollama(), AutoProbe(foreign=True))
+        self.assertEqual(rc, 0, self.lines)
+        (r,) = recs
+        self.assertEqual((r["routed"], r["stack"]["cell"], r["stack"]["lane"]), ("cloud", delegate.TIERS["cloud"], "company"))
+        self.assertIn("foreign GPU process pid 4242", r["route_reason"])
+        self.assertTrue(any("route     cloud" in l and "4242" in l for l in self.lines), self.lines)
+
+    def test_an_ollama_that_serves_another_model_sends_the_task_to_the_cloud(self):
+        rc, recs, f = self.auto(self.ollama("--resident", "someone-elses:model"), AutoProbe())
+        self.assertEqual(rc, 0, self.lines)
+        self.assertEqual((recs[0]["routed"], len(recs)), ("cloud", 1))
+        self.assertIn("someone-elses:model", recs[0]["route_reason"])
+
+    def test_a_local_infra_failure_retries_once_on_the_cloud_and_records_both(self):
+        probe = AutoProbe(busy_after=1)           # the router's look passes; the run's own preflight finds the disk taken
+        rc, recs, f = self.auto(self.ollama(), probe)
+        self.assertEqual(rc, 0, self.lines)
+        first, second = recs
+        self.assertEqual((first["routed"], first["outcome"]["status"], first["stack"]["cell"]), ("local", "refused", delegate.TIERS["local"]))
+        self.assertEqual((second["routed"], second["outcome"]["status"], second["stack"]["cell"]), ("cloud", "pass", delegate.TIERS["cloud"]))
+        self.assertEqual(second["retry_of"], first["run_id"])
+        self.assertIn(first["run_id"], second["route_reason"])
+        self.assertEqual(len(self.posts(f)) > 0, True)
+
+    def test_an_explicit_tier_does_not_route(self):
+        rc, recs, f = self.auto(self.ollama(), AutoProbe(foreign=True), ["--tier", "local"])
+        self.assertEqual(rc, 3)
+        self.assertEqual((len(recs), recs[0]["routed"], recs[0]["outcome"]["status"]), (1, "local", "refused"))
+        self.assertEqual(self.posts(f), [], "an explicit local tier never falls back to the cloud")
+        rc, recs, f = self.auto(self.ollama(), AutoProbe(), ["--tier", "cloud"])
+        self.assertEqual((rc, recs[-1]["routed"]), (0, "cloud"))
 
 
 if __name__ == "__main__":

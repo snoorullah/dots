@@ -18,7 +18,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import List, Optional
 
-from . import gitutil, matrix as mx, paths, record
+from . import gitutil, matrix as mx, paths, preflight, record, runtime as rtmod
 from .matrix import Lane
 from .runner import Bench
 
@@ -100,6 +100,30 @@ def pick_cell(m: mx.Matrix, tier: str, glob: Optional[str], lane: str) -> mx.Cel
     return dataclasses.replace(cell, lane=Lane(lane)) if cell.lane is not None else cell
 
 
+def local_reasons(m: mx.Matrix, cell: mx.Cell, probe, sandbox) -> List[str]:
+    """Why the local cell would not run right now (empty: it would). The checks `run_cell` makes before it loads a model, plus one
+    it cannot make from outside: Ollama already holding another model (another session's work, or a request in flight)."""
+    rt = rtmod.make_runtime(cell.runtime, cell.model_name, m.sampling, paths.state_dir() / "cells" / "auto")
+    if rt.local and cell.runtime["kind"] == "ollama":
+        if not rt.healthy():
+            return [f"ollama is not answering at {cell.runtime['endpoint']}"]
+        try:
+            listed = {x.get("name") or x.get("model") for x in rtmod.http("GET", rt.endpoint + "/api/ps", timeout=5).get("models", [])}
+        except rtmod.InfraError as e:
+            return [f"ollama /api/ps is unreadable ({e})"]
+        others = sorted(n for n in listed if n not in (cell.model_name, cell.model_name + ":latest"))
+        if others:
+            return [f"ollama is already serving another model: {', '.join(others)}"]
+    th = preflight.Thresholds.from_table(m.preflight)
+    try:
+        size = rt.model_size()
+    except rtmod.InfraError:
+        size = None
+    store = rt.model_store() or (Path(cell.model_name) if cell.runtime["kind"] == "llama-server" else None)
+    _, why = preflight.decide(probe.readings(store, th.window_s, th.probe_mib), th, size)
+    return [*why, *sandbox.verdict()]
+
+
 def read_prompt(a) -> str:
     if (a.prompt is None) == (a.prompt_file is None):
         raise DelegateError("give exactly one of --prompt TEXT or --prompt-file FILE")
@@ -132,6 +156,7 @@ def summary(rec: dict, repo: Path, cell: mx.Cell) -> List[str]:
     o, m = rec["outcome"], rec["metrics"]
     lane = rec["stack"].get("lane")
     out = [f"delegate  {rec['run_id']}  {cell.id}" + (f"  lane {lane}" if lane else ""),
+           *([f"route     {rec['routed']}: {rec['route_reason']}"] if "routed" in rec else []),
            f"status    {o['status']}" + (f"  ({o['reason']})" if o.get("reason") else "")]
     for w in rec["preflight"]["reasons"] if not rec["preflight"]["ok"] else []:
         out.append(f"refused   {w}")
@@ -160,6 +185,14 @@ def summary(rec: dict, repo: Path, cell: mx.Cell) -> List[str]:
     return out
 
 
+def attempt(bench: Bench, cell: mx.Cell, task: DelegateTask, routed: str, why: str, repo: Path, out, retry_of: Optional[str] = None) -> dict:
+    bench.delegate_meta = {"routed": routed, "route_reason": why, **({"retry_of": retry_of} if retry_of else {})}
+    (rec,) = bench.run_cell(cell, [task], 1)
+    for line in summary(rec, repo, cell):
+        out(line)
+    return rec
+
+
 def run(a, out, probe, sandbox, ledger_for) -> int:
     prompt = read_prompt(a)
     repo = Path(a.repo).expanduser().resolve()
@@ -170,16 +203,42 @@ def run(a, out, probe, sandbox, ledger_for) -> int:
         if v < 1:
             raise DelegateError(f"{flag} must be at least 1")
     m = mx.load_matrix(Path(a.matrix or default_matrix()))
-    cell = pick_cell(m, a.tier, a.cell, a.lane)
+    auto = a.tier == "auto" and not a.cell
+    cells = {t: None for t in TIERS}
+    if auto:
+        for t in TIERS:
+            try:
+                cells[t] = pick_cell(m, t, None, a.lane)
+            except DelegateError as e:
+                cells[t] = str(e)
+        if all(isinstance(c, str) for c in cells.values()):
+            raise DelegateError(cells["cloud"])
+    else:
+        cell = pick_cell(m, a.tier, a.cell, a.lane)
     task = DelegateTask(prompt, repo, base, a.max_turns, a.timeout, parse_gates(a.gate))
     if gitutil.git(["status", "--porcelain", "--untracked-files=no"], repo, check=False).stdout.strip():
         out(f"WARNING  {repo} has uncommitted changes: the agent works on a clone of {base[:12]}, so it does not see them")
     led, explicit = ledger_for(a, out)
     bench = Bench(m, probe, out=out, sandbox=sandbox, session=a.session, ledger=led, ledger_explicit=explicit)
     bench.run_cap_override = a.max_usd
-    (rec,) = bench.run_cell(cell, [task], 1)
-    for line in summary(rec, repo, cell):
-        out(line)
+    if not auto:
+        rec = attempt(bench, cell, task, "local" if cell.lane is None else "cloud", f"chosen: {'--cell ' + a.cell if a.cell else '--tier ' + a.tier}", repo, out)
+    else:
+        local, cloud = cells["local"], cells["cloud"]
+        why = [f"no local cell: {local}"] if isinstance(local, str) else local_reasons(m, local, probe, sandbox)
+        if not why:
+            rec = attempt(bench, local, task, "local", "the local preflight passes now", repo, out)
+            st = rec["outcome"]["status"]
+            if st in ("refused", "infra_error") and not bench.halted:      # nothing was measured: the cloud cell gets the one retry
+                why = [f"local attempt {rec['run_id']} was {st}: " + "; ".join(rec["preflight"]["reasons"] or [rec["outcome"].get("reason", "no reason recorded")])]
+                if isinstance(cloud, str):
+                    out(f"no cloud cell to retry on: {cloud}")
+                else:
+                    rec = attempt(bench, cloud, task, "cloud", why[0], repo, out, retry_of=rec["run_id"])
+        elif isinstance(cloud, str):
+            raise DelegateError(f"the local cell cannot run now ({'; '.join(why)}) and there is no cloud cell: {cloud}")
+        else:
+            rec = attempt(bench, cloud, task, "cloud", "local preflight fails now: " + "; ".join(why), repo, out)
     if bench.halted:
         out(f"HALT: {bench.halted}")
         return 4

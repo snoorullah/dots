@@ -305,7 +305,8 @@ def main(argv: Optional[List[str]] = None, probe=None, out=print, sandbox=None) 
     p.add_argument("--repo", required=True, metavar="DIR", help="the git repository; the agent works on a fresh clone of --base")
     p.add_argument("--base", default="HEAD", metavar="REF", help="the commit the clone is made at (default HEAD; uncommitted changes are not seen)")
     g = p.add_mutually_exclusive_group()
-    g.add_argument("--tier", choices=sorted(delegatemod.TIERS), default="cloud", help=f"cloud (default): {delegatemod.TIERS['cloud']}; local: {delegatemod.TIERS['local']}")
+    g.add_argument("--tier", choices=["auto", *sorted(delegatemod.TIERS)], default="auto",
+                   help=f"auto (default): local when its preflight passes now and Ollama is idle, else cloud, one cloud retry if local is refused or fails for infra; cloud: {delegatemod.TIERS['cloud']}; local: {delegatemod.TIERS['local']}")
     g.add_argument("--cell", metavar="GLOB", help="one cell id (a glob that matches exactly one) instead of a tier")
     p.add_argument("--lane", choices=[l.value for l in mx.Lane], default="company",
                    help="company (default): zero data retention forced, no fallback; the pin must be on the ZDR list. public: opt in, public repos only. Overrides the cell's own lane")

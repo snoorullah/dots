@@ -25,6 +25,7 @@ ap.add_argument("--idle-mib", type=int, default=400)
 ap.add_argument("--unload-delay", type=float, default=0.0, help="ollama mode: seconds between keep_alive 0 and the model really leaving")
 ap.add_argument("--never-unload", action="store_true", help="ollama mode: keep_alive 0 is ignored, the model stays resident")
 ap.add_argument("--leak", action="store_true", help="ollama mode: after the first load the VRAM never drops, whatever /api/ps says")
+ap.add_argument("--resident", action="append", default=[], help="ollama mode: a model /api/ps already lists when the server starts (another session's)")
 ap.add_argument("--sse-delay", type=float, default=0.01, help="seconds between streamed chunks")
 args = ap.parse_args()
 if args.die:
@@ -33,7 +34,7 @@ if args.die:
 READY_AT = time.monotonic() + args.load_delay
 LOCK = threading.Lock()
 C = {"pt": 0.0, "ps": 0.0, "gt": 0.0, "gs": 0.0}
-RESIDENT = set()          # ollama mode: names of the models /api/ps lists
+RESIDENT = set(args.resident)          # ollama mode: names of the models /api/ps lists
 LEAKED = [False]
 
 
