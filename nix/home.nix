@@ -65,7 +65,7 @@ in {
     # Quickshell desktop (`dots-shell use quickshell`); (gl ...) because this machine is nvidia
     (gl quickshell) matugen gowall cliphist
     grim slurp wl-clipboard playerctl brightnessctl networkmanagerapplet bluetuith libnotify papirus-icon-theme phosphor-icon-theme dots-icon-font
-    (lib.hiPrio taskwarrior3) timewarrior taskwarrior-tui aw-server-rust awatcher dotsAdhanPython timetrack
+    (lib.hiPrio taskwarrior3) timewarrior taskwarrior-tui aw-server-rust awatcher dotsAdhanPython timetrack model-bench
     zsh antidote starship zoxide fzf eza bat ripgrep jq gh neovim git chezmoi
     tmux dotsTmuxPluginFarm inputs.herdr.packages.${pkgs.system}.default
     kubectl k9s openssh bats yq-go
@@ -102,6 +102,7 @@ in {
     actionlint ansible-lint awscli2 azure-cli cntb cilium-cli crane crossplane-cli dbmate devpod distrobox
     docker-client docker-compose kubernetes-helm kapp kbld kcl kind kubeconform kubectx kustomize
     lens minio-client molecule packer postgresql powershell qemu redis sqlite stern talhelper talosctl terraform
+    duckdb   # observability: SQL in place over the JSONL/SQLite stores (research 28, phase 1)
     # languages & toolchains
     bun check-jsonschema clang cmake deno go golangci-lint gopls go-tools llvm
     lua luarocks (lib.lowPrio luajit) meson ninja nodejs_24 pipx pnpm ruff rustup shellcheck shfmt uv yamllint

@@ -1,0 +1,25 @@
+id = "js-parse-gpu-zero-total"
+title = "Fix Parse.gpu returning a NaN percentage when total VRAM is 0"
+repo = "dots"
+base = "9360c7a377d2879c9aa6bf3ec77e8050439fe93a"
+spec = """\
+In home/private_dot_config/quickshell/dots/modules/system/js/Parse.js the function `gpu(text)` parses one
+`nvidia-smi --query-gpu=temperature.gpu,utilization.gpu,memory.used,memory.total` CSV line into
+{temp, busy, vramPct, vramLabel}, and returns null when the line cannot be read. Bug: when the fourth field
+(total memory) is 0 it still returns an object, with vramPct Infinity (null once serialised) and the label
+"0.1 of 0 GB"; for a negative total it returns a negative percentage. A total memory that is not greater
+than 0 is not a reading: make `gpu` return null for it, exactly like it already does for too few fields or
+non-numeric fields. "40, 10, 100, 0", "40, 10, 100, 0.0", "40, 10, 0, 0" and "40, 10, 100, -1" must all give
+null. Every line that parses today with a positive total gives the same result as before (a used memory
+of 0 is fine: "40, 10, 0, 8192" is {temp 40, busy 10, vramPct 0, vramLabel "0 of 8 GB"}). A minimal change
+inside `gpu` only; extend its comment by a few words.
+Edit only that file; create no other files (no scratch files, no tests). Check your work by running
+`node check_parse_gpu.js` from the repository root; do not edit that file.
+"""
+allowed_paths = ["home/private_dot_config/quickshell/dots/modules/system/js/Parse.js"]
+forbidden_paths = ["tests/**", "check_*", "home/private_dot_config/quickshell/dots/modules/system/tst/**"]
+gate = [["node", "check_parse_gpu.js"]]
+max_diff_lines = 14
+timeout_s = 900
+max_turns = 30
+tags = ["javascript", "qml-js", "bug-fix"]

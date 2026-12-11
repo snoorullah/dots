@@ -1,0 +1,29 @@
+id = "sh-ops-snooze-duration"
+title = "Let a dots-ops ask be snoozed for a chosen time, in the library and in the CLI"
+repo = "dots"
+base = "55ca2bec506a07afcd9f0992f897ab5be5c091e2"
+spec = """\
+A pending dots-ops approval can be answered `snooze`, which hides it for a fixed 24 hours. The answer is handled by
+`ops_answer` in home/private_dot_local/lib/dots-ops/lib.sh and arrives from the CLI,
+home/private_dot_local/private_bin/executable_dots-ops (`dots-ops answer <job> <answer> [token]`).
+Add a timed form, `snooze:<N><unit>`, where N is a whole number from 1 to 999999 written without a leading zero and
+unit is `m` (minutes), `h` (hours) or `d` (days): `snooze:30m`, `snooze:2h`, `snooze:3d`.
+  - The ask is hidden until now + that time (the pending file's `snooze_until`). Anything longer than 7 days is cut
+    to exactly 7 days. Plain `snooze` stays exactly 24 hours.
+  - Anything else after `snooze:` (empty, 0, a leading zero, a decimal, a sign, spaces, a capital unit, no unit, a
+    second suffix) is a bad duration: `ops_answer` must change nothing, keep the ask live, write a warn line to the
+    ops log, and return 2. That check comes before the token check; an answer for a job with no pending still does
+    nothing and returns 0.
+  - The CLI must accept the timed form for `answer` (it forwards it, and exits non-zero on a bad duration), and its
+    usage line must show the form as `snooze[:<N>m|h|d]`.
+Keep `approve`, `alt` and `skip` behaving as they do. Edit only lib.sh and executable_dots-ops, create no other
+files (no scratch files), and keep the whole change within 40 changed lines. Check your work by running
+`bash check_snooze.sh` from the repository root; do not edit that script.
+"""
+allowed_paths = ["home/private_dot_local/lib/dots-ops/lib.sh", "home/private_dot_local/private_bin/executable_dots-ops"]
+forbidden_paths = ["tests/**", "check_*"]
+gate = [["bash", "check_snooze.sh"]]
+max_diff_lines = 40
+timeout_s = 1200
+max_turns = 40
+tags = ["shell", "hard", "multi-file", "validation", "edge-cases"]

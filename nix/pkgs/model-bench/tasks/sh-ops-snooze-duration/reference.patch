@@ -1,0 +1,61 @@
+diff --git a/home/private_dot_local/lib/dots-ops/lib.sh b/home/private_dot_local/lib/dots-ops/lib.sh
+index e10836c..e866d5d 100644
+--- a/home/private_dot_local/lib/dots-ops/lib.sh
++++ b/home/private_dot_local/lib/dots-ops/lib.sh
+@@ -245,11 +245,23 @@ ops_dispatch() {   # job action-string: run a user:/root: action; returns its rc
+   return "$rc"
+ }
+ 
+-ops_answer() {   # job approve|alt|skip|snooze [token]
++ops_snooze_secs() {   # snooze | snooze:<N>m|h|d — seconds to snooze for (plain = 24 h, capped at 7 d); 1 = not a valid snooze answer
++  local n
++  [ "$1" = snooze ] && { echo 86400; return 0; }
++  [[ $1 =~ ^snooze:([1-9][0-9]{0,5})([mhd])$ ]] || return 1
++  n=${BASH_REMATCH[1]}
++  case ${BASH_REMATCH[2]} in m) n=$((n * 60)) ;; h) n=$((n * 3600)) ;; d) n=$((n * 86400)) ;; esac
++  echo $((n > 604800 ? 604800 : n))
++}
++
++ops_answer() {   # job approve|alt|skip|snooze[:<N>m|h|d] [token]
+   # R54: a token (from the toast or the status TUI) must match the pending as it is NOW; the relay may have replaced it
+   # with another question since the toast was shown. A stale answer does nothing; the newer ask is shown again.
+-  local job=$1 ans=$2 tok=${3:-} f="$OPS_STATE/pending/$1.json" act altact rc=0 saved
++  local job=$1 ans=$2 tok=${3:-} f="$OPS_STATE/pending/$1.json" act altact rc=0 saved snz=0
+   [ -f "$f" ] || return 0
++  case $ans in snooze|snooze:*)
++    snz=$(ops_snooze_secs "$ans") || { ops_log "$job" warn "bad snooze duration ignored: $ans"; return 2; } ;;
++  esac
+   if [ -n "$tok" ] && [ "$tok" != "$(ops_pending_token "$job")" ]; then
+     ops_log "$job" warn "stale approval ignored ($ans was for content that is no longer pending)"
+     if ops_ask_pending "$job"; then ops_ask_ui "$job"; fi
+@@ -274,7 +286,7 @@ ops_answer() {   # job approve|alt|skip|snooze [token]
+         ops_state "$job" warn "approved action failed (rc=$rc): $act"
+       fi ;;
+     skip)   rm -f "$f"; ops_log "$job" skip "$act" ;;
+-    snooze) jq --argjson s $(( $(ops_now) + 86400 )) '.snooze_until=$s' "$f" > "$f.tmp" && mv "$f.tmp" "$f"
++    snooze|snooze:*) jq --argjson s $(( $(ops_now) + snz )) '.snooze_until=$s' "$f" > "$f.tmp" && mv "$f.tmp" "$f"
+             ops_log "$job" snooze "$act" ;;
+   esac
+   ops_signal
+diff --git a/home/private_dot_local/private_bin/executable_dots-ops b/home/private_dot_local/private_bin/executable_dots-ops
+index 40f5734..cfc42d6 100755
+--- a/home/private_dot_local/private_bin/executable_dots-ops
++++ b/home/private_dot_local/private_bin/executable_dots-ops
+@@ -6,7 +6,7 @@ else LIB="${OPS_LIB:-$HOME/.local/lib/dots-ops/lib.sh}"; [ -f "$LIB" ] || LIB=/u
+ source "$LIB"
+ : "${OPS_JOBS_DIR:=$HOME/.local/lib/dots-ops/jobs}"
+ here=$(dirname "$(readlink -f "$0")")
+-usage() { echo "usage: dots-ops run <job> [--now] | answer <job> <approve|alt|skip|snooze> [token] | idle-start [--fallback] | idle-end [--fallback] | perf-mode [on|off|toggle] | pins-bump | relay | waybar | status" >&2; exit 2; }
++usage() { echo "usage: dots-ops run <job> [--now] | answer <job> <approve|alt|skip|snooze[:<N>m|h|d]> [token] | idle-start [--fallback] | idle-end [--fallback] | perf-mode [on|off|toggle] | pins-bump | relay | waybar | status" >&2; exit 2; }
+ 
+ sudo_runner() {   # R8: sudo -n only; returns the runner rc (callers decide if it is fatal)
+   local sc; read -ra sc <<< "$OPS_SUDO"
+@@ -172,7 +172,7 @@ case "${1:-}" in
+     fi ;;
+   answer)   # optional token (R54): the pending's content hash as shown; empty = none (CLI by hand)
+     [ $# -eq 3 ] || [ $# -eq 4 ] || usage
+-    case $3 in approve|alt|skip|snooze) ;; *) usage ;; esac
++    case $3 in approve|alt|skip|snooze|snooze:*) ;; *) usage ;; esac
+     [ -z "${4:-}" ] || [[ $4 =~ ^[0-9a-f]{64}$ ]] || usage
+     valid_job "$2"; ops_answer "$2" "$3" "${4:-}" ;;
+   idle-start)

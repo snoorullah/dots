@@ -1,0 +1,13 @@
+diff --git a/home/private_dot_local/lib/dots-ops/lib.sh b/home/private_dot_local/lib/dots-ops/lib.sh
+index e10836c..5867759 100644
+--- a/home/private_dot_local/lib/dots-ops/lib.sh
++++ b/home/private_dot_local/lib/dots-ops/lib.sh
+@@ -123,7 +123,7 @@ ops_ran_within() {   # name secs — 0 = skip: <name> last ran less than secs ag
+   local t now; [ "${OPS_FORCE:-0}" = 1 ] && return 1
+   t=$(head -n 1 "$OPS_STATE/$1.last" 2>/dev/null) || return 1
+   [[ $t =~ ^[0-9]+$ ]] || return 1
+-  now=$(ops_now); [ $((now - t)) -lt "$2" ] || return 1
++  now=$(ops_now); [ "$t" -le "$now" ] && [ $((now - t)) -lt "$2" ] || return 1
+   ops_log "$1" info "skipped: last run $(( (now - t) / 3600 ))h ago"
+ }
+ ops_ran_mark() { [ "${DOTS_OPS_DRY_RUN:-0}" = 1 ] || ops_now > "$OPS_STATE/$1.last"; }   # name — record a real run

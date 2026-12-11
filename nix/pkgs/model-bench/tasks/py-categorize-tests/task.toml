@@ -1,0 +1,31 @@
+id = "py-categorize-tests"
+title = "Write the missing unit tests for timetrack.categorize"
+repo = "dots"
+base = "9360c7a377d2879c9aa6bf3ec77e8050439fe93a"
+spec = """\
+nix/pkgs/timetrack/timetrack/categorize.py has no unit test. Write one: create the single file
+nix/pkgs/timetrack/tests/test_categorize.py (a stdlib `unittest` module; the tests/ directory does not
+exist yet). It must pin the behaviour of `categorize(app, title, domain=None, rules=None)`,
+`load_rules(path)` and `UNCATEGORIZED`, with at least 5 test methods. Make the module importable when
+run as `python3 nix/pkgs/timetrack/tests/test_categorize.py` from the repository root, by putting the
+`nix/pkgs/timetrack` directory (found relative to the test file) on sys.path and then doing
+`from timetrack import categorize`. Always pass `rules=` explicitly; never read a real config file.
+The tests must check each of these behaviours of the current code:
+  1. a rule with `match_app`, one with `match_title` and one with `match_domain` each match their own field only
+  2. matching is a case-insensitive regex SEARCH (a pattern may match anywhere inside the value)
+  3. the FIRST matching rule in list order wins
+  4. a rule never matches an empty or None value, even with a pattern like `.*`; domain=None is safe
+  5. nothing matches (including rules=[]) -> "Uncategorized", the value of `categorize.UNCATEGORIZED`
+  6. `load_rules(path)` returns the list of `[[rule]]` tables of a TOML file, and [] when it has none
+A checker runs your tests against the real module (they must pass) and against deliberately broken
+copies of it (they must fail), so every behaviour above has to be asserted on its own.
+Keep the whole change within 90 lines (the test file is your entire diff). Do NOT edit categorize.py. Create no files other than that one test file (no scratch files). Check your
+work by running `bash check_categorize_tests.sh` from the repository root; do not edit that script.
+"""
+allowed_paths = ["nix/pkgs/timetrack/tests/test_categorize.py"]
+forbidden_paths = ["check_*", "nix/pkgs/timetrack/timetrack/**"]
+gate = [["bash", "check_categorize_tests.sh"]]
+max_diff_lines = 90
+timeout_s = 900
+max_turns = 30
+tags = ["python", "write-test"]

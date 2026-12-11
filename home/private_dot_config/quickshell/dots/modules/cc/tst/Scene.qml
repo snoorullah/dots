@@ -101,7 +101,7 @@ ShellRoot {
         m.timePg = measureWork("timePage", ["todayCard", "whereTime", "doneCard", "weekCard", "weekSide", "daysCard", "dayDetail", "timeHeat", "heatGrid", "monthsCard",
                                             "zoneRank", "zoneWeeks", "zoneProjects", "zoneDays", "progressScroll", "reportCard", "reportAbout", "screenCard", "healthCard", "remindersCard", "salahCard",
                                             "timeReport", "timeNoData", "todayBar", "agentTables", "agentKinds", "agentDaily", "agentSubLive", "closeCard", "closeCounts", "closeNote", "closeState"])
-        m.agPg = measureWork("agentsPage", ["awayCard", "metricsCard"])
+        m.agPg = measureWork("agentsPage", ["awayCard", "metricsCard", "offloadCard"])
         m.tm = measureTime()
         m.cl = measureClose()
         m.ag = measureAgents()
@@ -129,6 +129,10 @@ ShellRoot {
             ks: tab ? tab.ks : null, noData: tab ? cnt("timeNoData") : 0,
             awayRows: cnt("awayRow"), awayEmpty: cnt("awayEmpty"), awaySummary: tx("awaySummary")[0] || "", metricRuns: tx("metricRuns")[0] || "", metricTokens: tx("metricTokens")[0] || "",
             metricCost: tx("metricCost")[0] || "", openLink: cnt("openTimeAgents"),
+            offload: { card: cnt("offloadCard"), empty: cnt("offloadEmpty"), saved: tx("offloadSaved")[0] || "", note: tx("offloadSavedNote")[0] || "", kept: tx("offloadKept")[0] || "",
+                       lanes: cnt("offloadLane"), ledger: tx("offloadLedger")[0] || "", queue: tx("offloadQueue")[0] || "", local: tx("offloadLocal")[0] || "",
+                       flags: cnt("offloadFlag"), detail: cnt("offloadDetail"),
+                       badge: find("offloadToggle").filter(vis).map(function (b) { return b.text })[0] || "" },
             sideScroll: find("agentSideScroll").filter(vis).map(function (f) { return { clip: f.clip, h: Math.round(f.height), contentH: Math.round(f.contentHeight) } }),
             tableScroll: find("agentTableScroll").filter(vis).map(function (f) { return { clip: f.clip, h: Math.round(f.height), contentH: Math.round(f.contentHeight), y: Math.round(f.contentY) } })
         }
@@ -247,6 +251,7 @@ ShellRoot {
         if (name === "none") return
         CcState.agentMetricsPath = Quickshell.shellPath("modules/cc/tst/fixtures/" + name + "/agent-metrics.json")
         CcState.awayPath = Quickshell.shellPath("modules/cc/tst/fixtures/" + name + "/away.json")
+        CcState.offloadReportPath = Quickshell.shellPath("modules/cc/tst/fixtures/" + name + "/obs/report-latest.json")
     }
     function useMetrics() {
         var name = Quickshell.env("METRICS") || ""

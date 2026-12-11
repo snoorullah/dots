@@ -1,0 +1,78 @@
+diff --git a/nix/pkgs/dots-inbox/dots_inbox/alerts.py b/nix/pkgs/dots-inbox/dots_inbox/alerts.py
+index 1be5729..bab84d1 100644
+--- a/nix/pkgs/dots-inbox/dots_inbox/alerts.py
++++ b/nix/pkgs/dots-inbox/dots_inbox/alerts.py
+@@ -24,7 +24,19 @@ import time
+ from . import config, db, mail
+ from . import notify as _nt
+ 
+-STALE_S = 6 * 3600
++DEFAULT_STALE_H = 6
++
++
++def stale_seconds(cfg=None):
++    """The one "no mail for this long means stale" window: rules.toml [alerts] stale_hours, default 6.
++    A missing, non-numeric, non-finite or non-positive value means the default."""
++    cfg = config.rules() if cfg is None else cfg
++    try:
++        h = float((cfg.get("alerts") or {}).get("stale_hours", DEFAULT_STALE_H))
++    except (TypeError, ValueError):
++        h = DEFAULT_STALE_H
++    return int((h if 0 < h < float("inf") else DEFAULT_STALE_H) * 3600)
++
+ DEFAULT_SUBJECT = (r"^\[(?P<severity>\w+)\]\s+(?P<name>\S+)\s+\((?P<state>FIRING|RESOLVED)\)"
+                    r"\s*[—–-]\s*(?P<scope>.+?)\s*$")
+ 
+@@ -132,7 +144,7 @@ def decide(m, cfg):
+ def run(conn, new, now=None):
+     from . import triage
+     cfg = config.rules()
+-    stale = int(float(cfg.get("alerts", {}).get("stale_hours", 6)) * 3600)
++    stale = stale_seconds(cfg)
+     minfire = int(float(cfg.get("alerts", {}).get("min_firing_minutes", 30)) * 60)
+     wall = now or time.time()
+     enforce = bool((cfg.get("alerts") or {}).get("enforce_auth"))      # off = shadow
+@@ -201,8 +213,9 @@ def run(conn, new, now=None):
+ def firing(conn, now=None):
+     """Rows still firing; a firing alert with no mail for 6 h is stale and not listed."""
+     wall = now or time.time()
++    stale = stale_seconds()
+     return [r for r in conn.execute("SELECT * FROM alert_state WHERE state='firing' "
+-                                    "ORDER BY since_unix") if wall - r["last_unix"] < STALE_S]
++                                    "ORDER BY since_unix") if wall - r["last_unix"] < stale]
+ 
+ 
+ def _age(s):
+diff --git a/nix/pkgs/dots-inbox/dots_inbox/brief.py b/nix/pkgs/dots-inbox/dots_inbox/brief.py
+index 1dba5fb..65cf927 100644
+--- a/nix/pkgs/dots-inbox/dots_inbox/brief.py
++++ b/nix/pkgs/dots-inbox/dots_inbox/brief.py
+@@ -20,9 +20,8 @@ import sys
+ import tempfile
+ import time
+ 
+-from . import config, db, mail, notify
++from . import alerts, config, db, mail, notify
+ 
+-ALERT_STALE = 12 * 3600          # a "firing" alert with no mail for this long is stale
+ DEFAULT_SINCE = 16 * 3600
+ MAX_MAIL = 15
+ 
+@@ -41,7 +40,7 @@ def counts(conn, now=None):
+         "people_unread": mail.count("tag:inbox and tag:unread and (tag:people or tag:vip)"),
+         "pr": mail.count("tag:inbox and tag:unread and tag:pr"),
+         "alerts_firing": _scalar(conn, "SELECT COUNT(*) FROM alert_state WHERE state='firing' AND last_unix > ?",
+-                                 now - ALERT_STALE),
++                                 now - alerts.stale_seconds()),
+         "waiting_them": _scalar(conn, "SELECT COUNT(*) FROM item WHERE direction='them' AND state='open'"),
+         "replied": _scalar(conn, "SELECT COUNT(*) FROM item WHERE direction='them' AND state='replied'"),
+         "waiting_me": _scalar(conn, "SELECT COUNT(*) FROM item WHERE direction='me' AND state='open'"),
+@@ -132,7 +131,7 @@ def _waiting(conn, since, now):
+ def _alerts(conn, since, now):
+     out = []
+     for r in conn.execute("SELECT * FROM alert_state WHERE state='firing' AND last_unix > ? "
+-                          "ORDER BY since_unix", (now - ALERT_STALE,)):
++                          "ORDER BY since_unix", (now - alerts.stale_seconds(),)):
+         out.append(f"- `{r['name']}` {r['scope']} [{r['severity'] or '-'}] since {_t(r['since_unix'])} "
+                    f"({_age(now - r['since_unix'])}, {r['repeats']}x)")
+     moves = conn.execute("SELECT * FROM event WHERE kind IN ('alert_firing','alert_resolved') AND ts_unix >= ? "

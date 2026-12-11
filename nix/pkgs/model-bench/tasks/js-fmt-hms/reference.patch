@@ -1,0 +1,19 @@
+diff --git a/home/private_dot_config/quickshell/dots/modules/overview/js/Fmt.js b/home/private_dot_config/quickshell/dots/modules/overview/js/Fmt.js
+index f0e75c8..bb5017d 100644
+--- a/home/private_dot_config/quickshell/dots/modules/overview/js/Fmt.js
++++ b/home/private_dot_config/quickshell/dots/modules/overview/js/Fmt.js
+@@ -15,6 +15,14 @@ function mmss(sec) {
+     return pad2(Math.floor(s / 60)) + ":" + pad2(s % 60)
+ }
+ 
++// 125 -> "2:05", 3725 -> "1:02:05". Negative and non-finite input is clamped to 0; hours never roll into days.
++function hms(sec) {
++    var n = Number(sec)
++    var s = isFinite(n) ? Math.max(0, Math.floor(n)) : 0
++    var h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60
++    return (h > 0 ? h + ":" + pad2(m) : String(m)) + ":" + pad2(s % 60)
++}
++
+ // 7500 -> "2h 05m", 2700 -> "45m", 0 -> "0m". Seconds are dropped, never rounded up.
+ function hm(sec) {
+     var m = Math.floor(Math.max(0, Number(sec) || 0) / 60)

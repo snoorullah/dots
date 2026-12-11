@@ -6,6 +6,7 @@ Read-only and local. Inputs:
   * the herdr session ledger  STATE_DIR/sessions.jsonl  (names, tickets, prompt/stop times)
   * timetrack work.db work_session (day = a work session, never midnight), optional
   * `herdr agent list` for a live status count, optional
+  * the `models` block (local models, OpenRouter, queue, savings): see model_metrics.py
 
 NEVER stored: prompt text, message content, cwd, paths. Numbers and ids only.
 
@@ -27,7 +28,7 @@ from concurrent.futures import ProcessPoolExecutor
 from datetime import datetime, timedelta
 from pathlib import Path
 
-from . import atomic, config
+from . import atomic, config, model_metrics
 
 VERSION = 1
 KEEP_DAYS = 62            # two 30-day periods, so month-over-month deltas exist
@@ -517,9 +518,8 @@ def output_path():
     return config.STATE_DIR / "agent-metrics.json"
 
 
-def run(now=None, projects_dir=None, with_live=True):
-    """Scan, aggregate, write agent-metrics.json atomically. Returns the document."""
-    now = int(now or time.time())
+def refresh(now, projects_dir=None):
+    """Scan transcripts incrementally, persist the cache, return (cache, daymap). The one reader of Claude usage."""
     root = Path(projects_dir or Path(os.environ.get("CLAUDE_CONFIG_DIR") or config.HOME / ".claude") / "projects")
     daymap = load_day_map()
     first_day = (datetime.fromtimestamp(now).date() - timedelta(days=KEEP_DAYS)).isoformat()
@@ -528,7 +528,36 @@ def run(now=None, projects_dir=None, with_live=True):
     scan_transcripts(root, cache, daymap, now - KEEP_DAYS * 86400)
     prune(cache, first_day)
     atomic.write_json(cache_path(), {"v": VERSION, "files": cache})
-    doc = build(cache, load_ledger(), daymap, now, live_status() if with_live else None)
+    return cache, daymap
+
+
+def claude_days(cache):
+    """-> {day: {"models": {model: [in,out,cw,cr,msgs]}, "sessions": {sess: [in,out,cw,cr,msgs]}}}.
+    Subagent transcripts count under their parent session. Counts only; no text."""
+    out = {}
+    for st in cache.values():
+        for day, models in st.get("days", {}).items():
+            d = out.setdefault(day, {"models": {}, "sessions": {}})
+            for model, v in models.items():
+                for slot in (d["models"].setdefault(model, [0] * 5), d["sessions"].setdefault(st.get("sess", "?"), [0] * 5)):
+                    for i in range(5):
+                        slot[i] += v[i]
+    return out
+
+
+def run(now=None, projects_dir=None, with_live=True):
+    """Scan, aggregate, write agent-metrics.json atomically. Returns the document."""
+    now = int(now or time.time())
+    cache, daymap = refresh(now, projects_dir)
+    ledger = load_ledger()
+    doc = build(cache, ledger, daymap, now, live_status() if with_live else None)
+    try:                         # the models block is additive: a broken source must never cost the Claude numbers
+        doc["models"] = (model_metrics.live_collect(now, doc, ledger, daymap) if with_live
+                         else model_metrics.collect(now, doc, bench_dir=config.STATE_DIR / "none", pi_dir=config.STATE_DIR / "none",
+                                                    budget_path=config.STATE_DIR / "none", ledger=ledger, daymap=daymap,
+                                                    ollama_raw="", herdr_agents=None, gpu=None))
+    except Exception as e:       # noqa: BLE001
+        doc["models"] = {"v": model_metrics.VERSION, "error": type(e).__name__}
     atomic.write_json(output_path(), doc)
     return doc
 

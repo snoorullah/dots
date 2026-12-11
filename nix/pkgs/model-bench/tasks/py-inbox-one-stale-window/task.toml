@@ -1,0 +1,27 @@
+id = "py-inbox-one-stale-window"
+title = "Make alerts show, the dashboard count and the brief use one configurable stale window"
+repo = "dots"
+base = "55ca2bec506a07afcd9f0992f897ab5be5c091e2"
+spec = """\
+In nix/pkgs/dots-inbox/dots_inbox, a firing alert with no mail for a while counts as stale and stops being listed.
+Today three places decide "a while" separately and disagree: `alerts.run` reads rules.toml `[alerts] stale_hours`
+(default 6), `alerts.firing` (used by `dots-inbox alerts`) is fixed at 6 h, and the brief's dashboard count and its
+"Alerts" section are fixed at 12 h, so the same alert is listed in one and gone in another.
+Make them all follow the one configured window:
+  - `alerts.py` gets a function `stale_seconds(cfg=None)`: the window in whole seconds from `[alerts] stale_hours`
+    in the rules (the loaded rules when cfg is None). It defaults to 6 hours, and a missing, non-numeric,
+    non-finite, zero or negative value also means 6 hours. A numeric string such as "4" is accepted. The rules
+    are read each time it is called (the window can change without a restart).
+  - `alerts.run`, `alerts.firing`, `brief.counts` (alerts_firing) and `brief._alerts` all use it.
+  - The two old fixed constants (`STALE_S` in alerts.py, `ALERT_STALE` in brief.py) must no longer exist.
+Change only alerts.py and brief.py and create no other files (no scratch files). Keep the whole change within
+50 changed lines. Check your work by running `python3 check_stale_window.py` and `bash tests/inbox-triage.sh` from
+the repository root; do not edit those files.
+"""
+allowed_paths = ["nix/pkgs/dots-inbox/dots_inbox/alerts.py", "nix/pkgs/dots-inbox/dots_inbox/brief.py"]
+forbidden_paths = ["tests/**", "check_*"]
+gate = [["python3", "check_stale_window.py"], ["bash", "tests/inbox-triage.sh"]]
+max_diff_lines = 50
+timeout_s = 1200
+max_turns = 40
+tags = ["python", "hard", "multi-file", "hidden-dependency", "config"]

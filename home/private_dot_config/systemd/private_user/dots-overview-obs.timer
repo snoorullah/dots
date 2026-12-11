@@ -1,0 +1,14 @@
+[Unit]
+Description=dots-overview observability rollup (nightly, and once at login)
+
+[Timer]
+# Nightly, after the daily brief; Persistent catches up a night the machine was off.
+OnCalendar=*-*-* 23:55:00
+Persistent=true
+# Once shortly after the user manager starts (login), so yesterday is closed even when the night run was missed.
+OnStartupSec=120
+Unit=dots-overview-obs.service
+
+# Shipped DISABLED (orchestrator enables it): systemctl --user enable --now dots-overview-obs.timer
+[Install]
+WantedBy=timers.target

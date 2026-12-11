@@ -521,6 +521,373 @@
   },
   "needsYou": 1
  },
+ "models": {
+  "isEstimate": true,
+  "lanes": {
+   "today": {
+    "claude": {
+     "tokens": 690000,
+     "usd": 18.4
+    },
+    "local": {
+     "tokens": 27500,
+     "usd": 0.0
+    },
+    "openrouter": {
+     "tokens": 64000,
+     "usd": 0.012
+    }
+   },
+   "week": {
+    "claude": {
+     "tokens": 3300000,
+     "usd": 96.1
+    },
+    "local": {
+     "tokens": 113700,
+     "usd": 0.0
+    },
+    "openrouter": {
+     "tokens": 80500,
+     "usd": 0.012
+    }
+   }
+  },
+  "local": {
+   "byModel": [
+    {
+     "all": {
+      "cached": 30000,
+      "out": 7500,
+      "prompt": 130000,
+      "requests": 17,
+      "wallSec": 165.0
+     },
+     "key": "local-model-a",
+     "today": {
+      "cached": 15000,
+      "out": 2500,
+      "prompt": 40000,
+      "requests": 6,
+      "wallSec": 45.0
+     },
+     "week": {
+      "cached": 30000,
+      "out": 7500,
+      "prompt": 130000,
+      "requests": 17,
+      "wallSec": 165.0
+     }
+    },
+    {
+     "all": {
+      "cached": 30000,
+      "out": 1600,
+      "prompt": 23000,
+      "requests": 8,
+      "wallSec": 90.0
+     },
+     "key": "local-model-b",
+     "today": {
+      "cached": 15000,
+      "out": 400,
+      "prompt": 3000,
+      "requests": 2,
+      "wallSec": 45.0
+     },
+     "week": {
+      "cached": 30000,
+      "out": 1600,
+      "prompt": 23000,
+      "requests": 8,
+      "wallSec": 90.0
+     }
+    }
+   ],
+   "totals": {
+    "all": {
+     "cached": 60000,
+     "out": 9100,
+     "prompt": 153000,
+     "requests": 25,
+     "wallSec": 255.0
+    },
+    "today": {
+     "cached": 30000,
+     "out": 2900,
+     "prompt": 43000,
+     "requests": 8,
+     "wallSec": 90.0
+    },
+    "week": {
+     "cached": 60000,
+     "out": 9100,
+     "prompt": 153000,
+     "requests": 25,
+     "wallSec": 255.0
+    }
+   }
+  },
+  "notes": [
+   "Ollama keeps no persistent token log; local tokens are counted only where pi or model-bench saw them.",
+   "Direct `llm` CLI calls keep no log and cannot be counted.",
+   "Local runs report tokens only when the runtime did; rows without them add a request but no tokens (sources.runs.untokened).",
+   "No workflow run record exists on this machine, so the queue shows sessions, in-flight model-bench runs and herdr agents only.",
+   "Ollama exposes no queue length; busy is inferred from in-flight runs and GPU utilisation.",
+   "Local runs cost 0 here: electricity and the GPU are not priced.",
+   "Savings is an estimate: offloaded tokens priced at the Claude tier shown, minus the actual cost. Bench runs and failed runs are excluded."
+  ],
+  "openrouter": {
+   "budget": {
+    "caps": {
+     "sessionUsd": 3.0,
+     "totalUsd": 4.75,
+     "weekUsd": 15.0
+    },
+    "halted": false,
+    "headroom": {
+     "session": 2.988,
+     "total": 4.738,
+     "week": 14.988
+    },
+    "openRequests": 0,
+    "reserved": 0.0,
+    "settledSession": 0.012,
+    "settledTotal": 0.012,
+    "settledWeek": 0.012,
+    "week": "2025-W44"
+   },
+   "byModel": [
+    {
+     "all": {
+      "cached": 0,
+      "out": 4000,
+      "prompt": 60000,
+      "requests": 5,
+      "usd": 0.012,
+      "usdReserved": 0,
+      "wallSec": 45.0
+     },
+     "free": false,
+     "key": "vendor/cloud-model-x",
+     "today": {
+      "cached": 0,
+      "out": 4000,
+      "prompt": 60000,
+      "requests": 5,
+      "usd": 0.012,
+      "usdReserved": 0,
+      "wallSec": 45.0
+     },
+     "week": {
+      "cached": 0,
+      "out": 4000,
+      "prompt": 60000,
+      "requests": 5,
+      "usd": 0.012,
+      "usdReserved": 0,
+      "wallSec": 45.0
+     }
+    },
+    {
+     "all": {
+      "cached": 15000,
+      "out": 1500,
+      "prompt": 30000,
+      "requests": 1,
+      "usd": 0.0,
+      "usdReserved": 0,
+      "wallSec": 45.0
+     },
+     "free": true,
+     "key": "vendor/cloud-free:free",
+     "today": {
+      "cached": 0,
+      "out": 0,
+      "prompt": 0,
+      "requests": 0,
+      "usd": 0,
+      "usdReserved": 0,
+      "wallSec": 0.0
+     },
+     "week": {
+      "cached": 15000,
+      "out": 1500,
+      "prompt": 30000,
+      "requests": 1,
+      "usd": 0.0,
+      "usdReserved": 0,
+      "wallSec": 45.0
+     }
+    }
+   ],
+   "totals": {
+    "all": {
+     "cached": 15000,
+     "out": 5500,
+     "prompt": 90000,
+     "requests": 6,
+     "usd": 0.012,
+     "wallSec": 90.0
+    },
+    "today": {
+     "cached": 0,
+     "out": 4000,
+     "prompt": 60000,
+     "requests": 5,
+     "usd": 0.012,
+     "wallSec": 45.0
+    },
+    "week": {
+     "cached": 15000,
+     "out": 5500,
+     "prompt": 90000,
+     "requests": 6,
+     "usd": 0.012,
+     "wallSec": 90.0
+    }
+   }
+  },
+  "queue": {
+   "claudeSessions": [
+    {
+     "agent": "Alpha",
+     "sinceTs": 1761845880,
+     "state": "working"
+    },
+    {
+     "agent": "Beta",
+     "sinceTs": 1761845100,
+     "state": "idle"
+    }
+   ],
+   "herdr": {
+    "agents": 3,
+    "byKind": {
+     "claude": {
+      "idle": 1,
+      "working": 1
+     },
+     "pi": {
+      "working": 1
+     }
+    }
+   },
+   "inflight": [
+    {
+     "ageSec": 75,
+     "kind": "delegate",
+     "lane": "local",
+     "model": "local-model-a"
+    }
+   ],
+   "ollama": {
+    "gpuUtilPct": 83,
+    "loaded": [
+     {
+      "expiresTs": 1761846240,
+      "model": "local-model-a",
+      "vramMib": 18000
+     }
+    ],
+    "localRunsInFlight": 1,
+    "reachable": true
+   },
+   "workflows": null
+  },
+  "savings": {
+   "all": {
+    "actualUsd": 0.012,
+    "claudeTokenEquiv": 254200,
+    "claudeUsd": 0.514,
+    "outTokens": 14200,
+    "promptTokens": 240000,
+    "runs": 5,
+    "savedUsd": 0.502
+   },
+   "byLane": {
+    "local": {
+     "actualUsd": 0.0,
+     "claudeTokenEquiv": 158700,
+     "claudeUsd": 0.306,
+     "outTokens": 8700,
+     "promptTokens": 150000,
+     "runs": 3,
+     "savedUsd": 0.306
+    },
+    "openrouter": {
+     "actualUsd": 0.012,
+     "claudeTokenEquiv": 95500,
+     "claudeUsd": 0.208,
+     "outTokens": 5500,
+     "promptTokens": 90000,
+     "runs": 2,
+     "savedUsd": 0.196
+    }
+   },
+   "excluded": {
+    "benchEvents": 1,
+    "failedRuns": 0
+   },
+   "isEstimate": true,
+   "perMTok": {
+    "cacheRead": 0.2,
+    "in": 2.0,
+    "out": 10.0
+   },
+   "tier": "sonnet",
+   "tierLabel": "Sonnet 5.5",
+   "today": {
+    "actualUsd": 0.012,
+    "claudeTokenEquiv": 106500,
+    "claudeUsd": 0.238,
+    "outTokens": 6500,
+    "promptTokens": 100000,
+    "runs": 2,
+    "savedUsd": 0.226
+   },
+   "week": {
+    "actualUsd": 0.012,
+    "claudeTokenEquiv": 254200,
+    "claudeUsd": 0.514,
+    "outTokens": 14200,
+    "promptTokens": 240000,
+    "runs": 5,
+    "savedUsd": 0.502
+   }
+  },
+  "sources": {
+   "budget": {
+    "ok": true
+   },
+   "herdr": {
+    "ok": true
+   },
+   "ollama": {
+    "ok": true
+   },
+   "pi": {
+    "files": 2,
+    "ok": true,
+    "skipped": 0
+   },
+   "runs": {
+    "ok": true,
+    "rows": 6,
+    "untokened": 1
+   },
+   "spend": {
+    "halted": false,
+    "ok": true,
+    "open": 0,
+    "requests": 6,
+    "reservedOpen": 0.0
+   }
+  },
+  "today": "2025-10-30",
+  "ts": 1761846000,
+  "v": 1
+ },
  "periods": {
   "month": {
    "activeMin": 3590.3,

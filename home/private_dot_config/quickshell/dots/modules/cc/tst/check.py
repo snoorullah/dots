@@ -398,6 +398,17 @@ def check_agents_time():
     report(p2["metricTokens"] == "-" and p2["metricCost"] == "n/a" and p2["awayRows"] == 0 and p2["awayEmpty"] == 1, "agents page: no files says so, not zeros", str((p2["metricTokens"], p2["awayEmpty"])))
     p3 = probe("agents-metrics-partial")["ag"]
     report(p3["metricCost"] == "n/a" and p3["awayRows"] == 0 and p3["awayEmpty"] == 1, "agents page: null cost reads n/a, an empty away list says so", str((p3["metricCost"], p3["awayEmpty"])))
+    o = a["offload"]
+    report(o["card"] == 1 and o["empty"] == 0 and re.match(r"^\$\d", o["saved"]) and "estimate" in o["note"], "agents page: the Offload card shows savings, labelled an estimate", str(o))
+    report(o["lanes"] == 3 and o["badge"] == "2 flags" and o["detail"] == 0, "agents page: the Offload card is short by default: lanes and the flag badge, details folded", str(o))
+    report(o["ledger"] == "" and o["queue"] == "" and o["flags"] == 0, "agents page: ledger, queue and flags stay behind the badge until it is opened", str(o))
+    od = probe("agents-offload-open")["ag"]["offload"]
+    report(od["detail"] == 1 and od["ledger"].startswith("OpenRouter: spent $") and od["queue"].endswith("in flight") and "loaded " in od["local"] and od["flags"] == 2, "agents page: opening the badge shows the OpenRouter ledger, queue, loaded model and both flags", str(od))
+    cols = {c["name"]: c for c in gw["cols"]}
+    report("offloadCard" in cols and cols["offloadCard"]["y"] >= cols["metricsCard"]["y"] + cols["metricsCard"]["h"] and cols["offloadCard"]["x"] == cols["metricsCard"]["x"], "agents page 1920x1080: the Offload card sits under the metrics card", str(cols.get("offloadCard")))
+    for tag in ("agents-metrics-none", "agents-metrics-partial"):
+        e = probe(tag)["ag"]["offload"]
+        report(e["card"] == 1 and e["empty"] == 1 and e["saved"] == "" and e["lanes"] == 0 and e["flags"] == 0, "agents page: no models block, the Offload card says so and draws no zeros (" + tag + ")", str(e))
     kx = probe("keys-agents-time")
     report(kx["k"]["page"] == "time" and kx["k"]["timeTab"] == "Agents" and kx["k"]["pane"] == "list", "agents page: t opens Time > Agents", str((kx["k"]["page"], kx["k"]["timeTab"])))
 

@@ -1,0 +1,30 @@
+id = "py-overview-ticket-cap"
+title = "Make the per-ticket agent minutes add up to the capped day figure, and pin it with a test"
+repo = "dots"
+base = "55ca2bec506a07afcd9f0992f897ab5be5c091e2"
+spec = """\
+In nix/pkgs/dots-overview/dots_overview/metrics.py, `split_by_day` caps a day's agent-only time at
+AGENT_ONLY_CAP_MIN (120) minutes, but the per-ticket agent minutes it returns under "tickets" are not capped, so on a
+busy day the tickets add up to far more than the day's own `agentOnly` figure. Fix that, for a capped day only:
+  - A day is capped when round(agentRaw) is above AGENT_ONLY_CAP_MIN. Any other day behaves exactly as today
+    (each ticket keeps its own rounded agent minutes).
+  - On a capped day, the tickets' agent minutes become whole numbers that add up to exactly the day's `agentOnly`,
+    shared in proportion to each ticket's own agent seconds (the same seconds that are rounded today: agent runs of
+    that ticket, unioned, minus the day's human time). Use largest-remainder rounding; break equal remainders by
+    ticket name, ascending, so the result never depends on the order tickets were seen in.
+  - Agent time with no ticket takes no share. Human minutes are untouched. A ticket whose share rounds to 0 and
+    that has no human minutes is left out, as today.
+  - The day's human, agentRaw and agentOnly figures do not change.
+Then add one test to nix/pkgs/dots-overview/tests/test_metrics_split.py (in the style of its neighbours) that pins
+the new rule; the gate checks that the test file passes with your change and FAILS against the original metrics.py.
+Change only those two files and create no others (no scratch files). Keep the whole change within 55 changed lines.
+Check your work by running `python3 check_ticket_cap.py` from the repository root (also run
+`python3 tests/test_metrics_split.py` from nix/pkgs/dots-overview); do not edit check_ticket_cap.py.
+"""
+allowed_paths = ["nix/pkgs/dots-overview/dots_overview/metrics.py", "nix/pkgs/dots-overview/tests/test_metrics_split.py"]
+forbidden_paths = ["check_*"]
+gate = [["python3", "check_ticket_cap.py"]]
+max_diff_lines = 55
+timeout_s = 1200
+max_turns = 40
+tags = ["python", "hard", "multi-file", "write-test", "mutation-gate", "design-choice"]

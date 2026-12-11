@@ -1,0 +1,48 @@
+diff --git a/docs/contracts/attention.schema.json b/docs/contracts/attention.schema.json
+index ad6b418..5c74db4 100644
+--- a/docs/contracts/attention.schema.json
++++ b/docs/contracts/attention.schema.json
+@@ -26,7 +26,8 @@
+               "dm",
+               "task",
+               "erp",
+-              "mail"
++              "mail",
++              "pr"
+             ]
+           },
+           "title": {
+@@ -114,6 +115,12 @@
+               "integer",
+               "null"
+             ]
++          },
++          "snoozedUntil": {
++            "type": [
++              "integer",
++              "null"
++            ]
+           }
+         },
+         "required": [
+@@ -145,6 +152,10 @@
+         },
+         "total": {
+           "type": "integer"
++        },
++        "snoozed": {
++          "type": "integer",
++          "minimum": 0
+         }
+       },
+       "required": [
+@@ -165,7 +176,8 @@
+               "stale",
+               "error",
+               "unavailable",
+-              "off"
++              "off",
++              "paused"
+             ]
+           },
+           "ts": {

@@ -1,0 +1,24 @@
+id = "nix-adhanpy-meta"
+title = "Add a meta attribute to the adhanpy package expression"
+repo = "dots"
+base = "9360c7a377d2879c9aa6bf3ec77e8050439fe93a"
+spec = """\
+nix/pkgs/adhanpy.nix is the package expression for the adhanpy Python library (a `buildPythonPackage rec { ... }`
+call). It has no `meta`. Add one, as the LAST attribute of the attribute set (after `pythonImportsCheck`),
+containing exactly these two attributes and nothing else:
+  description = "Islamic prayer times calculation library";
+  homepage    = "https://pypi.org/project/adhanpy/";
+Use plain strings only: do not use `lib` for anything (the function still takes `lib` and must keep taking
+all three of its arguments). Do not change any other attribute and do not reformat the file; the existing
+lines stay byte for byte as they are, and the new `meta` block uses the same two-space indentation.
+Edit only nix/pkgs/adhanpy.nix; create no other files (no scratch files, no tests). Check your work by running
+`bash check_adhanpy_meta.sh` from the repository root (it evaluates the file offline with stub arguments);
+do not edit that script.
+"""
+allowed_paths = ["nix/pkgs/adhanpy.nix"]
+forbidden_paths = ["tests/**", "check_*"]
+gate = [["bash", "check_adhanpy_meta.sh"]]
+max_diff_lines = 10
+timeout_s = 900
+max_turns = 30
+tags = ["nix", "eval-only"]
