@@ -220,7 +220,7 @@ class Sandbox:
                 want(interp, RO_REASONS["interpreter"])
         if agent:    # the in-sandbox end of the model-endpoint bridge; the gate has no network and no bridge
             want(BRIDGE_PY, RO_REASONS["bridge"])
-            want(Path(sys.executable), RO_REASONS["python"])
+            want(runtime_root(Path(os.path.realpath(sys.executable)), never=[*hidden, str(self.home)]), RO_REASONS["python"])
         if agent and len(cmd) > 1 and not cmd[1].startswith("-") and os.path.isfile(cmd[1]):
             want(Path(cmd[1]), RO_REASONS["script"])    # `interpreter script.py ...`; nothing else in argv or env is ever bound
         return binds, path_dirs

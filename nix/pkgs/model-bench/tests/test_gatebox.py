@@ -230,6 +230,18 @@ class InterpreterPrefix(unittest.TestCase):
             self.assertEqual(runtime_root(Path("/usr/bin/python3"), never=["/home"]), Path("/usr/bin/python3"),
                              "a root-level prefix is never bound whole")
 
+    def test_the_bridges_own_interpreter_is_bound_with_its_prefix(self):
+        # Seen 2026-12-11: the bench itself ran under a uv python3 (a venv first on PATH); the agent sandbox bound only that
+        # binary, so `bridge.py inside` died loading libpython (exit 127) before pi ever started.
+        with tmpdir() as t:
+            home = Path(t) / "home"
+            home.mkdir()
+            d = self.prefix(home)
+            sb = Sandbox(home=home)
+            with mock.patch("sys.executable", str(d / "bin" / "python3.12")):
+                binds, _ = sb.runtime(["/usr/bin/true"], {}, RunPaths(Path(t) / "w", Path(t) / "b", []), agent=True)
+            self.assertIn(d, [p for p, _ in binds], binds)
+
     def test_a_system_interpreter_needs_no_bind(self):
         sb = Sandbox()
         binds, _ = sb.runtime(["/usr/bin/python3"], {}, RunPaths(Path("/w/gate"), None, []), agent=False)
