@@ -106,7 +106,9 @@ def runtime_root(real: Path, never=()) -> Path:
         return Path(*parts[:i + n])
     if real.parent.name == "bin":
         prefix = real.parent.parent
-        if (prefix / "lib").is_dir() and not any(prefix == Path(n) for n in never):
+        protected = [Path(n) for n in never]
+        shallow = len(prefix.parts) <= 2      # "/" or "/one": never bind a filesystem-root-level prefix
+        if (prefix / "lib").is_dir() and not shallow and not any(prefix == n or prefix in n.parents for n in protected):
             return prefix
     return real
 

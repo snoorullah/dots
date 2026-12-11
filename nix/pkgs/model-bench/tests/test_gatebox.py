@@ -216,6 +216,20 @@ class InterpreterPrefix(unittest.TestCase):
             self.assertNotIn(home, got, "binding $HOME would expose every secret in it")
             self.assertIn(exe, got)
 
+    def test_a_prefix_that_contains_a_protected_path_or_sits_at_the_root_is_refused(self):
+        from model_bench.sandbox import runtime_root
+        with tmpdir() as t:
+            root = Path(t)
+            (root / "bin").mkdir()
+            (root / "lib").mkdir()
+            exe = root / "bin" / "python3.12"
+            exe.touch()
+            home = root / "sub" / "home"                      # $HOME lives inside the candidate prefix
+            home.mkdir(parents=True)
+            self.assertEqual(runtime_root(exe, never=[str(home)]), exe, "a prefix above $HOME must not be bound")
+            self.assertEqual(runtime_root(Path("/usr/bin/python3"), never=["/home"]), Path("/usr/bin/python3"),
+                             "a root-level prefix is never bound whole")
+
     def test_a_system_interpreter_needs_no_bind(self):
         sb = Sandbox()
         binds, _ = sb.runtime(["/usr/bin/python3"], {}, RunPaths(Path("/w/gate"), None, []), agent=False)
