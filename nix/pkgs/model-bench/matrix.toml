@@ -261,3 +261,7 @@ reason = "extraction-only model, cannot call tools"
 # Too big for 24 GB VRAM by file size alone, so not in the matrix (research/18 rows 3-6): Qwen4-35B-A3B IQ2_XS 24.2 GB,
 # IQ4_XS 35.4 GB, ggml-org Q4_K_M 33 GB. The 35B-A3B Q4 builds (21.2-22.1 GB) and Coder-30B i1 (18.6 GB) are not
 # downloaded; they need a measured fit (and --n-cpu-moe for context) before they get a cell.
+
+# `model-bench delegate --tier auto` sends a task here when the GPU is busy: local model id = the cloud model id that hosts the
+# same model. Empty in the public file (a cloud model carries a price, and prices live in the private matrix).
+[twins]

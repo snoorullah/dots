@@ -84,6 +84,41 @@ def resolve_base(repo: Path, ref: str) -> str:
     return sha
 
 
+DEFAULT_MODEL = "qwen3.6-27b-coding"
+
+
+def find_cell(m: mx.Matrix, model_id: str, remote: bool, agent: str = "pi") -> Optional[mx.Cell]:
+    return next((c for c in mx.expand(m) if c.model["id"] == model_id and c.agent["id"] == agent
+                 and (c.runtime["kind"] in mx.REMOTE_KINDS) == remote), None)
+
+
+def with_lane(cell: mx.Cell, lane: str) -> mx.Cell:
+    return dataclasses.replace(cell, lane=Lane(lane)) if cell.lane is not None else cell
+
+
+def local_cell(m: mx.Matrix, model_id: str) -> mx.Cell:
+    cell = find_cell(m, model_id, False)
+    if cell is None:
+        raise DelegateError(f"no local pi cell for model {model_id!r} in the matrix")
+    return cell
+
+
+def cloud_cell(m: mx.Matrix, model_id: str, lane: str, use_twin: bool) -> tuple:
+    """(cell, note): the cloud twin of `model_id` from the matrix's [twins] table, else deepseek-v4.1-flash; the note says why
+    when the twin was wanted and not used."""
+    note = ""
+    if use_twin:
+        twin = m.twins.get(model_id)
+        if twin is None:
+            note = f"{model_id} has no twin in [twins]"
+        elif (cell := find_cell(m, twin, True)) is not None:
+            return with_lane(cell, lane), f"cloud twin of {model_id}"
+        else:
+            note = f"twin {twin} of {model_id} is not in the matrix"
+    cell = pick_cell(m, "cloud", None, lane)
+    return cell, (note + f"; using {cell.model['id']}") if note else ""
+
+
 def pick_cell(m: mx.Matrix, tier: str, glob: Optional[str], lane: str) -> mx.Cell:
     """The one cell to run. `--cell` wins over `--tier`. The lane of a remote cell is the caller's, not the matrix's:
     `--lane company` (the default) overrides a cell declared public."""
@@ -185,8 +220,9 @@ def summary(rec: dict, repo: Path, cell: mx.Cell) -> List[str]:
     return out
 
 
-def attempt(bench: Bench, cell: mx.Cell, task: DelegateTask, routed: str, why: str, repo: Path, out, retry_of: Optional[str] = None) -> dict:
-    bench.delegate_meta = {"routed": routed, "route_reason": why, **({"retry_of": retry_of} if retry_of else {})}
+def attempt(bench, cell: mx.Cell, task: DelegateTask, routed: str, why: str, repo: Path, out, retry_of: Optional[str] = None) -> dict:
+    bench.delegate_meta = {"routed": routed, "route_reason": why, **({"retry_of": retry_of} if retry_of else {}),
+                           **({"requested_model": bench.requested_model} if bench.requested_model else {})}
     (rec,) = bench.run_cell(cell, [task], 1)
     for line in summary(rec, repo, cell):
         out(line)
@@ -203,34 +239,46 @@ def run(a, out, probe, sandbox, ledger_for) -> int:
         if v < 1:
             raise DelegateError(f"{flag} must be at least 1")
     m = mx.load_matrix(Path(a.matrix or default_matrix()))
+    mid = a.model or DEFAULT_MODEL
+    if a.model and not any(x["id"] == a.model for x in m.models):
+        raise DelegateError(f"--model {a.model!r} is not a model id in the matrix")
     auto = a.tier == "auto" and not a.cell
-    cells = {t: None for t in TIERS}
-    if auto:
-        for t in TIERS:
-            try:
-                cells[t] = pick_cell(m, t, None, a.lane)
-            except DelegateError as e:
-                cells[t] = str(e)
-        if all(isinstance(c, str) for c in cells.values()):
-            raise DelegateError(cells["cloud"])
-    else:
+    cell, cnote = None, ""
+    if a.cell:
         cell = pick_cell(m, a.tier, a.cell, a.lane)
+    elif a.tier == "local":
+        cell = local_cell(m, mid)
+    elif a.tier == "cloud":
+        cell, cnote = cloud_cell(m, mid, a.lane, a.model is not None)
+    else:
+        try:
+            local = local_cell(m, mid)
+        except DelegateError as e:
+            local = str(e)
+        try:
+            cloud, cnote = cloud_cell(m, mid, a.lane, True)
+        except DelegateError as e:
+            cloud, cnote = str(e), ""
+        if all(isinstance(c, str) for c in (local, cloud)):
+            raise DelegateError(cloud)
     task = DelegateTask(prompt, repo, base, a.max_turns, a.timeout, parse_gates(a.gate))
     if gitutil.git(["status", "--porcelain", "--untracked-files=no"], repo, check=False).stdout.strip():
         out(f"WARNING  {repo} has uncommitted changes: the agent works on a clone of {base[:12]}, so it does not see them")
     led, explicit = ledger_for(a, out)
     bench = Bench(m, probe, out=out, sandbox=sandbox, session=a.session, ledger=led, ledger_explicit=explicit)
     bench.run_cap_override = a.max_usd
+    bench.requested_model = None if a.cell else mid
     if not auto:
-        rec = attempt(bench, cell, task, "local" if cell.lane is None else "cloud", f"chosen: {'--cell ' + a.cell if a.cell else '--tier ' + a.tier}", repo, out)
+        rec = attempt(bench, cell, task, "local" if cell.lane is None else "cloud",
+                      f"chosen: {'--cell ' + a.cell if a.cell else '--tier ' + a.tier}" + (f" ({cnote})" if not a.cell and a.tier == "cloud" and cnote else ""), repo, out)
     else:
-        local, cloud = cells["local"], cells["cloud"]
         why = [f"no local cell: {local}"] if isinstance(local, str) else local_reasons(m, local, probe, sandbox)
         if not why:
             rec = attempt(bench, local, task, "local", "the local preflight passes now", repo, out)
             st = rec["outcome"]["status"]
             if st in ("refused", "infra_error") and not bench.halted:      # nothing was measured: the cloud cell gets the one retry
-                why = [f"local attempt {rec['run_id']} was {st}: " + "; ".join(rec["preflight"]["reasons"] or [rec["outcome"].get("reason", "no reason recorded")])]
+                why = [f"local attempt {rec['run_id']} was {st}: " + "; ".join(rec["preflight"]["reasons"] or [rec["outcome"].get("reason", "no reason recorded")])
+                       + (f" ({cnote})" if cnote else "")]
                 if isinstance(cloud, str):
                     out(f"no cloud cell to retry on: {cloud}")
                 else:
@@ -238,7 +286,7 @@ def run(a, out, probe, sandbox, ledger_for) -> int:
         elif isinstance(cloud, str):
             raise DelegateError(f"the local cell cannot run now ({'; '.join(why)}) and there is no cloud cell: {cloud}")
         else:
-            rec = attempt(bench, cloud, task, "cloud", "local preflight fails now: " + "; ".join(why), repo, out)
+            rec = attempt(bench, cloud, task, "cloud", "local preflight fails now: " + "; ".join(why) + (f" ({cnote})" if cnote else ""), repo, out)
     if bench.halted:
         out(f"HALT: {bench.halted}")
         return 4

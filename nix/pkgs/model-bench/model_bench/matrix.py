@@ -6,7 +6,7 @@ import os
 import re
 import string
 import tomllib
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import Enum
 from pathlib import Path
 from typing import Dict, List, Optional
@@ -62,6 +62,7 @@ class Matrix:
     preflight: dict
     sampling: dict
     budget: Optional[Budget] = None      # the spend caps: a remote cell is refused without them
+    twins: Dict[str, str] = field(default_factory=dict)    # local model id -> the cloud model id that hosts the same model (`delegate` routes by it)
 
 
 def _check_pins(m: dict, kinds: dict) -> None:
@@ -228,8 +229,11 @@ def load_matrix(path: Path) -> Matrix:
             budget = Budget.from_table(d["budget"])
         except ValueError as e:
             raise MatrixError(str(e))
+    twins = d.get("twins", {})
+    if not isinstance(twins, dict) or not all(isinstance(k, str) and isinstance(v, str) and k and v for k, v in twins.items()):
+        raise MatrixError("[twins] must map a local model id to a cloud model id (both strings)")
     return Matrix(models, runtimes, agents, excludes, {**PREFLIGHT_DEFAULTS, **d.get("preflight", {})},
-                  {"temperature": 0, "seed": 42, **d.get("sampling", {})}, budget)
+                  {"temperature": 0, "seed": 42, **d.get("sampling", {})}, budget, dict(twins))
 
 
 def _hash(cell: dict) -> str:

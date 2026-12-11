@@ -103,6 +103,7 @@ class Bench:
         self._left: Optional[tuple] = None                # (cell id, runtime, reason) of a cell whose model did not leave
         self.halted: Optional[str] = None                 # set when a run must stop the whole matrix (a key was found in an artifact)
         self._remote: Optional[tuple] = None              # (key file path, runtime log dir) while a remote cell runs
+        self.requested_model: Optional[str] = None       # `delegate`: the local model id the caller asked for
         self.delegate_meta: dict = {}                     # `delegate`: routed, route_reason, retry_of: copied into every delegate record
         self.run_cap_override: Optional[float] = None     # `delegate --max-usd`: replaces the derived per-run cap of a priced cell
 

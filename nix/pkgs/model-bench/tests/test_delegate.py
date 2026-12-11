@@ -308,10 +308,11 @@ class DelegateAuto(Cloud):
                 time.sleep(0.05)
         return port
 
-    def auto(self, port, probe, argv=()):
+    def auto(self, port, probe, argv=(), twins=""):
         f = self.fake(zdr=self.zdr)
         mf = self.tmp / "matrix.toml"
-        mf.write_text(or_matrix_text(f.upstream, [{"id": "deepseek-v4.1-flash"}], [{**self.agent(), "id": "pi"}]) + f"""
+        locals_ = "".join('[[model]]\nid = "%s"\nquant = "Q4_K_M"\nnames = { ollama = "fake:tag" }\n\n' % i for i in ("qwen3.6-27b-coding", "qwen3.5-4b", "qwen3.8-27b"))
+        mf.write_text(or_matrix_text(f.upstream, [{"id": "deepseek-v4.1-flash"}, {"id": "qwen3.5-9b-cloud"}], [{**self.agent(), "id": "pi"}]) + f"""
 [[runtime]]
 id = "ollama"
 kind = "ollama"
@@ -319,10 +320,11 @@ endpoint = "http://127.0.0.1:{port}"
 health = "/api/version"
 load_timeout_s = 20
 
-[[model]]
-id = "qwen3.6-27b-coding"
-quant = "Q4_K_M"
-names = {{ ollama = "fake:tag" }}
+{locals_}
+[twins]
+"qwen3.5-4b" = "qwen3.5-9b-cloud"
+"qwen3.8-27b" = "qwen3.8-27b-cloud"
+{twins}
 
 [preflight]
 window_s = 0.0
@@ -367,6 +369,32 @@ window_s = 0.0
         self.assertEqual(second["retry_of"], first["run_id"])
         self.assertIn(first["run_id"], second["route_reason"])
         self.assertEqual(len(self.posts(f)) > 0, True)
+
+    def test_a_busy_gpu_routes_a_model_to_its_cloud_twin(self):
+        rc, recs, f = self.auto(self.ollama(), AutoProbe(foreign=True), ["--model", "qwen3.5-4b"])
+        self.assertEqual(rc, 0, self.lines)
+        (r,) = recs
+        self.assertEqual((r["routed"], r["requested_model"], r["stack"]["cell"]), ("cloud", "qwen3.5-4b", "qwen3.5-9b-cloud/openrouter/pi"))
+        self.assertIn("cloud twin of qwen3.5-4b", r["route_reason"])
+        self.assertIn("foreign GPU process", r["route_reason"])
+
+    def test_a_free_gpu_still_runs_the_requested_local_model(self):
+        rc, recs, f = self.auto(self.ollama(), AutoProbe(), ["--model", "qwen3.5-4b"])
+        self.assertEqual((rc, recs[0]["routed"], recs[0]["stack"]["cell"], recs[0]["requested_model"]), (0, "local", "qwen3.5-4b/ollama/pi", "qwen3.5-4b"))
+
+    def test_a_model_without_a_twin_falls_back_to_deepseek_and_says_so(self):
+        rc, recs, f = self.auto(self.ollama(), AutoProbe(foreign=True))        # the default model, qwen3.6-27b-coding, has no entry here
+        self.assertEqual((rc, recs[0]["stack"]["cell"], recs[0]["requested_model"]), (0, delegate.TIERS["cloud"], "qwen3.6-27b-coding"))
+        self.assertIn("qwen3.6-27b-coding has no twin in [twins]; using deepseek-v4.1-flash", recs[0]["route_reason"])
+
+    def test_a_twin_missing_from_the_matrix_falls_back_with_the_reason(self):
+        rc, recs, f = self.auto(self.ollama(), AutoProbe(foreign=True), ["--model", "qwen3.8-27b"])
+        self.assertEqual((rc, recs[0]["stack"]["cell"]), (0, delegate.TIERS["cloud"]))
+        self.assertIn("twin qwen3.8-27b-cloud of qwen3.8-27b is not in the matrix; using deepseek-v4.1-flash", recs[0]["route_reason"])
+
+    def test_an_unknown_local_model_is_a_usage_error(self):
+        rc, recs, f = self.auto(self.ollama(), AutoProbe(), ["--model", "nonesuch"])
+        self.assertEqual((rc, recs), (2, []))
 
     def test_an_explicit_tier_does_not_route(self):
         rc, recs, f = self.auto(self.ollama(), AutoProbe(foreign=True), ["--tier", "local"])

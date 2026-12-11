@@ -308,6 +308,8 @@ def main(argv: Optional[List[str]] = None, probe=None, out=print, sandbox=None) 
     g.add_argument("--tier", choices=["auto", *sorted(delegatemod.TIERS)], default="auto",
                    help=f"auto (default): local when its preflight passes now and Ollama is idle, else cloud, one cloud retry if local is refused or fails for infra; cloud: {delegatemod.TIERS['cloud']}; local: {delegatemod.TIERS['local']}")
     g.add_argument("--cell", metavar="GLOB", help="one cell id (a glob that matches exactly one) instead of a tier")
+    p.add_argument("--model", metavar="LOCAL_ID", help=f"a local model id from the matrix (default {delegatemod.DEFAULT_MODEL}); auto routes it to its cloud twin ([twins] in the matrix) when the local preflight fails, "
+                   f"else to {delegatemod.TIERS['cloud'].split('/')[0]}")
     p.add_argument("--lane", choices=[l.value for l in mx.Lane], default="company",
                    help="company (default): zero data retention forced, no fallback; the pin must be on the ZDR list. public: opt in, public repos only. Overrides the cell's own lane")
     p.add_argument("--matrix", help=f"default: {delegatemod.paid_matrix()} when it exists, else the shipped matrix")
