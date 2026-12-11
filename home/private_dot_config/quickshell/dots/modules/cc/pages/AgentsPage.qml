@@ -141,27 +141,32 @@ Flickable {
           DText { objectName: "awayEmpty"; visible: !pg.away.has; text: pg.away.state === "ok" ? "No gaps in the last 7 days." : "No away history yet. dots-overview writes away.json on its next run."; role: "bodyS"; dim: true; width: parent.width; wrapMode: Text.Wrap }
         }
       }
-      Card {
-        objectName: "metricsCard"
+      ColumnLayout {
         Layout.fillWidth: true
         Layout.preferredWidth: 5
         Layout.alignment: Qt.AlignTop
-        pad: 16
-        Column {
-          id: g2
-          width: parent.width
-          spacing: 10
-          Cap { text: "AGENT METRICS, TODAY" }
-          Row {
-            spacing: 32
-            Column { Cap { text: "RUNS" } DText { objectName: "metricRuns"; text: pg.today.runs; role: "headline"; mono: true; dim: !pg.today.has } }
-            Column { Cap { text: "TOKENS" } DText { objectName: "metricTokens"; text: pg.today.tokens; role: "headline"; mono: true; dim: !pg.today.has } }
-            Column { Cap { text: "COST, LIST PRICE" } DText { objectName: "metricCost"; text: pg.today.cost; role: "headline"; mono: true; dim: !pg.today.has } }
+        spacing: 16
+        Card {
+          objectName: "metricsCard"
+          Layout.fillWidth: true
+          pad: 16
+          Column {
+            id: g2
+            width: parent.width
+            spacing: 10
+            Cap { text: "AGENT METRICS, TODAY" }
+            Row {
+              spacing: 32
+              Column { Cap { text: "RUNS" } DText { objectName: "metricRuns"; text: pg.today.runs; role: "headline"; mono: true; dim: !pg.today.has } }
+              Column { Cap { text: "TOKENS" } DText { objectName: "metricTokens"; text: pg.today.tokens; role: "headline"; mono: true; dim: !pg.today.has } }
+              Column { Cap { text: "COST, LIST PRICE" } DText { objectName: "metricCost"; text: pg.today.cost; role: "headline"; mono: true; dim: !pg.today.has } }
+            }
+            DText { visible: pg.today.has; text: pg.today.active + " active, a list price estimate rather than a bill"; role: "bodyS"; dim: true; width: parent.width; wrapMode: Text.Wrap }
+            DText { visible: !pg.today.has; text: AM.emptyText(CcState.agentMetrics); role: "bodyS"; dim: true; width: parent.width; wrapMode: Text.Wrap }
+            Btn { objectName: "openTimeAgents"; text: "Time, Agents"; icon: "clock"; keyHint: "t"; small: true; onClicked: CcState.openTimeAgents() }
           }
-          DText { visible: pg.today.has; text: pg.today.active + " active, a list price estimate rather than a bill"; role: "bodyS"; dim: true; width: parent.width; wrapMode: Text.Wrap }
-          DText { visible: !pg.today.has; text: AM.emptyText(CcState.agentMetrics); role: "bodyS"; dim: true; width: parent.width; wrapMode: Text.Wrap }
-          Btn { objectName: "openTimeAgents"; text: "Time, Agents"; icon: "clock"; keyHint: "t"; small: true; onClicked: CcState.openTimeAgents() }
         }
+        OffloadCard { Layout.fillWidth: true }
       }
     }
   }

@@ -1,0 +1,17 @@
+{
+ "day": "2025-10-30",
+ "empty": false,
+ "flags": [
+  {
+   "action": "Hand today's mechanical work to pi; keep Claude for judgment and review.",
+   "id": "claude_cap_pace",
+   "text": "Claude fresh tokens: 90,000,000 so far this week, on course for 150,000,000 of 120,000,000."
+  },
+  {
+   "action": "Review the oldest in candidates.jsonl and add them as bench tasks.",
+   "id": "candidates_waiting",
+   "text": "2 failed delegate runs are waiting to become bench tasks."
+  }
+ ],
+ "v": 1
+}

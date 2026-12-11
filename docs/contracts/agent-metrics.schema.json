@@ -978,6 +978,662 @@
     "live": {
       "type": "object",
       "additionalProperties": true
+    },
+    "models": {
+      "description": "Local models, OpenRouter models, queue and offload savings (nix/pkgs/dots-overview model_metrics.py). Optional; absent in older files.",
+      "type": "object",
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "ts": {
+          "type": "integer"
+        },
+        "isEstimate": {
+          "type": "boolean"
+        },
+        "local": {
+          "type": "object",
+          "properties": {
+            "byModel": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "key": {
+                    "type": "string"
+                  },
+                  "today": {
+                    "type": "object",
+                    "properties": {
+                      "requests": {
+                        "type": "integer"
+                      },
+                      "prompt": {
+                        "type": "integer"
+                      },
+                      "cached": {
+                        "type": "integer"
+                      },
+                      "out": {
+                        "type": "integer"
+                      },
+                      "wallSec": {
+                        "type": "number"
+                      },
+                      "usd": {
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "requests",
+                      "prompt",
+                      "out"
+                    ],
+                    "additionalProperties": true
+                  },
+                  "week": {
+                    "type": "object",
+                    "properties": {
+                      "requests": {
+                        "type": "integer"
+                      },
+                      "prompt": {
+                        "type": "integer"
+                      },
+                      "cached": {
+                        "type": "integer"
+                      },
+                      "out": {
+                        "type": "integer"
+                      },
+                      "wallSec": {
+                        "type": "number"
+                      },
+                      "usd": {
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "requests",
+                      "prompt",
+                      "out"
+                    ],
+                    "additionalProperties": true
+                  },
+                  "all": {
+                    "type": "object",
+                    "properties": {
+                      "requests": {
+                        "type": "integer"
+                      },
+                      "prompt": {
+                        "type": "integer"
+                      },
+                      "cached": {
+                        "type": "integer"
+                      },
+                      "out": {
+                        "type": "integer"
+                      },
+                      "wallSec": {
+                        "type": "number"
+                      },
+                      "usd": {
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "requests",
+                      "prompt",
+                      "out"
+                    ],
+                    "additionalProperties": true
+                  },
+                  "free": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "key",
+                  "today",
+                  "week",
+                  "all"
+                ],
+                "additionalProperties": true
+              }
+            },
+            "totals": {
+              "type": "object",
+              "properties": {
+                "today": {
+                  "type": "object",
+                  "properties": {
+                    "requests": {
+                      "type": "integer"
+                    },
+                    "prompt": {
+                      "type": "integer"
+                    },
+                    "cached": {
+                      "type": "integer"
+                    },
+                    "out": {
+                      "type": "integer"
+                    },
+                    "wallSec": {
+                      "type": "number"
+                    },
+                    "usd": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "requests",
+                    "prompt",
+                    "out"
+                  ],
+                  "additionalProperties": true
+                },
+                "week": {
+                  "type": "object",
+                  "properties": {
+                    "requests": {
+                      "type": "integer"
+                    },
+                    "prompt": {
+                      "type": "integer"
+                    },
+                    "cached": {
+                      "type": "integer"
+                    },
+                    "out": {
+                      "type": "integer"
+                    },
+                    "wallSec": {
+                      "type": "number"
+                    },
+                    "usd": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "requests",
+                    "prompt",
+                    "out"
+                  ],
+                  "additionalProperties": true
+                },
+                "all": {
+                  "type": "object",
+                  "properties": {
+                    "requests": {
+                      "type": "integer"
+                    },
+                    "prompt": {
+                      "type": "integer"
+                    },
+                    "cached": {
+                      "type": "integer"
+                    },
+                    "out": {
+                      "type": "integer"
+                    },
+                    "wallSec": {
+                      "type": "number"
+                    },
+                    "usd": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "requests",
+                    "prompt",
+                    "out"
+                  ],
+                  "additionalProperties": true
+                }
+              },
+              "required": [
+                "today",
+                "week",
+                "all"
+              ],
+              "additionalProperties": true
+            }
+          },
+          "required": [
+            "byModel",
+            "totals"
+          ],
+          "additionalProperties": true
+        },
+        "openrouter": {
+          "type": "object",
+          "properties": {
+            "byModel": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "key": {
+                    "type": "string"
+                  },
+                  "today": {
+                    "type": "object",
+                    "properties": {
+                      "requests": {
+                        "type": "integer"
+                      },
+                      "prompt": {
+                        "type": "integer"
+                      },
+                      "cached": {
+                        "type": "integer"
+                      },
+                      "out": {
+                        "type": "integer"
+                      },
+                      "wallSec": {
+                        "type": "number"
+                      },
+                      "usd": {
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "requests",
+                      "prompt",
+                      "out"
+                    ],
+                    "additionalProperties": true
+                  },
+                  "week": {
+                    "type": "object",
+                    "properties": {
+                      "requests": {
+                        "type": "integer"
+                      },
+                      "prompt": {
+                        "type": "integer"
+                      },
+                      "cached": {
+                        "type": "integer"
+                      },
+                      "out": {
+                        "type": "integer"
+                      },
+                      "wallSec": {
+                        "type": "number"
+                      },
+                      "usd": {
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "requests",
+                      "prompt",
+                      "out"
+                    ],
+                    "additionalProperties": true
+                  },
+                  "all": {
+                    "type": "object",
+                    "properties": {
+                      "requests": {
+                        "type": "integer"
+                      },
+                      "prompt": {
+                        "type": "integer"
+                      },
+                      "cached": {
+                        "type": "integer"
+                      },
+                      "out": {
+                        "type": "integer"
+                      },
+                      "wallSec": {
+                        "type": "number"
+                      },
+                      "usd": {
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "requests",
+                      "prompt",
+                      "out"
+                    ],
+                    "additionalProperties": true
+                  },
+                  "free": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "key",
+                  "today",
+                  "week",
+                  "all"
+                ],
+                "additionalProperties": true
+              }
+            },
+            "totals": {
+              "type": "object",
+              "properties": {
+                "today": {
+                  "type": "object",
+                  "properties": {
+                    "requests": {
+                      "type": "integer"
+                    },
+                    "prompt": {
+                      "type": "integer"
+                    },
+                    "cached": {
+                      "type": "integer"
+                    },
+                    "out": {
+                      "type": "integer"
+                    },
+                    "wallSec": {
+                      "type": "number"
+                    },
+                    "usd": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "requests",
+                    "prompt",
+                    "out"
+                  ],
+                  "additionalProperties": true
+                },
+                "week": {
+                  "type": "object",
+                  "properties": {
+                    "requests": {
+                      "type": "integer"
+                    },
+                    "prompt": {
+                      "type": "integer"
+                    },
+                    "cached": {
+                      "type": "integer"
+                    },
+                    "out": {
+                      "type": "integer"
+                    },
+                    "wallSec": {
+                      "type": "number"
+                    },
+                    "usd": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "requests",
+                    "prompt",
+                    "out"
+                  ],
+                  "additionalProperties": true
+                },
+                "all": {
+                  "type": "object",
+                  "properties": {
+                    "requests": {
+                      "type": "integer"
+                    },
+                    "prompt": {
+                      "type": "integer"
+                    },
+                    "cached": {
+                      "type": "integer"
+                    },
+                    "out": {
+                      "type": "integer"
+                    },
+                    "wallSec": {
+                      "type": "number"
+                    },
+                    "usd": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "requests",
+                    "prompt",
+                    "out"
+                  ],
+                  "additionalProperties": true
+                }
+              },
+              "required": [
+                "today",
+                "week",
+                "all"
+              ],
+              "additionalProperties": true
+            },
+            "budget": {
+              "type": "object",
+              "properties": {
+                "caps": {
+                  "type": [
+                    "object",
+                    "null"
+                  ]
+                },
+                "settledTotal": {
+                  "type": "number"
+                },
+                "settledWeek": {
+                  "type": "number"
+                },
+                "settledSession": {
+                  "type": "number"
+                },
+                "reserved": {
+                  "type": "number"
+                },
+                "halted": {
+                  "type": "boolean"
+                },
+                "headroom": {
+                  "type": [
+                    "object",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "settledTotal",
+                "reserved",
+                "halted"
+              ],
+              "additionalProperties": true
+            }
+          },
+          "required": [
+            "byModel",
+            "totals",
+            "budget"
+          ],
+          "additionalProperties": true
+        },
+        "savings": {
+          "type": "object",
+          "properties": {
+            "isEstimate": {
+              "type": "boolean"
+            },
+            "tier": {
+              "type": "string"
+            },
+            "perMTok": {
+              "type": "object"
+            },
+            "today": {
+              "type": "object",
+              "properties": {
+                "runs": {
+                  "type": "integer"
+                },
+                "promptTokens": {
+                  "type": "integer"
+                },
+                "outTokens": {
+                  "type": "integer"
+                },
+                "claudeTokenEquiv": {
+                  "type": "integer"
+                },
+                "claudeUsd": {
+                  "type": "number"
+                },
+                "actualUsd": {
+                  "type": "number"
+                },
+                "savedUsd": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "runs",
+                "claudeUsd",
+                "actualUsd",
+                "savedUsd",
+                "claudeTokenEquiv"
+              ],
+              "additionalProperties": true
+            },
+            "week": {
+              "type": "object",
+              "properties": {
+                "runs": {
+                  "type": "integer"
+                },
+                "promptTokens": {
+                  "type": "integer"
+                },
+                "outTokens": {
+                  "type": "integer"
+                },
+                "claudeTokenEquiv": {
+                  "type": "integer"
+                },
+                "claudeUsd": {
+                  "type": "number"
+                },
+                "actualUsd": {
+                  "type": "number"
+                },
+                "savedUsd": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "runs",
+                "claudeUsd",
+                "actualUsd",
+                "savedUsd",
+                "claudeTokenEquiv"
+              ],
+              "additionalProperties": true
+            },
+            "all": {
+              "type": "object",
+              "properties": {
+                "runs": {
+                  "type": "integer"
+                },
+                "promptTokens": {
+                  "type": "integer"
+                },
+                "outTokens": {
+                  "type": "integer"
+                },
+                "claudeTokenEquiv": {
+                  "type": "integer"
+                },
+                "claudeUsd": {
+                  "type": "number"
+                },
+                "actualUsd": {
+                  "type": "number"
+                },
+                "savedUsd": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "runs",
+                "claudeUsd",
+                "actualUsd",
+                "savedUsd",
+                "claudeTokenEquiv"
+              ],
+              "additionalProperties": true
+            },
+            "byLane": {
+              "type": "object"
+            },
+            "excluded": {
+              "type": "object"
+            }
+          },
+          "required": [
+            "isEstimate",
+            "tier",
+            "today",
+            "week",
+            "all"
+          ],
+          "additionalProperties": true
+        },
+        "lanes": {
+          "type": "object"
+        },
+        "queue": {
+          "type": "object",
+          "properties": {
+            "claudeSessions": {
+              "type": "array"
+            },
+            "inflight": {
+              "type": "array"
+            },
+            "ollama": {
+              "type": "object"
+            }
+          },
+          "required": [
+            "claudeSessions",
+            "inflight",
+            "ollama"
+          ],
+          "additionalProperties": true
+        },
+        "sources": {
+          "type": "object"
+        },
+        "notes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "v",
+        "local",
+        "openrouter",
+        "savings",
+        "queue"
+      ],
+      "additionalProperties": true
     }
   },
   "required": [

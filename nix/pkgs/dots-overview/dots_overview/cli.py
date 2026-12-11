@@ -12,7 +12,7 @@ import sys
 import time
 
 from . import (activity, agent_metrics, atomic, attention, away_history, breakdown, config, detect, doctor, gate, heatmap, herdr, ingest, jump,
-               local_tt, metrics, names, nowstate, report, sync, task, tw, untracked)
+               local_tt, metrics, names, nowstate, obs, report, sync, task, tw, untracked)
 
 OUT = {"now": "now.json", "activity": "activity.json", "attention": "attention.json",
        "heatmap": "heatmap.json", "mirror": "mirror.json", "meta": "meta.json", "metrics": "metrics.json",
@@ -220,6 +220,8 @@ def main(argv=None):
     p = add("report", cmd_report, "write the daily brief")
     p.add_argument("--date", help="YYYY-MM-DD, today or yesterday (default today)")
     p.add_argument("--reason", choices=["logout", "nightly"], help="nightly is a no-op when the brief exists")
+    p = add("obs", lambda a: obs.main(a.rest), "observability: obs rollup | obs report [--week] [--write] | obs candidates")
+    p.add_argument("rest", nargs=argparse.REMAINDER)
     p = add("breakdown", cmd_breakdown, "local llm -> subtasks, optionally start the first")
     p.add_argument("ref")
     p.add_argument("--start", action="store_true")
