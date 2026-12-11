@@ -131,7 +131,8 @@ ShellRoot {
             metricCost: tx("metricCost")[0] || "", openLink: cnt("openTimeAgents"),
             offload: { card: cnt("offloadCard"), empty: cnt("offloadEmpty"), saved: tx("offloadSaved")[0] || "", note: tx("offloadSavedNote")[0] || "", kept: tx("offloadKept")[0] || "",
                        lanes: cnt("offloadLane"), ledger: tx("offloadLedger")[0] || "", queue: tx("offloadQueue")[0] || "", local: tx("offloadLocal")[0] || "",
-                       flags: cnt("offloadFlag"), badge: tx("offloadBadge")[0] || "" },
+                       flags: cnt("offloadFlag"), detail: cnt("offloadDetail"),
+                       badge: find("offloadToggle").filter(vis).map(function (b) { return b.text })[0] || "" },
             sideScroll: find("agentSideScroll").filter(vis).map(function (f) { return { clip: f.clip, h: Math.round(f.height), contentH: Math.round(f.contentHeight) } }),
             tableScroll: find("agentTableScroll").filter(vis).map(function (f) { return { clip: f.clip, h: Math.round(f.height), contentH: Math.round(f.contentHeight), y: Math.round(f.contentY) } })
         }

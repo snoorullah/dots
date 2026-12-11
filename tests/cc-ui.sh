@@ -214,6 +214,7 @@ scene time-agents-partial-wide extra TAB=time TIMETAB="Agents" AGENTM=agents-par
 scene time-agents-nofile extra TAB=time TIMETAB="Agents" AGENTM=none
 scene agents-metrics extra TAB=agents
 scene agents-metrics-wide extra TAB=agents WIN_W=1920 WIN_H=1080
+scene agents-offload-open extra TAB=agents STEPS=click:offloadToggle
 scene agents-metrics-none extra TAB=agents AGENTM=none
 scene agents-metrics-partial extra TAB=agents AGENTM=agents-partial
 scene time-nofile-week board TAB=time TIMETAB="Week" METRICS=none

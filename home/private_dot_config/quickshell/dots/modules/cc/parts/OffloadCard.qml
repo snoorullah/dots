@@ -11,6 +11,7 @@ Card {
   id: oc
   objectName: "offloadCard"
   pad: 16
+  property bool open: false
   readonly property var v: OL.card(CcState.agentMetrics.doc, CcState.offloadReport)
 
   Column {
@@ -20,13 +21,13 @@ Card {
     Row {
       spacing: 10
       Cap { text: "OFFLOAD" }
-      DText {
-        objectName: "offloadBadge"
-        visible: oc.v.flagCount > 0
-        text: oc.v.flagCount + (oc.v.flagCount === 1 ? " flag" : " flags")
-        role: "caption"
-        color: Theme.color.waiting
+      Btn {
+        objectName: "offloadToggle"
+        visible: oc.v.has || oc.v.flagCount > 0
+        small: true
+        text: oc.v.flagCount > 0 ? (oc.v.flagCount + (oc.v.flagCount === 1 ? " flag" : " flags")) : "Details"
         anchors.verticalCenter: parent.verticalCenter
+        onClicked: oc.open = !oc.open
       }
     }
     DText { objectName: "offloadEmpty"; visible: !oc.v.has; text: oc.v.empty; role: "bodyS"; dim: true; width: parent.width; wrapMode: Text.Wrap }
@@ -40,8 +41,6 @@ Card {
         DText { objectName: "offloadSaved"; text: oc.v.saved; role: "headline"; mono: true; anchors.baseline: note.baseline }
         DText { id: note; objectName: "offloadSavedNote"; text: oc.v.savedNote; role: "bodyS"; dim: true }
       }
-      DText { objectName: "offloadKept"; visible: text !== ""; text: oc.v.kept; role: "bodyS"; dim: true; width: parent.width; wrapMode: Text.Wrap }
-
       Cap { visible: oc.v.lanes.length > 0; text: "WHERE TODAY'S WORK WENT" }
       Repeater {
         model: oc.v.lanes
@@ -57,29 +56,36 @@ Card {
           DText { width: 90; horizontalAlignment: Text.AlignRight; text: lr.modelData.usd; role: "bodyS"; mono: true; dim: true; anchors.verticalCenter: parent.verticalCenter }
         }
       }
-
-      DText { objectName: "offloadLedger"; visible: text !== ""; text: oc.v.ledger; role: "bodyS"; width: parent.width; wrapMode: Text.Wrap }
-      DText { objectName: "offloadLocal"; visible: text !== ""; text: oc.v.local; role: "bodyS"; dim: true; width: parent.width; wrapMode: Text.Wrap }
-      DText { objectName: "offloadQueue"; visible: text !== ""; text: oc.v.queue; role: "bodyS"; width: parent.width; wrapMode: Text.Wrap }
     }
 
     Column {
-      visible: oc.v.flagCount > 0
+      objectName: "offloadDetail"
+      visible: oc.open
       width: parent.width
-      spacing: 4
-      Cap { text: "FLAGS" }
-      Repeater {
-        model: oc.v.flags
-        Column {
-          id: fl
-          required property var modelData
-          objectName: "offloadFlag"
-          width: body.width
-          DText { text: fl.modelData.text; role: "bodyS"; color: Theme.color.waiting; width: parent.width; wrapMode: Text.Wrap }
-          DText { visible: fl.modelData.action !== ""; text: "next: " + fl.modelData.action; role: "bodyS"; dim: true; width: parent.width; wrapMode: Text.Wrap }
+      spacing: 6
+      DText { objectName: "offloadKept"; visible: text !== ""; text: oc.v.kept; role: "bodyS"; dim: true; width: parent.width; wrapMode: Text.Wrap }
+      DText { objectName: "offloadLedger"; visible: text !== ""; text: oc.v.ledger; role: "bodyS"; width: parent.width; wrapMode: Text.Wrap }
+      DText { objectName: "offloadLocal"; visible: text !== ""; text: oc.v.local; role: "bodyS"; dim: true; width: parent.width; wrapMode: Text.Wrap }
+      DText { objectName: "offloadQueue"; visible: text !== ""; text: oc.v.queue; role: "bodyS"; width: parent.width; wrapMode: Text.Wrap }
+
+      Column {
+        visible: oc.v.flagCount > 0
+        width: parent.width
+        spacing: 4
+        Cap { text: "FLAGS" }
+        Repeater {
+          model: oc.v.flags
+          Column {
+            id: fl
+            required property var modelData
+            objectName: "offloadFlag"
+            width: body.width
+            DText { text: fl.modelData.text; role: "bodyS"; color: Theme.color.waiting; width: parent.width; wrapMode: Text.Wrap }
+            DText { visible: fl.modelData.action !== ""; text: "next: " + fl.modelData.action; role: "bodyS"; dim: true; width: parent.width; wrapMode: Text.Wrap }
+          }
         }
+        DText { visible: oc.v.flagMore > 0; text: "and " + oc.v.flagMore + " more in report-latest.md"; role: "bodyS"; dim: true }
       }
-      DText { visible: oc.v.flagMore > 0; text: "and " + oc.v.flagMore + " more in report-latest.md"; role: "bodyS"; dim: true }
     }
   }
 }
