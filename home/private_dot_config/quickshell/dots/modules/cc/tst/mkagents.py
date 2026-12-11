@@ -131,6 +131,34 @@ def build(kind):
     return doc
 
 
+def models_block():
+    """A neutral `models` block built by the real producer from made-up events (so the shape cannot drift)."""
+    import sys
+    sys.path.insert(0, os.path.normpath(os.path.join(HERE, *[".."] * 7, "nix", "pkgs", "dots-overview")))
+    from dots_overview import agent_metrics as am, model_metrics as mm
+    now = TS
+    ev = lambda **k: dict(dict(src="delegate", ts=now - 600, model="local-model-a", lane="local", prompt=40000, cached=15000, out=2500,
+                               usd=0.0, wall=45.0, requests=6, offloaded=True, ok=True), **k)
+    events = [ev(), ev(ts=now - 90000, prompt=90000, out=5000, wall=120.0, requests=11), ev(ts=now - 4 * 86400, model="local-model-b", prompt=20000, out=1200),
+              ev(src="bench", offloaded=False, model="local-model-b", ts=now - 7200, prompt=3000, out=400, requests=2),
+              ev(lane="openrouter", model="vendor/cloud-model-x", prompt=60000, cached=0, out=4000, usd=0.012, requests=5, ts=now - 1800),
+              ev(lane="openrouter", model="vendor/cloud-free:free", prompt=30000, out=1500, requests=3, ts=now - 3 * 86400)]
+    reqs = {"r%d" % i: dict(model="vendor/cloud-model-x", ts=now - 1800 - i, settled=0.0024, reserved=0.05, week="2025-W44", session="s", free=False) for i in range(5)}
+    reqs["rf"] = dict(model="vendor/cloud-free:free", ts=now - 3 * 86400, settled=0.0, reserved=0.0, week="2025-W44", session="s", free=True)
+    queue = {"claudeSessions": [{"agent": "Alpha", "state": "working", "sinceTs": now - 120}, {"agent": "Beta", "state": "idle", "sinceTs": now - 900}],
+             "inflight": [{"kind": "delegate", "lane": "local", "model": "local-model-a", "ageSec": 75}],
+             "herdr": {"agents": 3, "byKind": {"claude": {"working": 1, "idle": 1}, "pi": {"working": 1}}},
+             "ollama": {"reachable": True, "loaded": [{"model": "local-model-a", "vramMib": 18000, "expiresTs": now + 240}], "gpuUtilPct": 83,
+                        "localRunsInFlight": 1}, "workflows": None}
+    claude = {"today": {"in": 90000, "out": 600000, "costUsd": 18.4}, "week": {"in": 400000, "out": 2900000, "costUsd": 96.1}}
+    out = mm.build(events, (reqs, {"open": 0, "reservedOpen": 0.0, "halted": False}), {"totalUsd": 4.75, "weekUsd": 15.0, "sessionUsd": 3.0},
+                   queue, am.DayMap(), now, mm.load_prices(), claude)
+    out["sources"] = {"pi": {"ok": True, "files": 2, "skipped": 0}, "runs": {"ok": True, "rows": 6, "untokened": 1}, "spend": {"ok": True, "requests": 6, "open": 0, "reservedOpen": 0.0, "halted": False},
+                      "budget": {"ok": True}, "ollama": {"ok": True}, "herdr": {"ok": True}}
+    out["notes"] = mm.NOTES
+    return out
+
+
 def away(kind):
     gaps = []
     if kind == "full":
@@ -156,7 +184,10 @@ def main():
         shutil.rmtree(out, ignore_errors=True)
         os.makedirs(out)
         with open(os.path.join(out, "agent-metrics.json"), "w") as f:
-            json.dump(build(kind), f, indent=1, sort_keys=True)
+            doc = build(kind)
+            if kind == "full":
+                doc["models"] = models_block()
+            json.dump(doc, f, indent=1, sort_keys=True)
             f.write("\n")
         with open(os.path.join(out, "away.json"), "w") as f:
             json.dump(away(kind), f, indent=1, sort_keys=True)

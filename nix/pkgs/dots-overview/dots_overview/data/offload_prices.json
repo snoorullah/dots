@@ -1,0 +1,10 @@
+{
+  "v": 1,
+  "note": "Claude list prices, USD per million tokens. The savings figure prices an offloaded run's tokens at the chosen tier; it is an estimate, not a bill. Edit here, or drop an override file with the same shape at ~/.config/dots-overview/offload-prices.json.",
+  "defaultTier": "sonnet",
+  "tiers": {
+    "haiku":  {"label": "Haiku 5.5",  "perMTok": {"in": 0.10, "out": 0.50,  "cacheRead": 0.01}},
+    "sonnet": {"label": "Sonnet 5.5", "perMTok": {"in": 2.00, "out": 10.00, "cacheRead": 0.20}},
+    "opus":   {"label": "Opus 5",     "perMTok": {"in": 5.00, "out": 25.00, "cacheRead": 0.50}}
+  }
+}
