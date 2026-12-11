@@ -4,6 +4,7 @@ The gate executes what the agent wrote (a test file it may touch, or any code it
 so a gate outside the sandbox is the agent's code running as the user. Real /usr/bin/bwrap, no skips.
 """
 import json
+import os
 import shutil
 import socket
 import tempfile
@@ -241,6 +242,20 @@ class InterpreterPrefix(unittest.TestCase):
             with mock.patch("sys.executable", str(d / "bin" / "python3.12")):
                 binds, _ = sb.runtime(["/usr/bin/true"], {}, RunPaths(Path(t) / "w", Path(t) / "b", []), agent=True)
             self.assertIn(d, [p for p, _ in binds], binds)
+
+    def test_a_virtualenv_bin_is_never_used_to_resolve_an_interpreter(self):
+        from model_bench.sandbox import which
+        with tmpdir() as t:
+            venv, sysdir = Path(t) / "venv", Path(t) / "sys"
+            (venv / "bin").mkdir(parents=True)
+            (venv / "pyvenv.cfg").write_text("home = /x\n")
+            sysdir.mkdir()
+            for d in (venv / "bin", sysdir):
+                exe = d / "python3"
+                exe.write_text("#!/bin/sh\n")
+                exe.chmod(0o755)
+            got = which("python3", path=os.pathsep.join([str(venv / "bin"), str(sysdir)]))
+            self.assertEqual(got, str(sysdir / "python3"))
 
     def test_a_system_interpreter_needs_no_bind(self):
         sb = Sandbox()
