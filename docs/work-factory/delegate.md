@@ -110,6 +110,7 @@ No `apply` line is printed for it.
 | `--repo DIR` | required | git repo to clone |
 | `--base REF` | `HEAD` | commit the clone is made at |
 | `--tier` | `auto` | `auto`: see section 6; `cloud`: `deepseek-v4.1-flash/openrouter/pi`; `local`: `qwen3.6-27b-coding/ollama/pi` |
+| `--model LOCAL_ID` | `qwen3.6-27b-coding` | the local model to run, and to find a twin for |
 | `--cell GLOB` | none | one exact cell instead of a tier |
 | `--lane` | `company` | see below |
 | `--matrix PATH` | private paid matrix, else shipped | where cells come from |
@@ -136,7 +137,25 @@ That file is the default matrix when it exists.
 3. enough free VRAM and RAM for the model
 4. disk, load and sandbox are fine
 
-Otherwise it runs the cloud cell, same lane rules.
+Otherwise it runs the cloud twin of the model you asked for, same lane rules.
+
+`--model LOCAL_ID` names the local model (default `qwen3.6-27b-coding`).
+The twin comes from the `[twins]` table in the matrix:
+
+| Local model | Cloud twin |
+|---|---|
+| `qwen3.6-27b-coding` | `qwen3.6-27b-cloud` |
+| `qwen4-35b-a3b-uncensored` | `qwen4-35b-a3b` |
+| `qwen3-coder-30b` | `qwen3-coder-30b-cloud` |
+| `qwen3.8-27b` | `qwen3.8-27b-cloud` |
+| `qwen3.5-4b` | `qwen3.5-9b-cloud` (no 4B on OpenRouter) |
+| anything else | `deepseek-v4.1-flash` |
+
+A twin missing from the matrix falls back to `deepseek-v4.1-flash`.
+The reason goes in `route_reason`.
+The shipped matrix has an empty `[twins]`; the real map is in the private matrix.
+Quote ids that hold a dot: `"qwen3.5-4b" = "qwen3.5-9b-cloud"`.
+`--tier cloud` uses a twin only when you pass `--model`.
 
 If the local run is refused or fails for an infra reason
 (GPU taken mid-run, load timeout), it retries **once** on the cloud.
@@ -149,7 +168,7 @@ The decision shows in the summary and the record:
 route     cloud: local preflight fails now: foreign GPU process pid 2658976 ...
 ```
 
-Record fields: `routed` (`local` or `cloud`), `route_reason`.
+Record fields: `requested_model`, `routed` (`local` or `cloud`), `route_reason`.
 An explicit `--tier` or `--cell` never falls back.
 
 ---
