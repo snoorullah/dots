@@ -95,6 +95,15 @@ def _under(path: Path, roots) -> bool:
     return any(path == Path(r) or Path(r) in path.parents for r in roots)
 
 
+def which(name: str, path: Optional[str] = None) -> Optional[str]:
+    """shutil.which, skipping virtualenv bin/ dirs (their parent holds pyvenv.cfg). A venv first on the caller's PATH carries
+    its own packages, so resolving `python3` through it makes a gate's result depend on whoever ran the bench (seen 2026-12-11:
+    a tool's venv lacked jsonschema and a valid task read INVALID)."""
+    dirs = (path if path is not None else os.environ.get("PATH", "")).split(os.pathsep)
+    keep = [d for d in dirs if d and not os.path.isfile(os.path.join(os.path.dirname(d.rstrip(os.sep)), "pyvenv.cfg"))]
+    return shutil.which(name, path=os.pathsep.join(keep))
+
+
 def runtime_root(real: Path, never=()) -> Path:
     """What to bind for an executable: a node package is bound whole, a relocatable interpreter installation (`<prefix>/bin/python3.12`
     with `<prefix>/lib` beside it) is bound whole because it cannot start without its own lib/, and anything else is bound as one
@@ -184,13 +193,13 @@ class Sandbox:
     # ------------------------------------------------------------------ what the agent needs to run
     def resolve(self, cmd: List[str]) -> List[str]:
         """argv[0] as the real file: ~/.nix-profile and ~/.local/bin symlinks live under the hidden $HOME."""
-        exe = cmd[0] if os.sep in cmd[0] else shutil.which(cmd[0])
+        exe = cmd[0] if os.sep in cmd[0] else which(cmd[0])
         if not exe:
             raise SandboxError(f"agent executable {cmd[0]!r} not found on PATH")
         return [os.path.realpath(exe), *cmd[1:]]
 
     def _tool(self, name: str) -> Optional[Path]:
-        exe = shutil.which(name)
+        exe = which(name)
         return Path(exe) if exe else None
 
     def runtime(self, cmd: List[str], env: Dict[str, str], run: RunPaths, agent: bool = True) -> Tuple[List[Tuple[Path, str]], List[str]]:
