@@ -1,0 +1,62 @@
+diff --git a/nix/pkgs/dots-overview/dots_overview/metrics.py b/nix/pkgs/dots-overview/dots_overview/metrics.py
+index 8d922f8..4db1dba 100644
+--- a/nix/pkgs/dots-overview/dots_overview/metrics.py
++++ b/nix/pkgs/dots-overview/dots_overview/metrics.py
+@@ -144,6 +144,16 @@ def total(iv):
+     return sum(b - a for a, b in iv)
+ 
+ 
++def apportion(n, weights):
++    """{key: whole share of n} in proportion to weights, summing to exactly n (largest remainder, ties by key)."""
++    w = sum(weights.values())
++    floor = {k: n * v // w for k, v in weights.items()}
++    rem = {k: n * v % w for k, v in weights.items()}
++    for k in sorted(weights, key=lambda k: (-rem[k], k))[:n - sum(floor.values())]:
++        floor[k] += 1
++    return floor
++
++
+ def run_intervals(events, closed, now):
+     """[(day, actor, ticket, start, end)] paired per session.
+ 
+@@ -191,14 +201,18 @@ def split_by_day(events, closed, now):
+     for day, d in by.items():
+         hu = union(d["human"])
+         raw = total(subtract(union(d["agent"]), hu)) / 60
++        agent_only = min(AGENT_ONLY_CAP_MIN, round(raw))
++        secs = {t: total(subtract(union(x["agent"]), hu)) for t, x in d["t"].items()}
++        mins = {t: round(v / 60) for t, v in secs.items()}
++        if round(raw) > AGENT_ONLY_CAP_MIN and any(secs.values()):
++            mins = apportion(agent_only, secs)      # the tickets must add up to the capped day figure
+         tickets = {}
+         for t, x in d["t"].items():
+             h = round(total(union(x["human"])) / 60)
+-            ag = round(total(subtract(union(x["agent"]), hu)) / 60)
+-            if h or ag:
+-                tickets[t] = [h, ag]
++            if h or mins[t]:
++                tickets[t] = [h, mins[t]]
+         out[day] = {"human": round(total(hu) / 60), "agentRaw": round(raw),
+-                    "agentOnly": min(AGENT_ONLY_CAP_MIN, round(raw)), "tickets": tickets}
++                    "agentOnly": agent_only, "tickets": tickets}
+     return out
+ 
+ 
+diff --git a/nix/pkgs/dots-overview/tests/test_metrics_split.py b/nix/pkgs/dots-overview/tests/test_metrics_split.py
+index 323fa7d..38f18c3 100644
+--- a/nix/pkgs/dots-overview/tests/test_metrics_split.py
++++ b/nix/pkgs/dots-overview/tests/test_metrics_split.py
+@@ -152,6 +152,13 @@ class Sources(Split):
+         top = {x["ticket"]: x for x in doc["periods"]["today"]["topTickets"]}
+         self.assertEqual(top["T-2"]["humanMin"], 30)
+ 
++    def test_capped_day_tickets_add_up_to_the_cap(self):
++        evs = self.runs(1, (9, 0), (12, 0), "agent", "T-1") + self.runs(1, (12, 0), (13, 0), "agent", "T-2")
++        _, d = self.split(evs)
++        t = {x["ticket"]: x["agentOnlyMin"] for x in d["tickets"]}
++        self.assertEqual((d["agentOnlyMin"], d["agentOnlyRawMin"]), (120, 240))
++        self.assertEqual(t, {"T-1": 90, "T-2": 30})
++
+     def test_readonly_never_writes(self):
+         self.split(self.runs(1, (9, 0), (10, 0), "human"))
+         c = sqlite3.connect(self.tt / "work.db")

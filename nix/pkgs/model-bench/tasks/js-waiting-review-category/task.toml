@@ -1,0 +1,33 @@
+id = "js-waiting-review-category"
+title = "Give review items their own category in the waiting popup model, its icon table and its test"
+repo = "dots"
+base = "55ca2bec506a07afcd9f0992f897ab5be5c091e2"
+spec = """\
+The waiting popup's model is home/private_dot_config/quickshell/dots/modules/barpop/js/Waiting.js. Today an item of
+kind "review" is filed under category "other" (so it has no filter chip). Give it its own category "review":
+  - category(it) returns "review" for kind "review"; an item from src "herdr" is still "agent", and every other
+    kind keeps its category.
+  - build() counts it (counts.review), offers a filter "review" with title "Review" and the order line
+    "rule: look within 4h", and the chip list becomes all, mail, chat, agent, review, problem (label "Review").
+  - The filter's icon is yours to pick, but it must be a name that is already in common/PhosphorIcons.qml (do not
+    edit that file), and rows of that category must carry the same icon.
+The panel that draws the rows keeps a list of every icon name Waiting.js can hand out, so the generated icon table
+does not lose them: update it too (it is in the same barpop folder, next to the popup body).
+Then fix barpop/tst/tst_waiting.qml: some existing assertions change because the test items default to kind
+"review"; add a check that a review item's category is "review", so the test file fails if review items ever fall
+back to "other". The gate runs the plain-JS test functions of that file.
+Edit only Waiting.js, that panel file and tst_waiting.qml; create no other files. Keep the whole change within 30
+changed lines. Check your work by running `node check_waiting_review.js` from the repository root; do not edit that
+file.
+"""
+allowed_paths = [
+  "home/private_dot_config/quickshell/dots/modules/barpop/js/Waiting.js",
+  "home/private_dot_config/quickshell/dots/modules/barpop/WaitingPanel.qml",
+  "home/private_dot_config/quickshell/dots/modules/barpop/tst/tst_waiting.qml",
+]
+forbidden_paths = ["tests/**", "check_*", "home/private_dot_config/quickshell/dots/modules/common/**"]
+gate = [["node", "check_waiting_review.js"]]
+max_diff_lines = 30
+timeout_s = 1200
+max_turns = 40
+tags = ["javascript", "qml-js", "hard", "multi-file", "hidden-dependency", "mutation-gate"]

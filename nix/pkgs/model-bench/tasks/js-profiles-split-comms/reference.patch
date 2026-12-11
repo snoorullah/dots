@@ -1,0 +1,93 @@
+diff --git a/docs/shell/specs/profiles.md b/docs/shell/specs/profiles.md
+index b88fc13..24c1861 100644
+--- a/docs/shell/specs/profiles.md
++++ b/docs/shell/specs/profiles.md
+@@ -10,7 +10,8 @@ profile's workspace; the bar shows only the profile you are in.
+ | Agents | 1 | Super+Ctrl+A | none (terminals share one class; they open where you are) |
+ | Web | 2 | Super+Ctrl+W | `zen-beta` `zen-alpha` `zen` `firefox` `brave-browser` `google-chrome` `chromium` `aether` |
+ | Dev | 3 | Super+Ctrl+D | `code` `code-oss` `Cursor` |
+-| Comms | 4, 5 | Super+Ctrl+C | 4 chat: `slack` `teams-for-linux` `telegram` `legcord` `beeper` `zapzap`; 5 mail: `thunderbird` |
++| Chat | 4 | Super+Ctrl+C | `slack` `teams-for-linux` `telegram` `legcord` `beeper` `zapzap` |
++| Mail | 5 | Super+Ctrl+M | `thunderbird` |
+ | Review | 6 | Super+Ctrl+R | none by default |
+ | Notes | 7 | Super+Ctrl+N | `md.obsidian.Obsidian` |
+ | Other | 8, 9, 10, 11+ | Super+Ctrl+O | `spotify` (8); anything unrouted on 8+ |
+@@ -27,7 +28,7 @@ focuses the profile's first workspace; every one was checked free against the co
+ ## Bar behaviour
+ 
+ - Collapsed: one chip, the active profile's icon and name. Active = owner of the focused workspace.
+-- Hover the strip, or click the active chip: the other six appear as icons.
++- Hover the strip, or click the active chip: the other seven appear as icons.
+ - Click another profile: focus its first workspace; the strip collapses.
+ - Beside it: only the active profile's workspaces, each with its app logos.
+ - A workspace nobody owns (11+, or named) counts as Other.
+diff --git a/home/private_dot_config/hypr/hyprland.lua.tmpl b/home/private_dot_config/hypr/hyprland.lua.tmpl
+index 8e01560..5b65606 100644
+--- a/home/private_dot_config/hypr/hyprland.lua.tmpl
++++ b/home/private_dot_config/hypr/hyprland.lua.tmpl
+@@ -390,7 +390,7 @@ for key, ws in pairs(wskeys) do
+   hl.bind(mod .. " + SHIFT + " .. key,   hl.dsp.window.move({ workspace = ws }))
+ end
+ -- Profiles: Super+Ctrl+<letter> focuses the profile's first workspace (docs/shell/specs/profiles.md)
+-local profkeys = { A = 1, W = 2, D = 3, C = 4, R = 6, N = 7, O = 8 }  -- Agents Web Dev Comms Review Notes Other
++local profkeys = { A = 1, W = 2, D = 3, C = 4, M = 5, R = 6, N = 7, O = 8 }  -- Agents Web Dev Chat Mail Review Notes Other
+ for key, ws in pairs(profkeys) do
+   hl.bind(mod .. " + CTRL + " .. key, hl.dsp.focus({ workspace = ws }))
+ end
+diff --git a/home/private_dot_config/quickshell/dots/modules/bar/js/Profiles.js b/home/private_dot_config/quickshell/dots/modules/bar/js/Profiles.js
+index 0144aff..047ef7d 100644
+--- a/home/private_dot_config/quickshell/dots/modules/bar/js/Profiles.js
++++ b/home/private_dot_config/quickshell/dots/modules/bar/js/Profiles.js
+@@ -8,7 +8,8 @@ var list = [
+   { name: "Agents", icon: "sparkle",          key: "A", ws: [1] },
+   { name: "Dev",    icon: "terminal-window",  key: "D", ws: [3] },
+   { name: "Web",    icon: "globe",            key: "W", ws: [2] },
+-  { name: "Comms",  icon: "chat-circle",      key: "C", ws: [4, 5] },
++  { name: "Chat",   icon: "chat-circle",      key: "C", ws: [4] },
++  { name: "Mail",   icon: "envelope",         key: "M", ws: [5] },
+   { name: "Review", icon: "git-pull-request", key: "R", ws: [6] },
+   { name: "Notes",  icon: "notebook",         key: "N", ws: [7] },
+   { name: "Other",  icon: "stack",            key: "O", ws: [8, 9, 10] }
+diff --git a/home/private_dot_config/quickshell/dots/modules/bar/tst/tst_profiles.qml b/home/private_dot_config/quickshell/dots/modules/bar/tst/tst_profiles.qml
+index 7f7cfa7..94c2239 100644
+--- a/home/private_dot_config/quickshell/dots/modules/bar/tst/tst_profiles.qml
++++ b/home/private_dot_config/quickshell/dots/modules/bar/tst/tst_profiles.qml
+@@ -9,8 +9,8 @@ TestCase {
+     compare(P.profileOf(1), "Agents")
+     compare(P.profileOf(2), "Web")
+     compare(P.profileOf(3), "Dev")
+-    compare(P.profileOf(4), "Comms")
+-    compare(P.profileOf(5), "Comms")
++    compare(P.profileOf(4), "Chat")
++    compare(P.profileOf(5), "Mail")
+     compare(P.profileOf(7), "Notes")
+     compare(P.profileOf(8), "Other")
+     compare(P.profileOf(10), "Other")
+@@ -50,14 +50,15 @@ TestCase {
+     }
+   }
+   function test_primary() {
+-    compare(P.primary("Comms"), 4)
++    compare(P.primary("Chat"), 4)
++    compare(P.primary("Mail"), 5)
+     compare(P.primary("Other"), 8)
+     compare(P.primary("Nope"), -1)
+   }
+   function test_workspaces_of() {
+     var e = [{ id: 1 }, { id: 4 }, { id: 5 }, { id: 7 }, { id: 12 }]
+-    compare(P.workspacesOf(e, "Comms").length, 2)
+-    compare(P.workspacesOf(e, "Comms")[1].id, 5)
++    compare(P.workspacesOf(e, "Chat").length, 1)
++    compare(P.workspacesOf(e, "Mail")[0].id, 5)
+     compare(P.workspacesOf(e, "Other").length, 1)
+     compare(P.workspacesOf(e, "Other")[0].id, 12)
+     compare(P.workspacesOf(e, "Dev").length, 0)
+@@ -65,7 +66,7 @@ TestCase {
+   }
+   function test_bar_list() {
+     var l = P.barList()
+-    compare(l.length, 7)
++    compare(l.length, 8)
+     compare(l[0].name, "Agents")
+     compare(l[0].icon, "sparkle")
+   }

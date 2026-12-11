@@ -1,0 +1,36 @@
+id = "js-profiles-split-comms"
+title = "Split the Comms workspace profile into Chat and Mail across the bar, Hyprland and the spec"
+repo = "dots"
+base = "55ca2bec506a07afcd9f0992f897ab5be5c091e2"
+spec = """\
+The bar's workspace profiles live in home/private_dot_config/quickshell/dots/modules/bar/js/Profiles.js.
+Today one profile, "Comms", owns workspaces 4 (chat) and 5 (mail). Split it into two profiles:
+  "Chat"  owns workspace 4, icon "chat-circle", key "C"
+  "Mail"  owns workspace 5, an icon and a key of your choice
+The list order must be Agents, Dev, Web, Chat, Mail, Review, Notes, Other (Chat and Mail take Comms's place).
+Three more places hold the same map and must agree with it:
+  1. home/private_dot_config/hypr/hyprland.lua.tmpl: the `profkeys` table (Super+Ctrl+<letter> focuses a profile's
+     first workspace). The Mail key must not collide with any other Super+Ctrl+<letter> bind in that file.
+     Leave the window_rule lines alone.
+  2. docs/shell/specs/profiles.md: replace the Comms row of the map table with a Chat row and a Mail row (same
+     column layout, workspace numbers, the Super+Ctrl+<key> text, and the classes each one routes), and fix any
+     sentence that counts the profiles.
+  3. home/private_dot_config/quickshell/dots/modules/bar/tst/tst_profiles.qml: no mention of Comms may be left;
+     test Chat, Mail and an eight-entry bar list.
+The Mail icon must be a name that is already in common/PhosphorIcons.qml and already listed in bar/IconRegistry.qml;
+do not edit either of those files, and do not edit any other file than the four named above.
+Keep the whole change within 45 changed lines. Check your work by running `node check_profiles_split.js` from the
+repository root; do not edit that file.
+"""
+allowed_paths = [
+  "home/private_dot_config/quickshell/dots/modules/bar/js/Profiles.js",
+  "home/private_dot_config/hypr/hyprland.lua.tmpl",
+  "docs/shell/specs/profiles.md",
+  "home/private_dot_config/quickshell/dots/modules/bar/tst/tst_profiles.qml",
+]
+forbidden_paths = ["tests/**", "check_*", "home/private_dot_config/quickshell/dots/modules/common/**", "home/private_dot_config/quickshell/dots/modules/bar/IconRegistry.qml"]
+gate = [["node", "check_profiles_split.js"]]
+max_diff_lines = 45
+timeout_s = 1200
+max_turns = 40
+tags = ["javascript", "qml-js", "hard", "multi-file", "cross-file-consistency"]
