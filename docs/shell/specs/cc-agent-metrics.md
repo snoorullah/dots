@@ -48,6 +48,44 @@ Incremental: `agent-metrics-cache/tokens.json` holds, per transcript, the byte o
 and per-day per-model sums. Later runs read only appended bytes. A shrunk file is re-read.
 A message written more than once (streaming) is counted once, the last write winning.
 
+### 1a. The `models` block (additive, data only)
+
+`agent-metrics.json` also carries `models` (writer `dots_overview/model_metrics.py`). No UI reads it yet.
+
+| Key | Content |
+|---|---|
+| `local.byModel[]`, `local.totals` | per model: `today`/`week`/`all` each `{requests, prompt, cached, out, wallSec}` |
+| `openrouter.byModel[]`, `.totals` | same plus `usd`, `usdReserved`, `free`; dollars come from the bench ledger |
+| `openrouter.budget` | `caps`, `settledTotal/Week/Session`, `reserved`, `halted`, `headroom{total,week,session}` |
+| `savings` | `today`/`week`/`all` `{runs, promptTokens, outTokens, claudeTokenEquiv, claudeUsd, actualUsd, savedUsd}`, `byLane`, `excluded`; `isEstimate: true` |
+| `lanes.today/week` | fresh tokens and USD for `claude`, `local`, `openrouter` |
+| `queue` | `claudeSessions[]` (agent, state, sinceTs), `inflight[]` (bench/delegate runs), `herdr`, `ollama{loaded, gpuUtilPct}` |
+| `sources`, `notes` | which source was readable; what cannot be counted |
+
+Sources, all read-only and local: pi sessions `~/.pi/agent/sessions`, `model-bench/runs.jsonl` and `spend.jsonl`,
+the matrix `[budget]` caps, Ollama `/api/ps` on loopback.
+
+Savings: each offloaded run (a `kind: delegate` run that passed, or a pi session turn) is priced at the Claude tier in
+`dots_overview/data/offload_prices.json` (default Sonnet, $2 in / $10 out per MTok; cached prompt at the cache-read
+rate) minus its actual cost. Override with `~/.config/dots-overview/offload-prices.json`. Bench runs and failed runs are excluded.
+
+Cannot be counted: direct `llm` CLI calls (no log), Ollama tokens outside pi and the bench (no persistent log),
+workflow runs (no record), an Ollama queue length (not exposed), electricity (local cost is 0).
+
+## 1b. Observability: `dots-overview obs`
+
+| Command | Does |
+|---|---|
+| `obs rollup` | writes `~/.local/state/dots-overview/obs/YYYY-MM-DD.json` (today, plus missing days of the last 14; a closed day is never rewritten) and appends failed delegate runs to `obs/candidates.jsonl` |
+| `obs report [--week] [--write]` | KPIs with week-on-week deltas and FLAGS; `--write` saves `obs/report-latest.md` |
+| `obs candidates` | the failed delegate runs waiting to become bench tasks |
+
+Rollup `v1`: `routes.{claude,local,openrouter}` (tasks, tokens, usd, pass rate where a gate exists, median wall per task,
+per-model rows), `cheapShare.{tasks,tokens}`, `claude.{freshTokens,weekFreshToDate,weekCap}`, `savings`, `bench`,
+`candidates.added`, `escalations` (null: nothing records escalations yet). Claude fresh = input + output + cache write.
+Flag rules (thresholds, wording, next action) are data in `dots_overview/data/obs_rules.json`.
+Units: `dots-overview-obs.service` and `.timer` (nightly 23:55 and once after login), shipped disabled like the others.
+
 ---
 
 ## 2. `away.json`

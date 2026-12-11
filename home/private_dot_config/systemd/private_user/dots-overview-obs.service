@@ -1,0 +1,11 @@
+[Unit]
+Description=dots-overview observability rollup and report (local files only, no network, no paid runs)
+
+[Service]
+Type=oneshot
+# Writes ~/.local/state/dots-overview/obs/YYYY-MM-DD.json (a closed day is written once), appends failed delegate
+# runs to obs/candidates.jsonl, then writes obs/report-latest.md. Reads local logs and the Ollama loopback only.
+ExecStart=%h/.nix-profile/bin/dots-overview obs rollup
+ExecStart=%h/.nix-profile/bin/dots-overview obs report --write
+TimeoutStartSec=5min
+Nice=10

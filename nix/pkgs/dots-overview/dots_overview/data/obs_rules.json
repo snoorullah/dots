@@ -1,0 +1,27 @@
+{
+  "v": 1,
+  "note": "Flag rules for `dots-overview obs report`. Thresholds, wording and the next action live here; obs.py only evaluates them.",
+  "claudeWeeklyCapFresh": 120000000,
+  "freshNote": "fresh = input + output + cache-write tokens (cache reads left out). The week is the ISO week, Monday to Sunday.",
+  "minSamples": {"passRate": 3, "costPerTask": 3, "cheapShare": 3, "capDays": 2},
+  "flags": [
+    {"id": "pass_rate_down", "threshold": 5,
+     "text": "Gated pass rate fell {delta:.1f} points ({prev:.0f}% to {cur:.0f}%).",
+     "action": "Bench the weakest model on the failing delegate prompts (see candidates)."},
+    {"id": "cost_per_task_up", "threshold": 0.20,
+     "text": "Offload cost per task rose {delta:.0%} (${prev:.4f} to ${cur:.4f}).",
+     "action": "Check which paid model got dearer; route that task kind to a local or free model."},
+    {"id": "cheap_share_flat", "ceiling": 0.95,
+     "text": "Cheap share of tasks did not rise ({prev:.0f}% to {cur:.0f}%).",
+     "action": "Pick the next recurring Claude task kind and write a delegate spec for it."},
+    {"id": "claude_cap_pace",
+     "text": "Claude fresh tokens: {wtd:,} so far this week, on course for {proj:,} of {cap:,}.",
+     "action": "Hand today's mechanical work to pi; keep Claude for judgment and review."},
+    {"id": "model_failures", "threshold": 3,
+     "text": "{model} had {n} failed runs this week.",
+     "action": "Bench {model} on its failing prompts, or move that work to a stronger model."},
+    {"id": "candidates_waiting",
+     "text": "{n} failed delegate runs are waiting to become bench tasks.",
+     "action": "Review the oldest in candidates.jsonl and add them as bench tasks."}
+  ]
+}
