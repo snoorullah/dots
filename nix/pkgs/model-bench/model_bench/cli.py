@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import List, Optional
 
 from .bridge import Capture
-from . import SCHEMA_VERSION, ledger as ledgermod, matrix as mx, paths, preflight, record, remote, replay as replaymod, report as rp, runtime as rtmod, synth, vet as vetmod
+from . import SCHEMA_VERSION, delegate as delegatemod, ledger as ledgermod, matrix as mx, paths, preflight, record, remote, replay as replaymod, report as rp, runtime as rtmod, synth, vet as vetmod
 from .runner import Bench
 from .sandbox import Sandbox
 from .task import TaskError, discover, validate_task
@@ -157,6 +157,11 @@ def cmd_run(a, out, probe, sandbox) -> int:
     return 0
 
 
+def cmd_delegate(a, out, probe, sandbox) -> int:
+    """One ad-hoc task for the pi agent, in the bench's sandbox, against a local or a cheap cloud cell; a diff comes back."""
+    return delegatemod.run(a, out, probe, sandbox, _ledger)
+
+
 def cmd_replay(a, out, probe, sandbox) -> int:
     """Send recorded request bodies (bridge --capture-bodies) to ONE remote cell through the bridge, the shaper and the ledger."""
     m = mx.load_matrix(Path(a.matrix))
@@ -296,6 +301,24 @@ def main(argv: Optional[List[str]] = None, probe=None, out=print, sandbox=None) 
     p.add_argument("--response-cache", action="store_true", help="the bridge host adds X-OpenRouter-Cache: true to every request (a hit is billed 0); off by default")
     p.add_argument("--session", help="the work session the spend counts against (default $MODEL_BENCH_SESSION)")
     p.add_argument("--ledger-path", metavar="FILE", help="the spend ledger (default: the shared one in the state dir); a remote cell refuses any other unless this is given")
+    p = sub.add_parser("delegate", help="run one ad-hoc task with the pi agent in the bench's sandbox, hand back a diff (never applies it)")
+    p.add_argument("--repo", required=True, metavar="DIR", help="the git repository; the agent works on a fresh clone of --base")
+    p.add_argument("--base", default="HEAD", metavar="REF", help="the commit the clone is made at (default HEAD; uncommitted changes are not seen)")
+    g = p.add_mutually_exclusive_group()
+    g.add_argument("--tier", choices=sorted(delegatemod.TIERS), default="cloud", help=f"cloud (default): {delegatemod.TIERS['cloud']}; local: {delegatemod.TIERS['local']}")
+    g.add_argument("--cell", metavar="GLOB", help="one cell id (a glob that matches exactly one) instead of a tier")
+    p.add_argument("--lane", choices=[l.value for l in mx.Lane], default="company",
+                   help="company (default): zero data retention forced, no fallback; the pin must be on the ZDR list. public: opt in, public repos only. Overrides the cell's own lane")
+    p.add_argument("--matrix", help=f"default: {delegatemod.paid_matrix()} when it exists, else the shipped matrix")
+    p.add_argument("--max-turns", type=int, default=delegatemod.DEFAULT_MAX_TURNS)
+    p.add_argument("--timeout", type=int, default=delegatemod.DEFAULT_TIMEOUT_S, metavar="S", help="seconds for the agent, and for each gate command")
+    p.add_argument("--max-usd", type=_positive_usd, help="the run's own spend cap, USD (a priced cell); the ledger's caps apply as ever")
+    p.add_argument("--gate", action="append", metavar="CMD", help="a command (one string, split like a shell would) run in the gate sandbox on a clean clone with the diff applied; repeatable, all must exit 0")
+    g = p.add_mutually_exclusive_group()
+    g.add_argument("--prompt", help="the task, as text")
+    g.add_argument("--prompt-file", metavar="FILE")
+    p.add_argument("--session", help="the work session the spend counts against (default $MODEL_BENCH_SESSION)")
+    p.add_argument("--ledger-path", metavar="FILE", help="the spend ledger (default: the shared one in the state dir)")
     p = sub.add_parser("synth-bodies", help="write a numbered series of pi-shaped request bodies from a public task's spec, for replay (no model, no network)")
     p.add_argument("--out", required=True, metavar="DIR", help="an empty or new directory; it is marked as a public capture")
     p.add_argument("--task", help="a PUBLIC task id: its spec is the user prompt (a private task is refused)")
@@ -318,7 +341,7 @@ def main(argv: Optional[List[str]] = None, probe=None, out=print, sandbox=None) 
         probe = preflight.SysProbe()
     sandbox = sandbox or Sandbox()
     try:
-        return {"preflight": cmd_preflight, "validate": cmd_validate, "vet": cmd_vet, "run": cmd_run, "report": cmd_report, "ledger": cmd_ledger, "replay": cmd_replay, "synth-bodies": cmd_synth}[a.cmd](a, out, probe, sandbox)
-    except (TaskError, mx.MatrixError, record.RecordError, ledgermod.LedgerError) as e:
+        return {"preflight": cmd_preflight, "validate": cmd_validate, "vet": cmd_vet, "run": cmd_run, "report": cmd_report, "ledger": cmd_ledger, "replay": cmd_replay, "synth-bodies": cmd_synth, "delegate": cmd_delegate}[a.cmd](a, out, probe, sandbox)
+    except (TaskError, delegatemod.DelegateError, mx.MatrixError, record.RecordError, ledgermod.LedgerError) as e:
         out(f"error: {e}")
         return 2

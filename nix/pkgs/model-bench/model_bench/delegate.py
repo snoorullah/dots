@@ -1,0 +1,187 @@
+"""`model-bench delegate`: one ad-hoc task for the pi agent, run by the bench's own machinery, a diff handed back.
+
+Nothing here runs an agent. `Bench.run_cell` does, exactly as for a bench run: a fresh clone at the base, the agent in the
+sandbox (hidden $HOME, only the clone writable, the bridge as the only network), the turn cap and the timeout; for a cloud
+cell the remote preflight, the ledger reservation, the usage tee, the key-leak scan and the drift check; for a local cell the
+GPU/RAM preflight. A delegate run differs in three ways: the task is the caller's prompt (a `DelegateTask`), there is no
+allowed-paths list (every changed path is reported), and there is no reference, so no validity check: `--gate` is the
+caller's own check, run in the gate sandbox on a clean clone with the diff applied.
+
+The command never applies, merges or pushes anything. It writes diff.patch and prints the command that would apply it.
+"""
+import dataclasses
+import fnmatch
+import hashlib
+import os
+import shlex
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import List, Optional
+
+from . import gitutil, matrix as mx, paths, record
+from .matrix import Lane
+from .runner import Bench
+
+# the cells the bench measured (docs/work-factory/model-bench.md): 14/14 tasks each
+TIERS = {"cloud": "deepseek-v4.1-flash/openrouter/pi", "local": "qwen3.6-27b-coding/ollama/pi"}
+MAX_PROMPT_BYTES = 100_000        # the prompt rides on argv: one argument may not pass 128 KiB (MAX_ARG_STRLEN)
+DEFAULT_MAX_TURNS = 25
+DEFAULT_TIMEOUT_S = 900
+
+
+class DelegateError(ValueError):
+    """A usage error: exit 2, nothing was run."""
+
+
+def paid_matrix() -> Path:
+    base = os.environ.get("XDG_CONFIG_HOME") or str(Path.home() / ".config")
+    return Path(base) / "model-bench" / "matrix-paid.toml"
+
+
+def default_matrix() -> Path:
+    """The private matrix with the paid cells when it exists, else the shipped one."""
+    p = paid_matrix()
+    return p if p.is_file() else paths.default_matrix()
+
+
+@dataclass
+class DelegateTask:
+    """What `Bench.run_cell` needs of a task, for a prompt that has none of a task's files."""
+    prompt: str
+    repo: Path
+    base: str                      # a full sha, resolved from --base
+    max_turns: int
+    timeout_s: int
+    gate: List[List[str]] = field(default_factory=list)
+    delegate = True
+    source = "delegate"
+    overlay = None
+
+    @property
+    def hash(self) -> str:
+        return hashlib.sha256(self.prompt.encode()).hexdigest()
+
+    @property
+    def id(self) -> str:
+        return "delegate-" + self.hash[:12]
+
+    @property
+    def spec(self) -> str:
+        return self.prompt
+
+    @property
+    def repo_path(self) -> Path:
+        return self.repo
+
+
+def resolve_base(repo: Path, ref: str) -> str:
+    if gitutil.git(["rev-parse", "--git-dir"], repo, check=False).returncode != 0:
+        raise DelegateError(f"{repo} is not a git repository")
+    p = gitutil.git(["rev-parse", "--verify", "--quiet", f"{ref}^{{commit}}"], repo, check=False)
+    sha = p.stdout.decode().strip()
+    if p.returncode != 0 or not sha:
+        raise DelegateError(f"--base {ref!r} is not a commit in {repo}")
+    return sha
+
+
+def pick_cell(m: mx.Matrix, tier: str, glob: Optional[str], lane: str) -> mx.Cell:
+    """The one cell to run. `--cell` wins over `--tier`. The lane of a remote cell is the caller's, not the matrix's:
+    `--lane company` (the default) overrides a cell declared public."""
+    want = [glob] if glob else [TIERS[tier]]
+    cells = mx.expand(m)
+    hits = [c for c in cells if any(fnmatch.fnmatchcase(c.id, p) for p in want)]
+    if not hits:
+        pool = sorted(c.id for c in cells)
+        hint = "" if glob else f" (paid cells live in {paid_matrix()}, not in the shipped matrix)"
+        raise DelegateError(f"no cell matches {want[0]!r}{hint}; the matrix holds {len(pool)}: {', '.join(pool[:8])}{', ...' if len(pool) > 8 else ''}")
+    if len(hits) > 1:
+        raise DelegateError(f"{glob!r} matches {len(hits)} cells, delegate runs one: {', '.join(c.id for c in hits[:8])}")
+    cell = hits[0]
+    return dataclasses.replace(cell, lane=Lane(lane)) if cell.lane is not None else cell
+
+
+def read_prompt(a) -> str:
+    if (a.prompt is None) == (a.prompt_file is None):
+        raise DelegateError("give exactly one of --prompt TEXT or --prompt-file FILE")
+    try:
+        text = a.prompt if a.prompt is not None else Path(a.prompt_file).expanduser().read_text()
+    except (OSError, UnicodeDecodeError) as e:
+        raise DelegateError(f"cannot read the prompt file: {e}")
+    if not text.strip():
+        raise DelegateError("the prompt is empty")
+    if len(text.encode()) > MAX_PROMPT_BYTES:
+        raise DelegateError(f"the prompt is {len(text.encode())} bytes: the agent takes it as one argument, {MAX_PROMPT_BYTES} at most. "
+                            "Put the long part in a file in the repo, commit it, and say where it is.")
+    return text
+
+
+def parse_gates(items: Optional[List[str]]) -> List[List[str]]:
+    gates = []
+    for g in items or []:
+        try:
+            argv = shlex.split(g)
+        except ValueError as e:
+            raise DelegateError(f"--gate {g!r}: {e}")
+        if not argv:
+            raise DelegateError("--gate is empty")
+        gates.append(argv)
+    return gates
+
+
+def summary(rec: dict, repo: Path, cell: mx.Cell) -> List[str]:
+    o, m = rec["outcome"], rec["metrics"]
+    lane = rec["stack"].get("lane")
+    out = [f"delegate  {rec['run_id']}  {cell.id}" + (f"  lane {lane}" if lane else ""),
+           f"status    {o['status']}" + (f"  ({o['reason']})" if o.get("reason") else "")]
+    for w in rec["preflight"]["reasons"] if not rec["preflight"]["ok"] else []:
+        out.append(f"refused   {w}")
+    files = o.get("files", [])
+    if files:
+        out.append(f"files     {len(files)}: " + ", ".join(files[:8]) + (f", ... (+{len(files) - 8})" if len(files) > 8 else ""))
+        out.append(f"diff      {o['diff_lines']} lines")
+    for v in o["scope_violations"]:
+        out.append(f"REFUSED   {v['kind']} in the diff: {v.get('path', '')}")
+    bits = [f"{label} {m[k]:g}" for label, k in (("in", "prompt_tokens"), ("out", "generated_tokens")) if k in m]
+    if "cost_usd" in m:
+        bits.append(f"cost ${m['cost_usd']:.6f}")
+    elif lane:
+        bits.append("cost unknown")
+    if "wall_s" in m:
+        bits.append(f"wall {m['wall_s']:.0f}s")
+    if bits:
+        out.append("usage     " + "  ".join(bits))
+    if o.get("gate_result") and o["gate_result"] != "none":
+        out.append(f"gate      {o['gate_result']}")
+    diff = rec["artifacts"].get("diff")
+    if diff and files:
+        out.append(f"diff.patch {diff}")
+        if o["status"] == "pass":
+            out.append(f"apply     git -C {repo} apply {diff}")
+    return out
+
+
+def run(a, out, probe, sandbox, ledger_for) -> int:
+    prompt = read_prompt(a)
+    repo = Path(a.repo).expanduser().resolve()
+    if not repo.is_dir():
+        raise DelegateError(f"--repo {a.repo} is not a directory")
+    base = resolve_base(repo, a.base)
+    for flag, v in (("--max-turns", a.max_turns), ("--timeout", a.timeout)):
+        if v < 1:
+            raise DelegateError(f"{flag} must be at least 1")
+    m = mx.load_matrix(Path(a.matrix or default_matrix()))
+    cell = pick_cell(m, a.tier, a.cell, a.lane)
+    task = DelegateTask(prompt, repo, base, a.max_turns, a.timeout, parse_gates(a.gate))
+    if gitutil.git(["status", "--porcelain", "--untracked-files=no"], repo, check=False).stdout.strip():
+        out(f"WARNING  {repo} has uncommitted changes: the agent works on a clone of {base[:12]}, so it does not see them")
+    led, explicit = ledger_for(a, out)
+    bench = Bench(m, probe, out=out, sandbox=sandbox, session=a.session, ledger=led, ledger_explicit=explicit)
+    bench.run_cap_override = a.max_usd
+    (rec,) = bench.run_cell(cell, [task], 1)
+    for line in summary(rec, repo, cell):
+        out(line)
+    if bench.halted:
+        out(f"HALT: {bench.halted}")
+        return 4
+    st = rec["outcome"]["status"]
+    return 0 if st == "pass" else 3 if st == "refused" else 1

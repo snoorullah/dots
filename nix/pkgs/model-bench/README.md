@@ -11,6 +11,7 @@ model-bench run [--matrix F] [--tasks a,b] [--cells GLOB...] [--repeat 3] [--ses
 model-bench replay --bodies DIR --max-usd N [--cells GLOB] [--route chat|messages] [--limit N]   recorded bodies -> one OpenRouter cell
 model-bench ledger show | clear-halt --why TEXT | reconcile   the spend ledger (OpenRouter cells): totals, the way out of a halt, settle open reservations
 model-bench report [--json] [--runs F]                 cell x task-shape table, each number with its run ids
+model-bench delegate --repo DIR --prompt TEXT [--tier local|cloud] [--lane company|public] [--gate CMD]   one ad-hoc task, a diff back (docs/work-factory/delegate.md)
 ```
 
 ## Where things live

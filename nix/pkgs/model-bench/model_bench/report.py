@@ -28,6 +28,8 @@ def build(records: List[dict], tags: Dict[str, List[str]]) -> List[dict]:
     """tags maps task_id -> shapes. A task with no entry (task file gone) is grouped under its id."""
     groups: Dict[tuple, List[dict]] = defaultdict(list)
     for r in records:
+        if r.get("kind") == "delegate":       # an ad-hoc run has no task, no validity check and no shape: it is not a measurement
+            continue
         for shape in tags.get(r["task_id"], ["task:" + r["task_id"]]):
             groups[(r["stack"].get("cell", "?"), shape)].append(r)
     rows = []

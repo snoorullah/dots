@@ -22,7 +22,7 @@ from .sandbox import RunPaths, Sandbox, SandboxError
 from .gate import gate_passed, run_gate
 from .matrix import Cell, Lane, Matrix
 from .proc import clean_env, run_group
-from .scope import check_scope
+from .scope import ScopeResult, check_scope
 from .task import Task, all_forbidden
 
 
@@ -103,6 +103,7 @@ class Bench:
         self._left: Optional[tuple] = None                # (cell id, runtime, reason) of a cell whose model did not leave
         self.halted: Optional[str] = None                 # set when a run must stop the whole matrix (a key was found in an artifact)
         self._remote: Optional[tuple] = None              # (key file path, runtime log dir) while a remote cell runs
+        self.run_cap_override: Optional[float] = None     # `delegate --max-usd`: replaces the derived per-run cap of a priced cell
 
     # ------------------------------------------------------------------ one cell
     def run_cell(self, cell: Cell, tasks: List[Task], repeat: int) -> List[dict]:
@@ -299,10 +300,13 @@ class Bench:
         sbx = self.sandbox.stack(argv, RunPaths(slot / "worktree", slot / "bridge", [(slot / "ro", "")], config=slot / "agent-config"), env)
         if sbx:
             stack["sandbox"] = sbx
-        return {"v": 1, "run_id": run_id, "ts": _now(), "task_id": task.id, "task_hash": task.hash, "base": task.base,
-                "stack": stack, "env": {}, "preflight": {"ok": True, "reasons": []},
-                "outcome": {"status": "infra_error", "gates": [], "scope_violations": [], "diff_lines": 0},
-                "metrics": {}, "artifacts": {}}
+        rec = {"v": 1, "run_id": run_id, "ts": _now(), "task_id": task.id, "task_hash": task.hash, "base": task.base,
+               "stack": stack, "env": {}, "preflight": {"ok": True, "reasons": []},
+               "outcome": {"status": "infra_error", "gates": [], "scope_violations": [], "diff_lines": 0},
+               "metrics": {}, "artifacts": {}}
+        if getattr(task, "delegate", False):      # an ad-hoc run: the prompt's hash stands in for the task, the prompt itself is never recorded
+            rec.update(kind="delegate", prompt_sha256=task.hash)
+        return rec
 
     def _launch(self, cell: Cell, rt, prompt: str, agent_dir: Path, workdir: Path, max_turns: int):
         """(argv, agent-specific env, kind) for one run. Only the agent's own variables: the sandbox clears the rest."""
@@ -338,6 +342,11 @@ class Bench:
         """From here on every finished remote run is searched for the key (see leak_check)."""
         self._remote = (os.environ.get(cell.runtime["key_env"]), log_dir)
 
+    def run_cap(self, price_prompt: Optional[float], price_completion: Optional[float], reasoning: bool) -> float:
+        """The per-run cap: the matrix's derived one, or `run_cap_override` for a priced cell (a free cell stays at 0)."""
+        cap = self.m.budget.run_cap(price_prompt, price_completion, reasoning)
+        return self.run_cap_override if self.run_cap_override is not None and cap > 0 else cap
+
     def budget_reasons(self, cell: Cell, task_id: str, rt, run_cap: Optional[float] = None) -> tuple:
         """(reasons, key data): why the next run of this task on this cell may not start, from the spend ledger and the key's own
         limits. No [budget] table, a halted ledger, any cap that the run's projected cost would pass, a key with less credit left than
@@ -351,7 +360,7 @@ class Bench:
         rid = cell.runtime["id"]
         price = cell.model.get("price_per_m", {}).get(rid) or {}
         free = cell.model_name.endswith(":free")
-        run_cap = b.run_cap(price.get("prompt"), price.get("completion"), rt.reasoning_supported) if run_cap is None else run_cap
+        run_cap = self.run_cap(price.get("prompt"), price.get("completion"), rt.reasoning_supported) if run_cap is None else run_cap
         try:
             usd, reqs = self.ledger.projection(cell.id, task_id, run_cap, b.profile_requests)
             why = self.ledger.check_run(b, self.session, run_cap, usd)
@@ -500,7 +509,7 @@ class Bench:
                 budget_file = rdir / "budget.json"
                 budget_file.write_text(ledgermod.RunBudget(
                     run=rec["run_id"], cell=cell.id, task=task.id, session=self.session, total=b.total_usd, session_cap=b.session_usd,
-                    week=b.week_usd, run_cap=b.run_cap(shape.price_prompt, shape.price_completion, rt.reasoning_supported),
+                    week=b.week_usd, run_cap=self.run_cap(shape.price_prompt, shape.price_completion, rt.reasoning_supported),
                     max_requests=b.max_requests_per_run, retries=b.retries, free_rpm=b.free_rpm if shape.free else None).to_json())
                 rec["artifacts"]["budget"] = str(budget_file)
                 usage_file = rdir / "usage.jsonl"
@@ -558,7 +567,12 @@ class Bench:
                                     diff=str(rdir / "diff.patch"))
             if (rt.log_dir / "runtime.log").exists():
                 rec["artifacts"]["runtime_log"] = str(rt.log_dir / "runtime.log")
-            sc = check_scope(changes, task.allowed_paths, all_forbidden(task, wt_agent), task.max_diff_lines)
+            delegate = getattr(task, "delegate", False)
+            if delegate:        # no allowed-paths list: every changed path is reported, the caller reviews them
+                sc = ScopeResult(diff_lines=sum(a + dl for _, a, dl, _ in changes))
+                rec["outcome"]["files"] = sorted(c[0] for c in changes)
+            else:
+                sc = check_scope(changes, task.allowed_paths, all_forbidden(task, wt_agent), task.max_diff_lines)
             sc.violations.extend(d.special)   # symlinks, gitlinks and nested .git: never copied, never applied
             out = {"scope_violations": sc.violations, "diff_lines": sc.diff_lines}
             if res.killed:
@@ -572,16 +586,23 @@ class Bench:
             if sc.violations:
                 return self._finish(rec, "fail_scope", rdir, **out)
 
+            if delegate and not patch:
+                return self._finish(rec, "agent_error", rdir, reason="the agent finished but changed nothing", **out)
             # clean second worktree: base + the harness's diff, then the gate
             gitutil.checkout_add(repo, wt_gate, task.base, task.overlay)
             ok, why = gitutil.apply_patch(wt_gate, patch)
             if not ok:
                 return self._finish(rec, "infra_error", rdir, reason=f"diff does not apply to a clean base: {why}", **out)
-            results = run_gate(wt_gate, task.gate, task.timeout_s, rdir / "gate", self.sandbox)
-            rec["artifacts"]["gate_dir"] = str(rdir / "gate")
+            results = []
+            if task.gate:
+                results = run_gate(wt_gate, task.gate, task.timeout_s, rdir / "gate", self.sandbox)
+                rec["artifacts"]["gate_dir"] = str(rdir / "gate")
             out["gates"] = results
             m["total_s"] = round(time.monotonic() - t_total, 3)
-            return self._finish(rec, "pass" if gate_passed(results, task.gate) else "fail_gate", rdir, **out)
+            passed = gate_passed(results, task.gate)
+            if delegate:
+                out["gate_result"] = ("pass" if passed else "fail") if task.gate else "none"
+            return self._finish(rec, "pass" if passed else "fail_gate", rdir, **out)
         finally:
             gitutil.checkout_remove(wt_agent)
             gitutil.checkout_remove(wt_gate)

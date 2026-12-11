@@ -43,6 +43,10 @@ def validate_record(r: dict) -> None:
             problems.append(f"missing {k}")
     if problems:
         raise RecordError("; ".join(problems))
+    if r.get("kind", "delegate") != "delegate":
+        problems.append("kind may only be delegate")
+    if r.get("kind") == "delegate" and not (isinstance(r.get("prompt_sha256"), str) and len(r["prompt_sha256"]) == 64):
+        problems.append("a delegate record needs prompt_sha256 (the prompt itself is never recorded)")
     if r["v"] != SCHEMA_VERSION:
         problems.append(f"v must be {SCHEMA_VERSION}")
     nulls = list(_nulls(r))
@@ -79,7 +83,8 @@ def validate_record(r: dict) -> None:
     if not isinstance(o.get("diff_lines"), int):
         problems.append("outcome.diff_lines must be an int")
     if not problems:
-        if st == "pass" and (any(g.get("exit") != 0 for g in o["gates"]) or not o["gates"]):
+        delegate = r.get("kind") == "delegate"      # an ad-hoc run has no task gate: a pass without gates is a run that finished with a diff
+        if st == "pass" and (any(g.get("exit") != 0 for g in o["gates"]) or (not o["gates"] and not delegate)):
             problems.append("status pass needs every gate to have exited 0")
         if st == "pass" and o["scope_violations"]:
             problems.append("status pass forbids scope violations")
