@@ -1,0 +1,17 @@
+diff --git a/home/private_dot_config/quickshell/dots/modules/system/js/Parse.js b/home/private_dot_config/quickshell/dots/modules/system/js/Parse.js
+index f40cfa8..2fbb882 100644
+--- a/home/private_dot_config/quickshell/dots/modules/system/js/Parse.js
++++ b/home/private_dot_config/quickshell/dots/modules/system/js/Parse.js
+@@ -107,10 +107,10 @@ function tailscale(text) {
+ }
+ 
+ // `nvidia-smi --query-gpu=temperature.gpu,utilization.gpu,memory.used,memory.total
+-//  --format=csv,noheader,nounits` -> {temp, busy, vramPct, vramLabel} or null.
++//  --format=csv,noheader,nounits` -> {temp, busy, vramPct, vramLabel} or null (null too when total memory is 0).
+ function gpu(text) {
+     var f = String(text || "").trim().split(/\s*,\s*/).map(Number)
+-    if (f.length < 4 || f.some(function (x) { return !isFinite(x) })) return null
++    if (f.length < 4 || f.some(function (x) { return !isFinite(x) }) || !(f[3] > 0)) return null
+     var usedGb = f[2] / 1024, totalGb = f[3] / 1024
+     return { temp: f[0], busy: f[1], vramPct: Math.round(100 * f[2] / f[3]),
+              vramLabel: (Math.round(usedGb * 10) / 10) + " of " + Math.round(totalGb) + " GB" }

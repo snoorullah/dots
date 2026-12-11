@@ -1,0 +1,20 @@
+id = "py-intervals-total"
+title = "Add intervals.total: seconds covered by a set of time spans"
+repo = "dots"
+base = "a2b400ca44ac6dde037d7579b3d281fc406f6a01"
+spec = """\
+In nix/pkgs/timetrack/timetrack/intervals.py add a function `total(spans)`.
+It takes a list of (start, end) datetime pairs, half-open like the rest of that module, and returns the
+total number of seconds covered by their union, as a float. Overlapping or touching spans count once,
+unsorted input is fine, zero-length and inverted spans count for nothing, an empty list gives 0.0, and
+the function must not modify the list it is given. Reuse `merge`.
+Change only nix/pkgs/timetrack/timetrack/intervals.py. Check your work by running
+`python3 check_intervals_total.py` from the repository root; do not edit that file.
+"""
+allowed_paths = ["nix/pkgs/timetrack/timetrack/intervals.py"]
+forbidden_paths = ["tests/**", "check_*"]
+gate = [["python3", "check_intervals_total.py"]]
+max_diff_lines = 12
+timeout_s = 900
+max_turns = 30
+tags = ["python", "new-function"]

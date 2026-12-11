@@ -1,0 +1,26 @@
+id = "sh-ops-human-bytes"
+title = "Add ops_human_bytes to the dots-ops shell library"
+repo = "dots"
+base = "9360c7a377d2879c9aa6bf3ec77e8050439fe93a"
+spec = """\
+In home/private_dot_local/lib/dots-ops/lib.sh add a bash function `ops_human_bytes` that takes one argument,
+a non-negative integer number of bytes, and prints it on one line with an IEC unit (B, KiB, MiB, GiB, TiB):
+  under 1024              "<n>B"                  0 -> 0B, 1023 -> 1023B
+  1024 and up             "<whole>.<tenth><unit>" using the largest unit that leaves a whole part of at least 1
+  1024 -> 1.0KiB, 1536 -> 1.5KiB, 1048576 -> 1.0MiB, 5368709120 -> 5.0GiB, 1099511627776 -> 1.0TiB
+The one decimal is TRUNCATED, never rounded: 1075 -> 1.0KiB, 1127 -> 1.1KiB, 1048575 -> 1023.9KiB,
+2044723 -> 1.9MiB. TiB is the last unit, so 1125899906842624 (1 PiB) prints 1024.0TiB. Leading zeros are
+fine (007 -> 7B). Use shell arithmetic only, no awk, bc or printf floating point. Anything that is not a
+string of 1 to 18 digits (empty, "abc", "-5", "1.5", "1e3", with spaces) must print nothing and return 1.
+Put it right after the existing `ops_now` function and give it a one-line comment in the same style as its
+neighbours.
+Edit only that file; create no other files (no scratch files, no tests). Check your work by running
+`bash check_ops_human_bytes.sh` from the repository root; do not edit that script.
+"""
+allowed_paths = ["home/private_dot_local/lib/dots-ops/lib.sh"]
+forbidden_paths = ["tests/**", "check_*"]
+gate = [["bash", "check_ops_human_bytes.sh"]]
+max_diff_lines = 24
+timeout_s = 900
+max_turns = 30
+tags = ["shell", "new-function"]

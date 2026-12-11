@@ -1,0 +1,18 @@
+diff --git a/home/private_dot_local/lib/dots-ops/lib.sh b/home/private_dot_local/lib/dots-ops/lib.sh
+index e10836c..e632907 100644
+--- a/home/private_dot_local/lib/dots-ops/lib.sh
++++ b/home/private_dot_local/lib/dots-ops/lib.sh
+@@ -27,6 +27,13 @@ fi
+ 
+ ops_now() { date +%s; }
+ 
++ops_human_secs() {   # secs — 42s, 2m05s, 1h02m (seconds are dropped from an hour on)
++  local s=$1
++  if [ "$s" -lt 60 ]; then printf '%ds\n' "$s"
++  elif [ "$s" -lt 3600 ]; then printf '%dm%02ds\n' $((s / 60)) $((s % 60))
++  else printf '%dh%02dm\n' $((s / 3600)) $((s % 3600 / 60)); fi
++}
++
+ ops_file_trusted() {   # path... — 0 if every path exists, is owned by root and is not group/other-writable (R20)
+   local f m
+   for f in "$@"; do

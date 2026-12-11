@@ -1,0 +1,86 @@
+diff --git a/home/private_dot_config/quickshell/dots/modules/barpop/WaitingPanel.qml b/home/private_dot_config/quickshell/dots/modules/barpop/WaitingPanel.qml
+index 23b69b1..f0af96d 100644
+--- a/home/private_dot_config/quickshell/dots/modules/barpop/WaitingPanel.qml
++++ b/home/private_dot_config/quickshell/dots/modules/barpop/WaitingPanel.qml
+@@ -12,7 +12,7 @@ Item {
+   property var model: ({ chips: [], rows: [], banner: null, empty: true, counts: ({}), title: "", icon: "clock", order: "", prayer: "", moreLabel: "", moreN: 0, count: 0 })
+ 
+   // names Waiting.js hands to Icon; listed here so tools/gen-phosphor-qml.py keeps them in the registry
+-  readonly property var usedIcons: ({ all: "clock", mail: "envelope-simple", chat: "chat-text", agent: "robot", problem: "warning", other: "clipboard-text", prayer: "mosque" })
++  readonly property var usedIcons: ({ all: "clock", mail: "envelope-simple", chat: "chat-text", agent: "robot", review: "git-pull-request", problem: "warning", other: "clipboard-text", prayer: "mosque" })
+ 
+   signal chipPicked(string key)
+   signal rowPicked(string id)
+diff --git a/home/private_dot_config/quickshell/dots/modules/barpop/js/Waiting.js b/home/private_dot_config/quickshell/dots/modules/barpop/js/Waiting.js
+index a91329b..c5f73c3 100644
+--- a/home/private_dot_config/quickshell/dots/modules/barpop/js/Waiting.js
++++ b/home/private_dot_config/quickshell/dots/modules/barpop/js/Waiting.js
+@@ -8,9 +8,9 @@
+ 
+ var MAX_ROWS = 6
+ var RULE_MIN = { critical: 0, time: 60, active: 120, passive: 240 }
+-var TITLE = { all: "Waiting on you", mail: "Mail", chat: "Chat", agent: "Agent", problem: "Problems" }
+-var ORDER = { mail: "rule: reply within 1h", chat: "rule: reply within 1h", agent: "rule: waits for your click", problem: "rule: alert at once" }
+-var ICON = { all: "clock", mail: "envelope-simple", chat: "chat-text", agent: "robot", problem: "warning", other: "clipboard-text" }
++var TITLE = { all: "Waiting on you", mail: "Mail", chat: "Chat", agent: "Agent", review: "Review", problem: "Problems" }
++var ORDER = { mail: "rule: reply within 1h", chat: "rule: reply within 1h", agent: "rule: waits for your click", review: "rule: look within 4h", problem: "rule: alert at once" }
++var ICON = { all: "clock", mail: "envelope-simple", chat: "chat-text", agent: "robot", review: "git-pull-request", problem: "warning", other: "clipboard-text" }
+ var LABEL = { blocker: "Blocker", review: "Review", alert: "Problem", dm: "Chat", erp: "ERP ticket", mail: "Mail", task: "Task" }
+ 
+ function fmtAge(sec) {
+@@ -25,6 +25,7 @@ function category(it) {
+     if (it.kind === "dm") return "chat"
+     if (it.kind === "mail") return "mail"
+     if (it.src === "herdr") return "agent"
++    if (it.kind === "review") return "review"
+     return "other"
+ }
+ 
+@@ -57,7 +58,7 @@ function build(items, opts) {
+     opts = opts || {}
+     var filter = TITLE.hasOwnProperty(opts.filter) ? opts.filter : "all"
+     var alive = (items || []).filter(isWaiting)
+-    var counts = { all: alive.length, mail: 0, chat: 0, agent: 0, problem: 0 }
++    var counts = { all: alive.length, mail: 0, chat: 0, agent: 0, review: 0, problem: 0 }
+     alive.forEach(function (it) { var c = category(it); if (counts.hasOwnProperty(c)) counts[c]++ })
+ 
+     var shown = alive.filter(function (it) { return filter === "all" || category(it) === filter })
+@@ -90,7 +91,7 @@ function build(items, opts) {
+     return {
+         filter: filter, title: TITLE[filter], icon: ICON[filter],
+         count: shown.length, counts: counts,
+-        chips: ["all", "mail", "chat", "agent", "problem"].map(function (k) {
++        chips: ["all", "mail", "chat", "agent", "review", "problem"].map(function (k) {
+             return { key: k, label: k === "all" ? "All" : TITLE[k] === "Problems" ? "Problem" : TITLE[k], n: counts[k], on: k === filter }
+         }),
+         order: filter === "all" ? (problems > 0 ? "problems first, then oldest" : "oldest first within colour") : ORDER[filter],
+diff --git a/home/private_dot_config/quickshell/dots/modules/barpop/tst/tst_waiting.qml b/home/private_dot_config/quickshell/dots/modules/barpop/tst/tst_waiting.qml
+index 62ce04d..801ed8f 100644
+--- a/home/private_dot_config/quickshell/dots/modules/barpop/tst/tst_waiting.qml
++++ b/home/private_dot_config/quickshell/dots/modules/barpop/tst/tst_waiting.qml
+@@ -24,6 +24,7 @@ TestCase {
+         compare(W.category(item({ kind: "dm" })), "chat")
+         compare(W.category(item({ kind: "mail" })), "mail")
+         compare(W.category(item({ kind: "review", src: "herdr" })), "agent")
++        compare(W.category(item({ kind: "review" })), "review")
+         compare(W.category(item({ kind: "erp" })), "other")
+     }
+ 
+@@ -76,7 +77,7 @@ TestCase {
+         compare(m.rows.length, 1)
+         compare(m.rows[0].id, "c")
+         compare(m.title, "Chat")
+-        compare(m.chips.map(function (c) { return c.key + c.n }).join(","), "all3,mail1,chat1,agent0,problem0")
++        compare(m.chips.map(function (c) { return c.key + c.n }).join(","), "all3,mail1,chat1,agent0,review1,problem0")
+         compare(m.order, "rule: reply within 1h")
+     }
+ 
+@@ -87,7 +88,7 @@ TestCase {
+         compare(r.subj, "Review parser")
+         compare(r.age, "2h")
+         compare(r.tone, "amber")             // rule 120, age 120 = 1.0
+-        compare(r.icon, "clipboard-text")
++        compare(r.icon, "git-pull-request")
+         compare(r.focused, true)
+         compare(r.canJump, true)
+         compare(r.canOpen, true)

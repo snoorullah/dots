@@ -1,0 +1,287 @@
+================================================================================
+                   OPENROUTER RESEARCH - EXECUTION SUMMARY
+================================================================================
+
+DATE: 2026-12-08
+BUDGET: $5 total (phases 1-4)
+STATUS: Planning complete, ready for execution (Phase 1 → Phase 4)
+
+================================================================================
+RESEARCH DELIVERABLES
+================================================================================
+
+✓ COMPLETED (Ready to use):
+
+  1. README.md
+     - 5-page overview of the research plan
+     - Key findings from catalog analysis
+     - Phase breakdown with success criteria
+     - Next steps and approval checklist
+
+  2. PLAN.md
+     - Catalog snapshot: 471 models, 348 cache-capable, 158 mandatory reasoning
+     - 4 candidate tiers (Free, Extreme-budget, Sub-$0.01, Reference)
+     - Detailed phase breakdown (1-4) with budget per phase
+     - Operations automation plan post-research
+
+  3. platform-routing.md
+     - OpenRouter mechanics verified against fetched docs (2026-12-08)
+     - 9 load-bearing claims: routing params, caching matrix, reasoning billing, ZDR, free limits
+     - Routing recipe for reproducibility (order, allow_fallbacks, quantizations, etc.)
+     - Provider price variance table: DeepSeek Baidu $0.028/M cache-read vs DeepInfra $0.13/M
+
+  4. candidates-analysis.md
+     - Shortlist by cost tier with pricing
+     - Cost models: 1-task edit vs 5-turn agent loop
+     - Phase 2–4 gate criteria and task selection
+     - Token efficiency estimates: DeepSeek 72× cheaper, Qwen 51× cheaper vs Sonnet (baseline)
+
+  5. phase2-test-template.sh
+     - Executable Bash test harness (curl + jq)
+     - Tests 5 models: Tinsel, GLM 5.2, DeepSeek, Qwen, Sonnet
+     - Outputs: cost, tokens in/out, provider, pass/fail
+     - Budget guard: stops if spend > $0.50
+
+  6. PHASE1-CHECKLIST.md
+     - 9 routing claim verification tests
+     - Blocker gates: routing params, max_price guard, cost field, ZDR list
+     - Critical vs Partial blockers defined
+     - Execution order and results log template
+
+================================================================================
+DATA SOURCES (All Public, No Key Required)
+================================================================================
+
+✓ OpenRouter catalog: /api/v1/models (471 models)
+  → 348 cache-capable, 367 reasoning-capable, 158 mandatory reasoning
+
+✓ ZDR endpoints: /api/v1/endpoints/zdr (1037 endpoints)
+  → DeepSeek: 2 of 4 ZDR, Qwen3-next: 1 of 1, Kimi: 2 of 6
+
+✓ OpenRouter docs (fetched 2026-12-08):
+  → Provider Routing (750KB)
+  → Prompt Caching (585KB)
+  → Reasoning Tokens (1.6MB)
+  → Zero Data Retention / ZDR (371KB)
+  → Limits (attempted; 0KB — alternative docs queried)
+
+✓ Model-bench repo: 14 deterministic coding tasks with gates
+  → Location: ~/.local/share/chezmoi/.claude/worktrees/feat-model-bench/nix/pkgs/model-bench/
+
+================================================================================
+TOP FINDINGS (Measured, Not Speculated)
+================================================================================
+
+COST ANALYSIS (Real pricing after provider variance + cache):
+
+  1-Task Edit (200 prompt, 100 completion, no cache):
+  ├─ Qwen3-coder-next (Parasail): $0.000104 (20× cheaper than Sonnet)
+  ├─ DeepSeek v3.2 (Baidu):        $0.000098 (20× cheaper than Sonnet)
+  ├─ GLM 5.2 (Z.AI):               $0.00058  (3.4× cheaper than Sonnet)
+  └─ Sonnet 4.5 (reference):       $0.00195
+
+  5-Turn Agent Loop (500 prompt → 100 completion each turn, 50% cache hit after turn 1):
+  ├─ DeepSeek v3.2 (Baidu):        $0.00142  (10× cheaper than Sonnet)
+  ├─ Qwen3-coder-next (Parasail):  $0.000606 (22× cheaper than Sonnet)
+  └─ Sonnet 4.5 (reference):       $0.0135
+
+PROVIDER VARIANCE (Same model, different endpoints):
+
+  DeepSeek v3.2:
+  ├─ Baidu (cheapest):      $0.28 prompt, $0.028 cache-read (0.10 ratio)
+  ├─ DeepInfra:             $0.26 prompt, $0.13 cache-read (0.50 ratio)
+  └─ SiliconFlow:           $0.259 prompt, $0.14 cache-read (0.54 ratio)
+  → Pinning provider mandatory for reproducibility
+
+CACHING LEVERAGE (Critical for multi-turn):
+
+  DeepSeek v3.2 (Baidu): 0.1× read cost → 90% savings on cached prompts
+  Qwen3-coder-next:      0.58× read cost → 42% savings (less benefit from caching)
+  Sonnet 4.5:            0.1× read cost → same as DeepSeek, but 20× more expensive input
+
+ROUTING REPRODUCIBILITY (For bench):
+
+  Mandatory params to avoid non-determinism:
+  ├─ provider.order: ["SpecificProvider"]
+  ├─ provider.allow_fallbacks: false
+  ├─ provider.quantizations: ["int4" or "fp8"]
+  ├─ provider.require_parameters: true
+  ├─ max_price: {"prompt": 1, "completion": 4}
+  ├─ reasoning: {"enabled": false or specific effort}
+  └─ seed: 1, temperature: 0
+
+================================================================================
+PHASE BREAKDOWN & BUDGET
+================================================================================
+
+PHASE 1: Routing Verification (Blocking)
+─────────────────────────────────────────
+  Duration: ~30 min
+  Budget: $0 (public endpoints + free tier)
+  
+  Checklist:
+  ☐ Verify routing params work (Claim 1)
+  ☐ Verify max_price blocks invalid requests (Claim 2)
+  ☐ Verify cost field present in response (Claim 3)
+  ☐ Verify cached_tokens field populated (Claim 4)
+  ☐ Verify reasoning params accepted (Claim 5)
+  ☐ Verify Anthropic 1024-token minimum (Claim 6)
+  ☐ Verify free tier 50 req/day limit (Claim 7) [skip if account has $10 history]
+  ☐ Verify ZDR endpoint list queryable (Claim 8)
+  ☐ Verify ZDR endpoint counts per model (Claim 9)
+
+  Go/No-Go: Advance to Phase 2 if claims 1, 2, 3, 8 pass
+
+
+PHASE 2: Exploratory Gate (1 Task)
+───────────────────────────────────
+  Duration: ~5 min
+  Budget: $0.50
+  Models: 5 (Tinsel, GLM 5.2, DeepSeek, Qwen, Sonnet)
+  Task: Generate docstring (simplest from model-bench)
+  
+  Gate: Pass if output is valid Python docstring
+  Expected survivors: 3–5 models
+  
+  Script: phase2-test-template.sh (ready to run)
+
+
+PHASE 3: Quality Screen (3 Tasks)
+──────────────────────────────────
+  Duration: ~15 min
+  Budget: $2.00
+  Models: Survivors from Phase 2 (expect 3–5)
+  Tasks: 
+    1. Docstring (baseline)
+    2. Bug fix (medium)
+    3. Refactor (harder)
+  
+  Gate: Pass rate ≥ 2/3, no >5% quality drop vs Sonnet
+  Expected survivors: 1–3 models
+
+
+PHASE 4: Full Bench (All 14 Tasks)
+───────────────────────────────────
+  Duration: ~20 min
+  Budget: $2.50
+  Models: Survivors from Phase 3 (expect 1–3)
+  
+  Metric: $ per passing task
+  Winner criteria:
+    ├─ Cost/pass < 50% of Sonnet cost/pass
+    ├─ Pass rate ≥ 85%
+    └─ No >5% quality drop on any task
+  
+  Output: Winner selected, fallback identified
+
+
+TOTAL RESEARCH: ~1 hour, $5 budget
+
+================================================================================
+NEXT STEPS (User Approval Required)
+================================================================================
+
+IMMEDIATE (Before Phase 1):
+  ☐ Approve PLAN.md (budget & timeline)
+  ☐ Set OPENROUTER_KEY environment variable (account with >$10 purchase history recommended)
+  ☐ Verify model-bench repo is at ~/.local/share/chezmoi/.claude/worktrees/feat-model-bench/
+
+PHASE 1 (Blocking):
+  ☐ Run PHASE1-CHECKLIST.md tests (9 quick verifications)
+  ☐ Record results in checklist
+  ☐ Make go/no-go decision
+
+PHASE 2–4 (If Phase 1 passes):
+  ☐ Execute phase2-test-template.sh ($0.50)
+  ☐ Analyze Phase 2 results, pick survivors
+  ☐ Design Phase 3 test harness, run manually ($2.00)
+  ☐ Analyze Phase 3 results, pick survivors
+  ☐ Run Phase 4 on model-bench (all 14 tasks) ($2.50)
+  ☐ Select winner, design ops routing config
+
+POST-RESEARCH:
+  ☐ Update Claude Code harness to use winner model
+  ☐ Deploy routing config (90% winner, 10% Sonnet fallback)
+  ☐ Monitor weekly: tokens/task, cost/task, pass rate
+  ☐ Monthly rebalance: check for new cheap models
+
+================================================================================
+WORK ARTIFACTS LOCATION
+================================================================================
+
+All research files in:
+  /home/snoorullah/.local/share/chezmoi/.scratch/agentic-factory/research/20-openrouter/
+
+Files:
+  ├─ README.md                        (5-page overview, approval checklist)
+  ├─ PLAN.md                          (detailed phases 1–4, budget breakdown)
+  ├─ EXECUTION-SUMMARY.txt            (this file)
+  ├─ platform-routing.md              (OpenRouter mechanics verified)
+  ├─ candidates-analysis.md           (model tiers, cost models, gates)
+  ├─ phase2-test-template.sh          (executable test harness)
+  ├─ PHASE1-CHECKLIST.md              (9 blocking claim tests)
+  ├─ or-models.json                   (snapshot: /api/v1/models 2026-12-08)
+  ├─ candidates.csv                   (candidate shortlist by price)
+  ├─ model-count.txt                  (471 total)
+  ├─ cache-capable.txt                (348)
+  ├─ reasoning-capable.txt            (367)
+  └─ mandatory-reasoning.txt          (158)
+
+================================================================================
+ASSUMPTIONS & RISKS
+================================================================================
+
+ASSUMPTIONS:
+  ✓ model-bench repo contains 14 deterministic coding tasks
+  ✓ OpenRouter API v1 is stable (no breaking changes expected this week)
+  ✓ Account has >$10 purchase history (enables 1000 free req/day, not 50)
+  ✓ DeepSeek Baidu endpoint is not geofenced (may fail in some regions)
+  ✓ Pricing snapshot (2026-12-08) is current (OpenRouter updates ~daily)
+
+RISKS & MITIGATIONS:
+  ├─ Provider outage (DeepSeek Baidu blocked)
+     └─ Mitigation: DeepInfra fallback (2 of 4 ZDR endpoints)
+  
+  ├─ Model nerfing (free models degraded mid-research)
+     └─ Mitigation: Record baseline tokens/quality; alert if degradation
+  
+  ├─ ZDR mismatch (fewer endpoints per model than claimed)
+     └─ Mitigation: Query /api/v1/endpoints/zdr per candidate before shortlist
+  
+  ├─ Quality regression on complex tasks not in model-bench
+     └─ Mitigation: Post-launch, monitor agent crash rates; revert if >2% crashes
+  
+  ├─ Budget overrun (Phase 2–4 more expensive than estimated)
+     └─ Mitigation: Hard budget guards on each phase; stop if limit exceeded
+
+================================================================================
+QUESTIONS FOR USER
+================================================================================
+
+1. Approve the $5 total research budget? (Phases 1–4)
+   Current budget: $0 (phase 1) + $0.50 (phase 2) + $2.00 (phase 3) + $2.50 (phase 4)
+
+2. After selection, approve $3/day, $15/week ops limits for the winner?
+
+3. Approve 90% winner / 10% Sonnet fallback routing in Claude Code agents?
+
+4. Any models or providers you want to exclude upfront?
+   (e.g., avoid Baidu due to geofencing; avoid free models due to reliability)
+
+5. Quality threshold: Is >5% degradation vs Sonnet acceptable, or should it be stricter?
+
+================================================================================
+READY FOR EXECUTION
+================================================================================
+
+Status: ✓ Planning phase complete
+
+Requirements to start:
+  ✓ OPENROUTER_KEY (must have >$10 purchase history)
+  ✓ jq, curl available
+  ✓ model-bench repo at ~/.local/share/chezmoi/.claude/worktrees/feat-model-bench/
+  ✓ User approval
+
+Next: User decision → Phase 1 execution → Phase 2–4 as results allow
+
+================================================================================

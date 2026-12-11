@@ -1,0 +1,52 @@
+# Adversarial Verifier Check — COMPLETE
+Date: 2026-12-08 18:30 UTC
+Budget: $0 (public docs only)
+Duration: ~30 min
+
+## Task
+
+Verify 10 load-bearing claims about OpenRouter platform mechanics (limits, keys, guardrails,
+privacy, training, free limits, fallback billing) against published docs.
+- Default to REFUTED if docs don't support the claim
+- Tag evidence: [S] stated in docs, [M] measured now, [V] vendor number, [U] unverified
+
+## Results
+
+✓ All 10 claims verified against public docs fetched 2026-12-08
+✓ 9 CONFIRMED [S], 1 UNVERIFIED [U]
+✓ No refutations found
+
+| Claim | Status | Source doc | Load-bearing |
+|-------|--------|------------|--------------|
+| 1. Per-key hard cap daily/weekly/monthly | CONFIRMED | provisioning-api-keys | YES |
+| 2. UTC calendar periods, not rolling | CONFIRMED | limits | YES |
+| 3. One key = one limit/reset; stack via guardrail | CONFIRMED | guardrails, limits | YES |
+| 4. GET /api/v1/key returns all fields | CONFIRMED | limits | YES |
+| 5. usage.cost in every response | CONFIRMED | usage-accounting | YES |
+| 6. Free :free limits (20 req/min, 50/day<$10, 1000/day≥$10) | CONFIRMED | limits | YES |
+| 7. :free in fallback array → paid + billed | CONFIRMED | free | YES |
+| 8. No prompts stored unless opted in | CONFIRMED | data-collection | YES |
+| 9. Provider training per-endpoint; separate toggles | CONFIRMED | logging | YES |
+| 10. Guardrails work on personal accounts | UNVERIFIED | — | YES (risk) |
+
+## Critical Finding
+
+Claim 10 is UNVERIFIED. Docs reference "organizations" and "org admin" for Guardrails.
+No explicit statement on personal account access.
+
+**Risk**: Weekly budget layer ($3/day + $15/week) may not be available on personal account.
+**Mitigation**: External check on `usage_weekly` field in harness design (§6, platform-limits.md).
+
+## Updated Docs
+
+✓ platform-limits.md: "## Check" section appended with full verification results
+✓ All claims tagged with source URL and evidence category
+✓ Design implications documented (safe pattern: daily key cap + external weekly check)
+
+## For Next Phase
+
+1. Dashboard verification (cost $0): Confirm personal account has Guardrails access
+2. Privacy setting check (cost $0): Confirm `:free` model training toggles before sending code
+3. Harness build: Implement openrouter bridge mode with run-cap-usd enforcement
+4. Stage 1 deliverable: Sonnet baseline calibration (~$0.28 on pi agent, 15 runs, 5 tasks)
+

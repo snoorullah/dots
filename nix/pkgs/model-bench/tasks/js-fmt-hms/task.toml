@@ -1,0 +1,24 @@
+id = "js-fmt-hms"
+title = "Add Fmt.hms to the overview formatting library"
+repo = "dots"
+base = "9360c7a377d2879c9aa6bf3ec77e8050439fe93a"
+spec = """\
+In home/private_dot_config/quickshell/dots/modules/overview/js/Fmt.js add a function `hms(sec)` directly
+above `hm`. It is a pure function in the style of its neighbours (plain ES5, `function`, `var`, no
+semicolons, no imports) and returns the duration as a clock string:
+  under 1 hour       "<m>:<ss>"       0 -> 0:00, 5 -> 0:05, 125 -> 2:05, 3599 -> 59:59 (minutes NOT zero-padded)
+  1 hour or more     "<h>:<mm>:<ss>"  3600 -> 1:00:00, 3725 -> 1:02:05, 36000 -> 10:00:00
+Hours never roll into days (90000 -> 25:00:00). Fractions are dropped, never rounded (61.9 -> 1:01). Negative,
+NaN, undefined, null and non-finite input (Infinity) give "0:00". A numeric string works like the number
+("125" -> 2:05). Reuse the existing `pad2`. Add a one-line comment above it in the same style as the
+neighbours, with two or three examples. Do not change any other function.
+Edit only that file; create no other files (no scratch files, no tests). Check your work by running
+`node check_fmt_hms.js` from the repository root; do not edit that file.
+"""
+allowed_paths = ["home/private_dot_config/quickshell/dots/modules/overview/js/Fmt.js"]
+forbidden_paths = ["tests/**", "check_*", "home/private_dot_config/quickshell/dots/modules/overview/tst/**"]
+gate = [["node", "check_fmt_hms.js"]]
+max_diff_lines = 16
+timeout_s = 900
+max_turns = 30
+tags = ["javascript", "qml-js", "new-function"]

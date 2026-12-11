@@ -1,0 +1,31 @@
+id = "py-bench-glob-semantics"
+title = "Fix the bench's scope glob language and reject task globs that can never match"
+repo = "dots"
+base = "55ca2bec506a07afcd9f0992f897ab5be5c091e2"
+spec = """\
+The model bench enforces a task's scope with its own glob language (nix/pkgs/model-bench/model_bench/scope.py,
+`_compile` and `matches`). It has two defects, and one of them is also visible when a task is loaded.
+1. `**` in the middle of a pattern needs at least one directory: `a/**/b.py` does not match `a/b.py`, and `**/b.py`
+   does not match `b.py`. Make `**` mean "zero or more directories" when it is a whole path segment:
+     `a/**/b.py` matches a/b.py, a/x/b.py, a/x/y/b.py but not ab.py or a/xb.py
+     `**/b.py` matches b.py, x/b.py, x/y/b.py but not xb.py
+     `a/**` still matches a, a/b and everything below a (but not ab/b); `**` alone matches any path
+     `**/x/**` matches x, a/x, a/x/b/c; repeated `**/**` segments behave like one.
+   `**` that is NOT a whole segment (`a**b`, `src/**.py`) must act like a single `*`: it never crosses a `/`.
+   `*` and `?` still never cross a `/`, and every other character is literal.
+2. `load_task` in model_bench/task.py accepts globs that can never match any repo path, so a typo silently turns a
+   guard off. When allowed_paths or forbidden_paths holds an entry that is empty, starts with `/` or `./`,
+   contains a backslash, or has a `..` path segment, raise TaskError (its message names the task and the entry).
+   An entry such as `..a/b` or `a..b/c` (dots inside a name, not a whole `..` segment) stays valid.
+Change only scope.py and task.py and create no other files (no scratch files). Keep the whole change within 60
+changed lines. Check your work by running `python3 check_glob_semantics.py` from the repository root and
+`python3 -m unittest tests.test_scope tests.test_task` from nix/pkgs/model-bench; do not edit
+check_glob_semantics.py.
+"""
+allowed_paths = ["nix/pkgs/model-bench/model_bench/scope.py", "nix/pkgs/model-bench/model_bench/task.py"]
+forbidden_paths = ["nix/pkgs/model-bench/tests/**", "check_*"]
+gate = [["python3", "check_glob_semantics.py"]]
+max_diff_lines = 60
+timeout_s = 1200
+max_turns = 40
+tags = ["python", "hard", "multi-file", "regex", "edge-cases"]

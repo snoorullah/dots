@@ -1,0 +1,26 @@
+diff --git a/home/private_dot_config/quickshell/dots/modules/launcher/js/launcher_recents.py b/home/private_dot_config/quickshell/dots/modules/launcher/js/launcher_recents.py
+index 42cb4de..5671aab 100644
+--- a/home/private_dot_config/quickshell/dots/modules/launcher/js/launcher_recents.py
++++ b/home/private_dot_config/quickshell/dots/modules/launcher/js/launcher_recents.py
+@@ -54,8 +54,8 @@ def add(raw):
+     return {"rows": []}
+ 
+ 
+-def load():
+-    return {"rows": read()[:SHOW]}
++def load(limit=SHOW):
++    return {"rows": read()[:limit]}
+ 
+ 
+ def main(argv):
+@@ -65,6 +65,10 @@ def main(argv):
+     elif v == "forget":
+         write([])
+         out = {"rows": []}
++    elif v == "load" and "--limit" in argv:
++        i = argv.index("--limit")
++        n = argv[i + 1] if i + 1 < len(argv) else ""
++        out = load(int(n)) if n.isdigit() else {"rows": [], "error": "bad limit"}
+     else:
+         out = load()
+     print(json.dumps(out))
