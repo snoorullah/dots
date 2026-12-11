@@ -17,7 +17,7 @@ The model bench enforces a task's scope with its own glob language (nix/pkgs/mod
    guard off. When allowed_paths or forbidden_paths holds an entry that is empty, starts with `/` or `./`,
    contains a backslash, or has a `..` path segment, raise TaskError (its message names the task and the entry).
    An entry such as `..a/b` or `a..b/c` (dots inside a name, not a whole `..` segment) stays valid.
-Change only scope.py and task.py and create no other files (no scratch files). Keep the whole change within 50
+Change only scope.py and task.py and create no other files (no scratch files). Keep the whole change within 60
 changed lines. Check your work by running `python3 check_glob_semantics.py` from the repository root and
 `python3 -m unittest tests.test_scope tests.test_task` from nix/pkgs/model-bench; do not edit
 check_glob_semantics.py.
@@ -25,7 +25,7 @@ check_glob_semantics.py.
 allowed_paths = ["nix/pkgs/model-bench/model_bench/scope.py", "nix/pkgs/model-bench/model_bench/task.py"]
 forbidden_paths = ["nix/pkgs/model-bench/tests/**", "check_*"]
 gate = [["python3", "check_glob_semantics.py"]]
-max_diff_lines = 50
+max_diff_lines = 60
 timeout_s = 1200
 max_turns = 40
 tags = ["python", "hard", "multi-file", "regex", "edge-cases"]
