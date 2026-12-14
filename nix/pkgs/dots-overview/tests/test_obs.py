@@ -66,7 +66,7 @@ class TestRollup(unittest.TestCase):
         self.assertEqual(loc["tokens"]["fresh"], 4 * (600 + 100))
         self.assertEqual(loc["models"][0]["failures"], 1)
         self.assertEqual((orr["tasks"], orr["usd"]), (1, 0.01))
-        self.assertEqual(r["v"], 1)
+        self.assertEqual(r["v"], 2)
 
     def test_pass_rate_is_null_without_a_gate(self):
         r = self.day([ev(src="pi", gated=False, task="s")])
@@ -131,9 +131,9 @@ class TestRollup(unittest.TestCase):
         self.assertTrue(r["savings"]["isUpperBound"])
         self.assertEqual(r["savings"]["tier"], "sonnet")
 
-    def test_escalations_are_null_and_candidates_counted(self):
+    def test_escalations_say_no_jobs_and_candidates_counted(self):
         r = self.day([], cands=3)
-        self.assertIsNone(r["escalations"])
+        self.assertEqual((r["escalations"]["n"], r["escalations"]["rate"]), (0, None))
         self.assertEqual(r["candidates"]["added"], 3)
 
     def test_no_text_or_paths(self):
@@ -151,16 +151,32 @@ class TestWriter(helpers.Scratch):
     def write(self, events, cd, now=NOW):
         return obs.write_rollups(events, cd, self.P, am.DayMap(), now, self.R, self.od, backfill_days=3)
 
-    def test_backfills_missing_days_and_never_rewrites_a_closed_day(self):
-        y = (datetime.fromtimestamp(NOW) - timedelta(days=1)).strftime("%Y-%m-%d")
+    def test_backfills_missing_days_and_never_rewrites_a_settled_day(self):
+        y = (datetime.fromtimestamp(NOW) - timedelta(days=obs.SETTLE_DAYS)).strftime("%Y-%m-%d")
         cd = {**cdays(y), **cdays(D0)}
         w = self.write([ev(ts=NOW - DAY)], cd)
         self.assertIn(y, w)
         self.assertTrue((self.od / f"{y}.json").exists())
         first = (self.od / f"{y}.json").read_text()
         self.write([ev(ts=NOW - DAY), ev(ts=NOW - DAY, task="more")], cd)
-        self.assertEqual((self.od / f"{y}.json").read_text(), first)            # closed: written once
+        self.assertEqual((self.od / f"{y}.json").read_text(), first)            # settled: written once
         self.assertTrue(json.loads((self.od / f"{D0}.json").read_text())["final"] is False)
+
+    def test_yesterdays_v2_day_is_refreshed_but_a_v1_day_is_never_upgraded(self):
+        y = (datetime.fromtimestamp(NOW) - timedelta(days=1)).strftime("%Y-%m-%d")
+        cd = {**cdays(y), **cdays(D0)}
+        self.write([ev(ts=NOW - DAY)], cd)
+        self.write([ev(ts=NOW - DAY), ev(ts=NOW - DAY, task="more")], cd)
+        self.assertEqual(json.loads((self.od / f"{y}.json").read_text())["routes"]["local"]["tasks"], 2)    # outcomes still arriving
+        (self.od / f"{y}.json").write_text(json.dumps({"v": 1, "day": y}))
+        self.write([ev(ts=NOW - DAY)], cd)
+        self.assertEqual(json.loads((self.od / f"{y}.json").read_text()), {"v": 1, "day": y})
+
+    def test_load_rollups_reads_v1_and_v2_and_skips_the_rest(self):
+        for day, v in (("2026-03-09", 1), ("2026-03-10", 2), ("2026-03-08", 3)):
+            (self.od).mkdir(exist_ok=True)
+            (self.od / f"{day}.json").write_text(json.dumps({"v": v, "day": day}))
+        self.assertEqual([r["day"] for r in obs.load_rollups(self.od)], ["2026-03-09", "2026-03-10"])
 
     def test_today_is_rewritten_and_files_are_0600(self):
         self.write([ev()], cdays())

@@ -21,9 +21,11 @@ from pathlib import Path
 
 from . import agent_metrics as am
 from . import atomic, config, limits
+from . import jobs as jobsmod
 from . import model_metrics as mm
 
-VERSION = 1
+VERSION = 2          # 2: adds `jobs`, `coverage`, a filled `escalations`; load_rollups still reads 1
+SETTLE_DAYS = 2      # a day's job outcomes keep arriving for about a day: v2 days are refreshed until then
 RULES = Path(__file__).resolve().parent / "data" / "obs_rules.json"
 BACKFILL_DAYS = 14
 ROUTES = ("claude", "local", "openrouter")
@@ -109,10 +111,11 @@ def _route_block(evs):
     return out
 
 
-def rollup_day(day, events, claude_days, prices, daymap, now, rules, cands_added=0, limit=None):
+def rollup_day(day, events, claude_days, prices, daymap, now, rules, cands_added=0, limit=None, jobs=None):
     """The one daily record. `claude_days` is agent_metrics.claude_days(cache).
 
-    `limit` is limits.project(): today's real weekly percentage, which replaces the token-count proxy."""
+    `limit` is limits.project(): today's real weekly percentage, which replaces the token-count proxy.
+    `jobs` is jobs.build_jobs(): delegated work with its outcomes; the day keeps the jobs that started on it."""
     today = daymap(now)
     dev = [e for e in events if daymap(e["ts"]) == day]
     off = [e for e in dev if e["offloaded"]]
@@ -151,18 +154,33 @@ def rollup_day(day, events, claude_days, prices, daymap, now, rules, cands_added
               "limitSource": "proxy", "limit": None}
     if day == today and isinstance(limit, dict):
         claude.update({"weekly_fraction": round(limit["pct"] / 100, 6), "capIsProxy": False, "limitSource": "limits", "limit": limit})
+    min_n = rules["minSamples"].get("rates", 20)
+    js = [j for j in (jobs or []) if daymap(j["ts"]) == day]
+    jm = jobsmod.metrics(js, min_n)
+    coverage = {"instrumentation": VERSION, "outcomes": jm["coverage"], "jobFields": jobsmod.rate(sum(1 for j in js if j["explicit"]), len(js), min_n),
+                "limits": claude["limitSource"]}
     return {"v": VERSION, "day": day, "ts": int(now), "final": day < today,
+            "settled": day <= (date.fromisoformat(today) - timedelta(days=SETTLE_DAYS)).isoformat(),
             "routes": {k: routes[k] for k in ROUTES},
             "cheapShare": {"tokens": (cheap_fresh / (cheap_fresh + claude_fresh)) if (cheap_fresh + claude_fresh) else None},
             "claude": claude,
             "savings": sav,
             "bench": {"runs": len(bench), "passed": sum(1 for e in bench if e["ok"])},
             "candidates": {"added": cands_added},
-            "escalations": None}
+            "escalations": jm["escalation"], "jobs": jm, "coverage": coverage}
 
 
-def write_rollups(events, claude_days, prices, daymap, now, rules, outdir, backfill_days=BACKFILL_DAYS, cands_by_day=None, limit=None):
-    """Write today's rollup and any missing day in the last `backfill_days` that has data. Closed days are never rewritten."""
+def _keep_closed(path, day, today):
+    """True when a closed day's file stays as written: a v1 file is never upgraded; a v2 file is refreshed until its outcomes settle."""
+    if day <= (date.fromisoformat(today) - timedelta(days=SETTLE_DAYS)).isoformat():
+        return True
+    doc = atomic.read_json(path)
+    return not (isinstance(doc, dict) and doc.get("v") == VERSION)
+
+
+def write_rollups(events, claude_days, prices, daymap, now, rules, outdir, backfill_days=BACKFILL_DAYS, cands_by_day=None, limit=None, jobs=None):
+    """Write today's rollup and any missing day in the last `backfill_days` that has data. A closed day is written once, except
+    that a v2 day is refreshed for SETTLE_DAYS while its job outcomes arrive."""
     outdir = Path(outdir)
     today = daymap(now)
     t = date.fromisoformat(today)
@@ -171,11 +189,11 @@ def write_rollups(events, claude_days, prices, daymap, now, rules, outdir, backf
     for n in range(backfill_days, -1, -1):
         day = (t - timedelta(days=n)).isoformat()
         path = outdir / f"{day}.json"
-        if day < today and path.exists():
+        if day < today and path.exists() and _keep_closed(path, day, today):
             continue
         if day < today and day not in claude_days and day not in have_events:
             continue
-        doc = rollup_day(day, events, claude_days, prices, daymap, now, rules, (cands_by_day or {}).get(day, 0), limit)
+        doc = rollup_day(day, events, claude_days, prices, daymap, now, rules, (cands_by_day or {}).get(day, 0), limit, jobs)
         atomic.write_json(path, doc)
         wrote.append(day)
     return wrote
@@ -251,6 +269,36 @@ def _window(rolls, first, last):
             "savings": sav, "models": sorted(models.values(), key=lambda x: (-x["tasks"], x["key"]))}
 
 
+def _merge_jobs(rs, min_n):
+    """The `jobs` blocks of the v2 days in `rs` added up (counts, then rates recomputed); None when no day has one."""
+    ds = [r["jobs"] for r in rs if isinstance(r.get("jobs"), dict)]
+    if not ds:
+        return None
+
+    def agg(get):
+        return jobsmod.rate(sum(get(d)["k"] for d in ds), sum(get(d)["n"] for d in ds), min_n)
+
+    def total(get):
+        out = {}
+        for d in ds:
+            for k, v in get(d).items():
+                out[k] = out.get(k, 0) + v
+        return out
+
+    kinds = {}
+    for d in ds:
+        for kind, x in d["byKind"].items():
+            y = kinds.setdefault(kind, {})
+            for k, v in x.items():
+                y[k] = y.get(k, 0) + v
+    out = {"days": len(ds), "jobs": sum(d["jobs"] for d in ds), "dispositions": total(lambda d: d["dispositions"]), "byKind": kinds}
+    for key in ("coverage", "acceptance", "fpy", "editRate", "discardRate", "retryRate", "escalation"):
+        out[key] = agg(lambda d, key=key: d[key])
+    out["routing"] = {"attempts": sum(d["routing"]["attempts"] for d in ds), "auto": sum(d["routing"]["auto"] for d in ds),
+                      "fallback": agg(lambda d: d["routing"]["fallback"]), "byCode": total(lambda d: d["routing"]["byCode"])}
+    return out
+
+
 def _delta(cur, prev):
     return None if cur is None or prev is None else cur - prev
 
@@ -283,6 +331,14 @@ def build_report(rollups, candidates, rules, now):
                      "limit": (latest["claude"].get("limit") if latest and latest["day"] == iso(0) else None)}
     lim = rep["claude"]["limit"]
     rep["candidates"] = {"count": len(candidates), "oldest": candidates[:5]}
+    in_win = lambda lo, hi: [r for r in rollups if lo <= r["day"] <= hi]
+    jcur, jprev = _merge_jobs(in_win(iso(6), iso(0)), rules["minSamples"].get("rates", 20)), _merge_jobs(in_win(iso(13), iso(7)), rules["minSamples"].get("rates", 20))
+    rep["jobs"] = {"cur": jcur, "prev": jprev}
+    rep["escalations"] = jcur["escalation"] if jcur else None
+    cov = [r["coverage"] for r in in_win(iso(6), iso(0)) if isinstance(r.get("coverage"), dict)]
+    rep["coverage"] = ({"instrumentation": VERSION, "days": len(cov), "outcomes": jcur["coverage"], "limits": cov[-1]["limits"],
+                        "jobFields": jobsmod.rate(sum(c["jobFields"]["k"] for c in cov), sum(c["jobFields"]["n"] for c in cov), rules["minSamples"].get("rates", 20))}
+                       if cov and jcur else None)
 
     rep["minSamples"] = rules["minSamples"]
     ms, rs = rules["minSamples"], {r["id"]: r for r in rules["flags"]}
@@ -312,6 +368,14 @@ def build_report(rollups, candidates, rules, now):
             flag("claude_limit_pace", proj=lim["projectedAtReset"], resets=resets)
     elif elapsed >= ms["capDays"] and proj > cap:
         flag("claude_cap_pace", wtd=wtd, proj=proj, cap=cap)
+    if jcur:
+        fb = jcur["routing"]["fallback"]
+        if "gpu_fallback" in rs and fb["n"] >= ms.get("fallback", 10) and fb["rate"] > rs["gpu_fallback"]["threshold"]:
+            flag("gpu_fallback", k=fb["k"], n=fb["n"], pct=fb["rate"] * 100, limit=rs["gpu_fallback"]["threshold"] * 100,
+                 gpu=jcur["routing"]["byCode"].get("gpu_held", 0))
+        cv = jcur["coverage"]
+        if "coverage_low" in rs and cv["n"] >= rs["coverage_low"].get("minN", 5) and cv["rate"] < rs["coverage_low"]["threshold"]:
+            flag("coverage_low", k=cv["k"], n=cv["n"], pct=cv["rate"] * 100)
     for m in cur["models"]:
         if m["failures"] >= rs["model_failures"]["threshold"]:
             flag("model_failures", model=m["key"], n=m["failures"])
@@ -333,6 +397,34 @@ def _arrow(d, pct=False, money=False):
     if money:
         return f"{d:+.4f}"
     return f"{d:+,.0f}"
+
+
+def _rate_cell(r):
+    if not r or r["n"] == 0:
+        return "missing"
+    if not r["enough"]:
+        return f"too few ({r['k']}/{r['n']})"
+    lo, hi = r["ci"]
+    return f"{r['rate'] * 100:.0f}% ({r['k']}/{r['n']}), {lo * 100:.0f}-{hi * 100:.0f}%"
+
+
+def _render_jobs(j):
+    """The delegated-work block of the report; honest about missing data (a rate with too few jobs says so)."""
+    L = ["", "JOBS this week (delegated work)"]
+    if not j:
+        L.append("  no v2 rollup day yet: needs model-bench with job fields")
+        return L
+    d = j["dispositions"]
+    L.append(f"  {j['jobs']} jobs: {d.get('applied', 0)} applied, {d.get('edited', 0)} edited, {d.get('discarded', 0)} discarded,")
+    L.append(f"  {d.get('unknown', 0)} unknown, {d.get('open', 0)} open, {d.get('no_diff', 0)} no diff")
+    for label, key in (("first-pass yield", "fpy"), ("acceptance", "acceptance"), ("edit rate", "editRate"), ("discard rate", "discardRate"),
+                       ("retry rate", "retryRate"), ("escalation", "escalation"), ("outcome coverage", "coverage")):
+        L.append(f"  {label:17s}{_rate_cell(j[key])}")
+    r = j["routing"]
+    L.append(f"  cloud fallback   {_rate_cell(r['fallback'])} auto-routed")
+    if r["byCode"]:
+        L.append("  route causes     " + ", ".join(f"{k} {v}" for k, v in sorted(r["byCode"].items(), key=lambda kv: -kv[1])))
+    return L
 
 
 def render(rep, week=False):
@@ -418,6 +510,7 @@ def render(rep, week=False):
         L.append("MODELS this week     tasks fail   $")
         for m in rep["models"][:12]:
             L.append(f"  {m['key'][:24]:24s}{m['tasks']:4d}{m['failures']:5d}  {m['usd']:.4f}")
+    L.extend(_render_jobs(rep.get("jobs", {}).get("cur")))
     L.append("")
     L.append(f"FLAGS ({len(rep['flags'])})")
     if not rep["flags"]:
@@ -450,7 +543,7 @@ def load_rollups(outdir, days=BACKFILL_DAYS * 2):
     out = []
     for p in sorted(Path(outdir).glob("????-??-??.json"))[-days:]:
         d = atomic.read_json(p)
-        if isinstance(d, dict) and d.get("v") == VERSION:
+        if isinstance(d, dict) and d.get("v") in (1, VERSION):
             out.append(d)
     return out
 
@@ -463,8 +556,13 @@ def _gather(now):
     return (evs, infos), am.claude_days(cache), daymap
 
 
-def main(argv=None, now=None, events=None, claude=None, outdir=None, daymap=None, limit_rows=None):
-    """`events`, `claude`, `outdir`, `daymap`, `limit_rows` let tests inject sources; production reads the real ones."""
+def _job_list(now):
+    bench = mm.BENCH_DIR
+    return jobsmod.build_jobs(jobsmod.read_jsonl(bench / "runs.jsonl"), jobsmod.read_jsonl(bench / "delegate-outcomes.jsonl"), now)
+
+
+def main(argv=None, now=None, events=None, claude=None, outdir=None, daymap=None, limit_rows=None, job_list=None):
+    """`events`, `claude`, `outdir`, `daymap`, `limit_rows`, `job_list` let tests inject sources; production reads the real ones."""
     ap = argparse.ArgumentParser(prog="dots-overview obs")
     sub = ap.add_subparsers(dest="what", required=True)
     sub.add_parser("rollup", help="write today's rollup and any missing recent day")
@@ -477,6 +575,7 @@ def main(argv=None, now=None, events=None, claude=None, outdir=None, daymap=None
     outdir = Path(outdir or obs_dir())
     if events is None:
         events, claude, daymap = _gather(now)
+        job_list = _job_list(now) if job_list is None else job_list
     else:
         daymap = daymap or am.DayMap()
     evs = events[0]
@@ -488,7 +587,7 @@ def main(argv=None, now=None, events=None, claude=None, outdir=None, daymap=None
             by_day[daymap(c.get("ts") or 0)] = by_day.get(daymap(c.get("ts") or 0), 0) + 1
         rows = limits.read_rows(limits.PATH) if limit_rows is None else limit_rows
         wrote = write_rollups(evs, claude or {}, mm.load_prices(), daymap, now, rules, outdir, cands_by_day=by_day,
-                              limit=limits.project(rows, now))
+                              limit=limits.project(rows, now), jobs=job_list)
         if a.what == "rollup":
             print(f"obs rollup: wrote {len(wrote)} day(s) {', '.join(wrote)}; candidates +{added}")
             return 0
