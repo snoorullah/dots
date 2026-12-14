@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import List, Optional
 
 from .bridge import Capture
-from . import SCHEMA_VERSION, delegate as delegatemod, ledger as ledgermod, matrix as mx, paths, preflight, record, remote, replay as replaymod, report as rp, runtime as rtmod, synth, vet as vetmod
+from . import SCHEMA_VERSION, delegate as delegatemod, ledger as ledgermod, matrix as mx, outcomes, paths, preflight, record, remote, replay as replaymod, report as rp, runtime as rtmod, synth, vet as vetmod
 from .runner import Bench
 from .sandbox import Sandbox
 from .task import TaskError, discover, validate_task
@@ -160,6 +160,23 @@ def cmd_run(a, out, probe, sandbox) -> int:
 def cmd_delegate(a, out, probe, sandbox) -> int:
     """One ad-hoc task for the pi agent, in the bench's sandbox, against a local or a cheap cloud cell; a diff comes back."""
     return delegatemod.run(a, out, probe, sandbox, _ledger)
+
+
+def cmd_delegate_result(a, out, probe, sandbox) -> int:
+    """Record what happened to a delegate run's diff; --scan finds applied commits in a repo, --age marks every job still open past AGE_HOURS unknown."""
+    if a.scan:
+        n = outcomes.scan_repo(Path(a.scan).expanduser().resolve(), runs_path=paths.runs_file(), out_path=paths.outcomes_file())
+        out(f"scanned: {n} applied")
+    if a.age:
+        n = outcomes.age_open_jobs(runs_path=paths.runs_file(), out_path=paths.outcomes_file())
+        out(f"aged {n} job(s) to unknown")
+        return 0
+    if a.scan:
+        return 0
+    outcomes.record_result(a.run, a.disposition, runs_path=paths.runs_file(), out_path=paths.outcomes_file(),
+                           commit=a.commit, edited_lines=a.edited_lines, escalated_to=a.escalated_to)
+    out(f"recorded {a.disposition} for {a.run}")
+    return 0
 
 
 def cmd_replay(a, out, probe, sandbox) -> int:
@@ -324,6 +341,16 @@ def main(argv: Optional[List[str]] = None, probe=None, out=print, sandbox=None) 
     g.add_argument("--prompt-file", metavar="FILE")
     p.add_argument("--session", help="the work session the spend counts against (default $MODEL_BENCH_SESSION)")
     p.add_argument("--ledger-path", metavar="FILE", help="the spend ledger (default: the shared one in the state dir)")
+    p.add_argument("--task-ref", metavar="REF", help="the ticket or task this job is for (an id only, [A-Za-z0-9:_.#-], 64 at most); recorded for the observability rollup")
+    p.add_argument("--task-kind", choices=record.TASK_KINDS, help="what kind of job this is; recorded for the observability rollup")
+    p = sub.add_parser("delegate-result", help="record what happened to a delegate run's diff: applied, edited or discarded; --age marks stale open jobs unknown")
+    p.add_argument("run", nargs="?", help="the delegate run's id")
+    p.add_argument("disposition", nargs="?", choices=["applied", "edited", "discarded"])
+    p.add_argument("--commit", metavar="SHA", help="the commit the change landed as")
+    p.add_argument("--edited-lines", type=int, metavar="N", help="how many lines changed when the diff was edited before applying")
+    p.add_argument("--escalated-to", metavar="MODEL", help="the model the job was escalated to")
+    p.add_argument("--age", action="store_true", help=f"mark every delegate run still waiting for a verdict after {outcomes.AGE_HOURS}h as unknown")
+    p.add_argument("--scan", metavar="REPO", help="scan a git repository's history for commits carrying a delegate diff (trailer or patch-id) and record them applied")
     p = sub.add_parser("synth-bodies", help="write a numbered series of pi-shaped request bodies from a public task's spec, for replay (no model, no network)")
     p.add_argument("--out", required=True, metavar="DIR", help="an empty or new directory; it is marked as a public capture")
     p.add_argument("--task", help="a PUBLIC task id: its spec is the user prompt (a private task is refused)")
@@ -342,11 +369,13 @@ def main(argv: Optional[List[str]] = None, probe=None, out=print, sandbox=None) 
     a = ap.parse_args(argv)
     if a.cmd == "ledger" and a.action == "clear-halt" and not a.why:
         ap.error("clear-halt needs --why: the reason goes on record")
+    if a.cmd == "delegate-result" and not a.age and not a.scan and (not a.run or not a.disposition):
+        ap.error("delegate-result needs RUN_ID and a disposition (applied, edited, discarded), or --age, or --scan REPO")
     if probe is None:
         probe = preflight.SysProbe()
     sandbox = sandbox or Sandbox()
     try:
-        return {"preflight": cmd_preflight, "validate": cmd_validate, "vet": cmd_vet, "run": cmd_run, "report": cmd_report, "ledger": cmd_ledger, "replay": cmd_replay, "synth-bodies": cmd_synth, "delegate": cmd_delegate}[a.cmd](a, out, probe, sandbox)
-    except (TaskError, delegatemod.DelegateError, mx.MatrixError, record.RecordError, ledgermod.LedgerError) as e:
+        return {"preflight": cmd_preflight, "validate": cmd_validate, "vet": cmd_vet, "run": cmd_run, "report": cmd_report, "ledger": cmd_ledger, "replay": cmd_replay, "synth-bodies": cmd_synth, "delegate": cmd_delegate, "delegate-result": cmd_delegate_result}[a.cmd](a, out, probe, sandbox)
+    except (TaskError, delegatemod.DelegateError, mx.MatrixError, record.RecordError, ledgermod.LedgerError, outcomes.OutcomeError) as e:
         out(f"error: {e}")
         return 2

@@ -15,11 +15,12 @@ import hashlib
 import json
 import os
 import shlex
+import time
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import List, Optional
 
-from . import gitutil, matrix as mx, paths, preflight, record, runtime as rtmod
+from . import gitutil, ledger as ledgermod, matrix as mx, paths, preflight, record, runtime as rtmod
 from .matrix import Lane
 from .runner import Bench
 
@@ -256,10 +257,46 @@ def summary(rec: dict, repo: Path, cell: mx.Cell) -> List[str]:
     return out
 
 
+def route_code(why: str) -> str:
+    """The free-text `route_reason` as one code of record.ROUTE_CODES; first match wins."""
+    for test, code in ((lambda s: s.startswith("chosen"), "chosen"),
+                       (lambda s: s.startswith("the local preflight passes"), "local_ok"),
+                       (lambda s: s.startswith("local attempt"), "local_failed"),
+                       (lambda s: s.startswith("no local cell"), "no_local_cell"),
+                       (lambda s: "foreign GPU process" in s or "already serving another model" in s, "gpu_held"),
+                       (lambda s: "load average" in s, "load_avg"),
+                       (lambda s: "not enough RAM" in s, "ram"),
+                       (lambda s: "model disk" in s, "disk"),
+                       (lambda s: "ollama is not answering" in s or "/api/ps is unreadable" in s, "ollama_down"),
+                       (lambda s: "sandbox unusable" in s, "sandbox")):
+        if test(why):
+            return code
+    return "other"
+
+
+@dataclass
+class Job:
+    """What every attempt of one `delegate` call shares: written into each run record (record.py `_job_problems`)."""
+    job_id: str
+    t0: float
+    task_ref: Optional[str] = None
+    task_kind: Optional[str] = None
+    attempt: int = 0
+
+    def meta(self, why: str, sess: Optional[str]) -> dict:
+        self.attempt += 1
+        m = {"job_id": self.job_id, "attempt": self.attempt, "queue_wait_s": round(time.monotonic() - self.t0, 2), "route_reason_code": route_code(why)}
+        for k, v in (("sess", sess if sess != ledgermod.UNATTRIBUTED else None), ("task_ref", self.task_ref), ("task_kind", self.task_kind)):
+            if v:
+                m[k] = v
+        return m
+
+
 def attempt(bench, cell: mx.Cell, task: DelegateTask, routed: str, why: str, repo: Path, out, retry_of: Optional[str] = None,
-            override: str = "none") -> dict:
+            override: str = "none", job: Optional[Job] = None) -> dict:
     bench.delegate_meta = {"routed": routed, "route_reason": why, "reserve_override": override, **({"retry_of": retry_of} if retry_of else {}),
-                           **({"requested_model": bench.requested_model} if bench.requested_model else {})}
+                           **({"requested_model": bench.requested_model} if bench.requested_model else {}),
+                           **(job.meta(why, bench.session) if job else {})}
     (rec,) = bench.run_cell(cell, [task], 1)
     for line in summary(rec, repo, cell):
         out(line)
@@ -267,6 +304,7 @@ def attempt(bench, cell: mx.Cell, task: DelegateTask, routed: str, why: str, rep
 
 
 def run(a, out, probe, sandbox, ledger_for) -> int:
+    t0 = time.monotonic()
     prompt = read_prompt(a)
     repo = Path(a.repo).expanduser().resolve()
     if not repo.is_dir():
@@ -303,6 +341,10 @@ def run(a, out, probe, sandbox, ledger_for) -> int:
         o = reserve_override(c, a.claude_limit_reached)
         override = o if o != "none" else override
     task = DelegateTask(prompt, repo, base, a.max_turns, a.timeout, parse_gates(a.gate))
+    task_ref, task_kind = getattr(a, "task_ref", None), getattr(a, "task_kind", None)
+    if task_ref is not None and not record.TASK_REF.fullmatch(task_ref):
+        raise DelegateError("--task-ref must be 1-64 characters of [A-Za-z0-9:_.#-]")
+    job = Job("job-" + record.new_run_id(), t0, task_ref, task_kind)
     if gitutil.git(["status", "--porcelain", "--untracked-files=no"], repo, check=False).stdout.strip():
         out(f"WARNING  {repo} has uncommitted changes: the agent works on a clone of {base[:12]}, so it does not see them")
     led, explicit = ledger_for(a, out)
@@ -312,11 +354,11 @@ def run(a, out, probe, sandbox, ledger_for) -> int:
     if not auto:
         rec = attempt(bench, cell, task, "local" if cell.lane is None else "cloud",
                       f"chosen: {'--cell ' + a.cell if a.cell else '--tier ' + a.tier}" + (f" ({cnote})" if not a.cell and a.tier == "cloud" and cnote else ""), repo, out,
-                      override=override)
+                      override=override, job=job)
     else:
         why = [f"no local cell: {local}"] if isinstance(local, str) else local_reasons(m, local, probe, sandbox)
         if not why:
-            rec = attempt(bench, local, task, "local", "the local preflight passes now", repo, out, override=override)
+            rec = attempt(bench, local, task, "local", "the local preflight passes now", repo, out, override=override, job=job)
             st = rec["outcome"]["status"]
             if st in ("refused", "infra_error") and not bench.halted:      # nothing was measured: the cloud cell gets the one retry
                 why = [f"local attempt {rec['run_id']} was {st}: " + "; ".join(rec["preflight"]["reasons"] or [rec["outcome"].get("reason", "no reason recorded")])
@@ -324,11 +366,11 @@ def run(a, out, probe, sandbox, ledger_for) -> int:
                 if isinstance(cloud, str):
                     out(f"no cloud cell to retry on: {cloud}")
                 else:
-                    rec = attempt(bench, cloud, task, "cloud", why[0], repo, out, retry_of=rec["run_id"], override=override)
+                    rec = attempt(bench, cloud, task, "cloud", why[0], repo, out, retry_of=rec["run_id"], override=override, job=job)
         elif isinstance(cloud, str):
             raise DelegateError(f"the local cell cannot run now ({'; '.join(why)}) and there is no cloud cell: {cloud}")
         else:
-            rec = attempt(bench, cloud, task, "cloud", "local preflight fails now: " + "; ".join(why) + (f" ({cnote})" if cnote else ""), repo, out, override=override)
+            rec = attempt(bench, cloud, task, "cloud", "local preflight fails now: " + "; ".join(why) + (f" ({cnote})" if cnote else ""), repo, out, override=override, job=job)
     if bench.halted:
         out(f"HALT: {bench.halted}")
         return 4

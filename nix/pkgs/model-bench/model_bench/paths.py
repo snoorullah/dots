@@ -20,6 +20,10 @@ def runs_file() -> Path:
     return state_dir() / "runs.jsonl"
 
 
+def outcomes_file() -> Path:
+    return state_dir() / "delegate-outcomes.jsonl"
+
+
 def run_dir(run_id: str) -> Path:
     return state_dir() / "runs" / run_id
 

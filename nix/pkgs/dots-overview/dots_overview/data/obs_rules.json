@@ -3,7 +3,7 @@
   "note": "Flag rules for `dots-overview obs report`. Thresholds, wording and the next action live here; obs.py only evaluates them.",
   "claudeWeeklyCapFresh": 120000000,
   "freshNote": "fresh = input + output + cache-write tokens (cache reads left out). The week is the ISO week, Monday to Sunday.",
-  "minSamples": {"passRate": 20, "costPerTask": 20, "cheapShare": 20, "capDays": 2},
+  "minSamples": {"passRate": 20, "costPerTask": 20, "cheapShare": 20, "capDays": 2, "rates": 20, "fallback": 10},
   "flags": [
     {"id": "pass_rate_down", "threshold": 5,
      "text": "Gated pass rate fell {delta:.1f} points ({prev:.0f}% to {cur:.0f}%).",
@@ -26,6 +26,12 @@
     {"id": "model_failures", "threshold": 3,
      "text": "{model} had {n} failed runs this week.",
      "action": "Bench {model} on its failing prompts, or move that work to a stronger model."},
+    {"id": "gpu_fallback", "threshold": 0.30,
+     "text": "{k} of {n} auto-routed delegates fell back to the cloud ({pct:.0f}%, limit {limit:.0f}%); the GPU was held in {gpu} of them.",
+     "action": "Unload the other Ollama model before delegating, or give delegate a GPU lease; run heavy jobs off-peak."},
+    {"id": "coverage_low", "threshold": 0.80, "minN": 5,
+     "text": "Only {k} of {n} delegate diffs older than a day have a recorded outcome ({pct:.0f}%).",
+     "action": "Run `model-bench delegate-result --scan REPO` and `--age`, or record each diff with `delegate-result RUN applied|edited|discarded`."},
     {"id": "candidates_waiting",
      "text": "{n} failed delegate runs are waiting to become bench tasks.",
      "action": "Review the oldest in candidates.jsonl and add them as bench tasks."}

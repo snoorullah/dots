@@ -6,6 +6,7 @@ validate_record rejects null anywhere, so no code path can write "unknown" as a 
 import fcntl
 import json
 import os
+import re
 import secrets
 import time
 from pathlib import Path
@@ -14,6 +15,9 @@ from typing import List
 from . import SCHEMA_VERSION
 
 STATUSES = ("pass", "fail_gate", "fail_scope", "timeout", "agent_error", "infra_error", "refused")
+ROUTE_CODES = ("chosen", "local_ok", "gpu_held", "load_avg", "ram", "disk", "ollama_down", "no_local_cell", "local_failed", "sandbox", "other")
+TASK_KINDS = ("fix", "test", "refactor", "boilerplate", "docs", "summary", "other")
+TASK_REF = re.compile(r"[A-Za-z0-9:_.#-]{1,64}")
 TOP = ("v", "run_id", "ts", "task_id", "task_hash", "base", "stack", "env", "preflight", "outcome", "metrics", "artifacts")
 
 
@@ -34,6 +38,30 @@ def _nulls(o, path=""):
     elif isinstance(o, list):
         for i, v in enumerate(o):
             yield from _nulls(v, f"{path}[{i}]")
+
+
+def _num(v) -> bool:
+    return isinstance(v, (int, float)) and not isinstance(v, bool) and v >= 0
+
+
+def _job_problems(r: dict) -> List[str]:
+    """The job fields of a delegate record are optional (old rows lack them) but typed when present."""
+    bad = []
+    if "job_id" in r and not (isinstance(r["job_id"], str) and r["job_id"]):
+        bad.append("job_id must be a non-empty string")
+    if "attempt" in r and not (isinstance(r["attempt"], int) and not isinstance(r["attempt"], bool) and r["attempt"] >= 1):
+        bad.append("attempt must be an int >= 1")
+    if "sess" in r and not isinstance(r["sess"], str):
+        bad.append("sess must be a string")
+    if "queue_wait_s" in r and not _num(r["queue_wait_s"]):
+        bad.append("queue_wait_s must be a non-negative number")
+    if "route_reason_code" in r and r["route_reason_code"] not in ROUTE_CODES:
+        bad.append(f"route_reason_code must be one of {ROUTE_CODES}")
+    if "task_kind" in r and r["task_kind"] not in TASK_KINDS:
+        bad.append(f"task_kind must be one of {TASK_KINDS}")
+    if "task_ref" in r and not (isinstance(r["task_ref"], str) and TASK_REF.fullmatch(r["task_ref"])):
+        bad.append("task_ref must match [A-Za-z0-9:_.#-]{1,64}")
+    return bad
 
 
 def validate_record(r: dict) -> None:
@@ -71,6 +99,8 @@ def validate_record(r: dict) -> None:
             problems.append("stack.vet needs ok (bool), findings (list of strings) and sha256")
         elif vet["ok"] == bool(vet["findings"]):
             problems.append("stack.vet.ok must be true exactly when findings is empty")
+    if r.get("kind") == "delegate":
+        problems.extend(_job_problems(r))
     o, pf = r["outcome"], r["preflight"]
     st = o.get("status")
     if st not in STATUSES:
