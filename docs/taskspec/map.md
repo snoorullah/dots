@@ -43,6 +43,7 @@ Acceptance: it flags today's 7 failed delegate specs as unfit and passes a rewri
 ## Decisions so far
 
 <!-- one line per resolved ticket: [title](issues/NN-slug.md): gist -->
+- [Which controlled languages and fixed vocabularies exist across disciplines?](issues/20-controlled-languages.md): 41 systems; three layers recur (closed word list, clause templates, deterministic checker), growth gated by a human approver. Borrow: RFC 2119 verbs, STE dictionary + "use X", EARS templates, a register with stable IDs. Detail: research/20-controlled-languages.md
 
 ## Not yet specified
 
