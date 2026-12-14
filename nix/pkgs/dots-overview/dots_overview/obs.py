@@ -20,7 +20,7 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 
 from . import agent_metrics as am
-from . import atomic, config
+from . import atomic, config, limits
 from . import model_metrics as mm
 
 VERSION = 1
@@ -109,8 +109,10 @@ def _route_block(evs):
     return out
 
 
-def rollup_day(day, events, claude_days, prices, daymap, now, rules, cands_added=0):
-    """The one daily record. `claude_days` is agent_metrics.claude_days(cache)."""
+def rollup_day(day, events, claude_days, prices, daymap, now, rules, cands_added=0, limit=None):
+    """The one daily record. `claude_days` is agent_metrics.claude_days(cache).
+
+    `limit` is limits.project(): today's real weekly percentage, which replaces the token-count proxy."""
     today = daymap(now)
     dev = [e for e in events if daymap(e["ts"]) == day]
     off = [e for e in dev if e["offloaded"]]
@@ -144,18 +146,22 @@ def rollup_day(day, events, claude_days, prices, daymap, now, rules, cands_added
     bench = [e for e in dev if not e["offloaded"]]
     sav = mm.savings_tally(mm.countable(dev), prices["perMTok"])
     sav.update({"tier": prices["tier"], "isEstimate": True, "isUpperBound": True})
+    claude = {"freshTokens": claude_fresh, "weekFreshToDate": wtd, "weekCap": rules["claudeWeeklyCapFresh"],
+              "weekly_fraction": round(wtd / rules["claudeWeeklyCapFresh"], 6), "capIsProxy": True,
+              "limitSource": "proxy", "limit": None}
+    if day == today and isinstance(limit, dict):
+        claude.update({"weekly_fraction": round(limit["pct"] / 100, 6), "capIsProxy": False, "limitSource": "limits", "limit": limit})
     return {"v": VERSION, "day": day, "ts": int(now), "final": day < today,
             "routes": {k: routes[k] for k in ROUTES},
             "cheapShare": {"tokens": (cheap_fresh / (cheap_fresh + claude_fresh)) if (cheap_fresh + claude_fresh) else None},
-            "claude": {"freshTokens": claude_fresh, "weekFreshToDate": wtd, "weekCap": rules["claudeWeeklyCapFresh"],
-                       "weekly_fraction": round(wtd / rules["claudeWeeklyCapFresh"], 6), "capIsProxy": True},
+            "claude": claude,
             "savings": sav,
             "bench": {"runs": len(bench), "passed": sum(1 for e in bench if e["ok"])},
             "candidates": {"added": cands_added},
             "escalations": None}
 
 
-def write_rollups(events, claude_days, prices, daymap, now, rules, outdir, backfill_days=BACKFILL_DAYS, cands_by_day=None):
+def write_rollups(events, claude_days, prices, daymap, now, rules, outdir, backfill_days=BACKFILL_DAYS, cands_by_day=None, limit=None):
     """Write today's rollup and any missing day in the last `backfill_days` that has data. Closed days are never rewritten."""
     outdir = Path(outdir)
     today = daymap(now)
@@ -169,7 +175,7 @@ def write_rollups(events, claude_days, prices, daymap, now, rules, outdir, backf
             continue
         if day < today and day not in claude_days and day not in have_events:
             continue
-        doc = rollup_day(day, events, claude_days, prices, daymap, now, rules, (cands_by_day or {}).get(day, 0))
+        doc = rollup_day(day, events, claude_days, prices, daymap, now, rules, (cands_by_day or {}).get(day, 0), limit)
         atomic.write_json(path, doc)
         wrote.append(day)
     return wrote
@@ -273,7 +279,9 @@ def build_report(rollups, candidates, rules, now):
     wtd = latest["claude"]["weekFreshToDate"] if latest and latest["day"] == iso(0) else 0
     proj = int(round(wtd / elapsed * 7)) if elapsed else 0
     rep["claude"] = {"weekFreshToDate": wtd, "projectedWeek": proj, "cap": cap, "daysElapsed": elapsed,
-                     "weeklyFraction": round(wtd / cap, 6) if cap else 0.0}
+                     "weeklyFraction": round(wtd / cap, 6) if cap else 0.0,
+                     "limit": (latest["claude"].get("limit") if latest and latest["day"] == iso(0) else None)}
+    lim = rep["claude"]["limit"]
     rep["candidates"] = {"count": len(candidates), "oldest": candidates[:5]}
 
     rep["minSamples"] = rules["minSamples"]
@@ -295,7 +303,14 @@ def build_report(rollups, candidates, rules, now):
     cs, ps = cur["cheapShareTokens"], prev["cheapShareTokens"]
     if cs is not None and ps is not None and cur["cheapTasks"] >= ms["cheapShare"] and cs <= ps and cs < rs["cheap_share_flat"]["ceiling"]:
         flag("cheap_share_flat", prev=ps * 100, cur=cs * 100)
-    if elapsed >= ms["capDays"] and proj > cap:
+    if lim:
+        resets = datetime.fromtimestamp(lim["resetsAt"]).strftime("%a %H:%M")
+        if "claude_limit_level" in rs and lim["pct"] >= min(rs["claude_limit_level"]["levels"]):
+            level = max(v for v in rs["claude_limit_level"]["levels"] if lim["pct"] >= v)
+            flag("claude_limit_level", pct=lim["pct"], level=level, resets=resets)
+        if "claude_limit_pace" in rs and lim["projectedAtReset"] >= 100 and lim["pct"] < 95:
+            flag("claude_limit_pace", proj=lim["projectedAtReset"], resets=resets)
+    elif elapsed >= ms["capDays"] and proj > cap:
         flag("claude_cap_pace", wtd=wtd, proj=proj, cap=cap)
     for m in cur["models"]:
         if m["failures"] >= rs["model_failures"]["threshold"]:
@@ -390,8 +405,14 @@ def render(rep, week=False):
 
     c = rep["claude"]
     L.append("")
-    L.append(f"Claude week: {c['weekFreshToDate']:,} fresh so far")
-    L.append(f"  on course for {c['projectedWeek']:,} of {c['cap']:,}")
+    lim = c.get("limit")
+    if lim:
+        L.append(f"Claude week: {lim['pct']:.0f}% of the weekly limit (real), resets "
+                 f"{datetime.fromtimestamp(lim['resetsAt']).strftime('%a %H:%M')}")
+        L.append(f"  on course for {lim['projectedAtReset']:.0f}% at reset")
+    else:
+        L.append(f"Claude week: {c['weekFreshToDate']:,} fresh so far (proxy)")
+        L.append(f"  on course for {c['projectedWeek']:,} of {c['cap']:,}")
     if week and rep["models"]:
         L.append("")
         L.append("MODELS this week     tasks fail   $")
@@ -442,8 +463,8 @@ def _gather(now):
     return (evs, infos), am.claude_days(cache), daymap
 
 
-def main(argv=None, now=None, events=None, claude=None, outdir=None, daymap=None):
-    """`events`, `claude`, `outdir`, `daymap` let tests inject sources; production reads the real ones."""
+def main(argv=None, now=None, events=None, claude=None, outdir=None, daymap=None, limit_rows=None):
+    """`events`, `claude`, `outdir`, `daymap`, `limit_rows` let tests inject sources; production reads the real ones."""
     ap = argparse.ArgumentParser(prog="dots-overview obs")
     sub = ap.add_subparsers(dest="what", required=True)
     sub.add_parser("rollup", help="write today's rollup and any missing recent day")
@@ -465,7 +486,9 @@ def main(argv=None, now=None, events=None, claude=None, outdir=None, daymap=None
         by_day = {}
         for c in read_candidates(outdir / "candidates.jsonl"):
             by_day[daymap(c.get("ts") or 0)] = by_day.get(daymap(c.get("ts") or 0), 0) + 1
-        wrote = write_rollups(evs, claude or {}, mm.load_prices(), daymap, now, rules, outdir, cands_by_day=by_day)
+        rows = limits.read_rows(limits.PATH) if limit_rows is None else limit_rows
+        wrote = write_rollups(evs, claude or {}, mm.load_prices(), daymap, now, rules, outdir, cands_by_day=by_day,
+                              limit=limits.project(rows, now))
         if a.what == "rollup":
             print(f"obs rollup: wrote {len(wrote)} day(s) {', '.join(wrote)}; candidates +{added}")
             return 0

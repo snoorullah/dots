@@ -353,6 +353,67 @@ class TestMain(helpers.Scratch):
         self.assertIn("savings", j)
 
 
+class TestRealLimit(unittest.TestCase):
+    P = mm.load_prices()
+    R = obs.load_rules()
+    RESETS = NOW + 3 * DAY
+
+    def lim(self, pct=61.0, proj=88.0):
+        return {"pct": pct, "resetsAt": self.RESETS, "projectedAtReset": proj, "sampleTs": NOW - 60, "source": "limits"}
+
+    def report(self, pct=72.0, proj=88.0):
+        cur = week(D0, local_tasks=1)
+        cur[0] = roll(D0, local_tasks=1, wtd=60_000_000)         # the proxy alone would raise claude_cap_pace
+        cur[0]["claude"]["limit"] = self.lim(pct, proj)
+        return obs.build_report(cur + week("2026-03-04", local_tasks=1), [], self.R, NOW)
+
+    def test_rollup_uses_the_real_fraction_for_today_only(self):
+        r = obs.rollup_day(D0, [], cdays(), self.P, am.DayMap(), NOW, self.R, limit=self.lim())
+        self.assertEqual(r["claude"]["weekly_fraction"], 0.61)
+        self.assertIs(r["claude"]["capIsProxy"], False)
+        self.assertEqual(r["claude"]["limitSource"], "limits")
+        self.assertEqual(r["claude"]["limit"]["pct"], 61.0)
+        old = obs.rollup_day("2026-03-10", [], cdays("2026-03-10"), self.P, am.DayMap(), NOW, self.R, limit=self.lim())
+        self.assertIs(old["claude"]["capIsProxy"], True)
+        self.assertEqual((old["claude"]["limitSource"], old["claude"]["limit"]), ("proxy", None))
+
+    def test_rollup_without_a_limit_keeps_the_proxy(self):
+        r = obs.rollup_day(D0, [], cdays(), self.P, am.DayMap(), NOW, self.R)
+        self.assertIs(r["claude"]["capIsProxy"], True)
+        self.assertEqual((r["claude"]["limitSource"], r["claude"]["limit"]), ("proxy", None))
+
+    def test_level_flag_replaces_the_proxy_flag(self):
+        f = {x["id"]: x for x in self.report(72.0)["flags"]}
+        self.assertIn("claude_limit_level", f)
+        self.assertIn("past 70%", f["claude_limit_level"]["text"])
+        self.assertNotIn("claude_cap_pace", f)
+        self.assertNotIn("claude_limit_pace", f)
+        f = {x["id"]: x for x in self.report(96.0)["flags"]}
+        self.assertIn("past 95%", f["claude_limit_level"]["text"])
+        self.assertNotIn("claude_limit_level", {x["id"] for x in self.report(69.0)["flags"]})
+
+    def test_pace_flag_needs_a_projection_of_100_and_pct_under_95(self):
+        f = {x["id"] for x in self.report(60.0, 104.0)["flags"]}
+        self.assertIn("claude_limit_pace", f)
+        self.assertNotIn("claude_limit_pace", {x["id"] for x in self.report(96.0, 104.0)["flags"]})
+
+    def test_render_says_real_or_proxy(self):
+        txt = obs.render(self.report(61.0, 88.0))
+        self.assertIn("(real)", txt)
+        self.assertIn("on course for 88% at reset", txt)
+        self.assertLessEqual(max(len(l) for l in txt.splitlines()), 78)
+        cur = week(D0, local_tasks=1)
+        self.assertIn("(proxy)", obs.render(obs.build_report(cur + week("2026-03-04", local_tasks=1), [], self.R, NOW)))
+
+    def test_main_reads_injected_limit_rows(self):
+        import tempfile
+        out = Path(tempfile.mkdtemp())
+        rows = [{"ts": NOW - 60, "sess": "s", "model": "m", "five_hour": None, "seven_day": {"pct": 40.0, "resets_at": self.RESETS}}]
+        self.assertEqual(obs.main(["rollup"], now=NOW, events=([ev()], {}), claude=cdays(), outdir=out, limit_rows=rows), 0)
+        j = json.loads((out / f"{D0}.json").read_text())
+        self.assertEqual(j["claude"]["weekly_fraction"], 0.4)
+
+
 class TestUnits(unittest.TestCase):
     U = Path(__file__).resolve().parents[4] / "home/private_dot_config/systemd/private_user"
 
