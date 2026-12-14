@@ -10,7 +10,9 @@ import fcntl
 import json
 import os
 import re
+import shutil
 import subprocess
+import tempfile
 import time
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
@@ -21,7 +23,8 @@ DISPOSITIONS = ("applied", "edited", "discarded", "unknown")
 BYS = ("cli", "scan", "age")
 AGE_HOURS = 24
 SCAN_COMMITS = 500
-DELEGATED_BY = re.compile(r"^Delegated-by:\s*model-bench\s+(\S+)", re.MULTILINE)
+DELEGATED_BY = re.compile(r"Delegated-by:\s*model-bench\s+([0-9]{8}T[0-9]{6}Z-[0-9a-f]{8})(?:\s+\(\S+\))?")
+SHA = re.compile(r"[0-9a-f]{40}|[0-9a-f]{64}")
 REQUIRED = ("v", "run_id", "job_id", "disposition", "ts", "by")
 PATCH_SHA = re.compile(r"[0-9a-fA-F]{40}|[0-9a-fA-F]{64}")
 COMMIT = re.compile(r"[0-9a-fA-F]{7,64}")
@@ -121,13 +124,8 @@ def patch_id(diff_path: Path) -> Optional[str]:
         return None
     if not data:
         return None
-    try:
-        r = subprocess.run(["git", "patch-id", "--stable"], input=data, capture_output=True, timeout=20)
-    except (OSError, subprocess.TimeoutExpired):
-        return None
-    if r.returncode != 0:
-        return None
-    tokens = r.stdout.decode(errors="replace").split()
+    out = _git(["git", "patch-id", "--stable"], input=data)
+    tokens = (out or b"").decode(errors="replace").split()
     return tokens[0] if tokens else None
 
 
@@ -176,68 +174,88 @@ def record_result(run_id: str, disposition: str, *, runs_path: Path, out_path: P
     return row
 
 
+def _clean_env() -> Dict[str, str]:
+    """A git environment that reads no repo-external config: no system or global file, an empty HOME."""
+    home = tempfile.mkdtemp(prefix="mb-git-home.")
+    env = {"PATH": os.environ.get("PATH", "/usr/bin:/bin"), "HOME": home, "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": "/dev/null",
+           "GIT_TERMINAL_PROMPT": "0", "LC_ALL": "C"}
+    return env
+
+
 def _git(argv: List[str], input: Optional[bytes] = None) -> Optional[bytes]:
-    """Run git, never through a shell; stdout bytes on success, None on any failure (missing repo, timeout, non-zero exit)."""
+    """Run git, never through a shell, in a clean environment; stdout bytes on success, None on any failure."""
+    env = _clean_env()
     try:
-        r = subprocess.run(argv, capture_output=True, timeout=30, input=input)
+        r = subprocess.run(argv, capture_output=True, timeout=30, input=input, env=env)
     except (OSError, subprocess.TimeoutExpired):
         return None
+    finally:
+        shutil.rmtree(env["HOME"], ignore_errors=True)
     return r.stdout if r.returncode == 0 else None
 
 
-def commit_signals(repo: Path, since_ts: int) -> Tuple[Dict[str, str], Dict[str, str]]:
-    """(by_trailer, by_patch_id): run_id -> commit sha from trailers; patch-id -> commit sha."""
+def commit_signals(repo: Path, since_ts: int) -> Tuple[Dict[str, str], Dict[str, str], Dict[str, str]]:
+    """(by_trailer, by_patch, commit_pid): run_id -> commit sha from the final trailer block; patch-id -> commit sha; commit sha -> its own patch-id.
+
+    Only the first-parent history of the current branch. One git call per commit, so no byte in a commit message can
+    forge a record boundary; textconv and external diff drivers are off, and the git environment is clean."""
     by_trailer: Dict[str, str] = {}
     by_patch: Dict[str, str] = {}
-    log = _git(["git", "-C", str(repo), "log", "-n", str(SCAN_COMMITS), f"--since=@{since_ts}", "--format=%H%x1f%B%x1e"])
-    if log is not None:
-        for rec in log.decode(errors="replace").split("\x1e"):
-            if not rec.strip():
-                continue
-            parts = rec.split("\x1f", 1)
-            if len(parts) != 2:
-                continue
-            sha, body = parts[0].strip(), parts[1]
-            m = DELEGATED_BY.search(body)
+    commit_pid: Dict[str, str] = {}
+    log = _git(["git", "-C", str(repo), "log", "--first-parent", "-n", str(SCAN_COMMITS), f"--since=@{since_ts}", "--format=%H"])
+    for sha in (log or b"").decode(errors="replace").split():
+        if not SHA.fullmatch(sha):
+            continue
+        body = _git(["git", "-C", str(repo), "log", "-1", "--format=%B", sha])
+        trailers = _git(["git", "interpret-trailers", "--parse"], input=body) if body is not None else None
+        for line in (trailers or b"").decode(errors="replace").splitlines():
+            m = DELEGATED_BY.fullmatch(line.strip())
             if m:
                 by_trailer[m.group(1)] = sha
-    patch_log = _git(["git", "-C", str(repo), "log", "-n", str(SCAN_COMMITS), f"--since=@{since_ts}", "-p", "--format=%H"])
-    if patch_log is not None:
-        ids = _git(["git", "patch-id", "--stable"], input=patch_log)
-        if ids is not None:
-            for line in ids.decode(errors="replace").splitlines():
-                tok = line.split()
-                if len(tok) >= 2 and tok[0] not in by_patch:      # first seen wins
-                    by_patch[tok[0]] = tok[1]
-    return by_trailer, by_patch
+        patch = _git(["git", "-C", str(repo), "diff-tree", "-p", "--root", "--no-ext-diff", "--no-textconv", sha])
+        ids = _git(["git", "patch-id", "--stable"], input=patch) if patch else None
+        tok = (ids or b"").decode(errors="replace").split()
+        if len(tok) >= 2 and PATCH_SHA.fullmatch(tok[0]):
+            commit_pid[sha] = tok[0]
+            by_patch.setdefault(tok[0], sha)
+    return by_trailer, by_patch, commit_pid
 
 
 def scan_repo(repo: Path, *, runs_path: Path, out_path: Path, now: Optional[float] = None) -> int:
-    """Append an `applied` row (by="scan") for every open job whose diff shows up in `repo`'s history; returns how many."""
+    """Append an outcome row (by="scan") for every open job whose diff shows up in `repo`'s history; returns how many.
+
+    A trailer is a hint, not proof: the trailer's commit counts as `applied` only when its own patch-id equals the run's diff,
+    else the job was `edited`. A commit with no trailer but the same patch-id is `applied`."""
     recorded = latest_by_run(read_outcomes(out_path))
     open_jobs = [r for r in delegate_runs(runs_path) if needs_outcome(r) and r.get("run_id") not in recorded]
     if not open_jobs:
         return 0
     stamps = [t for t in (run_ts(r) for r in open_jobs) if t is not None]
     since_ts = min(stamps) - 3600 if stamps else 0
-    by_trailer, by_patch = commit_signals(repo, since_ts)
+    by_trailer, by_patch, commit_pid = commit_signals(repo, since_ts)
     n = 0
     for run in open_jobs:
         rid = run["run_id"]
-        commit = by_trailer.get(rid)
         pid = None
         diff = (run.get("artifacts") or {}).get("diff")
         if diff and Path(diff).exists():
             pid = patch_id(Path(diff))
-        if commit is None and pid:
+        commit, disp = by_trailer.get(rid), "applied"
+        if commit is not None:
+            if not pid or commit_pid.get(commit) != pid:
+                disp = "edited"
+        elif pid:
             commit = by_patch.get(pid)
         if commit is None:
             continue
-        row = {"v": 1, "run_id": rid, "job_id": run.get("job_id", rid), "disposition": "applied",
+        row = {"v": 1, "run_id": rid, "job_id": run.get("job_id", rid), "disposition": disp,
                "ts": int(now or time.time()), "by": "scan", "commit": commit}
         if pid:
             row["applied_patch_sha"] = pid
-        append_outcome(out_path, row)
+        try:
+            append_outcome(out_path, row)
+        except OutcomeError:
+            continue
         n += 1
     return n
 
