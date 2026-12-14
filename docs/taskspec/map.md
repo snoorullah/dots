@@ -1,0 +1,66 @@
+# Map: TaskSpec, one contract for every unit of work
+
+Label: wayfinder:map · Task: local:66ef65 (project dots) · Tracker: local markdown in `docs/taskspec/`, branch `wayfinder/taskspec`, one PR when the map closes
+
+## Destination
+
+A ratified TaskSpec design and a working validator. The design covers the vocabulary, the
+schema, subtypes, the hierarchy above a Task, impact/risk/priority scoring, and one task system
+that replaces today's separate trackers. The validator checks a TaskSpec deterministically. It
+also estimates the TaskSpec's size, cost and scores, and dry-runs its Task-level tests.
+Acceptance: it flags today's 7 failed delegate specs as unfit and passes a rewrite of each.
+
+## Notes
+
+- Problem statement, in the user's words: [00-problem.md](00-problem.md). Its 12 properties are
+  hypotheses to test, not requirements.
+- Domain: one contract shared by the user, Claude and delegated cheap models for every unit of
+  work, code and non-code. Vocabulary: `GLOSSARY.md` beside this file (created when the first
+  term is settled).
+- Every grilling ticket loads the grilling and domain-modeling skills. Research tickets load
+  research.
+- Questions go to the user through AskUserQuestion, recommended answer first. One ticket per
+  sitting.
+- **Execution override:** the destination includes a working validator, so this map carries
+  building it. Build tickets graduate from the fog once the validator ticket is resolved.
+- The earlier work-factory map (`docs/work-factory/`) is **evidence only**. Its decisions
+  (harness rules, cheap-agent tier, ratchet, context packs) are open to re-derivation here.
+- Scope of the base TaskSpec: generic by design. Subtypes specified and validated here: code
+  (e.g. feature, fix) and three non-code kinds (ops runbook, sales/marketing, personal admin).
+- Authoring: Claude drafts TaskSpecs from the user's intent, and TaskSpecs are decomposed from
+  the level above (Goal, Sprint). The validator checks both; the user approves.
+- One task system: dots-task, its ERP link, company work, local work and taskwarrior become one
+  system inside the factory. Designing that is in this map.
+- References: this map defines only the reference **slot** in the schema. Resolution, expiry
+  and drift belong to the separate reference-layer map.
+- Research runs only after the grilling tickets it depends on (the user's order: doubts first,
+  then research). Sources: Reddit, Hacker News, X, Quora, Medium, dev.to, GitHub, papers, search
+  engines, current software-factory patterns; Exa and web fetch.
+- Public repo: no company, host or person names, IPs or secrets in anything here. The failed
+  specs stay private in `.scratch/taskspec/evidence/` (git-excluded); only anonymised findings
+  are written here.
+
+## Decisions so far
+
+<!-- one line per resolved ticket: [title](issues/NN-slug.md): gist -->
+
+## Not yet specified
+
+- **Building the validator.** Language, where it runs, how it is invoked (CLI, hook,
+  `model-bench delegate` preflight). Build tickets graduate after "What does the validator check,
+  and what does it output?".
+- **Migrating existing work.** How today's open dots-tasks, ERP Tasks and taskwarrior items move
+  into the one task system, once its shape is known.
+- **Learning from failures.** How a failed or escalated run feeds back into a better TaskSpec
+  template or subtype (the earlier map's ratchet, re-derived here).
+- **Where a TaskSpec is seen.** Views for the user (Quickshell, herdr, a page) once the record
+  and its scores are defined.
+- **Hand-off to the reference-layer map.** The exact interface the reference slot expects, once
+  the slot is defined.
+
+## Out of scope
+
+- **The reference layer itself** (resolving references to code with exact accuracy, expiry,
+  drift checks, scoped knowledge queries): its own map.
+- **TaskSpecs written by hand or by cheap models.** Authoring is Claude from intent, or
+  decomposition from above.
