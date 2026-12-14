@@ -482,5 +482,52 @@ class TestReportNew(unittest.TestCase):
         self.assertNotIn("cheap share (tasks)", txt)
 
 
+class TestHonestNumbers(unittest.TestCase):
+    R = obs.load_rules()
+    P = mm.load_prices()
+
+    def test_wilson_known_value(self):
+        self.assertEqual([round(x, 3) for x in obs.wilson(7, 11)], [0.354, 0.848])
+        self.assertIsNone(obs.wilson(0, 0))
+        self.assertEqual(obs.wilson(5, 5)[1], 1.0)
+
+    def test_render_too_few_pass_rate(self):
+        cur = week(D0, local_tasks=0)
+        cur[0] = roll(D0, local_tasks=11, gated=11, passed=7)
+        prev = week("2026-03-04", local_tasks=0)
+        rep = obs.build_report(cur + prev, [], self.R, NOW)
+        self.assertIn("too few (7/11)", obs.render(rep))
+
+    def test_report_has_no_task_share(self):
+        cur = week(D0, local_tasks=2, gated=2, passed=2)
+        prev = week("2026-03-04", local_tasks=1, gated=1, passed=1)
+        rep = obs.build_report(cur + prev, [], self.R, NOW)
+        self.assertNotIn("cheapShareTasks", rep["kpis"])
+        r = obs.rollup_day(D0, [ev()], cdays(), self.P, am.DayMap(), NOW, self.R, 0)
+        self.assertNotIn("tasks", r["cheapShare"])
+        self.assertNotIn("cheap share (tasks)", obs.render(rep))
+
+    def test_savings_line_says_upper_bound(self):
+        cur = week(D0, local_tasks=2, gated=2, passed=2)
+        prev = week("2026-03-04", local_tasks=1, gated=1, passed=1)
+        rep = obs.build_report(cur + prev, [], self.R, NOW)
+        txt = obs.render(rep)
+        self.assertIn("upper bound", txt)
+        self.assertIn("<= $", txt)
+        self.assertTrue(rep["savings"]["isUpperBound"])
+
+    def test_missing_value_prints_missing(self):
+        cur = week(D0, local_tasks=0)
+        prev = week("2026-03-04", local_tasks=0)
+        rep = obs.build_report(cur + prev, [], self.R, NOW)
+        txt = obs.render(rep)
+        lines = txt.splitlines()
+        kpi_start = next(i for i, l in enumerate(lines) if "KPI" in l)
+        kpi_end = next(i for i in range(kpi_start + 1, len(lines)) if lines[i].strip() == "")
+        kpi_section = "\n".join(lines[kpi_start:kpi_end + 1])
+        self.assertIn("missing", kpi_section.lower())
+        self.assertNotIn("n/a", kpi_section)
+
+
 if __name__ == "__main__":
     unittest.main()
