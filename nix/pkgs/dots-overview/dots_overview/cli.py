@@ -7,12 +7,13 @@ Each stage is wrapped on its own, so a failing source degrades ONE file's conten
 adds a line to meta.json) instead of stopping the other five from being written.
 """
 import argparse
+import json
 import sqlite3
 import sys
 import time
 
 from . import (activity, agent_metrics, atomic, attention, away_history, breakdown, config, detect, doctor, gate, heatmap, herdr, ingest, jump,
-               local_tt, metrics, names, nowstate, obs, report, sync, task, tw, untracked)
+               limits, local_tt, metrics, names, nowstate, obs, report, sync, task, tw, untracked)
 
 OUT = {"now": "now.json", "activity": "activity.json", "attention": "attention.json",
        "heatmap": "heatmap.json", "mirror": "mirror.json", "meta": "meta.json", "metrics": "metrics.json",
@@ -190,6 +191,14 @@ def cmd_untracked(args):
     return cmd_fast(args, ("attention",))        # the item appears/disappears now, not in a minute
 
 
+def cmd_limits(args):
+    if args.action == "tee":
+        limits.tee(sys.stdin.read())
+    else:
+        print(json.dumps(limits.project(limits.read_rows(limits.PATH), time.time())))
+    return 0
+
+
 def cmd_notifylog(args):
     from . import notifylog
     return notifylog.main()
@@ -241,6 +250,8 @@ def main(argv=None):
     p.add_argument("day", nargs="?")
     p.add_argument("project", nargs="?")
     p.add_argument("--title")
+    p = add("limits", cmd_limits, "Claude's real rate-limit usage: tee (stdin, from the status line) | show")
+    p.add_argument("action", choices=["tee", "show"])
     add("notifylog", cmd_notifylog, "eavesdrop on notifications into notifications.jsonl (foreground)")
     p = add("task", lambda a: task.main(a.rest), "dots-task: declare the task this Claude session works on")
     p.add_argument("rest", nargs=argparse.REMAINDER)

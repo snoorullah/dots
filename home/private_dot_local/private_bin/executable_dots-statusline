@@ -14,6 +14,7 @@ if [ -z "$base" ]; then
   fi
 fi
 [ -n "$base" ] && printf '%s' "$in" | $base 2>/dev/null
+command -v dots-overview >/dev/null 2>&1 && (printf '%s' "$in" | timeout 2 dots-overview limits tee >/dev/null 2>&1 &)
 if command -v dots-overview >/dev/null 2>&1; then
   seg="$(printf '%s' "$in" | timeout 1 dots-overview task statusline 2>/dev/null)"
   [ -n "$seg" ] && printf '\ntask: %s\n' "$seg"
