@@ -163,10 +163,15 @@ def cmd_delegate(a, out, probe, sandbox) -> int:
 
 
 def cmd_delegate_result(a, out, probe, sandbox) -> int:
-    """Record what happened to a delegate run's diff; --age marks every job still open past AGE_HOURS unknown."""
+    """Record what happened to a delegate run's diff; --scan finds applied commits in a repo, --age marks every job still open past AGE_HOURS unknown."""
+    if a.scan:
+        n = outcomes.scan_repo(Path(a.scan).expanduser().resolve(), runs_path=paths.runs_file(), out_path=paths.outcomes_file())
+        out(f"scanned: {n} applied")
     if a.age:
         n = outcomes.age_open_jobs(runs_path=paths.runs_file(), out_path=paths.outcomes_file())
         out(f"aged {n} job(s) to unknown")
+        return 0
+    if a.scan:
         return 0
     outcomes.record_result(a.run, a.disposition, runs_path=paths.runs_file(), out_path=paths.outcomes_file(),
                            commit=a.commit, edited_lines=a.edited_lines, escalated_to=a.escalated_to)
@@ -345,6 +350,7 @@ def main(argv: Optional[List[str]] = None, probe=None, out=print, sandbox=None) 
     p.add_argument("--edited-lines", type=int, metavar="N", help="how many lines changed when the diff was edited before applying")
     p.add_argument("--escalated-to", metavar="MODEL", help="the model the job was escalated to")
     p.add_argument("--age", action="store_true", help=f"mark every delegate run still waiting for a verdict after {outcomes.AGE_HOURS}h as unknown")
+    p.add_argument("--scan", metavar="REPO", help="scan a git repository's history for commits carrying a delegate diff (trailer or patch-id) and record them applied")
     p = sub.add_parser("synth-bodies", help="write a numbered series of pi-shaped request bodies from a public task's spec, for replay (no model, no network)")
     p.add_argument("--out", required=True, metavar="DIR", help="an empty or new directory; it is marked as a public capture")
     p.add_argument("--task", help="a PUBLIC task id: its spec is the user prompt (a private task is refused)")
@@ -363,8 +369,8 @@ def main(argv: Optional[List[str]] = None, probe=None, out=print, sandbox=None) 
     a = ap.parse_args(argv)
     if a.cmd == "ledger" and a.action == "clear-halt" and not a.why:
         ap.error("clear-halt needs --why: the reason goes on record")
-    if a.cmd == "delegate-result" and not a.age and (not a.run or not a.disposition):
-        ap.error("delegate-result needs RUN_ID and a disposition (applied, edited, discarded), or --age")
+    if a.cmd == "delegate-result" and not a.age and not a.scan and (not a.run or not a.disposition):
+        ap.error("delegate-result needs RUN_ID and a disposition (applied, edited, discarded), or --age, or --scan REPO")
     if probe is None:
         probe = preflight.SysProbe()
     sandbox = sandbox or Sandbox()

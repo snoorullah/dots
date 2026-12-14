@@ -13,13 +13,15 @@ import re
 import subprocess
 import time
 from pathlib import Path
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Tuple
 
 from . import record
 
 DISPOSITIONS = ("applied", "edited", "discarded", "unknown")
 BYS = ("cli", "scan", "age")
 AGE_HOURS = 24
+SCAN_COMMITS = 500
+DELEGATED_BY = re.compile(r"^Delegated-by:\s*model-bench\s+(\S+)", re.MULTILINE)
 REQUIRED = ("v", "run_id", "job_id", "disposition", "ts", "by")
 PATCH_SHA = re.compile(r"[0-9a-fA-F]{40}|[0-9a-fA-F]{64}")
 COMMIT = re.compile(r"[0-9a-fA-F]{7,64}")
@@ -172,6 +174,72 @@ def record_result(run_id: str, disposition: str, *, runs_path: Path, out_path: P
         row["escalated_to"] = escalated_to
     append_outcome(out_path, row)
     return row
+
+
+def _git(argv: List[str], input: Optional[bytes] = None) -> Optional[bytes]:
+    """Run git, never through a shell; stdout bytes on success, None on any failure (missing repo, timeout, non-zero exit)."""
+    try:
+        r = subprocess.run(argv, capture_output=True, timeout=30, input=input)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    return r.stdout if r.returncode == 0 else None
+
+
+def commit_signals(repo: Path, since_ts: int) -> Tuple[Dict[str, str], Dict[str, str]]:
+    """(by_trailer, by_patch_id): run_id -> commit sha from trailers; patch-id -> commit sha."""
+    by_trailer: Dict[str, str] = {}
+    by_patch: Dict[str, str] = {}
+    log = _git(["git", "-C", str(repo), "log", "-n", str(SCAN_COMMITS), f"--since=@{since_ts}", "--format=%H%x1f%B%x1e"])
+    if log is not None:
+        for rec in log.decode(errors="replace").split("\x1e"):
+            if not rec.strip():
+                continue
+            parts = rec.split("\x1f", 1)
+            if len(parts) != 2:
+                continue
+            sha, body = parts[0].strip(), parts[1]
+            m = DELEGATED_BY.search(body)
+            if m:
+                by_trailer[m.group(1)] = sha
+    patch_log = _git(["git", "-C", str(repo), "log", "-n", str(SCAN_COMMITS), f"--since=@{since_ts}", "-p", "--format=%H"])
+    if patch_log is not None:
+        ids = _git(["git", "patch-id", "--stable"], input=patch_log)
+        if ids is not None:
+            for line in ids.decode(errors="replace").splitlines():
+                tok = line.split()
+                if len(tok) >= 2 and tok[0] not in by_patch:      # first seen wins
+                    by_patch[tok[0]] = tok[1]
+    return by_trailer, by_patch
+
+
+def scan_repo(repo: Path, *, runs_path: Path, out_path: Path, now: Optional[float] = None) -> int:
+    """Append an `applied` row (by="scan") for every open job whose diff shows up in `repo`'s history; returns how many."""
+    recorded = latest_by_run(read_outcomes(out_path))
+    open_jobs = [r for r in delegate_runs(runs_path) if needs_outcome(r) and r.get("run_id") not in recorded]
+    if not open_jobs:
+        return 0
+    stamps = [t for t in (run_ts(r) for r in open_jobs) if t is not None]
+    since_ts = min(stamps) - 3600 if stamps else 0
+    by_trailer, by_patch = commit_signals(repo, since_ts)
+    n = 0
+    for run in open_jobs:
+        rid = run["run_id"]
+        commit = by_trailer.get(rid)
+        pid = None
+        diff = (run.get("artifacts") or {}).get("diff")
+        if diff and Path(diff).exists():
+            pid = patch_id(Path(diff))
+        if commit is None and pid:
+            commit = by_patch.get(pid)
+        if commit is None:
+            continue
+        row = {"v": 1, "run_id": rid, "job_id": run.get("job_id", rid), "disposition": "applied",
+               "ts": int(now or time.time()), "by": "scan", "commit": commit}
+        if pid:
+            row["applied_patch_sha"] = pid
+        append_outcome(out_path, row)
+        n += 1
+    return n
 
 
 def age_open_jobs(*, runs_path: Path, out_path: Path, now: Optional[float] = None) -> int:

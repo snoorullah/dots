@@ -1,6 +1,7 @@
 """The outcome log and `model-bench delegate-result`: what happened to each delegate diff. No model, no network."""
 import json
 import os
+import subprocess
 import time
 import unittest
 from unittest import mock
@@ -26,6 +27,21 @@ def row(**kw):
     base = {"v": 1, "run_id": "r1", "job_id": "job-r1", "disposition": "applied", "ts": NOW, "by": "cli"}
     base.update(kw)
     return base
+
+
+def git(repo, *args):
+    """One git command in `repo`, signed as t@localhost; returns stripped stdout."""
+    return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@localhost", "-c", "commit.gpgsign=false", *args],
+                          cwd=repo, check=True, capture_output=True, text=True).stdout.strip()
+
+
+def live_row(run_id, ago_s=3600, diff=None, files=("a.txt",)):
+    """A delegate run whose ts is `ago_s` seconds before real now (the git scan tests need real timestamps, not the fixed NOW)."""
+    ts = int(time.time()) - ago_s
+    return {"kind": "delegate", "run_id": run_id, "job_id": "job-" + run_id,
+            "ts": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(ts)),
+            "outcome": {"status": "pass", "files": list(files)},
+            "artifacts": {"diff": str(diff)} if diff else {}}
 
 
 class Rows(unittest.TestCase):
@@ -108,6 +124,81 @@ class Cli(unittest.TestCase):
                 cli.main(["delegate-result"], out=lines.append)
         got = oc.latest_by_run(oc.read_outcomes(tmp / "state" / "delegate-outcomes.jsonl"))
         self.assertEqual((got["r1"]["disposition"], got["r2"]["disposition"]), ("discarded", "unknown"))
+
+
+class ScanRepo(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tmpdir()
+        self.repo = self.tmp / "repo"
+        self.repo.mkdir()
+        git(self.repo, "init", "-q", "-b", "main")
+        (self.repo / "a.txt").write_text("one\n")
+        git(self.repo, "add", "-A")
+        git(self.repo, "commit", "-q", "-m", "base")
+        self.runs, self.out = self.tmp / "runs.jsonl", self.tmp / "o.jsonl"
+
+    def write_runs(self, *rows):
+        self.runs.write_text("".join(json.dumps(r) + "\n" for r in rows))
+
+    def scan(self):
+        return oc.scan_repo(self.repo, runs_path=self.runs, out_path=self.out, now=time.time())
+
+    def test_a_trailer_commit_is_found_and_recorded_applied(self):
+        (self.repo / "a.txt").write_text("two\n")
+        git(self.repo, "add", "-A")
+        git(self.repo, "commit", "-q", "-m", "fix\n\nDelegated-by: model-bench r1 (some-model)\n")
+        sha = git(self.repo, "rev-parse", "HEAD")
+        self.write_runs(live_row("r1"))
+        self.assertEqual(self.scan(), 1)
+        got = oc.latest_by_run(oc.read_outcomes(self.out))["r1"]
+        self.assertEqual((got["disposition"], got["by"], got["commit"]), ("applied", "scan", sha))
+        self.assertNotIn("applied_patch_sha", got)
+
+    def test_an_unedited_patch_is_found_by_patch_id(self):
+        diff = self.tmp / "diff.patch"
+        (self.repo / "a.txt").write_text("two\n")
+        diff.write_text(git(self.repo, "diff"))          # taken BEFORE the commit, from the working tree change
+        git(self.repo, "add", "-A")
+        git(self.repo, "commit", "-q", "-m", "plain fix, no trailer")
+        self.write_runs(live_row("r1", diff=diff))
+        self.assertEqual(self.scan(), 1)
+        got = oc.latest_by_run(oc.read_outcomes(self.out))["r1"]
+        self.assertEqual((got["disposition"], got["by"]), ("applied", "scan"))
+        self.assertRegex(got["commit"], r"^[0-9a-f]{40}$")
+        self.assertEqual(got["applied_patch_sha"], oc.patch_id(diff))
+
+    def test_an_edited_commit_is_not_matched(self):
+        diff = self.tmp / "diff.patch"
+        diff.write_text(DIFF)                            # one -> two ...
+        (self.repo / "a.txt").write_text("three\n")      # ... but the commit says three: edited, different patch-id
+        git(self.repo, "add", "-A")
+        git(self.repo, "commit", "-q", "-m", "other change")
+        self.write_runs(live_row("r1", diff=diff))
+        self.assertEqual(self.scan(), 0)
+        self.assertEqual(oc.read_outcomes(self.out), [])
+
+    def test_a_second_scan_writes_zero(self):
+        (self.repo / "a.txt").write_text("two\n")
+        git(self.repo, "add", "-A")
+        git(self.repo, "commit", "-q", "-m", "Delegated-by: model-bench r1\n")
+        self.write_runs(live_row("r1"))
+        self.assertEqual(self.scan(), 1)
+        self.assertEqual(self.scan(), 0)
+        self.assertEqual(len(oc.read_outcomes(self.out)), 1)
+
+    def test_the_cli_scan_option(self):
+        (self.repo / "a.txt").write_text("two\n")
+        git(self.repo, "add", "-A")
+        git(self.repo, "commit", "-q", "-m", "Delegated-by: model-bench r1\n")
+        state = self.tmp / "state"
+        state.mkdir()
+        (state / "runs.jsonl").write_text(json.dumps(live_row("r1")) + "\n")
+        lines = []
+        with mock.patch.dict(os.environ, {"MODEL_BENCH_STATE": str(state)}):
+            self.assertEqual(cli.main(["delegate-result", "--scan", str(self.repo)], out=lines.append), 0, lines)
+        self.assertIn("scanned: 1 applied", lines)
+        got = oc.latest_by_run(oc.read_outcomes(state / "delegate-outcomes.jsonl"))
+        self.assertEqual((got["r1"]["disposition"], got["r1"]["by"]), ("applied", "scan"))
 
 
 if __name__ == "__main__":
