@@ -12,6 +12,7 @@ model-bench replay --bodies DIR --max-usd N [--cells GLOB] [--route chat|message
 model-bench ledger show | clear-halt --why TEXT | reconcile   the spend ledger (OpenRouter cells): totals, the way out of a halt, settle open reservations
 model-bench report [--json] [--runs F]                 cell x task-shape table, each number with its run ids
 model-bench delegate --repo DIR --prompt TEXT [--tier local|cloud] [--lane company|public] [--gate CMD]   one ad-hoc task, a diff back (docs/work-factory/delegate.md)
+model-bench delegate-result RUN applied|edited|discarded | --scan REPO | --age   what became of a delegate diff (delegate-outcomes.jsonl); --age marks diffs open past 24 h unknown
 ```
 
 ## Where things live
