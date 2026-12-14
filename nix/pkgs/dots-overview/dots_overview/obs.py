@@ -57,6 +57,17 @@ def load_rules(extra=None):
     return rules
 
 
+def wilson(passed, n, z=1.96):
+    """Wilson score interval for a binomial proportion. Returns (lo, hi) in [0, 1] or None when n == 0."""
+    if n == 0:
+        return None
+    p = passed / n
+    denom = 1 + z * z / n
+    centre = (p + z * z / (2 * n)) / denom
+    margin = z / denom * (p * (1 - p) / n + z * z / (4 * n * n)) ** 0.5
+    return (max(0.0, centre - margin), min(1.0, centre + margin))
+
+
 def _fresh(in_, out, cw):
     return in_ + out + cw
 
@@ -132,11 +143,10 @@ def rollup_day(day, events, claude_days, prices, daymap, now, rules, cands_added
 
     bench = [e for e in dev if not e["offloaded"]]
     sav = mm.savings_tally(mm.countable(dev), prices["perMTok"])
-    sav.update({"tier": prices["tier"], "isEstimate": True})
+    sav.update({"tier": prices["tier"], "isEstimate": True, "isUpperBound": True})
     return {"v": VERSION, "day": day, "ts": int(now), "final": day < today,
             "routes": {k: routes[k] for k in ROUTES},
-            "cheapShare": {"tasks": (cheap_tasks / all_tasks) if all_tasks else None,
-                           "tokens": (cheap_fresh / (cheap_fresh + claude_fresh)) if (cheap_fresh + claude_fresh) else None},
+            "cheapShare": {"tokens": (cheap_fresh / (cheap_fresh + claude_fresh)) if (cheap_fresh + claude_fresh) else None},
             "claude": {"freshTokens": claude_fresh, "weekFreshToDate": wtd, "weekCap": rules["claudeWeeklyCapFresh"],
                        "weekly_fraction": round(wtd / rules["claudeWeeklyCapFresh"], 6), "capIsProxy": True},
             "savings": sav,
@@ -228,7 +238,6 @@ def _window(rolls, first, last):
                 x["passed"] += m.get("passed", 0)
     sav = {k: sum(r["savings"].get(k, 0) for r in rs) for k in ("savedUsd", "claudeUsd", "actualUsd", "claudeTokenEquiv", "runs")}
     return {"days": len(rs), "tasks": total, "cheapTasks": tasks_cheap, "claudeTasks": tasks_claude,
-            "cheapShareTasks": (tasks_cheap / total) if total else None,
             "cheapShareTokens": (ct / (ct + cf)) if (ct + cf) else None,
             "gated": gated, "passed": passed, "passRate": (passed / gated) if gated else None,
             "usd": usd, "costPerTask": (usd / tasks_cheap) if tasks_cheap else None,
@@ -245,12 +254,19 @@ def build_report(rollups, candidates, rules, now):
     iso = lambda n: (today - timedelta(days=n)).isoformat()
     cur, prev = _window(rollups, iso(6), iso(0)), _window(rollups, iso(13), iso(7))
     rep = {"v": VERSION, "day": iso(0), "empty": not rollups, "windows": {"cur": [iso(6), iso(0)], "prev": [iso(13), iso(7)]}}
-    keys = ("tasks", "cheapShareTasks", "cheapShareTokens", "passRate", "costPerTask", "claudeFresh", "usd")
+    keys = ("tasks", "cheapShareTokens", "passRate", "costPerTask", "claudeFresh", "usd")
     rep["kpis"] = {k: {"cur": cur[k], "prev": prev[k], "delta": _delta(cur[k], prev[k])} for k in keys}
+    rep["kpis"]["passRate"]["ci"] = wilson(cur["passed"], cur["gated"])
+    rep["kpis"]["passRate"]["n"] = cur["gated"]
+    rep["kpis"]["passRate"]["passed"] = cur["passed"]
+    rep["kpis"]["passRate"]["prevN"] = prev["gated"]
+    rep["kpis"]["passRate"]["prevPassed"] = prev["passed"]
+    rep["kpis"]["costPerTask"]["n"] = cur["cheapTasks"]
+    rep["kpis"]["costPerTask"]["prevN"] = prev["cheapTasks"]
     rep["models"] = cur["models"]
     rep["savings"] = {"week": cur["savings"], "prevWeek": prev["savings"], "all": _window(rollups, "0000-00-00", "9999-99-99")["savings"],
                       "today": next((r["savings"] for r in rollups if r["day"] == iso(0)), None),
-                      "isEstimate": True, "tier": next((r["savings"].get("tier") for r in rollups if r["savings"].get("tier")), None)}
+                      "isEstimate": True, "isUpperBound": True, "tier": next((r["savings"].get("tier") for r in rollups if r["savings"].get("tier")), None)}
     latest = max((r for r in rollups if r["day"] <= iso(0)), key=lambda r: r["day"], default=None)
     cap = rules["claudeWeeklyCapFresh"]
     elapsed = today.weekday() + 1
@@ -260,6 +276,7 @@ def build_report(rollups, candidates, rules, now):
                      "weeklyFraction": round(wtd / cap, 6) if cap else 0.0}
     rep["candidates"] = {"count": len(candidates), "oldest": candidates[:5]}
 
+    rep["minSamples"] = rules["minSamples"]
     ms, rs = rules["minSamples"], {r["id"]: r for r in rules["flags"]}
     flags = []
 
@@ -275,7 +292,7 @@ def build_report(rollups, candidates, rules, now):
         up = (cur["costPerTask"] - prev["costPerTask"]) / prev["costPerTask"]
         if up > rs["cost_per_task_up"]["threshold"]:
             flag("cost_per_task_up", delta=up, prev=prev["costPerTask"], cur=cur["costPerTask"])
-    cs, ps = cur["cheapShareTasks"], prev["cheapShareTasks"]
+    cs, ps = cur["cheapShareTokens"], prev["cheapShareTokens"]
     if cs is not None and ps is not None and cur["cheapTasks"] >= ms["cheapShare"] and cs <= ps and cs < rs["cheap_share_flat"]["ceiling"]:
         flag("cheap_share_flat", prev=ps * 100, cur=cs * 100)
     if elapsed >= ms["capDays"] and proj > cap:
@@ -290,7 +307,7 @@ def build_report(rollups, candidates, rules, now):
 
 
 def _pct(x):
-    return "  n/a" if x is None else f"{x * 100:4.0f}%"
+    return "  missing" if x is None else f"{x * 100:4.0f}%"
 
 
 def _arrow(d, pct=False, money=False):
@@ -310,25 +327,67 @@ def render(rep, week=False):
     k = rep["kpis"]
     w = rep["windows"]["cur"]
     sv = rep["savings"]
+    ms = rep["minSamples"]
     L.append(f"obs report {rep['day']}   week {w[0]} .. {w[1]}")
     L.append("-" * 60)
     s = sv["week"]
-    L.append(f"SAVED this week  ${s['savedUsd']:.2f}  (estimate, {sv['tier']} prices)")
+    L.append(f"SAVINGS this week  <= ${s['savedUsd']:.2f}  (upper bound, {sv['tier']} prices)")
+    L.append(f"  spec, review and redo costs are not subtracted yet")
     L.append(f"  Claude would cost ${s['claudeUsd']:.2f}, actual ${s['actualUsd']:.2f}")
     L.append(f"  {s['claudeTokenEquiv']:,} tokens kept off Claude over {s['runs']} runs")
     if sv["today"]:
         L.append(f"  today ${sv['today']['savedUsd']:.2f}   all time ${sv['all']['savedUsd']:.2f}")
     L.append("")
     L.append("KPI                   this wk   prev wk   change")
-    rows = [("tasks", k["tasks"], lambda x: f"{x:9,.0f}", _arrow),
-            ("cheap share (tasks)", k["cheapShareTasks"], lambda x: _pct(x).rjust(9), lambda d: _arrow(d, pct=True)),
-            ("cheap share (tokens)", k["cheapShareTokens"], lambda x: _pct(x).rjust(9), lambda d: _arrow(d, pct=True)),
-            ("gated pass rate", k["passRate"], lambda x: _pct(x).rjust(9), lambda d: _arrow(d, pct=True)),
-            ("cost per cheap task $", k["costPerTask"], lambda x: f"{x:9.4f}", lambda d: _arrow(d, money=True)),
-            ("Claude fresh tokens", k["claudeFresh"], lambda x: f"{x:9,.0f}", _arrow)]
-    for name, v, fmt, arrow in rows:
-        f = lambda x: "      n/a" if x is None else fmt(x)
-        L.append(f"{name:21s}{f(v['cur'])} {f(v['prev'])}   {arrow(v['delta'])}")
+
+    def _fmt9(x):
+        return "  missing" if x is None else f"{x:9,.0f}"
+
+    def _pct9(x):
+        return "  missing" if x is None else f"{x * 100:4.0f}%".rjust(9)
+
+    # tasks
+    L.append(f"{'tasks':21s}{_fmt9(k['tasks']['cur'])} {_fmt9(k['tasks']['prev'])}   {_arrow(k['tasks']['delta'])}")
+
+    # cheap share (tokens)
+    L.append(f"{'cheap share (tokens)':21s}{_pct9(k['cheapShareTokens']['cur'])} {_pct9(k['cheapShareTokens']['prev'])}   {_arrow(k['cheapShareTokens']['delta'], pct=True)}")
+
+    # gated pass rate
+    pr = k["passRate"]
+    cur_n, cur_passed = pr["n"], pr["passed"]
+    prev_n, prev_passed = pr["prevN"], pr["prevPassed"]
+
+    def _pr_cell(n, passed):
+        if n is None or n == 0:
+            return "  missing"
+        if n < ms["passRate"]:
+            return f"too few ({passed}/{n})"
+        rate = passed / n
+        return f"{rate * 100:4.0f}%"
+
+    cur_pr_str = _pr_cell(cur_n, cur_passed)
+    prev_pr_str = _pr_cell(prev_n, prev_passed)
+    ci_str = ""
+    if pr["ci"] is not None and cur_n is not None and cur_n >= ms["passRate"]:
+        lo, hi = pr["ci"]
+        ci_str = f" ({int(lo * 100)}-{int(hi * 100)}%)"
+    L.append(f"{'gated pass rate':21s}{cur_pr_str} {prev_pr_str}   {_arrow(pr['delta'], pct=True)}{ci_str}")
+
+    # cost per cheap task $
+    cpt = k["costPerTask"]
+
+    def _cpt_cell(val, n):
+        if val is None:
+            return "  missing"
+        if n is not None and n < ms["costPerTask"]:
+            return f"too few ({n})"
+        return f"{val:9.4f}"
+
+    L.append(f"{'cost per cheap task $':21s}{_cpt_cell(cpt['cur'], cpt['n'])} {_cpt_cell(cpt['prev'], cpt['prevN'])}   {_arrow(cpt['delta'], money=True)}")
+
+    # Claude fresh tokens
+    L.append(f"{'Claude fresh tokens':21s}{_fmt9(k['claudeFresh']['cur'])} {_fmt9(k['claudeFresh']['prev'])}   {_arrow(k['claudeFresh']['delta'])}")
+
     c = rep["claude"]
     L.append("")
     L.append(f"Claude week: {c['weekFreshToDate']:,} fresh so far")

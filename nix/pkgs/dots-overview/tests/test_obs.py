@@ -83,13 +83,12 @@ class TestRollup(unittest.TestCase):
         self.assertEqual(r["routes"]["claude"]["tasks"], 2)
         self.assertEqual(r["routes"]["claude"]["turns"], 7)
         self.assertEqual(r["routes"]["claude"]["tokens"], {"in": 100, "out": 200, "cacheWrite": 300, "cacheRead": 4000, "fresh": 600})
-        self.assertAlmostEqual(r["cheapShare"]["tasks"], 0.5)
         self.assertAlmostEqual(r["cheapShare"]["tokens"], 1400 / (1400 + 600))
         self.assertGreater(r["routes"]["claude"]["usd"], 0)
 
     def test_no_work_gives_null_shares(self):
         r = obs.rollup_day(D0, [], {}, self.P, am.DayMap(), NOW, self.R, 0)
-        self.assertIsNone(r["cheapShare"]["tasks"])
+        self.assertIsNone(r["cheapShare"]["tokens"])
         self.assertEqual(r["routes"]["claude"]["tasks"], 0)
 
     def test_claude_fresh_week_to_date_and_cap(self):
@@ -129,6 +128,7 @@ class TestRollup(unittest.TestCase):
         r = self.day([ev(prompt=1_000_000, cached=0, out=0), ev(ok=False, prompt=5_000_000), ev(src="bench", offloaded=False, prompt=9_000_000)])
         self.assertAlmostEqual(r["savings"]["claudeUsd"], 2.0)
         self.assertTrue(r["savings"]["isEstimate"])
+        self.assertTrue(r["savings"]["isUpperBound"])
         self.assertEqual(r["savings"]["tier"], "sonnet")
 
     def test_escalations_are_null_and_candidates_counted(self):
@@ -229,10 +229,10 @@ class TestFlags(unittest.TestCase):
         return week("2026-03-04", **k)
 
     def test_pass_rate_down_more_than_five_points(self):
-        f, _ = self.flags(week(D0, local_tasks=1, gated=1, passed=1), self.prev_week(local_tasks=1, gated=1, passed=1))
+        f, _ = self.flags(week(D0, local_tasks=1, gated=4, passed=4), self.prev_week(local_tasks=1, gated=4, passed=4))
         self.assertNotIn("pass_rate_down", f)
-        cur = week(D0, local_tasks=2, gated=2, passed=1)          # 50% over 14 gated
-        prev = self.prev_week(local_tasks=1, gated=1, passed=1)   # 100%
+        cur = week(D0, local_tasks=2, gated=4, passed=2)          # 50% over 28 gated
+        prev = self.prev_week(local_tasks=1, gated=4, passed=4)   # 100%
         f, _ = self.flags(cur, prev)
         self.assertIn("pass_rate_down", f)
         self.assertTrue(f["pass_rate_down"]["action"])
@@ -244,15 +244,15 @@ class TestFlags(unittest.TestCase):
         self.assertNotIn("pass_rate_down", f)
 
     def test_cost_per_task_up_twenty_percent(self):
-        f, _ = self.flags(week(D0, orr_tasks=1, usd=0.011), self.prev_week(orr_tasks=1, usd=0.010))
+        f, _ = self.flags(week(D0, orr_tasks=4, usd=0.011), self.prev_week(orr_tasks=4, usd=0.010))
         self.assertNotIn("cost_per_task_up", f)
-        f, _ = self.flags(week(D0, orr_tasks=1, usd=0.013), self.prev_week(orr_tasks=1, usd=0.010))
+        f, _ = self.flags(week(D0, orr_tasks=4, usd=0.013), self.prev_week(orr_tasks=4, usd=0.010))
         self.assertIn("cost_per_task_up", f)
 
     def test_cheap_share_must_rise(self):
-        f, _ = self.flags(week(D0, local_tasks=2, claude_tasks=3), self.prev_week(local_tasks=1, claude_tasks=3))
+        f, _ = self.flags(week(D0, local_tasks=4, fresh=2000), self.prev_week(local_tasks=3, fresh=2000))
         self.assertNotIn("cheap_share_flat", f)
-        f, _ = self.flags(week(D0, local_tasks=1, claude_tasks=3), self.prev_week(local_tasks=1, claude_tasks=3))
+        f, _ = self.flags(week(D0, local_tasks=3, fresh=2000), self.prev_week(local_tasks=3, fresh=2000))
         self.assertIn("cheap_share_flat", f)
 
     def test_claude_cap_pace_projects_the_iso_week(self):
@@ -306,16 +306,27 @@ class TestReport(unittest.TestCase):
         k = r["kpis"]
         self.assertEqual(k["tasks"]["cur"], 7 * 6)
         self.assertEqual(k["tasks"]["prev"], 7 * 5)
-        self.assertAlmostEqual(k["cheapShareTasks"]["cur"], 3 / 6)
+        self.assertIn("cheapShareTokens", k)
+        self.assertNotIn("cheapShareTasks", k)
         self.assertAlmostEqual(r["savings"]["week"]["savedUsd"], 7.0)
+        self.assertIn("ci", k["passRate"])
+        self.assertIn("n", k["passRate"])
+        self.assertIn("passed", k["passRate"])
+        self.assertIn("prevN", k["passRate"])
+        self.assertIn("prevPassed", k["passRate"])
+        self.assertIn("n", k["costPerTask"])
+        self.assertIn("prevN", k["costPerTask"])
 
     def test_render_has_headline_flags_and_five_oldest(self):
         txt = obs.render(self.rep())
-        self.assertIn("SAVED", txt.upper())
-        self.assertIn("estimate", txt)
+        self.assertIn("SAVINGS", txt.upper())
+        self.assertIn("upper bound", txt.lower())
+        self.assertNotIn("estimate", txt.lower())
+        self.assertNotIn("n/a", txt)
         self.assertIn("FLAGS", txt)
         self.assertLessEqual(max(len(l) for l in txt.splitlines()), 78)
         self.assertEqual(txt.count("fail_gate"), 5)           # the oldest five, not all seven
+        self.assertNotIn("cheap share (tasks)", txt)
 
     def test_empty_data_still_renders(self):
         txt = obs.render(obs.build_report([], [], self.R, NOW))
@@ -357,6 +368,118 @@ class TestUnits(unittest.TestCase):
         self.assertIn("Persistent=true", tmr)
         self.assertIn("Unit=dots-overview-obs.service", tmr)
         self.assertIn("[Install]", tmr)
+
+
+class TestWilson(unittest.TestCase):
+    def test_wilson_basic(self):
+        lo, hi = obs.wilson(10, 10)
+        self.assertAlmostEqual(lo, 0.722, places=3)
+        self.assertAlmostEqual(hi, 1.0, places=2)
+
+    def test_wilson_half(self):
+        lo, hi = obs.wilson(50, 100)
+        self.assertAlmostEqual(lo, 0.40, places=2)
+        self.assertAlmostEqual(hi, 0.60, places=2)
+        self.assertAlmostEqual((lo + hi) / 2, 0.5, places=2)
+
+    def test_wilson_zero_pass(self):
+        lo, hi = obs.wilson(0, 10)
+        self.assertAlmostEqual(lo, 0.0, places=2)
+        self.assertGreater(hi, 0.0)
+
+    def test_wilson_perfect(self):
+        lo, hi = obs.wilson(10, 10)
+        self.assertGreater(lo, 0.0)
+        self.assertAlmostEqual(hi, 1.0, places=2)
+
+    def test_wilson_wider_z(self):
+        lo95, hi95 = obs.wilson(50, 100, z=1.96)
+        lo99, hi99 = obs.wilson(50, 100, z=2.576)
+        self.assertLess(hi95 - lo95, hi99 - lo99)
+
+    def test_wilson_small_n(self):
+        lo, hi = obs.wilson(1, 3)
+        self.assertGreaterEqual(lo, 0.0)
+        self.assertLessEqual(hi, 1.0)
+
+
+class TestReportNew(unittest.TestCase):
+    R = obs.load_rules()
+
+    def rep(self, **k):
+        cur = week(D0, local_tasks=2, orr_tasks=1, claude_tasks=3, gated=2, passed=2, usd=0.02, fresh=5_000_000, wtd=10_000_000)
+        prev = week("2026-03-04", local_tasks=1, orr_tasks=1, claude_tasks=3, gated=1, passed=1, usd=0.01)
+        cands = [{"run": f"r{i}", "ts": NOW - i * 100, "status": "fail_gate", "cell": "m/ollama/pi"} for i in range(7)]
+        return obs.build_report(cur + prev, cands, self.R, NOW)
+
+    def test_min_samples_in_report(self):
+        r = self.rep()
+        self.assertIn("minSamples", r)
+        self.assertEqual(r["minSamples"]["passRate"], 20)
+        self.assertEqual(r["minSamples"]["costPerTask"], 20)
+
+    def test_savings_is_upper_bound(self):
+        r = self.rep()
+        self.assertTrue(r["savings"]["isUpperBound"])
+
+    def test_pass_rate_ci_is_tuple(self):
+        r = self.rep()
+        ci = r["kpis"]["passRate"]["ci"]
+        self.assertIsInstance(ci, tuple)
+        self.assertEqual(len(ci), 2)
+        self.assertLessEqual(ci[0], ci[1])
+
+    def test_pass_rate_n_and_passed(self):
+        r = self.rep()
+        pr = r["kpis"]["passRate"]
+        self.assertIsInstance(pr["n"], int)
+        self.assertIsInstance(pr["passed"], int)
+        self.assertIsInstance(pr["prevN"], int)
+        self.assertIsInstance(pr["prevPassed"], int)
+
+    def test_cost_per_task_n(self):
+        r = self.rep()
+        cpt = r["kpis"]["costPerTask"]
+        self.assertIn("n", cpt)
+        self.assertIn("prevN", cpt)
+
+    def test_render_missing_for_none(self):
+        cur = week(D0, local_tasks=0)
+        prev = week("2026-03-04", local_tasks=0)
+        r = obs.build_report(cur + prev, [], self.R, NOW)
+        txt = obs.render(r)
+        self.assertIn("missing", txt.lower())
+
+    def test_render_too_few_for_low_samples(self):
+        cur = week(D0, local_tasks=1, gated=1, passed=1, usd=0.01)
+        prev = week("2026-03-04", local_tasks=1, gated=1, passed=1, usd=0.01)
+        r = obs.build_report(cur + prev, [], self.R, NOW)
+        txt = obs.render(r)
+        self.assertIn("too few", txt.lower())
+
+    def test_render_wilson_ci_in_pass_rate(self):
+        cur = week(D0, local_tasks=4, gated=4, passed=3, usd=0.01)
+        prev = week("2026-03-04", local_tasks=4, gated=4, passed=4, usd=0.01)
+        r = obs.build_report(cur + prev, [], self.R, NOW)
+        txt = obs.render(r)
+        self.assertRegex(txt, r"\(\d+-\d+%\)")
+
+    def test_render_no_n_a(self):
+        r = self.rep()
+        txt = obs.render(r)
+        self.assertNotIn("n/a", txt)
+        self.assertNotIn("N/A", txt)
+
+    def test_render_upper_bound_headline(self):
+        r = self.rep()
+        txt = obs.render(r)
+        self.assertIn("upper bound", txt.lower())
+        self.assertIn("<= $", txt)
+
+    def test_render_no_cheap_share_tasks(self):
+        r = self.rep()
+        txt = obs.render(r)
+        self.assertNotIn("cheap share (tasks)", txt)
 
 
 if __name__ == "__main__":

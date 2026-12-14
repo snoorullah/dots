@@ -3,7 +3,7 @@
   "note": "Flag rules for `dots-overview obs report`. Thresholds, wording and the next action live here; obs.py only evaluates them.",
   "claudeWeeklyCapFresh": 120000000,
   "freshNote": "fresh = input + output + cache-write tokens (cache reads left out). The week is the ISO week, Monday to Sunday.",
-  "minSamples": {"passRate": 3, "costPerTask": 3, "cheapShare": 3, "capDays": 2},
+  "minSamples": {"passRate": 20, "costPerTask": 20, "cheapShare": 20, "capDays": 2},
   "flags": [
     {"id": "pass_rate_down", "threshold": 5,
      "text": "Gated pass rate fell {delta:.1f} points ({prev:.0f}% to {cur:.0f}%).",
@@ -12,7 +12,7 @@
      "text": "Offload cost per task rose {delta:.0%} (${prev:.4f} to ${cur:.4f}).",
      "action": "Check which paid model got dearer; route that task kind to a local or free model."},
     {"id": "cheap_share_flat", "ceiling": 0.95,
-     "text": "Cheap share of tasks did not rise ({prev:.0f}% to {cur:.0f}%).",
+     "text": "Cheap share of tokens did not rise ({prev:.1f}% to {cur:.1f}%).",
      "action": "Pick the next recurring Claude task kind and write a delegate spec for it."},
     {"id": "claude_cap_pace",
      "text": "Claude fresh tokens: {wtd:,} so far this week, on course for {proj:,} of {cap:,}.",
