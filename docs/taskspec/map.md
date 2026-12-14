@@ -22,7 +22,8 @@ Acceptance: it flags today's 7 failed delegate specs as unfit and passes a rewri
 - Questions go to the user through AskUserQuestion, recommended answer first. One ticket per
   sitting.
 - **Execution override:** the destination includes a working validator, so this map carries
-  building it. Build tickets graduate from the fog once the validator ticket is resolved.
+  building it. Build tickets graduate from the fog once the validator ticket is resolved. The
+  override also covers the experiment harness, suite and nightly loop (tickets 22, 23, 25).
 - The earlier work-factory map (`docs/work-factory/`) is **evidence only**. Its decisions
   (harness rules, cheap-agent tier, ratchet, context packs) are open to re-derivation here.
 - Scope of the base TaskSpec: generic by design. Subtypes specified and validated here: code
@@ -44,6 +45,7 @@ Acceptance: it flags today's 7 failed delegate specs as unfit and passes a rewri
 
 <!-- one line per resolved ticket: [title](issues/NN-slug.md): gist -->
 - [Which controlled languages and fixed vocabularies exist across disciplines?](issues/20-controlled-languages.md): 41 systems; three layers recur (closed word list, clause templates, deterministic checker), growth gated by a human approver. Borrow: RFC 2119 verbs, STE dictionary + "use X", EARS templates, a register with stable IDs. Detail: research/20-controlled-languages.md
+- [How are TaskSpec ideas tested scientifically, and what makes an idea win?](issues/21-experiment-method.md): pre-registered arms vs a free-text baseline on a growing suite with a held-out split; win = +10 pts held-out, CI > 0, cost ≤ +20%, replicates on a 2nd tier; ≤ $5/round, nightly unattended, starts after 01-03. Detail: experiments/PLAN.md
 
 ## Not yet specified
 
@@ -52,8 +54,6 @@ Acceptance: it flags today's 7 failed delegate specs as unfit and passes a rewri
   and what does it output?".
 - **Migrating existing work.** How today's open dots-tasks, ERP Tasks and taskwarrior items move
   into the one task system, once its shape is known.
-- **Learning from failures.** How a failed or escalated run feeds back into a better TaskSpec
-  template or subtype (the earlier map's ratchet, re-derived here).
 - **Where a TaskSpec is seen.** Views for the user (Quickshell, herdr, a page) once the record
   and its scores are defined.
 - **Hand-off to the reference-layer map.** The exact interface the reference slot expects, once

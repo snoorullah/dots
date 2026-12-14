@@ -1,6 +1,6 @@
 Type: grilling
 Status: open
-Blocked by: 04, 05, 06, 07, 09, 10, 12, 14, 19
+Blocked by: 04, 05, 06, 07, 09, 10, 12, 14, 19, 25
 Map: [TaskSpec map](../map.md)
 
 ## Question
