@@ -77,6 +77,23 @@ class Schema(unittest.TestCase):
         self.assertRegex(a, r"^\d{8}T\d{6}Z-[0-9a-f]{8}$")
 
 
+class JobFields(unittest.TestCase):
+    def delegate_rec(self, **extra):
+        r = good()
+        r.update(kind="delegate", prompt_sha256="a" * 64, **extra)
+        return r
+
+    def test_all_job_fields_validate(self):
+        R.validate_record(self.delegate_rec(job_id="job-20261214T000000Z-abcdef01", attempt=2, sess="s1", task_ref="TASK-2026-00001",
+                                            task_kind="fix", queue_wait_s=1.5, route_reason_code="gpu_held"))
+
+    def test_bad_job_fields_are_rejected(self):
+        for k, v in (("route_reason_code", "nope"), ("task_kind", "bugfix"), ("attempt", 0), ("attempt", True), ("queue_wait_s", -1),
+                     ("job_id", ""), ("task_ref", "has space"), ("sess", 3)):
+            with self.assertRaises(R.RecordError, msg=f"{k}={v!r}"):
+                R.validate_record(self.delegate_rec(**{k: v}))
+
+
 class Store(unittest.TestCase):
     def test_append_is_one_json_line_and_reads_back(self):
         f = tmpdir() / "state" / "runs.jsonl"

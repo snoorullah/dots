@@ -74,6 +74,31 @@ class DelegateCase(unittest.TestCase):
         self.assertEqual(recs[0]["base"], self.base)
         self.assertNotIn("Fix lib.add", (self.tmp / "state" / "runs.jsonl").read_text())
 
+    def test_job_fields_are_written_with_the_run(self):
+        rc, recs = self.delegate(["--task-ref", "TASK-2026-00001", "--task-kind", "fix"])
+        self.assertEqual(rc, 0, self.lines)
+        (r,) = recs
+        self.assertRegex(r["job_id"], r"^job-\d{8}T\d{6}Z-[0-9a-f]{8}$")
+        self.assertEqual((r["attempt"], r["task_ref"], r["task_kind"], r["route_reason_code"]), (1, "TASK-2026-00001", "fix", "chosen"))
+        self.assertIsInstance(r["queue_wait_s"], float)
+        self.assertNotIn("sess", r)                       # no work session was given: nothing is invented
+
+    def test_no_task_flags_leave_those_keys_out_and_a_bad_task_ref_is_refused(self):
+        rc, (r,) = self.delegate()
+        self.assertEqual(rc, 0, self.lines)
+        self.assertFalse({"task_ref", "task_kind"} & set(r))
+        self.assertEqual(self.delegate(["--task-ref", "has space"])[0], 2)
+
+    def test_route_code_names_every_reason(self):
+        for text, code in (("chosen: --tier cloud", "chosen"), ("the local preflight passes now", "local_ok"),
+                           ("local attempt x was refused: y", "local_failed"), ("no local cell: z", "no_local_cell"),
+                           ("local preflight fails now: ollama is already serving another model: m", "gpu_held"),
+                           ("local preflight fails now: load average 14.84 above 12.00 (0.5 per CPU x 24); foreign GPU process pid 1 (x) holds 9 MiB, limit 0", "gpu_held"),
+                           ("local preflight fails now: load average 14.84 above 12.00", "load_avg"),
+                           ("not enough RAM: 1 MiB available", "ram"), ("model disk busy: 90% utilised", "disk"),
+                           ("ollama is not answering at http://x", "ollama_down"), ("sandbox unusable: no bwrap", "sandbox"), ("something new", "other")):
+            self.assertEqual(delegate.route_code(text), code, text)
+
     def test_a_prompt_file_works_and_a_huge_prompt_is_refused(self):
         pf = self.tmp / "p.txt"
         pf.write_text(PROMPT)
@@ -432,6 +457,9 @@ window_s = 0.0
         self.assertEqual(second["retry_of"], first["run_id"])
         self.assertIn(first["run_id"], second["route_reason"])
         self.assertEqual(len(self.posts(f)) > 0, True)
+        self.assertEqual(first["job_id"], second["job_id"])
+        self.assertEqual((first["attempt"], second["attempt"]), (1, 2))
+        self.assertEqual((first["route_reason_code"], second["route_reason_code"]), ("local_ok", "local_failed"))
 
     def test_a_busy_gpu_routes_a_model_to_its_cloud_twin(self):
         rc, recs, f = self.auto(self.ollama(), AutoProbe(foreign=True), ["--model", "qwen3.5-4b"])
