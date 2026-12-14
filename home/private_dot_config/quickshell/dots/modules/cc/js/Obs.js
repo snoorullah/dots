@@ -2,8 +2,9 @@
 // Copyright (c) 2026 Shaik Noorullah Shareef
 //
 // View-model for the Observability page (design: the obs dashboard plan, slice OB4).
-// Input: obs/report-latest.json (or null). Every block after `claude` and `kpis` is optional and arrives with a
-// later build slice; a missing block gives the "needs data" state that names the record and the slice that adds it.
+// Input: obs/report-latest.json as written by dots-overview obs (PR #92: jobs.cur rates, escalations, coverage), or null. Blocks that build does not
+// write yet (net, cheapShare, overhead, minutes, trend) keep a guessed shape and give the "needs data" state while absent.
+// A missing block gives the "needs data" state that names the record and the slice that adds it.
 // A number is never shown from a source covering under half of its jobs, and never invented.
 // Pure functions with no QML imports, so qmltestrunner covers them without a compositor.
 .pragma library
@@ -38,6 +39,23 @@ function wilson(k, n) {
     var z = 1.96, p = k / n, d = 1 + z * z / n
     var c = (p + z * z / (2 * n)) / d, m = z * Math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / d
     return [Math.max(0, c - m), Math.min(1, c + m)]
+}
+
+// PR #92 rate block: {k, n, rate, enough[, ci]}. Anything else is not a rate.
+function rateOf(v) {
+    var r = obj(v)
+    return r && num(r.k) && num(r.n) && r.n > 0 && num(r.rate) ? r : null
+}
+// report.jobs.cur (the 7-day window); null when no v2 rollup day exists yet
+function curJobs(report) {
+    var j = obj(report.jobs), c = j && obj(j.cur)
+    return c && num(c.jobs) && rateOf(c.fpy) && rateOf(c.coverage) ? c : null
+}
+function dispCount(c, key) { var d = obj(c.dispositions); return d && num(d[key]) ? d[key] : 0 }
+function outcomeCoverage(report) {
+    var c = curJobs(report), r = c ? c.coverage : (obj(report.coverage) ? report.coverage.outcomes : null)
+    r = rateOf(r)
+    return r ? r.rate : null
 }
 
 function trendOf(report, id) {
@@ -105,24 +123,24 @@ function netTile(report) {
 
 function fpyTile(report) {
     var t = tile("fpy", "FIRST-PASS YIELD", report)
-    var j = obj(report.jobs)
-    var keys = ["asIs", "retry", "edit", "escalated", "discarded"], ok = !!j, n = 0
-    for (var i = 0; ok && i < keys.length; i++) { if (!num(j[keys[i]])) ok = false; else n += j[keys[i]] }
-    var unknown = ok && num(j.unknown) ? j.unknown : 0
-    var cov = ok && n + unknown > 0 ? n / (n + unknown) : 0
-    if (!ok || cov < 0.5) {
+    var c = curJobs(report)
+    var cov = c ? c.coverage.rate : 0
+    if (!c || cov < 0.5) {
         missing(t, "no outcome records yet (I2)", "OB2")
+        if (c && c.coverage.n > 0) t.lines.push("outcomes known for " + c.coverage.k + " of " + c.coverage.n + " jobs")
         var k = obj(report.kpis), p = k && obj(k.passRate)
         if (p && num(p.passed) && num(p.n)) t.lines.push("gate passed " + p.passed + " of " + p.n + " runs (gate pass is not landed)")
         return t
     }
-    if (n < MIN_N) return tooFew(t, n, [j.asIs + " of " + n + " jobs landed as-is so far", "no % until n = " + MIN_N])
-    var pct = 100 * j.asIs / n, ci = wilson(j.asIs, n)
+    var f = c.fpy, n = f.n
+    if (n < MIN_N) return tooFew(t, n, [f.k + " of " + n + " jobs landed as-is so far", "no % until n = " + MIN_N])
+    var pct = 100 * f.k / n, ci = Array.isArray(f.ci) && num(f.ci[0]) && num(f.ci[1]) ? f.ci : wilson(f.k, n)
     var verdict = ci[1] * 100 < 60 ? "ACT" : (pct < 60 ? "WATCH" : "OK")
     shown(t, stateFor(cov), verdict, rnd(pct) + "%")
     t.unit = "landed as-is, 1st try"
-    t.lines = ["CI " + rnd(ci[0] * 100) + "–" + rnd(ci[1] * 100) + "% · " + j.asIs + " of " + n + " jobs",
-               "retry " + j.retry + "  esc " + j.escalated + "  edit " + j.edit + "  drop " + j.discarded]
+    var esc = rateOf(c.escalation), ret = rateOf(c.retryRate)
+    t.lines = ["CI " + rnd(ci[0] * 100) + "–" + rnd(ci[1] * 100) + "% · " + f.k + " of " + n + " jobs",
+               "retry " + (ret ? ret.k : 0) + "  esc " + (esc ? esc.k : 0) + "  edit " + dispCount(c, "edited") + "  drop " + dispCount(c, "discarded")]
     t.viz = { kind: "range", value: pct, lo: ci[0] * 100, hi: ci[1] * 100, mark: 60 }
     return t
 }
@@ -197,7 +215,7 @@ function flagsOf(report) {
 function dataRows(report, empty, tiles, now) {
     var cov = obj(report.coverage) || {}
     var lim = tiles[0]
-    var j = obj(report.jobs), o = obj(report.overhead)
+    var o = obj(report.overhead)
     var derived = {
         limit: lim.state === "ok" ? 1 : (lim.state === "stale" ? 0.5 : null),
         trailers: obj(report.cheapShare) ? 1 : null,
@@ -210,12 +228,7 @@ function dataRows(report, empty, tiles, now) {
             if (!empty) { mark = "ok"; text = typeof report.day === "string" ? report.day : "ok" } else text = "no report"
         } else {
             c = num(cov[key]) ? cov[key] : (derived[key] === undefined ? null : derived[key])
-            if (key === "outcomes" && !num(cov[key]) && j) {
-                var n = 0, keys = ["asIs", "retry", "edit", "escalated", "discarded"], good = true
-                for (var q = 0; q < keys.length; q++) { if (num(j[keys[q]])) n += j[keys[q]]; else good = false }
-                var u = num(j.unknown) ? j.unknown : 0
-                c = good && n + u > 0 ? n / (n + u) : null
-            }
+            if (key === "outcomes") c = outcomeCoverage(report)
             if (c !== null) {
                 mark = c >= 0.8 ? "ok" : (c >= 0.5 ? "part" : "none")
                 text = mark === "none" ? "none" : rnd(c * 100) + "%"

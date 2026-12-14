@@ -8,14 +8,21 @@ TestCase {
 
     readonly property int now: 1761600000
     function limit(age, proj) { return { pct: 61, resetsAt: now + 241200, projectedAtReset: proj === undefined ? 88 : proj, sampleTs: now - age, source: "limits" } }
-    function jobs(a, r, e, x, d, u) { return { asIs: a, retry: r, edit: e, escalated: x, discarded: d, unknown: u || 0 } }
+    function rate(k, n) { return { k: k, n: n, rate: n ? k / n : null, enough: n >= 20 } }
+    // PR #92 shape: report.jobs = { cur, prev }; a = applied first try, r = applied after a retry, e = edited, x = applied after escalation, d = discarded, u = unknown
+    function jobs(a, r, e, x, d, u) {
+        var applied = a + r + x, known = applied + e + d, total = known + (u || 0)
+        return { cur: { days: 1, jobs: total, dispositions: { applied: applied, edited: e, discarded: d, unknown: u || 0, open: 0, no_diff: 0 },
+                        coverage: rate(known, known + (u || 0)), acceptance: rate(applied + e, known), fpy: rate(a, known), editRate: rate(e, applied + e),
+                        discardRate: rate(d, known), retryRate: rate(r, total), escalation: rate(x, known), byKind: {} }, prev: null }
+    }
     function full() {
         return { v: 1, day: "2025-10-31", claude: { weeklyFraction: 0.6, limit: limit(180, 92) },
                  kpis: { passRate: { passed: 7, n: 16 } }, savings: { isUpperBound: true },
                  jobs: jobs(27, 8, 4, 5, 2, 3), net: { pt: 2.9, lo: 1.2, hi: 4.6, jobs: 49, coverage: 0.9 },
                  cheapShare: { cheap: 27, total: 87, linesPct: 22 }, overhead: { ratio: 0.36, lo: 0.29, hi: 0.47, jobs: 49, tagged: 49 },
                  minutes: { perDay: 24, asks: 11, review: 9, fix: 4 },
-                 coverage: { outcomes: 0.94, trailers: 0.96, tags: 0.84, shadow: 0.6, calib: 0.78, rework: 1, asks: 1 } }
+                 coverage: { instrumentation: 2, days: 1, outcomes: rate(46, 49), limits: "limits", trailers: 0.96, tags: 0.84, shadow: 0.6, calib: 0.78, rework: 1, asks: 1 } }
     }
     function tileOf(p, id) { for (var i = 0; i < p.tiles.length; i++) if (p.tiles[i].id === id) return p.tiles[i]; return null }
 

@@ -1,5 +1,5 @@
 {
- "v": 1,
+ "v": 2,
  "day": "2025-10-31",
  "minSamples": {
   "passRate": 20,
@@ -36,15 +36,145 @@
   }
  },
  "jobs": {
-  "asIs": 4,
-  "retry": 2,
-  "edit": 1,
-  "escalated": 0,
-  "discarded": 0,
-  "unknown": 0
+  "cur": {
+   "days": 1,
+   "jobs": 7,
+   "dispositions": {
+    "applied": 6,
+    "edited": 1,
+    "discarded": 0,
+    "unknown": 0,
+    "open": 0,
+    "no_diff": 0
+   },
+   "byKind": {
+    "unspecified": {
+     "jobs": 7,
+     "applied": 6,
+     "edited": 1,
+     "discarded": 0,
+     "unknown": 0
+    }
+   },
+   "coverage": {
+    "k": 7,
+    "n": 7,
+    "rate": 1.0,
+    "enough": false,
+    "ci": [
+     0.6457,
+     1.0
+    ]
+   },
+   "acceptance": {
+    "k": 7,
+    "n": 7,
+    "rate": 1.0,
+    "enough": false,
+    "ci": [
+     0.6457,
+     1.0
+    ]
+   },
+   "fpy": {
+    "k": 4,
+    "n": 7,
+    "rate": 0.5714285714285714,
+    "enough": false,
+    "ci": [
+     0.2505,
+     0.8418
+    ]
+   },
+   "editRate": {
+    "k": 1,
+    "n": 7,
+    "rate": 0.14285714285714285,
+    "enough": false,
+    "ci": [
+     0.0257,
+     0.5131
+    ]
+   },
+   "discardRate": {
+    "k": 0,
+    "n": 7,
+    "rate": 0.0,
+    "enough": false,
+    "ci": [
+     0.0,
+     0.3543
+    ]
+   },
+   "retryRate": {
+    "k": 2,
+    "n": 7,
+    "rate": 0.2857142857142857,
+    "enough": false,
+    "ci": [
+     0.0822,
+     0.6411
+    ]
+   },
+   "escalation": {
+    "k": 0,
+    "n": 7,
+    "rate": 0.0,
+    "enough": false,
+    "ci": [
+     0.0,
+     0.3543
+    ]
+   },
+   "routing": {
+    "attempts": 9,
+    "auto": 0,
+    "fallback": {
+     "k": 0,
+     "n": 0,
+     "rate": null,
+     "enough": false
+    },
+    "byCode": {
+     "chosen": 9
+    }
+   }
+  },
+  "prev": null
  },
  "coverage": {
-  "limit": 1,
-  "outcomes": 1
+  "instrumentation": 2,
+  "days": 1,
+  "outcomes": {
+   "k": 7,
+   "n": 7,
+   "rate": 1.0,
+   "enough": false,
+   "ci": [
+    0.6457,
+    1.0
+   ]
+  },
+  "limits": "limits",
+  "jobFields": {
+   "k": 7,
+   "n": 7,
+   "rate": 1.0,
+   "enough": false,
+   "ci": [
+    0.6457,
+    1.0
+   ]
+  }
+ },
+ "escalations": {
+  "k": 0,
+  "n": 7,
+  "rate": 0.0,
+  "enough": false,
+  "ci": [
+   0.0,
+   0.3543
+  ]
  }
 }
