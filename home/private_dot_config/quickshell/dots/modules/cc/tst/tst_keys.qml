@@ -25,13 +25,24 @@ TestCase {
     }
 
     function test_digits_jump_tabs() {
-        var names = ["queue", "inbox", "agents", "tasks", "time"]
-        for (var i = 0; i < 5; i++) {
+        var names = ["queue", "inbox", "agents", "tasks", "time", "obs"]
+        for (var i = 0; i < 6; i++) {
             var r = run(ch(String(i + 1)), { page: "time" })
             compare(r.action, "tab"); compare(r.arg, names[i])
         }
-        compare(run(ch("6"), {}).action, "")
+        compare(run(ch("7"), {}).action, "")
         compare(run(ch("0"), {}).action, "")
+    }
+
+    function test_obs_page_keys() {
+        var st = { page: "obs", zone: "list" }
+        compare(run(ch("j"), st).action, "move"); compare(run(ch("j"), st).arg, 1)
+        compare(run(ch("k"), st).arg, -1)
+        compare(run(ch("l"), st).action, "col"); compare(run(ch("l"), st).arg, 1)
+        compare(run(ch("h"), st).arg, -1)
+        compare(run(ch("G"), st).action, "bottom")
+        compare(run(qt(0x01000000), st).action, "cc.close")
+        compare(run(ch("6"), { page: "queue", zone: "list" }).arg, "obs")
     }
 
     function test_tab_cycles_panes() {
@@ -245,7 +256,7 @@ TestCase {
     function test_help_has_global_rows() {
         var rows = K.helpRows(st({}))
         var keys = rows.map(function (r) { return r.keys }).join(" | ")
-        verify(keys.indexOf("1 2 3 4 5") >= 0)
+        verify(keys.indexOf("1 2 3 4 5 6") >= 0)
         verify(keys.indexOf("Tab") >= 0)
         verify(keys.indexOf("g g") >= 0)
         verify(keys.indexOf("?") >= 0)

@@ -147,7 +147,7 @@ def layout(tag, p):
 def check_queue():
     p = probe("queue")
     layout("queue", p)
-    report(p["navTabs"] == ["Queue:9*", "Inbox:9", "Agents:5", "Tasks:4", "Time:0"], "queue nav tabs and counts", str(p["navTabs"]))
+    report(p["navTabs"] == ["Queue:9*", "Inbox:9", "Agents:5", "Tasks:4", "Time:0", "Observability:0"], "queue nav tabs and counts", str(p["navTabs"]))
     report(p["detail"] and p["detail"]["w"] == 500 and p["detail"]["x"] == 1100, "queue detail is 500 px at the right", str(p["detail"]))
     names = [s["text"] for s in p["sections"]]
     report(names == ["WAITING ON YOU", "TODAY", "WHILE YOU WERE AWAY", "FROM YESTERDAY"], "queue sections in board order", str(names))
@@ -332,6 +332,96 @@ def check_time_layout():
     # the screenshots show data under every sub-tab, and the keyboard hint line
     for tag in ("time-week", "time-days", "time-heat", "time-focus", "time-progress", "time-report", "time-close", "time-screen", "time-reminders", "time-agents"):
         report(probe(tag)["tm"]["hintBar"] == 1, "time %s: the key hint line is on screen" % tag)
+
+
+OBS_IDS = ["limit", "net", "fpy", "cheap", "overhead", "minutes"]
+DASH = "\u2014"
+
+
+def obs_tiles(tag):
+    p = probe(tag)
+    return p, {t["id"]: t for t in p["obs"]["tiles"]}
+
+
+def check_obs():
+    """The Observability page: six states, never a number the data does not support, geometry, keys."""
+    # empty: no report file at all
+    p, t = obs_tiles("obs-empty")
+    o = p["obs"]
+    report(p["tab"] == "obs" and o["page"] and o["empty"] == 1, "obs empty: the page says there is no report", str((p["tab"], o["empty"])))
+    report(list(t) == OBS_IDS and all(x["state"] == "missing" and x["value"] == DASH for x in t.values()), "obs empty: six tiles in order, all missing, no value", str([(k, v["state"], v["value"]) for k, v in t.items()]))
+    report(o["values"] == [DASH] * 6 and o["data"] == "data 0/9 ok", "obs empty: every drawn tile value is a dash, data 0/9", str((o["values"], o["data"])))
+    # day one: only v1 fields
+    p, t = obs_tiles("obs-dayone")
+    o = p["obs"]
+    report(all(x["state"] == "missing" and x["value"] == DASH for x in t.values()) and o["empty"] == 0, "obs day one: six tiles missing, no empty banner", str([(k, v["state"]) for k, v in t.items()]))
+    report(len(o["needs"]) == 6 and len(o["slices"]) == 6 and all(s.startswith("build slice OB") for s in o["slices"]), "obs day one: every tile names what it needs and the build slice", str((o["needs"], o["slices"])))
+    report(o["chips"] == ["MISSING"] * 6, "obs day one: chips say MISSING", str(o["chips"]))
+    tx = " ".join(o["lines"])
+    report("proxy: 136%" in tx and "gate passed 7 of 16 runs" in tx and "upper bound" in tx, "obs day one: the proxy, the gate pass and the upper bound are named for what they are", tx)
+    report(o["flags"] == 2 and o["data"] == "data 1/9 ok" and o["week"] == "day 5 of 7", "obs day one: two flags, data 1/9, day 5 of 7", str((o["flags"], o["data"], o["week"])))
+    # too few
+    p, t = obs_tiles("obs-toofew")
+    o = p["obs"]
+    report(t["fpy"]["state"] == "toofew" and t["fpy"]["value"] == DASH and "TOO FEW" in o["chips"] and o["progress"] == 1, "obs too few: yield shows a progress bar and no percentage", str((t["fpy"], o["progress"], o["chips"])))
+    report(not any(re.match(r"^~?\d+%$", v) and i == 2 for i, v in enumerate(o["values"])), "obs too few: no percent is drawn for the yield", str(o["values"]))
+    # stale
+    p, t = obs_tiles("obs-stale")
+    o = p["obs"]
+    report(t["limit"]["state"] == "stale" and t["limit"]["dim"] and t["limit"]["value"] == "61%" and "STALE" in o["chips"], "obs stale: the limit keeps its value, dimmed, marked STALE", str((t["limit"], o["chips"])))
+    report("projection paused" in o["lines"], "obs stale: the projection is paused", str(o["lines"]))
+    # partial
+    p, t = obs_tiles("obs-partial")
+    o = p["obs"]
+    report(t["overhead"]["state"] == "partial" and t["overhead"]["value"].startswith("~"), "obs partial: overhead is marked with a ~", str(t["overhead"]))
+    report(any(v.startswith("~") for v in o["values"]) and t["fpy"]["state"] == "ok", "obs partial: the ~ is drawn, a covered tile beside it stays plain", str(o["values"]))
+    # full
+    p, t = obs_tiles("obs-full")
+    o = p["obs"]
+    report(all(x["state"] == "ok" for x in t.values()) and o["chips"] == [x["chip"] for x in p["obs"]["tiles"]], "obs full: six tiles ok and each draws the chip it models", str([(k, v["state"], v["chip"]) for k, v in t.items()]))
+    report(o["values"][:6] == ["61%", "+2.9", "59%", "31%", "0.36", "24"] and o["flags"] == 3 and o["dataRows"] == 9, "obs full: the six values, three flags, nine data rows", str((o["values"], o["flags"], o["dataRows"])))
+    report(o["vizKinds"] == ["gauge", "range", "donut"] and o["trends"] == 6, "obs full: gauge, range bar and donut are drawn; each tile has a trend row", str((o["vizKinds"], o["trends"])))
+    report(o["data"].startswith("data ") and o["waits"] == 2, "obs full: header data text, two panels wait for OB10", str((o["data"], o["waits"])))
+    # the rule: a tile that is not ok or partial or stale shows no number
+    for tag in ("obs-empty", "obs-dayone", "obs-toofew", "obs-stale", "obs-partial", "obs-full"):
+        pp, tt = obs_tiles(tag)
+        bad = [k for k, v in tt.items() if v["state"] in ("missing", "toofew") and v["value"] != DASH]
+        report(not bad, "obs rule (" + tag + "): a missing or too-few tile shows no number", str(bad))
+    # geometry: the page layout, tiles inside the page, no overlap in a row, no text outside its card
+    for tag in ("obs-full", "obs-full-wide", "obs-full-short", "obs-dayone"):
+        pp = probe(tag)
+        pg = pp["obsPg"]
+        sideways = [o for o in pg["out"] if o["b"]["x"] < o["host"]["x"] - 1 or o["b"]["x"] + o["b"]["w"] > o["host"]["x"] + o["host"]["w"] + 1] if pg else []   # the page scrolls, so only a sideways overrun is a fault
+        report(pg is not None and not sideways, "obs layout (" + tag + "): no text runs outside the box it sits in", str(sideways[:3]) if pg else "no page")
+        cols = pg["cols"]
+        report(all(c["x"] >= pg["page"]["x"] and c["x"] + c["w"] <= pg["page"]["x"] + pg["page"]["w"] for c in cols), "obs layout (" + tag + "): no card leaves the page", str(cols))
+        tl = sorted(pp["obs"]["tiles"], key=lambda x: (x["y"], x["x"]))
+        same = {}
+        for x in tl:
+            same.setdefault(x["y"], []).append(x)
+        report(all(a["x"] + a["w"] <= b["x"] for r in same.values() for a, b in zip(r, r[1:])), "obs layout (" + tag + "): tiles in a row do not overlap", str(tl))
+        report(pg["flickPage"], "obs layout (" + tag + "): the page is a scroll area", str(pg["flickPage"]))
+    layout("obs-full", probe("obs-full"))
+    s = probe("obs-full-short")["obsPg"]
+    report(s["flicks"] and s["flicks"][0]["contentH"] > s["flicks"][0]["box"]["h"], "obs short: content is taller than the viewport and scrolls", str(s["flicks"]))
+    # six states give six different pictures
+    sizes = {tag: os.path.getsize(os.path.join(OUT, tag + ".png")) for tag in ("obs-empty", "obs-dayone", "obs-toofew", "obs-stale", "obs-partial", "obs-full")}
+    report(all(v > 4000 for v in sizes.values()) and len(set(sizes.values())) >= 5, "obs states: six PNGs, not blank, not all alike", str(sizes))
+    img = Img("obs-full")
+    report(img.count(is_amber, (208, 72, 1600, 960)) > 20 and img.count(is_green, (208, 72, 1600, 960)) == 0, "obs full: amber for WATCH, never green")
+    # keys: 6 opens the tab, j k h l walk the tiles in reading order, clamped, G and gg jump
+    k = probe("obs-keys-tab")
+    report(k["tab"] == "obs" and k["k"]["page"] == "obs", "obs keys: 6 opens Observability", str((k["tab"], k["k"]["page"])))
+    report(k["navTabs"][-1].startswith("Observability") and len(k["navTabs"]) == 6, "obs nav: Observability is the sixth tab, after Time", str(k["navTabs"]))
+    report(probe("obs-keys-move")["obs"]["cur"] == 2, "obs keys: j j moves to the third tile", str(probe("obs-keys-move")["obs"]["cur"]))
+    report(probe("obs-keys-end")["obs"]["cur"] == 5, "obs keys: G goes to the last tile", str(probe("obs-keys-end")["obs"]["cur"]))
+    report(probe("obs-keys-back")["obs"]["cur"] == 0, "obs keys: G then g g goes back to the first", str(probe("obs-keys-back")["obs"]["cur"]))
+    report(probe("obs-keys-col")["obs"]["cur"] == 2, "obs keys: l l l h ends on the third tile", str(probe("obs-keys-col")["obs"]["cur"]))
+    report(probe("obs-keys-clamp")["obs"]["cur"] == 0, "obs keys: k at the first tile stays there", str(probe("obs-keys-clamp")["obs"]["cur"]))
+    kk = probe("obs-keys-move")
+    report([x["current"] for x in kk["obs"]["tiles"]] == [False, False, True, False, False, False] and kk["k"]["rings"] >= 1, "obs keys: the keyboard tile wears the focus ring", str((kk["obs"]["tiles"], kk["k"]["rings"])))
+    report(not any(x["current"] for x in probe("obs-full")["obs"]["tiles"]) or probe("obs-full")["k"]["rings"] == 0, "obs keys: no ring before a key press", str(probe("obs-full")["k"]["rings"]))
+    report("1 2 3 4 5 6|Queue, Inbox, Agents, Tasks, Time, Observability" in probe("keys-help")["k"]["helpRows"], "obs keys: help lists the six tabs")
 
 
 def check_agents_time():
@@ -760,7 +850,7 @@ def check_keys():
     report(p["k"]["help"] and p["k"]["zone"] == "help", "keys: ? opens the help overlay")
     for key, label in (("a", "Allow once"), ("d", "Deny"), ("o", "Open pane"), ("s", "Snooze"), ("b", "Break down and start"), ("j", "Jump to source")):
         report((key + "|" + label) in p["k"]["helpRows"], "keys: help lists %s %s on the Queue page" % (key, label), rows[:200])
-    report("1 2 3 4 5|Queue, Inbox, Agents, Tasks, Time" in p["k"]["helpRows"] and "/|Filter" in p["k"]["helpRows"], "keys: help lists the global keys")
+    report("1 2 3 4 5 6|Queue, Inbox, Agents, Tasks, Time, Observability" in p["k"]["helpRows"] and "/|Filter" in p["k"]["helpRows"], "keys: help lists the global keys")
     p = probe("keys-help-swallow")
     report(p["k"]["help"] and p["tab"] == "queue" and p["sel"] == "a1", "keys: help swallows other keys (3 and j do nothing)")
     p = probe("keys-help-esc")
@@ -849,6 +939,7 @@ def check_keys_reach():
 
 
 CHECKS = {
+    "obs": check_obs,
     "queue": check_queue, "groups": check_groups, "inbox": check_inbox, "compose": check_compose, "empty": check_empty,
     "agents-time": check_agents_time, "extra": check_extra, "agent-jump": check_agent_jump, "stale": check_stale, "agents": check_agents, "work": check_work, "work-layout": check_work_layout, "time-layout": check_time_layout, "time": check_time,
     "close": check_close, "argv-local": check_argv_local, "argv-close": check_argv_close, "argv-close-refused": check_argv_close_refused, "argv-stub": check_argv_stub, "hide": check_hide, "undo": check_undo,

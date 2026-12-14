@@ -102,6 +102,8 @@ ShellRoot {
                                             "zoneRank", "zoneWeeks", "zoneProjects", "zoneDays", "progressScroll", "reportCard", "reportAbout", "screenCard", "healthCard", "remindersCard", "salahCard",
                                             "timeReport", "timeNoData", "todayBar", "agentTables", "agentKinds", "agentDaily", "agentSubLive", "closeCard", "closeCounts", "closeNote", "closeState"])
         m.agPg = measureWork("agentsPage", ["awayCard", "metricsCard", "offloadCard"])
+        m.obsPg = measureWork("obsPage", ["obsTile", "obsWait", "obsAct", "obsDataCard"])
+        m.obs = measureObs()
         m.tm = measureTime()
         m.cl = measureClose()
         m.ag = measureAgents()
@@ -135,6 +137,23 @@ ShellRoot {
                        badge: find("offloadToggle").filter(vis).map(function (b) { return b.text })[0] || "" },
             sideScroll: find("agentSideScroll").filter(vis).map(function (f) { return { clip: f.clip, h: Math.round(f.height), contentH: Math.round(f.contentHeight) } }),
             tableScroll: find("agentTableScroll").filter(vis).map(function (f) { return { clip: f.clip, h: Math.round(f.height), contentH: Math.round(f.contentHeight), y: Math.round(f.contentY) } })
+        }
+    }
+
+    // Observability: each tile as modelled and as drawn, by object name
+    function measureObs() {
+        var cnt = function (n) { return find(n).filter(vis).length }
+        var tx = function (n) { return find(n).filter(vis).map(function (t) { return t.text }) }
+        var pg = find("obsPage")[0]
+        return {
+            page: pg ? vis(pg) : false, cur: pg ? pg.cur : -1, empty: cnt("obsEmpty"), week: tx("obsWeek")[0] || "", data: tx("obsData")[0] || "",
+            tiles: find("obsTile").filter(vis).map(function (t) {
+                var b = box(t); b.id = t.tileId; b.state = t.tile.state; b.value = t.tile.value; b.chip = t.tile.chip; b.dim = t.tile.dim; b.current = t.current
+                return b
+            }),
+            values: tx("obsValue"), chips: tx("obsChip"), needs: tx("obsNeeds"), slices: tx("obsSlice"), lines: tx("obsLine"), trends: cnt("obsTrend"),
+            progress: cnt("obsProgress"), waits: cnt("obsWait"), flags: cnt("obsFlag"), actEmpty: cnt("obsActEmpty"),
+            dataRows: cnt("obsDataRow"), vizKinds: find("obsViz").filter(vis).map(function (v) { return v.kind })
         }
     }
 

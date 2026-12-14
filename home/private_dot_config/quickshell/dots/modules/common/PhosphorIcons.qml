@@ -30,6 +30,7 @@ QtObject {
     "camera": [0x100650, 0x100652],
     "caret-left": [0x1006EC, 0x1006EE],
     "caret-right": [0x10070A, 0x10070C],
+    "chart-line-up": [0x1007B2, 0x1007B4],
     "chat-circle": [0x1007EE, 0x1007F0],
     "chat-text": [0x10082A, 0x10082C],
     "check": [0x100842, 0x100844],

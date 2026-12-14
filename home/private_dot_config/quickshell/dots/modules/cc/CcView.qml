@@ -96,7 +96,8 @@ FocusScope {
           { id: "inbox", label: "Inbox", icon: "tray", n: CcState.counts.inbox },
           { id: "agents", label: "Agents", icon: "sparkle", n: CcState.agents.length },
           { id: "work", label: "Tasks", icon: "briefcase", n: CcState.nextTasks.length },
-          { id: "time", label: "Time", icon: "clock", n: 0 }
+          { id: "time", label: "Time", icon: "clock", n: 0 },
+          { id: "obs", label: "Observability", icon: "chart-line-up", n: 0 }
         ]
         Item {
           id: tab
@@ -188,6 +189,7 @@ FocusScope {
     AgentsPage { anchors.fill: parent; visible: CcState.tab === "agents"; dim: v.dim }
     WorkPage { anchors.fill: parent; visible: CcState.tab === "work"; dim: v.dim }
     TimePage { id: timePg; anchors.fill: parent; visible: CcState.tab === "time"; dim: v.dim }
+    ObsPage { id: obsPg; anchors.fill: parent; visible: CcState.tab === "obs"; dim: v.dim }
   }
 
   // ---- footer -----------------------------------------------------------------
@@ -239,7 +241,7 @@ FocusScope {
   // resolves the key with js/Keys.js and applies it; the active Time page sees the resolved
   // action first through its own handleKey(res, state), when it defines one.
   focus: true
-  function handle(e) { return CcState.handleKey(e, CcState.tab === "time" ? timePg : null) }
+  function handle(e) { return CcState.handleKey(e, CcState.tab === "time" ? timePg : (CcState.tab === "obs" ? obsPg : null)) }
   Keys.onPressed: function (e) { if (v.handle(e)) e.accepted = true }
   Connections { target: CcState; function onCloseAsked() { v.closeRequested() } }
   Connections {

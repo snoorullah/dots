@@ -12,4 +12,6 @@ Stat 1.0 Stat.qml
 TimeRow 1.0 TimeRow.qml
 Cap 1.0 Cap.qml
 singleton CcIcons 1.0 CcIcons.qml
+ObsTile 1.0 ObsTile.qml
+ObsViz 1.0 ObsViz.qml
 OffloadCard 1.0 OffloadCard.qml

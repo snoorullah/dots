@@ -21,7 +21,7 @@ Singleton {
   // Popout names (one at a time, via toggle): calendar | salah | waiting | agent | tray | media | system | center | workspaces | session | away | launcher | winswitch | wallpaper | logomenu | tiling | scratchpad | restore
   // Full-screen control centre and the edge sidebar are separate from popouts.
   property bool cc: false
-  property string ccTab: "queue"   // queue | inbox | agents | work | time
+  property string ccTab: "queue"   // queue | inbox | agents | work | time | obs
   property bool sidebar: false
   function toggleCc(tab) {
     if (root.cc && (!tab || tab === root.ccTab)) { root.cc = false; return; }
