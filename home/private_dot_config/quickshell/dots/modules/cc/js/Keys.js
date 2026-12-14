@@ -6,7 +6,7 @@
 // and a small state object to resolve() and gets back the action name to run.
 .pragma library
 
-var TABS = ["queue", "inbox", "agents", "tasks", "time"]
+var TABS = ["queue", "inbox", "agents", "tasks", "time", "obs"]
 var SUBTABS = ["today", "week", "days", "heatmap", "zones", "progress", "report", "close", "screen", "reminders", "agents"]
 var PERIODS = ["today", "week", "month", "quarter"]
 
@@ -16,7 +16,8 @@ var PANES = {
     inbox: ["list", "detail"],
     agents: ["list"],
     tasks: ["list"],
-    time: ["tabs", "list"]
+    time: ["tabs", "list"],
+    obs: ["list"]
 }
 
 // Qt key codes the view passes in as ev.key. Printable keys come from ev.text instead, so the
@@ -123,7 +124,7 @@ var SWALLOW = { action: "none", arg: null, pending: "" }
 
 // ---- resolve -----------------------------------------------------------------
 // st: { page, sub, zone, mode, kind, pending, filterActive }
-//   page   queue | inbox | agents | tasks | time
+//   page   queue | inbox | agents | tasks | time | obs
 //   sub    Time sub-tab id (only for page time)
 //   zone   list | detail | tabs | panel | filter | help
 //   mode   "" | snooze | reply | agent (only for zone panel)
@@ -215,7 +216,10 @@ function resolve(ev, st) {
         if (tok === "Home") return act("top")
         if (tok === "PageDown" || tok === "Ctrl+d") return act("page", 1)
         if (tok === "PageUp" || tok === "Ctrl+u") return act("page", -1)
-        if (st.page === "time") {
+        if (st.page === "obs") {
+            if (tok === "Left" || tok === "h") return act("col", -1)
+            if (tok === "Right" || tok === "l") return act("col", 1)
+        } else if (st.page === "time") {
             if (tok === "Left" || tok === "h") return act("col", -1)
             if (tok === "Right" || tok === "l") return act("col", 1)
             if (tok === "J") return act("scroll", 1)      // scroll the side panel of Week and Heatmap
@@ -247,7 +251,7 @@ function resolve(ev, st) {
 // [{ group, keys, label }]. Tests assert every action key appears here.
 function helpRows(st) {
     var rows = [
-        { group: "Go", keys: "1 2 3 4 5", label: "Queue, Inbox, Agents, Tasks, Time" },
+        { group: "Go", keys: "1 2 3 4 5 6", label: "Queue, Inbox, Agents, Tasks, Time, Observability" },
         { group: "Go", keys: "Tab  Shift+Tab", label: "Next, previous pane" },
         { group: "Go", keys: "[  ]", label: st.page === "time" ? "Previous, next sub-tab" : "Previous, next filter chip" },
         { group: "Go", keys: "Esc", label: "Back, close, then leave the control centre" },

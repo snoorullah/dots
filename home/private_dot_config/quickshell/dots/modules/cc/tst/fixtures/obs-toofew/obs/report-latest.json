@@ -1,0 +1,50 @@
+{
+ "v": 1,
+ "day": "2025-10-31",
+ "minSamples": {
+  "passRate": 20,
+  "costPerTask": 20,
+  "cheapShare": 20,
+  "capDays": 2
+ },
+ "kpis": {
+  "passRate": {
+   "cur": 0.4375,
+   "passed": 7,
+   "n": 16
+  }
+ },
+ "savings": {
+  "isUpperBound": true,
+  "isEstimate": true
+ },
+ "flags": [
+  {
+   "id": "candidates_waiting",
+   "text": "10 failed delegate runs are waiting to become bench tasks.",
+   "action": "Review the oldest in candidates.jsonl."
+  }
+ ],
+ "claude": {
+  "weeklyFraction": 0.5,
+  "limit": {
+   "pct": 61,
+   "resetsAt": 1761841200,
+   "projectedAtReset": 88,
+   "sampleTs": 1761599820,
+   "source": "limits"
+  }
+ },
+ "jobs": {
+  "asIs": 4,
+  "retry": 2,
+  "edit": 1,
+  "escalated": 0,
+  "discarded": 0,
+  "unknown": 0
+ },
+ "coverage": {
+  "limit": 1,
+  "outcomes": 1
+ }
+}

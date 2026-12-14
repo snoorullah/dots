@@ -109,7 +109,7 @@ print("missing from CcIcons.qml: " + ", ".join(missing)) if missing else None
 sys.exit(1 if missing or not names else 0)
 PY
 then ok "3 every Queue.js icon name is registered in CcIcons.qml"; else bad "3 Queue.js names an icon that CcIcons.qml does not list"; fi
-for f in Queue Close; do
+for f in Queue Close Obs; do
   grep -q 'SPDX-License-Identifier: MIT' "$cc/js/$f.js" && grep -q 'Copyright (c) 2026 Shaik Noorullah Shareef' "$cc/js/$f.js" && ok "3 js/$f.js carries the MIT header" || bad "3 js/$f.js lacks the MIT header"
 done
 spec_lines="$(wc -l < "$root/docs/shell/specs/cc.md")"
@@ -225,6 +225,21 @@ scene time-partial-reminders metrics-partial TAB=time TIMETAB="Reminders"
 scene time-days-detail metrics TAB=time TIMETAB="Days" STEPS=keys:Tab.j.Enter
 scene time-heat-keys metrics TAB=time TIMETAB="Heatmap" STEPS=keys:Tab.k
 scene time-report-save metrics TAB=time TIMETAB="Report" STEPS=keys:Tab.Enter
+# Observability: one scene per state (empty, day one, too few, stale, partial, full), then geometry and keys
+scene obs-empty board TAB=obs AGENTM=obs-empty
+scene obs-dayone board TAB=obs AGENTM=obs-dayone
+scene obs-toofew board TAB=obs AGENTM=obs-toofew
+scene obs-stale board TAB=obs AGENTM=obs-stale
+scene obs-partial board TAB=obs AGENTM=obs-partial
+scene obs-full board TAB=obs AGENTM=obs-full
+scene obs-full-wide board TAB=obs AGENTM=obs-full WIN_W=1920 WIN_H=1080
+scene obs-full-short board TAB=obs AGENTM=obs-full WIN_H=640
+scene obs-keys-tab board STEPS=keys:6 AGENTM=obs-full
+scene obs-keys-move board TAB=obs AGENTM=obs-full STEPS=keys:j.j
+scene obs-keys-end board TAB=obs AGENTM=obs-full STEPS=keys:G
+scene obs-keys-back board TAB=obs AGENTM=obs-full STEPS=keys:G.g.g
+scene obs-keys-col board TAB=obs AGENTM=obs-full STEPS=keys:l.l.l.h
+scene obs-keys-clamp board TAB=obs AGENTM=obs-full STEPS=keys:k.k
 # ---- 4b. keyboard: key sequences through CcView.handle (no mouse) ---------------------------
 scene keys-digits board STEPS=keys:2
 scene keys-tab-agents board STEPS=keys:3
@@ -325,7 +340,7 @@ scene keys-time-close-digit board TAB=time TIMETAB=Close TIMETRACK_STATE_DIR="$t
 scene keys-time-close-help board TAB=time TIMETAB=Close TIMETRACK_STATE_DIR="$tst/fixtures/close-open" STEPS=keys:Tab.'?'
 scene keys-time-close-enter board TAB=time TIMETAB=Report TIMETRACK_STATE_DIR="$tst/fixtures/close-open" STEPS=keys:']'
 scene keys-time-close-leave board TAB=time TIMETAB=Report TIMETRACK_STATE_DIR="$tst/fixtures/close-open" STEPS=keys:']'.']'
-check close; check extra; check queue; check groups; check inbox; check compose; check empty; check stale; check agents; check work; check work-layout; check time; check time-layout; check agents-time; check keys
+check obs; check close; check extra; check queue; check groups; check inbox; check compose; check empty; check stale; check agents; check work; check work-layout; check time; check time-layout; check agents-time; check keys
 
 # ---- 5. actions: argv only, stubs do nothing -----------------------------------------------
 scene act-local board STEPS=pick:a1,act:"Open pane",pick:b1,"act:Open review","act:Break down & start"

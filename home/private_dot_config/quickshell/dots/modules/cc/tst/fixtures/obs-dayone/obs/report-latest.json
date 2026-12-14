@@ -1,0 +1,39 @@
+{
+ "v": 1,
+ "day": "2025-10-31",
+ "minSamples": {
+  "passRate": 20,
+  "costPerTask": 20,
+  "cheapShare": 20,
+  "capDays": 2
+ },
+ "kpis": {
+  "passRate": {
+   "cur": 0.4375,
+   "passed": 7,
+   "n": 16
+  }
+ },
+ "savings": {
+  "isUpperBound": true,
+  "isEstimate": true
+ },
+ "flags": [
+  {
+   "id": "candidates_waiting",
+   "text": "10 failed delegate runs are waiting to become bench tasks.",
+   "action": "Review the oldest in candidates.jsonl."
+  },
+  {
+   "id": "claude_cap_pace",
+   "text": "Reserve models read a proxy at 136%, not the real weekly %.",
+   "action": "Build the limit tee first."
+  }
+ ],
+ "claude": {
+  "weekFreshToDate": 163000000,
+  "cap": 120000000,
+  "weeklyFraction": 1.36,
+  "limit": null
+ }
+}

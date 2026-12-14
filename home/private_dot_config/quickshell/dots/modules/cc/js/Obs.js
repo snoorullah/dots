@@ -54,7 +54,7 @@ function tile(id, title, report) {
 function missing(t, needs, slice) { t.state = "missing"; t.chip = "MISSING"; t.value = DASH; t.needs = needs; t.slice = slice; return t }
 function tooFew(t, done, lines) { t.state = "toofew"; t.chip = "TOO FEW"; t.value = DASH; t.progress = { done: done, total: MIN_N }; t.lines = lines; return t }
 function shown(t, state, verdict, value) {
-    t.state = state; t.verdict = verdict; t.chip = state === "partial" ? (verdict || "PARTIAL") : verdict
+    t.state = state; t.verdict = verdict; t.chip = state === "partial" ? "PARTIAL" : verdict
     t.value = (state === "partial" ? "~" : "") + value
     return t
 }

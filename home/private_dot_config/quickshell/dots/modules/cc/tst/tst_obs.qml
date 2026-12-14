@@ -60,7 +60,7 @@ TestCase {
     function test_partial_overhead() {
         var r = full(); r.overhead.tagged = 31
         var t = tileOf(O.page(r, now), "overhead")
-        compare(t.state, "partial"); compare(t.value, "~0.36")
+        compare(t.state, "partial"); compare(t.value, "~0.36"); compare(t.chip, "PARTIAL"); compare(t.verdict, "OK")
         verify(t.lines.indexOf("tags on 31 of 49 jobs (63%)") >= 0)
     }
 

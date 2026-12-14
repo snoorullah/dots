@@ -369,7 +369,7 @@ TestCase {
         M.SUBS.forEach(function (s) {
             ["tabs", "list", "detail"].forEach(function (zone) {
                 M.hints(s[0], zone).forEach(function (h) {
-                    var keys = h[0] === "[ ]" ? ["[", "]"] : (h[0] === "1-5" ? ["1", "5"] : (tok[h[0]] ? [tok[h[0]]] : h[0].split(" ")))
+                    var keys = h[0] === "[ ]" ? ["[", "]"] : (h[0] === "1-6" ? ["1", "6"] : (tok[h[0]] ? [tok[h[0]]] : h[0].split(" ")))
                     keys.forEach(function (k) {
                         var ev = { key: 0, text: k, shift: false, ctrl: false, alt: false }
                         if (k === "Enter") ev = { key: 0x01000004, text: "", shift: false, ctrl: false, alt: false }

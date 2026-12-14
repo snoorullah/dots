@@ -1,0 +1,129 @@
+{
+ "v": 1,
+ "day": "2025-10-31",
+ "minSamples": {
+  "passRate": 20,
+  "costPerTask": 20,
+  "cheapShare": 20,
+  "capDays": 2
+ },
+ "kpis": {
+  "passRate": {
+   "cur": 0.4375,
+   "passed": 7,
+   "n": 16
+  }
+ },
+ "savings": {
+  "isUpperBound": true,
+  "isEstimate": true
+ },
+ "flags": [
+  {
+   "id": "gpu_fallback",
+   "text": "Local fell back to cloud 12 of 13 times (GPU held by another model: 10).",
+   "action": "Unload the llm model before delegates."
+  },
+  {
+   "id": "kind_losing",
+   "text": "Summaries cost 1.3x what Claude would (n 12).",
+   "action": "Stop routing summaries; keep gated fixes."
+  },
+  {
+   "id": "candidates_waiting",
+   "text": "5 escalations wait as bench tasks.",
+   "action": "Review the oldest in candidates.jsonl."
+  }
+ ],
+ "claude": {
+  "weeklyFraction": 0.6,
+  "limit": {
+   "pct": 61,
+   "resetsAt": 1761841200,
+   "projectedAtReset": 92,
+   "sampleTs": 1761599820,
+   "source": "limits"
+  }
+ },
+ "jobs": {
+  "asIs": 27,
+  "retry": 8,
+  "edit": 4,
+  "escalated": 5,
+  "discarded": 2,
+  "unknown": 3
+ },
+ "net": {
+  "pt": 2.9,
+  "lo": 1.2,
+  "hi": 4.6,
+  "jobs": 49,
+  "coverage": 0.9
+ },
+ "cheapShare": {
+  "cheap": 27,
+  "total": 87,
+  "linesPct": 22
+ },
+ "overhead": {
+  "ratio": 0.36,
+  "lo": 0.29,
+  "hi": 0.47,
+  "jobs": 49,
+  "tagged": 49
+ },
+ "minutes": {
+  "perDay": 24,
+  "asks": 11,
+  "review": 9,
+  "fix": 4
+ },
+ "trend": {
+  "limit": [
+   78,
+   84,
+   70,
+   61
+  ],
+  "fpy": [
+   null,
+   null,
+   51,
+   58
+  ],
+  "net": [
+   null,
+   null,
+   1.8,
+   2.9
+  ],
+  "cheap": [
+   null,
+   null,
+   28,
+   31
+  ],
+  "overhead": [
+   null,
+   null,
+   0.44,
+   0.36
+  ],
+  "minutes": [
+   null,
+   null,
+   29,
+   24
+  ]
+ },
+ "coverage": {
+  "limit": 1,
+  "outcomes": 0.94,
+  "trailers": 0.96,
+  "tags": 0.84,
+  "shadow": 0.6,
+  "calib": 0.78,
+  "rework": 1,
+  "asks": 1
+ }
+}

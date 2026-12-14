@@ -854,5 +854,5 @@ function hints(sub, zone) {
     case "agents": return [["j k", "row"], ["p P", "period"], ["Enter", "jump to agent"], ["g G", "ends"], ["?", "all keys"]]
     case "today": return [["j k", "scroll"], ["p P", "group"], ["s", "focus"], ["b", "break"], ["Esc", "tabs"]]
     }
-    return [["Tab", "sub-tabs"], ["[ ]", "sub-tab"], ["1-5", "pages"], ["?", "all keys"], ["Esc", "leave"]]
+    return [["Tab", "sub-tabs"], ["[ ]", "sub-tab"], ["1-6", "pages"], ["?", "all keys"], ["Esc", "leave"]]
 }
