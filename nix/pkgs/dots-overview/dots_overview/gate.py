@@ -126,7 +126,9 @@ def allowlisted(cmd):
 def deny_text(tool):
     return (f"No task declared for this session, so {tool} is refused (reading and searching are still open). "
             + NO_TASK + " For genuinely trivial non-work: `dots-task none \"<reason>\"`. "
-            "If it is unclear which task this is, ask the user.")
+            "If it is unclear which task this is, ask the user. "
+            "Run the dots-task command BARE: no pipe, redirect, ;, &&, $(...) or backslash, "
+            "or this gate refuses it too and you cannot get out.")
 
 
 def pretool(hook, env):
