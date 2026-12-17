@@ -47,6 +47,12 @@ Acceptance: it flags today's 7 failed delegate specs as unfit and passes a rewri
 - [Which controlled languages and fixed vocabularies exist across disciplines?](issues/20-controlled-languages.md): 41 systems; three layers recur (closed word list, clause templates, deterministic checker), growth gated by a human approver. Borrow: RFC 2119 verbs, STE dictionary + "use X", EARS templates, a register with stable IDs. Detail: research/20-controlled-languages.md
 - [How are TaskSpec ideas tested scientifically, and what makes an idea win?](issues/21-experiment-method.md): pre-registered arms vs a free-text baseline on a growing suite with a held-out split; win = +10 pts held-out, CI > 0, cost ≤ +20%, replicates on a 2nd tier; ≤ $5/round, nightly unattended, starts after 01-03. Detail: experiments/PLAN.md
 
+- [What is a Task, and what is a TaskSpec?](issues/01-what-is-a-task.md): a Task is the smallest
+  independently verifiable complete outcome, with exactly one named parent; a TaskSpec is its
+  contract, revisable while the Task endures; a Run is one attempt. `dots-task` records are
+  Tasks without specs. Property 10 drops to a reference slot. Determinism, executor variance,
+  the non-code atom and steps are deferred to experiment. Terms: GLOSSARY.md
+
 ## Not yet specified
 
 - **Building the validator.** Language, where it runs, how it is invoked (CLI, hook,
@@ -56,6 +62,8 @@ Acceptance: it flags today's 7 failed delegate specs as unfit and passes a rewri
   into the one task system, once its shape is known.
 - **Where a TaskSpec is seen.** Views for the user (Quickshell, herdr, a page) once the record
   and its scores are defined.
+- **Task state and history.** A Task endures while its spec is revised, so it has states and a
+  revision history. Neither is specified; graduates once the base field set (ticket 02) exists.
 - **Hand-off to the reference-layer map.** The exact interface the reference slot expects, once
   the slot is defined.
 
