@@ -48,6 +48,8 @@ idea pool ──► hypothesis card (frozen) ──► runs (tune split) ──�
 
 One change per arm. Arms that win are then combined and tested again.
 
+Further candidate arms (A9-A11) and reviewed outside proposals: [ideas.md](ideas.md).
+
 ## 4. Suite
 
 1. The 20 model-bench tasks (code, gated, scoped).
