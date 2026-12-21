@@ -110,6 +110,7 @@ Acceptance: it flags today's 7 failed delegate specs as unfit and passes a rewri
   unblocking), taken as a max and never summed; agents may fetch evidence but never author a
   tier; ungroundable work is marked `grounding: none` and gets a fixed appetite.
   Detail: research/31-grounding-impact.md
+- [DPSE harvest](issues/08-hierarchy-and-dependencies.md) (2026-12-22): from the DPSE design conversation, folded in: `member-of` and `derived-from` edges with staleness on semantic change (08); obligation as a `mandatory` flag outside tiers (09); register change classes (07); outcome is a state, never an intervention (13); verified / validated / accepted kept apart (fog below). The rest of DPSE is its own work-agnostic map, `docs/dpse/map.md` on branch `wayfinder/dpse`.
 
 ## Not yet specified
 
@@ -125,6 +126,10 @@ Acceptance: it flags today's 7 failed delegate specs as unfit and passes a rewri
   and its scores are defined.
 - **Task state and history.** A Task endures while its spec is revised, so it has states and a
   revision history. Neither is specified; graduates once the base field set (ticket 02) exists.
+  DPSE harvest (2026-12-22): three separate statuses, never one pass. **Verified**: the gate
+  passed, built as specified. **Validated**: the outcome actually holds. **Accepted**: the owner
+  accepted it. Implementation done is not outcome achieved. Revisions are immutable;
+  `derived-from` drives staleness (ticket 08).
 - **Hand-off to the reference-layer map.** The exact interface the reference slot expects, once
   the slot is defined.
 

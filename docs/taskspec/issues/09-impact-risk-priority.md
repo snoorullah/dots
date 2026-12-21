@@ -25,3 +25,8 @@ so what work is worth has to be defined before sizing and share mean anything.
    safe Task in a dangerous one.
 5. **Impact, risk and the deadline set the token allowance**, not the token price. Price is a
    property of the executor tier.
+6. **Obligation is a flag, not a tier** (DPSE harvest, user 2026-12-22). Work owed to an outside
+   party (contract, regulation, safety, legal) carries `mandatory: true` with a citation to its
+   obligation ground (ticket 31, M5). A mandatory item is never dropped by the appetite rule and
+   is never clamped by a parent's impact ceiling (rule 3); its tier still orders it among other
+   mandatory work. No ranking formula may trade a mandatory item away.

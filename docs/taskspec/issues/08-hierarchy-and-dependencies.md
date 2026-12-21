@@ -93,4 +93,21 @@ work items belong to two groupings at once (a project and a wave), and a single-
 cannot express that under either hierarchy model. The candidate is a `member-of` edge, many
 per item, carrying no ordering and no inheritance of impact.
 
-Not folded in: the user chose the four types explicitly, so this waits on their decision.
+**Approved by the user (2026-12-22), together with revision propagation from the DPSE harvest.**
+
+Edge set is now six:
+
+| Edge | Many per item | Orders work | Carries impact |
+|---|---|---|---|
+| `blocks` (acyclic) | yes | yes | no |
+| `supersedes` | no | no | no |
+| `duplicates` | no | no | no |
+| `relates-to` | yes | no | no |
+| `member-of` | yes | no | no |
+| `derived-from` | yes | no | no |
+
+`derived-from` pins the source item **and its revision** that this item was decomposed from or
+relies on. Invalidation is a rule over that edge, not a seventh edge type: when the source gets a
+new revision whose change class is semantic or breaking (ticket 07), every item derived from the
+old revision is marked `stale` and MUST be re-validated before its next Run. Nothing is deleted;
+the old revision stays readable.

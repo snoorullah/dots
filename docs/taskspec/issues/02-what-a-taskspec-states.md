@@ -128,3 +128,8 @@ per-request caps, not only totals:
 Per-lane ceilings are a real tension with rule 4's "size is executor-independent": the
 ceiling lives on the Run, the size lives on the spec, and ticket 26 tests whether that split
 survives contact with cheap tiers.
+
+## Note from the DPSE harvest (2026-12-22)
+
+`outcome` is a state, never an intervention: see ticket 13's DPSE note for the check.
+

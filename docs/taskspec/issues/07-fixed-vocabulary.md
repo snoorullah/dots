@@ -67,3 +67,19 @@ the vague words that cost the failed Runs are banned by name.
 > Research 14 found a gap this ticket must answer for: the closed schema checks fields, not
 > sentences, and all of "see below", a mid-spec redefinition and inline self-doubt pass it
 > today. The clause templates plus the approved-word check are what close it.
+
+## Amendment: change classes (DPSE harvest, user 2026-12-22)
+
+Every register change carries one class, and the class decides what must be re-checked:
+
+| Class | Example | Effect on existing TaskSpecs |
+|---|---|---|
+| additive | new word, new template | none |
+| refinement | clearer definition, same meaning | none |
+| deprecation | word retired, replacement named | validator warns, names the replacement |
+| semantic | meaning changes | forbidden on an existing id: add a new id and deprecate the old |
+| breaking | template slots change | every TaskSpec using it MUST be re-validated |
+
+This keeps the register append-only in meaning, not only in rows: no edit may change what an
+already-approved spec said.
+

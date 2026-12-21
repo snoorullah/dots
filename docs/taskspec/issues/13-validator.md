@@ -20,3 +20,13 @@ The validator must now also: check both size ceilings (output and specification 
 prove a gate fails at the base, passes with a reference AND fails against a stub; refuse a
 spec whose assets include its own gate; include gate-authoring cost in the estimate; and
 read Run stop reasons as typed values rather than text.
+
+## From the DPSE harvest (2026-12-22)
+
+**Outcome is a state, never an intervention.** The `outcome` slot MUST describe an observable end
+condition. It MUST NOT name the tool, technology or action that is supposed to produce it
+("migrate to X", "add a cache"). The validator checks that `outcome` fills a state template
+(subject + state predicate) and fails an imperative or a named intervention with the
+replacement form. A proposed intervention, when it matters, belongs in the spec as a stated
+assumption the tests can falsify, not as the goal.
+
