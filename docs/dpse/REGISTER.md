@@ -18,8 +18,8 @@ the default.
 |---|---|
 | `planned` | No text exists |
 | `drafted-in-source` | A first draft exists in the private source; not yet restated, anonymised or checked here |
-| `reviewed` | Restated here, checked against the chapter definition of done (ticket 06) |
-| `final` | Reviewed, and every normative statement has its checker and fixtures |
+| `reviewed` | Restated here and meets [CHAPTER-DOD.md](CHAPTER-DOD.md): five headings, every normative statement with an id, a named check and a fixture, and worked examples that are not software-first. **This is the series' exit bar** |
+| `final` | Reviewed, and every named check has a running checker and fixtures. A later, separate effort |
 | `parked` | Kept on the books, but outside this series' scope; waiting for a home |
 
 - **Id:** `V<volume>.C<nn>`, for example `V1.C04`.

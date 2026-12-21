@@ -20,9 +20,8 @@ TaskSpec (see the TaskSpec map, `docs/taskspec/map.md`).
   default. Every chapter's examples MUST span at least three unlike kinds of work.
 - **Order (user's call):** all volumes and all planned chapters are registered first, before
   any further chapter is written.
-- Proposed, not decided: "mechanism-first" chapters, where each normative statement compiles
-  to a schema, a checker and fixtures, and prose is rationale only. Decided in the chapter
-  definition-of-done ticket.
+- **Chapter definition of done:** [CHAPTER-DOD.md](CHAPTER-DOD.md). Every chapter is written
+  to it, and `reviewed` against it is the series' exit bar.
 - The register ([REGISTER.md](REGISTER.md)) is the index of every volume and chapter. Ids are
   permanent from its 2026-12-22 revision; that revision renumbered once and records every change.
 - Vocabulary is shared with the TaskSpec map: its `GLOSSARY.md` and register (ticket 07 there)
@@ -38,6 +37,8 @@ TaskSpec (see the TaskSpec map, `docs/taskspec/map.md`).
   this separate, work-agnostic map (user, 2026-12-22).
 - [DPSE master register](issues/01-master-register.md): 68 chapters over five volumes, ids
   renumbered into reading order once; the name stays DPSE.
+- [Chapter definition of done](issues/06-chapter-definition-of-done.md): a MUST needs an id, a
+  concrete-input binary check and a written fixture, or it is demoted to rationale.
 
 ## Added so far
 
@@ -50,6 +51,13 @@ TaskSpec (see the TaskSpec map, `docs/taskspec/map.md`).
 - Volume VI gains identity and authorisation (`V6.C05`) and business audit (`V6.C08`); 12.
 - A `parked` chapter status, a `pointer chapter` marker, and an open-or-settled marker on every
   TaskSpec ticket cited in the Overlap column.
+- `docs/dpse/CHAPTER-DOD.md`: the exit bar, the five-heading skeleton, the requirement-id
+  grammar, the five fixed work kinds and the capped structural-chapter exemption.
+- `docs/dpse/GLOSSARY.md`: chapter, normative statement, named check, fixture, work kind,
+  structural chapter, pointer chapter, parked chapter.
+- One script to write, not yet written: extract requirement ids from chapter text and fail on
+  a duplicate or reused id, a MUST with no id, no check or no fixture, or a check containing a
+  banned word.
 
 ## Not yet specified
 
