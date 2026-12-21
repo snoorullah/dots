@@ -95,6 +95,22 @@ Acceptance: it flags today's 7 failed delegate specs as unfit and passes a rewri
   five with a named replacement each; MAY is unnecessary under default-deny; stop reasons stay
   at eight. Detail: research/29-verifying-rfc2119-words.md
 
+- [Which notation does a TaskSpec use?](issues/06-notation.md): YAML on disk, two layers
+  (typed closed record with controlled-English slots inside), subtypes add and narrow only,
+  one deterministic spec-to-prompt renderer. The layer-1 language and schema tool go to ticket 32.
+- [Which priority models exist?](issues/17-priority-models.md): ordinal arithmetic forbidden;
+  lookup-table tiers plus lexicographic sort keys, priority flowing up blocks edges as a max;
+  risk sets the allowance, never the rank; the output is a tier and a queue position, not a
+  score. Detail: research/17-priority-models.md
+- [What sits above a Task?](issues/30-level-set.md): one recursive WorkItem with a closed type
+  registry, an allowed-parent table, a depth cap of 6 and permitted roots. A member-of edge is
+  missing from both models: open amendment on ticket 08. Detail: research/30-level-set.md
+- [What can impact be grounded in?](issues/31-grounding-impact.md): six grounds (spend at
+  stake, time recovered, exposure count, incident evidence, external obligation, derived
+  unblocking), taken as a max and never summed; agents may fetch evidence but never author a
+  tier; ungroundable work is marked `grounding: none` and gets a fixed appetite.
+  Detail: research/31-grounding-impact.md
+
 ## Not yet specified
 
 - **Building the validator.** Language, where it runs, how it is invoked (CLI, hook,

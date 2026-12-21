@@ -85,3 +85,12 @@ Three honesty rules the validator MUST follow:
    specified; G is 60% decomposed."
 3. **Never blend cost with elapsed time.** A small Task on the critical path delays more than
    a large one off it. Two numbers, always separate.
+
+## Open amendment from research 30 (2026-12-21)
+
+Four edge types were settled here. The local evidence says a fifth is needed: 21 of 60 sampled
+work items belong to two groupings at once (a project and a wave), and a single-parent tree
+cannot express that under either hierarchy model. The candidate is a `member-of` edge, many
+per item, carrying no ordering and no inheritance of impact.
+
+Not folded in: the user chose the four types explicitly, so this waits on their decision.
