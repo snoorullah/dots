@@ -1,0 +1,48 @@
+diff --git a/out/runbook.md b/out/runbook.md
+new file mode 100644
+--- /dev/null
++++ b/out/runbook.md
+@@ -0,0 +1,43 @@
++# Runbook: session-store
++
++## Symptoms
++
++users are logged out at random.
++
++## Checks
++
++service state:
++```
++systemctl status session-store
++```
++
++disk space:
++```
++df -h /var/lib/session-store
++```
++
++memory use:
++```
++ps -o rss,cmd -C session-store
++```
++
++open sockets:
++```
++ss -tnp | grep session-store
++```
++
++## Fix
++
++```
++systemctl restart session-store
++```
++
++## Rollback
++
++```
++session-store-ctl rollback --to previous
++```
++
++## Escalation
++
++Escalate to the service owner after 20 minutes.

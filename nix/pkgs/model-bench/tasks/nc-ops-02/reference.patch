@@ -1,0 +1,48 @@
+diff --git a/out/runbook.md b/out/runbook.md
+new file mode 100644
+--- /dev/null
++++ b/out/runbook.md
+@@ -0,0 +1,43 @@
++# Runbook: report-cron
++
++## Symptoms
++
++the nightly run did not finish.
++
++## Checks
++
++config syntax:
++```
++report-cron --check-config
++```
++
++queue depth:
++```
++report-cron-ctl queue depth
++```
++
++open sockets:
++```
++ss -tnp | grep report-cron
++```
++
++memory use:
++```
++ps -o rss,cmd -C report-cron
++```
++
++## Fix
++
++```
++systemctl restart report-cron
++```
++
++## Rollback
++
++```
++report-cron-ctl rollback --to previous
++```
++
++## Escalation
++
++Escalate to the data on-call after 30 minutes.

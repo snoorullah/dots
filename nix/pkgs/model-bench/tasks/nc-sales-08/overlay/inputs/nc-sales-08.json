@@ -1,0 +1,26 @@
+{
+  "first": "Hana",
+  "last": "Sato",
+  "company": "Harbor Retail",
+  "role": "store operations lead",
+  "pain": "returns take two weeks to process",
+  "product": "a reporting add-on",
+  "slots": [
+    "Tuesday 15:45",
+    "Wednesday 14:30"
+  ],
+  "banned": [
+    "synergy",
+    "world-class",
+    "cutting-edge"
+  ],
+  "sender": "Lena",
+  "must_mention": [
+    "a fixed monthly price"
+  ],
+  "words": [
+    70,
+    150
+  ],
+  "subject_max": 54
+}

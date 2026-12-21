@@ -1,0 +1,27 @@
+{
+  "first": "Ana",
+  "last": "Rivera",
+  "company": "Northwind Foods",
+  "role": "head of operations",
+  "pain": "month-end reports take three days",
+  "product": "an inventory tool",
+  "slots": [
+    "Wednesday 14:30",
+    "Monday 16:00",
+    "Friday 11:00"
+  ],
+  "banned": [
+    "act now",
+    "cutting-edge",
+    "circle back"
+  ],
+  "sender": "Lena",
+  "must_mention": [
+    "a 14-day trial"
+  ],
+  "words": [
+    60,
+    120
+  ],
+  "subject_max": 50
+}

@@ -1,0 +1,49 @@
+{
+  "mode": "bills",
+  "today": "2026-12-22",
+  "window_days": 30,
+  "items": [
+    {
+      "name": "electricity",
+      "due": "2026-12-27",
+      "amount": 102.92,
+      "status": "open"
+    },
+    {
+      "name": "internet",
+      "due": "2026-12-04",
+      "amount": 187.88,
+      "status": "paid"
+    },
+    {
+      "name": "water",
+      "due": "2026-12-05",
+      "amount": 352.99,
+      "status": "open"
+    },
+    {
+      "name": "phone",
+      "due": "2027-01-27",
+      "amount": 280.81,
+      "status": "open"
+    },
+    {
+      "name": "insurance",
+      "due": "2026-12-02",
+      "amount": 395.94,
+      "status": "open"
+    },
+    {
+      "name": "rent",
+      "due": "2027-01-19",
+      "amount": 72.17,
+      "status": "open"
+    },
+    {
+      "name": "gym",
+      "due": "2026-12-06",
+      "amount": 19.77,
+      "status": "open"
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+diff --git a/out/email.md b/out/email.md
+new file mode 100644
+--- /dev/null
++++ b/out/email.md
+@@ -0,0 +1,9 @@
++Subject: A fix for this at Juniper Travel
++
++Hello Jun,
++
++As booking manager at Juniper Travel, you probably know that cancellations leave empty seats. We make a document workflow tool for teams in exactly that position, and it comes with no setup fee. Customers tell us it removes the manual work within the first month, and nothing needs to change in how your people already work today.
++
++Could we talk for twenty minutes, either Monday 16:00 or Wednesday 14:30, so I can show you how it would fit at Juniper Travel?
++
++— Lena

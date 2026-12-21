@@ -1,0 +1,14 @@
+diff --git a/out/email.md b/out/email.md
+new file mode 100644
+--- /dev/null
++++ b/out/email.md
+@@ -0,0 +1,9 @@
++Subject: A fix for this at Fjord Energy
++
++Hello Femi,
++
++As site director at Fjord Energy, you probably know that permits expire without warning. We make an inventory tool for teams in exactly that position, and it comes with a fixed monthly price. Customers tell us it removes the manual work within the first month, and nothing needs to change in how your people already work today.
++
++Could we talk for twenty minutes, either Tuesday 15:45 or Monday 16:00, so I can show you how it would fit at Fjord Energy?
++
++— Yara

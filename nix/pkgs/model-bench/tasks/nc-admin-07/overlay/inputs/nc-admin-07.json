@@ -1,0 +1,42 @@
+{
+  "mode": "renewals",
+  "today": "2026-12-22",
+  "items": [
+    {
+      "name": "passport photo club",
+      "next": "2027-01-09",
+      "cadence": "yearly",
+      "price": 46.61
+    },
+    {
+      "name": "cloud storage",
+      "next": "2027-04-05",
+      "cadence": "yearly",
+      "price": 11.07
+    },
+    {
+      "name": "newspaper",
+      "next": "2027-05-25",
+      "cadence": "monthly",
+      "price": 98.99
+    },
+    {
+      "name": "antivirus",
+      "next": "2027-06-29",
+      "cadence": "yearly",
+      "price": 69.57
+    },
+    {
+      "name": "magazine",
+      "next": "2027-06-25",
+      "cadence": "monthly",
+      "price": 93.92
+    },
+    {
+      "name": "vpn",
+      "next": "2027-03-10",
+      "cadence": "yearly",
+      "price": 23.82
+    }
+  ]
+}

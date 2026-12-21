@@ -1,0 +1,42 @@
+{
+  "mode": "renewals",
+  "today": "2026-12-22",
+  "items": [
+    {
+      "name": "backup service",
+      "next": "2027-03-20",
+      "cadence": "monthly",
+      "price": 14.44
+    },
+    {
+      "name": "domain name",
+      "next": "2027-06-12",
+      "cadence": "yearly",
+      "price": 101.52
+    },
+    {
+      "name": "passport photo club",
+      "next": "2027-01-12",
+      "cadence": "yearly",
+      "price": 29.75
+    },
+    {
+      "name": "cloud storage",
+      "next": "2027-06-17",
+      "cadence": "monthly",
+      "price": 71.75
+    },
+    {
+      "name": "newspaper",
+      "next": "2027-04-22",
+      "cadence": "yearly",
+      "price": 31.21
+    },
+    {
+      "name": "antivirus",
+      "next": "2027-04-22",
+      "cadence": "yearly",
+      "price": 3.67
+    }
+  ]
+}

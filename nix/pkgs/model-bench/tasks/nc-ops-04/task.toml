@@ -1,0 +1,30 @@
+id = "nc-ops-04"
+title = "Write an incident runbook (ops-runbook 4)"
+repo = "dots"
+base = "9360c7a377d2879c9aa6bf3ec77e8050439fe93a"
+spec = """\
+Write an incident runbook for the service `mail-relay` in the new file out/runbook.md. The facts are in
+inputs/nc-ops-04.json; use them exactly and invent nothing.
+The file starts with the line `# Runbook: mail-relay` and then has exactly five sections, in this order, with
+these exact headings: `## Symptoms`, `## Checks`, `## Fix`, `## Rollback`, `## Escalation`.
+  Symptoms    state the symptom: "messages are delayed by more than ten minutes".
+  Checks      list the checks below in this order, each as its name in plain text and its command alone in a
+              fenced code block:
+  1. open sockets: `ss -tnp | grep mail-relay`
+  2. disk space: `df -h /var/lib/mail-relay`
+  3. last run time: `stat -c %y /var/lib/mail-relay/last-run`
+  Fix         the fix command alone in a fenced code block.
+  Rollback    the rollback command alone in a fenced code block.
+  Escalation  say to escalate to the data on-call after 20 minutes.
+Every fenced code block holds only commands from the input; no other commands. No placeholders such as TODO or TBD.
+The file is at most 40 lines.
+Edit only out/runbook.md. Check your work by running `python3 check_nc-ops-04.py` from the repository root; do not
+edit that file or anything under inputs/.
+"""
+allowed_paths = ["out/runbook.md"]
+forbidden_paths = ["check_*", "inputs/**"]
+gate = [["python3", "check_nc-ops-04.py"]]
+max_diff_lines = 80
+timeout_s = 900
+max_turns = 30
+tags = ["non-code", "ops-runbook"]

@@ -1,0 +1,31 @@
+{
+  "service": "report-cron",
+  "symptom": "the nightly run did not finish",
+  "checks": [
+    {
+      "name": "config syntax",
+      "command": "report-cron --check-config"
+    },
+    {
+      "name": "queue depth",
+      "command": "report-cron-ctl queue depth"
+    },
+    {
+      "name": "open sockets",
+      "command": "ss -tnp | grep report-cron"
+    },
+    {
+      "name": "memory use",
+      "command": "ps -o rss,cmd -C report-cron"
+    }
+  ],
+  "fix": {
+    "command": "systemctl restart report-cron"
+  },
+  "rollback": {
+    "command": "report-cron-ctl rollback --to previous"
+  },
+  "escalate_after_min": 30,
+  "owner_role": "data on-call",
+  "max_lines": 46
+}

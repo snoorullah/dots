@@ -1,0 +1,49 @@
+{
+  "mode": "bills",
+  "today": "2026-12-22",
+  "window_days": 14,
+  "items": [
+    {
+      "name": "phone",
+      "due": "2027-01-14",
+      "amount": 360.78,
+      "status": "open"
+    },
+    {
+      "name": "insurance",
+      "due": "2027-01-01",
+      "amount": 9.2,
+      "status": "open"
+    },
+    {
+      "name": "rent",
+      "due": "2027-01-22",
+      "amount": 203.29,
+      "status": "paid"
+    },
+    {
+      "name": "gym",
+      "due": "2027-01-24",
+      "amount": 243.68,
+      "status": "open"
+    },
+    {
+      "name": "car tax",
+      "due": "2027-01-17",
+      "amount": 103.12,
+      "status": "paid"
+    },
+    {
+      "name": "storage unit",
+      "due": "2027-01-13",
+      "amount": 64.25,
+      "status": "open"
+    },
+    {
+      "name": "streaming",
+      "due": "2027-01-29",
+      "amount": 13.89,
+      "status": "paid"
+    }
+  ]
+}

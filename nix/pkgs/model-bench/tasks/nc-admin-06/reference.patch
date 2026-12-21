@@ -1,0 +1,13 @@
+diff --git a/out/plan.csv b/out/plan.csv
+new file mode 100644
+--- /dev/null
++++ b/out/plan.csv
+@@ -0,0 +1,8 @@
++next,name,cadence,yearly_cost
++2027-01-12,passport photo club,yearly,29.75
++2027-03-20,backup service,monthly,173.28
++2027-04-22,antivirus,yearly,3.67
++2027-04-22,newspaper,yearly,31.21
++2027-06-12,domain name,yearly,101.52
++2027-06-17,cloud storage,monthly,861.00
++TOTAL,,,1200.43

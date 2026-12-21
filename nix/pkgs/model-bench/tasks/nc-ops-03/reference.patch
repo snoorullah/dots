@@ -1,0 +1,43 @@
+diff --git a/out/runbook.md b/out/runbook.md
+new file mode 100644
+--- /dev/null
++++ b/out/runbook.md
+@@ -0,0 +1,38 @@
++# Runbook: image-resizer
++
++## Symptoms
++
++requests time out after 30 seconds.
++
++## Checks
++
++memory use:
++```
++ps -o rss,cmd -C image-resizer
++```
++
++last run time:
++```
++stat -c %y /var/lib/image-resizer/last-run
++```
++
++service state:
++```
++systemctl status image-resizer
++```
++
++## Fix
++
++```
++systemctl restart image-resizer
++```
++
++## Rollback
++
++```
++image-resizer-ctl rollback --to previous
++```
++
++## Escalation
++
++Escalate to the infrastructure lead after 30 minutes.

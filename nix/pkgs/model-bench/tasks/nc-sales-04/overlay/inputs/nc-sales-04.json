@@ -1,0 +1,27 @@
+{
+  "first": "Dara",
+  "last": "Okafor",
+  "company": "Delta Print",
+  "role": "plant manager",
+  "pain": "machine downtime is logged on paper",
+  "product": "an inventory tool",
+  "slots": [
+    "Tuesday 10:00",
+    "Wednesday 14:30",
+    "Friday 11:00"
+  ],
+  "banned": [
+    "touch base",
+    "circle back",
+    "world-class"
+  ],
+  "sender": "Priya",
+  "must_mention": [
+    "a 14-day trial"
+  ],
+  "words": [
+    60,
+    150
+  ],
+  "subject_max": 56
+}

@@ -1,0 +1,30 @@
+id = "nc-ops-03"
+title = "Write an incident runbook (ops-runbook 3)"
+repo = "dots"
+base = "9360c7a377d2879c9aa6bf3ec77e8050439fe93a"
+spec = """\
+Write an incident runbook for the service `image-resizer` in the new file out/runbook.md. The facts are in
+inputs/nc-ops-03.json; use them exactly and invent nothing.
+The file starts with the line `# Runbook: image-resizer` and then has exactly five sections, in this order, with
+these exact headings: `## Symptoms`, `## Checks`, `## Fix`, `## Rollback`, `## Escalation`.
+  Symptoms    state the symptom: "requests time out after 30 seconds".
+  Checks      list the checks below in this order, each as its name in plain text and its command alone in a
+              fenced code block:
+  1. memory use: `ps -o rss,cmd -C image-resizer`
+  2. last run time: `stat -c %y /var/lib/image-resizer/last-run`
+  3. service state: `systemctl status image-resizer`
+  Fix         the fix command alone in a fenced code block.
+  Rollback    the rollback command alone in a fenced code block.
+  Escalation  say to escalate to the infrastructure lead after 30 minutes.
+Every fenced code block holds only commands from the input; no other commands. No placeholders such as TODO or TBD.
+The file is at most 40 lines.
+Edit only out/runbook.md. Check your work by running `python3 check_nc-ops-03.py` from the repository root; do not
+edit that file or anything under inputs/.
+"""
+allowed_paths = ["out/runbook.md"]
+forbidden_paths = ["check_*", "inputs/**"]
+gate = [["python3", "check_nc-ops-03.py"]]
+max_diff_lines = 80
+timeout_s = 900
+max_turns = 30
+tags = ["non-code", "ops-runbook"]

@@ -1,0 +1,43 @@
+diff --git a/out/runbook.md b/out/runbook.md
+new file mode 100644
+--- /dev/null
++++ b/out/runbook.md
+@@ -0,0 +1,38 @@
++# Runbook: mail-relay
++
++## Symptoms
++
++messages are delayed by more than ten minutes.
++
++## Checks
++
++open sockets:
++```
++ss -tnp | grep mail-relay
++```
++
++disk space:
++```
++df -h /var/lib/mail-relay
++```
++
++last run time:
++```
++stat -c %y /var/lib/mail-relay/last-run
++```
++
++## Fix
++
++```
++mail-relay-ctl drain && systemctl restart mail-relay
++```
++
++## Rollback
++
++```
++mail-relay-ctl rollback --to previous
++```
++
++## Escalation
++
++Escalate to the data on-call after 20 minutes.
