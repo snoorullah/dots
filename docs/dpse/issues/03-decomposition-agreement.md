@@ -1,5 +1,5 @@
 Type: research
-Status: open
+Status: resolved
 Blocked by: —
 Map: [DPSE map](../map.md)
 
@@ -15,3 +15,14 @@ local models across unlike kinds of work. Report agreement per unit type, and wh
 stable enough to rely on.
 
 Deliver `docs/dpse/research/03-decomposition-agreement.md` with protocol, pilot data, verdict.
+
+## Resolution
+
+Status: resolved (pilot; the full experiment is specified, not run). See
+[research/03-decomposition-agreement.md](../research/03-decomposition-agreement.md).
+
+- Same model, rerun: span F1 0.98-1.00, type alpha 0.95-0.99 on 12 requests across 8 kinds of work.
+- Different models: span F1 0.80-0.92, type alpha 0.81-0.92.
+- Reliable types: `goal`, `constraint`, `observation`. Unstable: `causal_claim`, `unknown`;
+  `assumption` and `causal_claim` overlap by definition. Rare types (1-4 units) cannot be ranked.
+- Next: 60+ requests, human gold labels, three model families, prompt arms (research doc section 8).
