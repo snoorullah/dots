@@ -1,6 +1,6 @@
 Type: task
 Status: open
-Blocked by: 01, 02, 03, 14
+Blocked by: 01, 02, 14
 Map: [TaskSpec map](../map.md)
 
 ## Question

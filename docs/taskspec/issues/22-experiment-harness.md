@@ -1,6 +1,6 @@
 Type: task
 Status: open
-Blocked by: 01, 02, 03
+Blocked by: 01, 02 (determinism is what these experiments decide; see ticket 03)
 Map: [TaskSpec map](../map.md)
 
 ## Question
