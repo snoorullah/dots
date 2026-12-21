@@ -23,6 +23,8 @@ TaskSpec (see the TaskSpec map, `docs/taskspec/map.md`).
 - Proposed, not decided: "mechanism-first" chapters, where each normative statement compiles
   to a schema, a checker and fixtures, and prose is rationale only. Decided in the chapter
   definition-of-done ticket.
+- The register ([REGISTER.md](REGISTER.md)) is the index of every volume and chapter. Ids are
+  permanent from its 2026-12-22 revision; that revision renumbered once and records every change.
 - Vocabulary is shared with the TaskSpec map: its `GLOSSARY.md` and register (ticket 07 there)
   govern; DPSE terms that collide (Task, Gate, Boundary, Run, Register, Ref) are renamed here.
 - Settled TaskSpec decisions bind DPSE too: no ordinal arithmetic (TaskSpec 17), MUST and
@@ -34,6 +36,20 @@ TaskSpec (see the TaskSpec map, `docs/taskspec/map.md`).
 
 - Where DPSE lives: harvest its strongest ideas into the TaskSpec map, and carry the rest as
   this separate, work-agnostic map (user, 2026-12-22).
+- [DPSE master register](issues/01-master-register.md): 68 chapters over five volumes, ids
+  renumbered into reading order once; the name stays DPSE.
+
+## Added so far
+
+- `docs/dpse/REGISTER.md`: the master register, with per-chapter scope, exclusions,
+  dependencies, status, absorbed source concepts and TaskSpec overlap.
+- Volume I gains problem portfolios (`V1.C18`, representation only) and problem intake and
+  enterprise discovery (`V1.C14`); 19 chapters.
+- Volumes III and IV re-split: III is the thing executed and its evidence (11), IV is the
+  actors, their evaluation and the improvement loop (10).
+- Volume VI gains identity and authorisation (`V6.C05`) and business audit (`V6.C08`); 12.
+- A `parked` chapter status, a `pointer chapter` marker, and an open-or-settled marker on every
+  TaskSpec ticket cited in the Overlap column.
 
 ## Not yet specified
 
@@ -42,11 +58,15 @@ TaskSpec (see the TaskSpec map, `docs/taskspec/map.md`).
   mapping and decomposition agreement.
 - **Volume II methods** (TRIZ, C-K, morphological analysis, quality-diversity search, Pareto,
   value of information). The source names them; nothing specifies them yet.
-- **Factory volumes (IV, V).** Their overlap with the future work-intelligence map (TaskSpec
-  ticket 28, out of scope there) is not yet drawn.
 - **Readiness.** The source's "sufficient understanding?" gate has no checker. What a
   deterministic readiness verdict can actually test is open.
 
 ## Out of scope
 
-<!-- none yet -->
+- **Enterprise factory architecture** (eleven chapters, the former Volume V: ownership,
+  integration, events, metrics, process mining, economics, reliability, worked threads). They
+  take and produce no problem-formulation object, so they sit past this map's destination.
+  Parked with their ids in [REGISTER.md](REGISTER.md) section 6 as the seed backlog for a
+  work-intelligence map, which does not exist yet (TaskSpec ticket 28 is closed as out of scope).
+- **Cross-problem ranking and sequencing.** TaskSpec hierarchy and priority own it; `V1.C18`
+  keeps only the representation of how several problems relate.
