@@ -39,6 +39,8 @@ TaskSpec (see the TaskSpec map, `docs/taskspec/map.md`).
   renumbered into reading order once; the name stays DPSE.
 - [Chapter definition of done](issues/06-chapter-definition-of-done.md): a MUST needs an id, a
   concrete-input binary check and a written fixture, or it is demoted to rationale.
+- [Formulation-to-solving handoff](issues/07-handoff-to-taskspec.md): a parent TaskSpec plus a
+  dossier pin, a blocking open-items register and an authorisation; four typed return reasons.
 
 ## Added so far
 
@@ -55,6 +57,8 @@ TaskSpec (see the TaskSpec map, `docs/taskspec/map.md`).
   grammar, the five fixed work kinds and the capped structural-chapter exemption.
 - `docs/dpse/GLOSSARY.md`: chapter, normative statement, named check, fixture, work kind,
   structural chapter, pointer chapter, parked chapter.
+- `docs/dpse/HANDOFF.md`: the handoff record's eight fields, the non-dispatchable parent rule,
+  the open-item states, the constraint mapping rule, the four return reasons and twelve checks.
 - One script to write, not yet written: extract requirement ids from chapter text and fail on
   a duplicate or reused id, a MUST with no id, no check or no fixture, or a check containing a
   banned word.
@@ -78,3 +82,6 @@ TaskSpec (see the TaskSpec map, `docs/taskspec/map.md`).
   work-intelligence map, which does not exist yet (TaskSpec ticket 28 is closed as out of scope).
 - **Cross-problem ranking and sequencing.** TaskSpec hierarchy and priority own it; `V1.C18`
   keeps only the representation of how several problems relate.
+- **Capture instruments.** How an utterance is collected from a document, a meeting or a
+  mailbox is tooling. DPSE says what an utterance and an intake signal are (`V1.C04`,
+  `V1.C14`); the instruments go with the parked work-intelligence material (ticket 07).

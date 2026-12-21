@@ -70,3 +70,27 @@ A chapter kept on the books with its id and coverage entries intact, but outside
 scope and waiting for a home elsewhere. The eleven former Volume V chapters are the only ones.
 
 Settled by [DPSE master register](issues/01-master-register.md).
+
+## Handoff record
+
+What crosses from a formulated problem into the TaskSpec system: a parent TaskSpec, under
+TaskSpec's own field names, plus an immutable dossier pin, an open-items register and an
+authorisation. Its schema is closed. It produces exactly one WorkItem, never of type `task`.
+
+Settled by [Formulation-to-solving handoff](issues/07-handoff-to-taskspec.md).
+
+## Open item
+
+An entry on a handoff record's blocking register: a gap, a question or an assumption, in
+state `open`, `resolved` or `accepted`. While any one is `open`, no descendant WorkItem may
+start a Run. `accepted` records that someone with authority chose to proceed regardless.
+
+Settled by [Formulation-to-solving handoff](issues/07-handoff-to-taskspec.md).
+
+## Return record
+
+What goes back upstream when solving breaks a formulation, carrying one of four reasons:
+`assumption_falsified`, `constraint_discovered`, `outcome_unreachable`, `wrong_problem`. It
+marks the affected dossier items for reassessment and never deletes them.
+
+Settled by [Formulation-to-solving handoff](issues/07-handoff-to-taskspec.md).

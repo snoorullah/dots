@@ -89,7 +89,7 @@ ids were reassigned once (section 10) rather than left to drift.
 | V1.C16 | The formulation engine | The processing steps from raw request to candidate formulations; decomposition, verification, clarification loop; autonomy line; what a model may propose versus what the deterministic layer records | Dossier format (`V1.C17`) | V1.C03 to V1.C15 | planned | ten processing steps; layers 0 to 3; model proposes, engine registers; operation purity table; reproducibility of decomposition (research ticket 03) | TS-11 (open), TS-H7 |
 | V1.C17 | The problem dossier | Structure, versioning and lifecycle of the versioned view over the representation; what it contains; human and machine forms; views for different readers | Handoff contract (`V1.C19`), many dossiers at once (`V1.C18`) | V1.C07, V1.C16 | planned | dossier contents; never overwritten; alternatives retained; conformance of a dossier | none |
 | V1.C18 | Problem portfolios | How several live problems relate: shared assumptions across dossiers, duplicate and overlapping problems, dependency between problems, and what invalidating one assumption does to the others | **Ranking and sequencing problems against each other** (TaskSpec hierarchy and priority own that); solving | V1.C06, V1.C17 | planned | portfolio of many problems at once; shared assumptions between dossiers | TS-08, TS-17 (ranking stays there) |
-| V1.C19 | Formulation-to-solving handoff | The contract between formulation and everything downstream, including parent-level TaskSpecs; what must be ready; what is passed; what returns upstream | Solution methods | V1.C15, V1.C17 | planned | interface to solving; readiness verdict for the next operation; feedback to formulation when solving breaks an assumption | TS-11 (open), TS-08 |
+| V1.C19 | Formulation-to-solving handoff | The contract between formulation and everything downstream, settled in [HANDOFF.md](HANDOFF.md): a parent TaskSpec plus a dossier pin, a blocking open-items register and an authorisation; what returns upstream | Solution methods | V1.C15, V1.C17 | planned | interface to solving; readiness verdict for the next operation; feedback to formulation when solving breaks an assumption | TS-11 (open), TS-08 |
 
 ---
 
@@ -311,10 +311,12 @@ Every major source concept and the chapter that absorbs it. Concepts are in our 
 | Concept | Problem | Proposal |
 |---|---|---|
 | Teaching analogies (plant, nervous system, signalling) | Illustrative, not normative | Non-normative sidebars in `V3.C01`; no chapter |
-| Instruments for capturing source utterances (documents, meetings, messages) | Only input-side semantics exist | `V1.C14` now owns signal intake; whether capture *instruments* are in scope is still open |
+| _(none)_ | | |
 
 Resolved since the draft: the problem portfolio (`V1.C18`), the series name (`V1.C01`, kept as
-DPSE), the per-chapter example rule (a rule enforced by ticket 06, not a chapter).
+DPSE), the per-chapter example rule (a rule enforced by ticket 06, not a chapter), the
+teaching analogies (non-normative sidebars in `V3.C01`), and capture instruments (ruled out of
+scope by ticket 07; `V1.C14` keeps signal intake, the instruments go with the parked material).
 
 ---
 
@@ -370,7 +372,8 @@ Ids are permanent from here. This is the one renumbering, recorded in full.
 | 4 | Volume V | Rescoped and split. One chapter serves formulation (`V1.C14`), two are governance (`V6.C05`, `V6.C08`), eleven are parked as the seed backlog for a work-intelligence map that does not exist yet |
 | 5 | Name | Keep DPSE. `V1.C01` states the expansion; the question is closed |
 | 6 | Portfolio of problems | A Volume I chapter (`V1.C18`), representation only: shared assumptions, duplicates, dependencies between problems. Ranking and sequencing stay with TaskSpec hierarchy and priority |
+| 7 | Chapter definition of done | [CHAPTER-DOD.md](CHAPTER-DOD.md), ticket 06. `reviewed` is the series' exit bar |
+| 8 | Handoff to TaskSpec | [HANDOFF.md](HANDOFF.md), ticket 07. Capture instruments ruled out of scope |
 
 **Still open, not blocking.** Whether `V4.C10` (intake, routing and work classes) transfers to
-work-intelligence with the parked chapters. Whether capture instruments (documents, meetings,
-messages) are in DPSE's scope at all.
+work-intelligence with the parked chapters.
