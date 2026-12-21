@@ -1,5 +1,5 @@
 Type: research
-Status: open
+Status: resolved
 Blocked by: 06
 Map: [TaskSpec map](../map.md)
 
@@ -31,3 +31,14 @@ written in Go and embeddable, which may change the ranking.
 Deliver a recommendation with the trade-offs, including the option of a mixed stack (one
 language for the validator, another for the harness) and what that costs. State plainly if
 the honest answer is that the incumbent language should win by inertia.
+
+## Resolution (2026-12-22)
+
+Python end to end; the incumbent wins, and the note says so plainly. Detail: [research/32-harness-language.md](../research/32-harness-language.md).
+
+1. **Stack:** the validator and harness stay Python, next to `model-bench` and `dots-task` (both stdlib Python, about 28k lines). Ticket 22 extends `model-bench`; ticket 13 must read its stop reasons and sandbox.
+2. **Schema tool:** typed Python models as the source, JSON Schema exported, plus a pre-pass banning YAML anchors, merge keys and duplicate keys. Add-and-narrow subtypes get a plain test.
+3. **CUE:** does not change the ranking. It is callable from Python as `cue vet`, so it stays the second option, not a reason to move to Go.
+4. **Go:** wins only on distribution and strict YAML. A Go rewrite of `model-bench` is about 16k lines for no capability gain; a split needs a JSON handoff the dry-run makes impure.
+5. **Flips it:** subtype checks prove hard in Python; the validator must ship where Python or nix is absent; a local Go bench shows both local models write Go as well as Python; CUE's JSON Schema export leaves experimental.
+6. **Gap:** no published measurement exists for the local coding models on Go, Rust or TypeScript, and the repo's bench has no such task. Open for the user, who leaned Go: confirm Python, or ask for the Go bench first.
