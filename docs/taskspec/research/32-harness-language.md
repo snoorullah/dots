@@ -1,34 +1,35 @@
-# Language for a factory that becomes a desktop app: Go, Rust, TypeScript, Python and mixes
+# Language and UI stack for a factory that becomes a native desktop and mobile app
 
-Research note for ticket 32 (reopened and reframed). Bracketed numbers `[n]` point to the
-Sources list. Date of research: 2026-12-22. Anything not verified is marked "unverified".
-Method: official docs and release pages fetched on 2026-12-22, plus local code ("local
-code"). Many fetches returned only part of a page; those claims are marked "partial" or
-"unverified". Nothing was installed, run or paid for.
+Research note for ticket 32 (reopened twice). Bracketed numbers `[n]` point to the Sources
+list. Date of research: 2026-12-22. Anything not verified is marked "unverified".
+Method: official docs, project READMEs and release pages fetched on 2026-12-22, plus local
+code ("local code"). Many fetches returned only part of a page; those claims are marked
+"partial" or "unverified". Nothing was installed, run or paid for. Performance evidence is
+from primary sources only; where none exists the note says "no primary measurement".
 
-The earlier version of this note asked how well local models write each language. The
-user's lean concerns which language the factory itself is built in, so that criterion and its
-sources are dropped. Material on schema, YAML and parsers is kept where it still decides
+Rulings from the user: the app is **native, not a webview shell, and fast** (startup, input
+latency, scrolling, memory); targets are **Linux, macOS, Windows, Android and iOS**; the UI
+may be **a different language from the core**, a client of a local daemon API. Local-model
+fluency stays dropped; schema, YAML and statistics material is kept where it still decides
 something.
 
 ---
 
 ## TL;DR
 
-1. **Recommendation: keep Python for the core now, behind a defined port boundary, and add
-   the desktop shell later as a separate process.** The core is a daemon with a local API;
-   the shell talks to it. Nothing the factory does today is blocked in Python.
-2. **Make five interfaces language-neutral now** (section 9): schema source, renderer golden
-   files, ledger format, daemon API, and the strict-YAML pre-pass. Then any later port is a
-   module-by-module swap against fixtures, not a rewrite.
-3. **The shell is where the language choice bites, not the core.** Of the shell options only
-   Tauri has a verified auto-update path on Linux, macOS and Windows [4]; Electron has none
-   on Linux [7]; Wails and PySide were not confirmed (section 3).
-4. **The Go lean buys** one-binary daemon, goroutines, embedded CUE, strict YAML decode and a
-   same-language shell (Wails). **It costs** a rewrite of about 28k lines of stdlib Python
-   and a first first-party Go toolchain in nix (section 8).
-5. **Flip to a Go core** when a trigger in section 10 fires: chiefly, the app must install on
-   machines with neither Python nor nix, or CUE becomes the schema source of truth.
+1. **Tauri, Wails and Electron fail the "native" ruling.** All three draw the UI in a
+   webview or a bundled browser (section 3). They are out for the UI.
+2. **Core: keep Python now, behind the five frozen interfaces (section 10).** Mobile does not
+   change this: phones cannot host a long-running orchestrator in any language
+   (section 4), so mobile is a network client of a host daemon.
+3. **UI: no option wins on primary evidence alone.** Ranked by verified coverage and
+   maturity: Flutter, Qt/QML, per-platform native, Compose Multiplatform, Slint. The
+   user's speed ruling needs a measured spike, because no framework publishes a primary
+   benchmark (section 3.4).
+4. **One decision is the user's:** does "native" mean no webview (own-rendered toolkits
+   qualify) or platform widgets (only the per-platform route qualifies)? Section 3.
+5. **A Rust core via UniFFI** [64] is the later option if phones need offline validation or
+   rendering. It would hold the pure parts only (validator, renderer), not the orchestrator.
 
 ---
 
@@ -41,7 +42,7 @@ something.
 | J3 | Validate YAML TaskSpecs: closed typed record, add-and-narrow subtypes | 06, 13 |
 | J4 | Render spec to prompt deterministically; clause grammar and append-only register | 06, 07, 13 |
 | J5 | Experiment harness: paired stats (McNemar, bootstrap, Holm), run ledger | 22, 27 |
-| J6 | Desktop app: install, update, tray, notifications, hotkeys, autostart, file watching | new |
+| J6 | Native app on three desktops and two phone OSes: install, update, tray, notifications | new |
 
 ---
 
@@ -51,58 +52,156 @@ something.
 |---|---|---|---|
 | `model-bench` (`nix/pkgs/model-bench`) | Python, stdlib only | ~16k lines, ~27 modules | nix `writeShellApplication` plus `python3`, no pip |
 | `dots-overview`, `dots-task` | Python, stdlib only | ~12.5k lines; shells out to taskwarrior | same |
-| Go in repo | none | no `go.mod`, no `buildGoModule` | |
-| Rust in repo | one third-party package | `otter-launcher.nix` via `buildRustPackage` | first-party Rust: none |
+| Go or Rust in repo | none first-party | one third-party Rust package (`otter-launcher.nix`) |
 
 A first-party Go or Rust core would be the first of its kind here; `buildGoModule` needs a
 pinned vendor hash [11].
 
 ---
 
-## 3. Desktop app path (criterion 1)
+## 3. Native UI options (criterion 1, redone)
 
-| Shell | Linux packaging | mac / Windows | Auto-update | OS integration | Footprint |
-|---|---|---|---|---|---|
-| **Tauri 2** (Rust shell, any web UI) | AppImage, deb, rpm, Flatpak, Snap, AUR [5] | app bundle, DMG, App Store; installer, Store [5] | built in, **signed, mandatory**; Linux updates the AppImage; MSI and NSIS on Windows; deb and rpm not covered by the page [4] | tray (no tray click events on Linux, icon and menu work [6]); official plugins for autostart, global shortcut, notification, single instance, store (support columns unreadable on the fetched page [12]) | "very small binaries by default", no figures given [13]; uses system webview: WebKitGTK 4.1 on Linux, WebView2 on Windows [14] |
-| **Wails** (Go shell, any web UI) | not confirmed (unverified) | not confirmed (unverified) | not confirmed (unverified) | native dialogs, menus, dark/light, event system [1]; tray not confirmed (unverified) | "native rendering engines, no embedded browser", one binary [1]; MIT [1] |
-| **Electron** (TS, bundled Chromium) | Forge is the recommended packager; formats not covered by the page [8] | Squirrel.Mac, Squirrel.Windows, MSIX [7] | **none on Linux**: docs say to use the distro package manager [7] | tray works; location varies by desktop environment on Linux [9] | bundles its own browser and Node (size unverified) |
-| **Python, PySide6/Qt** | pyside6-deploy exists; its page was truncated (unverified) [15] | unverified | no built-in updater found (unverified) | Qt tray and notifications (unverified) | Qt libraries bundled (unverified) |
-| **Python, pywebview** | not covered | backends: WinForms, Cocoa, GTK or Qt [16] | none | tray not mentioned on the page [16] | small: does not bundle a GUI toolkit or renderer [16] |
+Three kinds of "native", used as labels below. **Webview**: HTML in a system webview or
+bundled browser (Tauri, Wails, Electron, Dioxus default). **Own-rendered**: compiled code
+draws its own pixels, no webview, no platform widgets (Flutter, Qt Quick, Slint, Compose MP,
+GPUI, egui, iced). **Platform-native**: the OS's own widgets and accessibility tree
+(SwiftUI, Jetpack Compose, WinUI, GTK, React Native).
 
-Notes:
+**Webview shells against the ruling.** They fail it, plainly.
 
-1. **Wails status is unclear.** Its README lists both v2 and v3.0.0 as "Stable" [1]; the docs
-   site returned HTTP 403 and was not read. Treat v3 maturity as unverified.
-2. **Flatpak of a Tauri app is documented** but needs generated Node and Cargo source lists,
-   AppStream metadata and a tray permission [17]. It is workable, not free.
-3. **Nix.** Nixpkgs has `buildGoModule` [11]. The fetched parts of the manual did not show an
-   Electron or Tauri section (partial, 675k-character page, about half read); whether
-   nixpkgs has a first-class Tauri or Electron builder is unverified.
-4. **The updater and the nix target conflict.** A signed in-app updater replaces the install;
-   nix expects the store to own versions. The app path therefore needs two channels: nix for
-   the user's machine, signed bundles for anyone else. This holds in every language.
+1. **Tauri** uses the system webview: WebKitGTK on Linux, WebView2 on Windows [14].
+2. **Wails** says "native rendering engines, no embedded browser" [1]; that is the system
+   webview again, not native widgets. Dioxus desktop and mobile default to a webview and
+   call the non-webview renderers experimental [54].
+3. **Electron** bundles Chromium [7][8].
+
+
+### 3.1 Options table
+
+"Mobile" and "desktop" columns say what the primary page states. Maturity labels are the
+project's own words; "no label" means the fetched page gave none.
+
+| Option | Kind | Language | Desktop (L / M / W) | Android | iOS | Maturity (primary words) | Licence |
+|---|---|---|---|---|---|---|---|
+| **Flutter** | own-rendered (Impeller) [42] | Dart | all three "Supported" tier [41] | "Supported", API 24 to 37 [41] | "Supported", iOS 15 to 27 [41] | support tiers, no beta label on desktop [41][66] | not fetched (unverified) |
+| **Qt / QML** | own scene graph (Qt Quick) with platform accessibility hooks [47][48] | C++, QML; Rust, Python bindings (unverified) | listed [44] | Android 9 to 17 [44] | iOS 18 or later [44][46] | tiers cover embedded targets only; mobile not tiered [44] | LGPL v3, GPL v3 or commercial; some modules GPL-only [45] |
+| **Slint** | own-rendered (femtovg, skia, software) [49] | `.slint` plus Rust, C++, JS, Python | listed [49] | listed [49] | listed [49] | Rust and C++ "stable 1.x"; JS and Python Beta; mobile maturity not stated (unverified) [49][69] | royalty-free, GPLv3 or commercial [49] |
+| **Compose Multiplatform** | own-rendered; engine not confirmed on fetched pages [50] | Kotlin | Windows 10, macOS 13 arm64, Ubuntu 20.04 [52] | API 21 and up [52] | iOS 14 and up [52] | web "Beta" [50]; per-platform table not readable (unverified) [52] | not fetched |
+| **Dioxus native / Blitz** | own-rendered (Vello via AnyRender) [55] | Rust | Windows, macOS, Linux, Android browser builds [55] | experimental renderer [54] | experimental renderer [54] | Blitz "beta", "many bugs and missing features" [55]; WGPU and Skia renderers "experimental" [54] | not fetched |
+| **iced** | own-rendered (wgpu, tiny-skia) [56] | Rust | Windows, macOS, Linux, web [56] | not listed | not listed | "currently experimental software" [56] | not fetched |
+| **egui / eframe** | own-rendered, immediate mode [57] | Rust | Linux, macOS, Windows [57] | listed [57] | not listed [57] | "interfaces are still changing"; breaking releases [57] | not fetched |
+| **GPUI** | own-rendered (Metal, DirectX 11, wgpu) [59] | Rust | macOS, Windows, Linux, FreeBSD [59] | not listed | experimental [58][59] | pre-1.0, breaking changes [59] | Apache-2.0 [59] |
+| **React Native (+ out-of-tree)** | platform-native widgets (UWP XAML or Composition on Windows [61]) | TypeScript | Windows and macOS (Microsoft repos) [60]; Linux only via community Skia renderer [60] | core platform (unverified here) | core platform (unverified here) | desktop variants are out-of-tree [60] | not fetched |
+| **Gio** | own-rendered, immediate mode [62] | Go | macOS, Linux, Windows [62] | listed [62] | listed [62] | pre-1.0 tags "for reference only"; web experimental [62] | not stated on page (unverified) |
+| **Fyne** | own widgets (rendering not stated on page) [63] | Go | desktop packaging guide [63] | `fyne package -os android` [63] | `fyne package -os ios` [63] | no label found [63] | BSD-3-Clause [63] |
+| **Per-platform native** (SwiftUI, Jetpack Compose, WinUI, GTK4 or Qt) | platform-native | Swift, Kotlin, C# or C++, C | one UI per OS | Kotlin | Swift | first-party platform stacks (not fetched; unverified) | platform terms |
+
+**iced**, **egui**, **GPUI** and **React Native** each miss a target today (see 3.2).
+
+### 3.2 Findings per option
+
+1. **Flutter** is the only option whose own page puts all five OS families in a "Supported"
+   tier with tested versions [41]. Impeller is the default renderer on iOS, Android API 29
+   and up, and desktops from 3.47 [42]. TalkBack and VoiceOver are confirmed; Narrator,
+   NVDA and Orca are not [43]. Dart calls C through `dart:ffi`; Rust is not mentioned [65].
+2. **Qt / QML** lists all five OS families [44]. Most modules are LGPL v3, but Qt Graphs,
+   Qt GRPC, Qt HTTP Server, Qt Quick 3D and others are GPL v3 only [45]. The licensing page
+   does not address iOS or static linking (unverified; a question for counsel). Some
+   platforms are "only supported for certain types of commercial licenses" [44]. Per-OS
+   accessibility backends are not listed [48].
+3. **Slint** names all six platforms [49], but no fetched page states Android or iOS
+   maturity or accessibility (unverified). Its licence choice is the clearest [49].
+4. **Compose Multiplatform** shares Jetpack Compose APIs [51], lists minimum versions for
+   all five OS families [52], and documents VoiceOver and desktop accessibility [53].
+   Per-platform stability labels did not render (unverified).
+5. **Dioxus, Blitz, iced, egui, GPUI** show the Rust own-rendered path is not ready for all
+   six: Blitz is beta with "many bugs" [55]; Dioxus non-webview renderers are experimental
+   [54]; iced has no mobile [56]; egui has no iOS and changing interfaces, but an AccessKit
+   path on Windows and macOS [57]; GPUI has no Android and iOS experimental [58][59].
+6. **React Native** gives real widgets on phones, but desktop targets are separate
+   Microsoft projects and Linux is community-only [60]: in practice three UI codebases.
+7. **Gio and Fyne** matter only if the core is Go. Both list mobile [62][63]; neither
+   fetched page gives a maturity label or accessibility detail [62][63].
+8. **Per-platform native** is the only platform-native route on every OS, at the price of up
+   to five UIs. Shared logic crosses by FFI; UniFFI generates Kotlin, Swift and Python
+   bindings [64]. First-party SwiftUI, WinUI and GTK docs were not fetched (unverified).
+
+**Accessibility, packaging, daemon access.** Screen readers confirmed on fetched pages:
+Flutter on TalkBack and VoiceOver [43]; Compose MP on VoiceOver [53]; egui on Windows and
+macOS via AccessKit [57]. Everything else is unverified. No primary page states an update
+path for any native toolkit; phones update through the stores, and the desktop channel is a
+Stage 2 task. Every option reaches the daemon with its language's HTTP or socket client
+(not fetched, unverified); Qt GRPC is GPL-only [45].
+
+### 3.4 Performance evidence (primary only)
+
+| Option | What the primary pages state | Measurement |
+|---|---|---|
+| Flutter | Impeller precompiles shaders and builds pipeline state upfront for "predictable performance"; no figures [42] | no primary measurement |
+| Qt Quick | scene graph "can render fluidly at 60 FPS"; guidance only, no benchmark figures [47] | no primary measurement |
+| Slint | design goals: minimal memory, compiled UI, single memory region; no figures [49] | no primary measurement |
+| egui | author expects about 1 to 2 ms per frame, 60 Hz goal; self-reported [57] | self-reported, no method |
+| GPUI | goal of a new frame every 8 ms; no data [58] | no primary measurement |
+| Dioxus | desktop binaries under 3 MB, apps under 5 MB; self-reported, webview default [54] | self-reported, no method |
+| Compose MP | "high-performance hardware-accelerated" rendering on desktop; no figures [50] | no primary measurement |
+| iced, Gio, Fyne, React Native | nothing on the fetched pages [56][62][63][60] | no primary measurement |
+
+**Nothing here can rank the options on speed.** The "fast" ruling needs a local spike: one
+screen with a 10,000-row streaming run log, measuring cold start, first paint, scroll frame
+time, input latency and memory on one desktop and one phone, for Flutter, Qt Quick, Slint
+and one platform-native build. Keep the numbers in the repo.
 
 ---
 
-## 4. Daemon and orchestrator core (criterion 2)
+## 4. The mobile constraint
 
-| Axis | Python | Go | Rust | TypeScript |
-|---|---|---|---|---|
-| Concurrency for N streaming runs | threads or asyncio; IO-bound, so the GIL does not bind | goroutines | tokio | event loop |
-| Subprocess control | `subprocess`; sandbox is an external tool | `os/exec` with context kill (unverified detail) | `std::process`; `process_group` and `pre_exec` exist on Unix; no kill-on-drop, you kill the child yourself [18] | `spawn` with `signal` (AbortSignal) and `detached` [19] |
-| Official Anthropic SDK | yes | yes | beta | yes (all from the earlier fetch of the SDK overview page [20]) |
-| Crash isolation | a daemon crash loses in-memory state; mitigate with a ledger | same | same; panics can be `abort` or caught | same |
-| Single-binary daemon | no (nix wraps `python3`) | yes | yes | no |
+**Premise.** The task states that Python cannot realistically be embedded as a long-running
+core on iOS or Android. No primary page was found for that claim; it is an input.
 
-1. The model-API and subprocess jobs are plain programming in all four; none is blocked.
-2. **Crash isolation comes from architecture, not language:** one process per run, a ledger
-   as the source of truth, the daemon restartable. That is a design for the boundary in
-   section 9, and it is the same in every language.
-3. Rust's SDK is beta [20], which weighs against a Rust core, not against a Rust shell.
+**What the platform docs add.** Android needs a foreground service with a visible
+notification, and only for user-noticeable work [67]. iOS: the Apple page fetched had only
+a title; from general knowledge (**unverified**) backgrounded apps are suspended and
+background time is short and at the system's discretion [68].
+
+So in **any language**, a phone cannot be the factory's orchestrator. It cannot hold
+streaming runs, subprocesses or sandboxes for hours. Two designs remain:
+
+| Question | Network client (recommended) | Embedded portable core (Rust via UniFFI) |
+|---|---|---|
+| On the phone | UI only | UI plus validator and renderer |
+| Orchestrator | host daemon | host daemon |
+| Offline | cached reads, queued edits | local validate and render |
+| Transport, auth | HTTPS plus WebSocket or server-sent events; per-device token or mutual TLS (a suggestion, not researched) | same, plus library calls |
+| Cost and risk | none beyond the API; host down means read-only | Rust crate, bindings [64], builds; two validators can drift |
+
+Consequences:
+
+1. **The daemon API must reach the network** and be authenticated; a Unix socket alone is
+   not enough. Local desktop can keep the socket; phones need TLS over the network.
+2. **The ledger helps offline.** An append-only, versioned ledger makes queued edits
+   mergeable: the host accepts or rejects against a spec version.
+3. **Embedding is only for pure functions.** The validator and renderer are pure (spec in,
+   text out) (section 6), so they are the only candidates for a shared crate. Do it when
+   offline editing on a phone is a stated need, not before.
 
 ---
 
-## 5. Validator and renderer (criterion 3)
+## 5. Daemon and orchestrator core (criterion 2)
+
+1. Streaming runs and subprocess control are plain programming in Python (asyncio or
+   threads; the GIL does not bind on IO), Go (goroutines, `os/exec`), Rust (tokio;
+   `process_group` exists, no kill-on-drop [18]) and TypeScript (`spawn` with
+   `AbortSignal` [19]). None is blocked.
+2. Official Anthropic SDKs: Python, Go and TypeScript yes, Rust beta [20] (from the earlier
+   fetch). That weighs against a Rust orchestrator, not against a Rust library for pure
+   functions (section 4).
+3. **Crash isolation comes from architecture, not language:** one process per run, a ledger
+   as source of truth, a restartable daemon (section 10).
+4. Only Go and Rust build a single-binary daemon; Python needs nix to wrap `python3`.
+
+---
+
+## 6. Validator and renderer (criterion 3)
 
 The ticket 06 design: YAML on disk, a closed typed record, add-and-narrow subtypes, a
 deterministic renderer, a clause grammar and an append-only register.
@@ -117,176 +216,153 @@ deterministic renderer, a clause grammar and an append-only register.
 
 Findings:
 
-1. **Only CUE makes "add and narrow only" a language property.** All four host languages need
-   a hand-written check that a subtype sample validates under its base.
+1. **Only CUE makes "add and narrow only" a language property** [27]; every host language
+   needs a hand-written check that a subtype sample validates under its base.
 2. **A pre-pass banning anchors, aliases, merge keys and duplicate keys** is about 50 lines
-   in any language and removes the YAML difference between them. TaskSpec is a flat closed
-   record and has no use for those features.
-3. **The renderer is a pure function** (spec plus register in, text out). Pure functions port
-   cleanly: golden files are the contract. Parser generators exist in all four (Lark [30],
-   `participle` [31], `pest` [32], Chevrotain [33]); the grammar is small, so the choice is a
-   late detail.
-4. **Rust's default YAML crate is dead** [25], a supply-chain mark for YAML on disk.
+   in any language and removes the YAML difference between them.
+3. **The renderer is a pure function** (spec plus register in, text out); golden files are
+   the contract. Parser generators exist in all four [30][31][32][33]; the grammar is small.
+4. **Rust's default YAML crate is archived** [25], a supply-chain mark for YAML on disk.
 
 ---
 
-## 6. Experiment harness (criterion 4)
+## 7. Experiment harness (criterion 4)
 
-Ticket 22 needs exact McNemar, paired bootstrap and Holm.
-
-| Language | Library status |
-|---|---|
-| Python | `scipy.stats.bootstrap` exists [34]; `statsmodels` `mcnemar(table, exact=True)` uses the binomial distribution [35]; Holm is a few lines or `statsmodels.stats.multitest` (unverified) |
-| Go | `gonum/stat`: no bootstrap, no exact test, no p-value adjustment on the fetched page; chi-square distance only [36]. Exact McNemar is a binomial tail: small to write, but all of it is hand-written |
-| Rust | `statrs` (unverified) |
-| TypeScript | no standard option found (unverified) |
-
-Python is the only option with the three statistics in maintained libraries. In another
-language the harness hand-writes them and tests them against Python's output.
+Ticket 22 needs exact McNemar, paired bootstrap and Holm. Python has them in maintained
+libraries: `scipy.stats.bootstrap` [34], `statsmodels` `mcnemar(table, exact=True)` [35],
+Holm in a few lines (`statsmodels.stats.multitest` unverified). Go's `gonum/stat` showed no
+bootstrap, exact test or p-value adjustment on the fetched page [36]. Rust `statrs` and a
+TypeScript option were not verified. In any other language the harness hand-writes the
+statistics and tests them against Python's output.
 
 ---
 
-## 7. CUE, schema and YAML ecosystem (criterion 6)
+## 8. CUE, schema and YAML ecosystem (criterion 6)
 
-| Question | Finding |
-|---|---|
-| Implementation | Go; embeddable through `cuelang.org/go/cue` [37] |
-| Use from other languages | the `cue` CLI (`cue vet`, `cue export`) as a subprocess; installable by `go install` or the official distribution [38]; no Python binding found (unverified) |
-| JSON Schema in | `jsonschema.Extract`, Draft 4 to 2020-12 [28] |
-| JSON Schema out | `jsonschema.Generate`, experimental [28] |
-| Go types to CUE | `cue get go` [37] |
-
-CUE does not change the daemon or shell choice. It favours a **Go core** only if the schema
-lives in CUE and the validator runs in-process; from any other language it is one subprocess.
+CUE is implemented in Go and embeddable via `cuelang.org/go/cue` [37]; from other
+languages it is the `cue` CLI as a subprocess [38]; no Python binding found (unverified).
+It imports JSON Schema (Draft 4 to 2020-12) and generates it experimentally [28]; `cue get
+go` converts Go types [37]. It favours a **Go core** only if the schema lives in CUE and
+validation runs in-process. It does not affect the UI choice.
 
 ---
 
-## 8. Options by criterion
+## 9. Core and UI combinations
 
-Scale: strong, ok, weak. "Shell" options assume the core is separate.
+Scale: strong, ok, weak. "Native" is the user's ruling.
 
-| Option | Desktop path | Daemon core | Validator, renderer | Harness stats | Move cost from Python | Ecosystem |
-|---|---|---|---|---|---|---|
-| **A. Python core, no shell yet** | n/a (web UI on localhost possible) | ok | strong | strong | none | strong |
-| **B. Python core, Tauri shell** (UI in TS) | strong: updater, many formats | ok | strong | strong | low: new shell only, plus a small Rust layer | strong |
-| **C. Python core, Wails shell** | ok, unverified updater | ok | strong | strong | low: new Go shell, a second toolchain | ok |
-| **D. All Go** (Go core, Wails shell) | ok, unverified | strong | ok | weak (hand-written) | high: ~28k lines | ok; CUE embeds |
-| **E. All Rust** (Rust core, Tauri) | strong | ok; SDK beta | ok; dead YAML crate | weak | highest | weak |
-| **F. All TypeScript** (Electron) | weak: no Linux updater [7] | ok | strong | weak | high | strong; heaviest runtime |
-| **G. All Python desktop** (PySide6 or pywebview) | unverified; tray and updater gaps | ok | strong | strong | none | ok |
+| Option | Native | Six targets | Core and harness | Move cost from Python | Risk |
+|---|---|---|---|---|---|
+| **A. Python core, Flutter UI** | own-rendered: ok | strong [41] | strong | low: new UI only | third language; speed unmeasured |
+| **B. Python core, Qt/QML UI** | own-rendered: ok | ok [44] | strong | low | licence split [45] |
+| **C. Python core, per-platform UIs** | strong | strong | strong | low each, high total | up to five UIs |
+| **D. Python core, Compose MP UI** | own-rendered: ok | ok, labels unverified [52] | strong | low | Kotlin as third language |
+| **E. Python core, Slint UI** | own-rendered: ok | mobile unverified | strong | low | mobile, accessibility unverified |
+| **F. Rust core + UniFFI** | depends on UI | strong for logic [64] | weak: stats hand-written, SDK beta [20][36] | high: ~28k lines | rewrite, no user-visible gain first |
+| **G. Go core, Gio or Fyne UI** | own-rendered: ok | ok, labels missing [62][63] | ok; stats hand-written [36] | high | immature UI |
+| **H. Webview shell** | **fails** | n/a | n/a | n/a | excluded by ruling |
 
-Mixes in short:
-
-1. **A then B or C** is the staged path. The shell is a separate process, so the core
-   language never reaches the packaging decision.
-2. **D** is the cleanest end state for a single-language app, at the price of a rewrite
-   whose first step has no user-visible gain.
-3. **E and F** lose on one axis each that cannot be fixed by effort: Rust's beta SDK and dead
-   YAML crate for a core; Electron's missing Linux updater [7] with Linux as the first target.
+A to E differ only in the UI client, so the choice can be deferred or made per platform.
+F and G buy one language, not speed or nativeness, and phones cannot host the orchestrator
+anyway (section 4). Wails was the Go case for one language; it fails the native ruling, so
+the Go lean loses its strongest argument. CUE embedding [37] and a one-binary daemon remain.
 
 ---
 
-## 9. Recommendation and staged path
+## 10. Recommendation and staged path
 
-**Stage 0, now: stay Python, and make the boundary explicit.** Do these now; each is cheap
-and each is what makes a later port mechanical.
+**Stage 0, now: stay Python, and freeze the boundary.** Each is cheap and makes any later
+port mechanical.
 
 | # | Interface to freeze | Form | Why it is the port boundary |
 |---|---|---|---|
 | 1 | Schema source of truth | JSON Schema files committed, generated from the Pydantic models; CUE if ticket 10 needs native narrowing | any language validates against it |
 | 2 | Renderer contract | golden files: spec fixture in, prompt text out, byte-exact | a port passes the same fixtures |
 | 3 | Run ledger | append-only JSON Lines, versioned, with a written field list | every language reads and writes it |
-| 4 | Daemon API | local HTTP or Unix socket, JSON bodies, an event stream; written as an OpenAPI or similar description (format not yet chosen) | a shell in any language is a client |
+| 4 | Daemon API | HTTP, JSON bodies, an event stream, bearer or mutual-TLS auth; on desktop a Unix socket may carry the same API; written as an OpenAPI or similar description (format not yet chosen) | a UI in any language, on any device, is a client |
 | 5 | Strict-YAML pre-pass | rules written as a fixture suite (accept and reject files) | identical behaviour across parsers |
 
-**Stage 1: the daemon.** Run the harness as one long-lived Python process with a
-per-run child process, state in the ledger, restart safe. This is also what a desktop shell
-needs, so it is not wasted.
+Interface 4 changes from the earlier version: it is **network-capable and authenticated from
+the start**, because phones reach it over the network (section 4).
 
-**Stage 2: the shell, when a desktop app is wanted.** Build it as a client of the daemon API.
-Default choice: **Tauri**, because its updater, bundle formats and tray are the best
-documented here [4][5][6]. A Python sidecar can be bundled and driven over a local socket,
-which the Tauri sidecar page itself suggests for long-running work [39] (that page's example
-is a short-lived process; the long-running case is its suggestion, not a tested path).
-**Wails is the equal candidate if the user wants the shell in Go**; confirm its updater,
-packaging and tray first (all unverified).
+**Stage 1: the daemon.** One long-lived Python process, a child per run, state in the
+ledger, restart safe.
 
-**Stage 3: port the core only on a trigger** (section 10), one module at a time, validated
-against the fixtures of Stage 0.
+**Stage 2: the UI spike, then the UI.** Run the section 3.4 spike on Flutter, Qt Quick, Slint
+and one platform-native build. Pick on measured numbers plus coverage and accessibility.
+Provisional lean, before measuring: **Flutter** if "native" means no webview, because it is
+the only option verified "Supported" on all six targets with mobile screen readers confirmed
+[41][43]; **Qt/QML** as the equal candidate where C++ speed or desktop depth matters and the
+licence split is acceptable [44][45]; **per-platform native** if the user means platform
+widgets. Build the desktop UI first; the phone UI is a thinner client of the same API.
 
-**What the Go lean buys under this framing**
+**Stage 3: mobile.** A network client of the host daemon; offline is cached reads plus
+queued edits. Add a Rust crate with UniFFI [64] for the validator and renderer only when
+offline validation on a phone is a stated need; golden fixtures test the two
+implementations against each other. **Stage 4:** port the core only on a trigger
+(section 11), one module at a time, against the Stage 0 fixtures.
 
-1. One-binary daemon and shell with no Python or nix on the target machine.
-2. Goroutines and context kill for the orchestrator.
-3. CUE embedded, no subprocess; `yaml.v3` `KnownFields` [23].
-4. A single language for core and shell if Wails is the shell.
-
-**What it costs**
-
-1. About 28k lines of stdlib Python to port, with sandbox, ledger, remote and usage modules
-   each needing parity tests.
-2. A first-party Go toolchain and vendor hash in nix [11].
-3. Hand-written paired statistics [36].
-4. Wails maturity and updater are unverified, so the single-language shell is not yet a
-   verified benefit.
+**Does mobile change the core language?** No. No language can run the orchestrator on a
+phone [67][68], so the core is a host process either way. A Rust core compiled everywhere
+would serve only the pure parts: a small crate, not a reason to rewrite about 28k lines.
+Python keeps the statistics in maintained libraries [34][35] and stays host-only.
 
 ---
 
-## 10. What would flip the recommendation
+## 11. What would flip the recommendation
 
 | Trigger | Flip to |
 |---|---|
-| App must install on machines with neither Python nor nix, and a bundled interpreter is unacceptable | Go core (D), Rust only if Go fails a requirement |
-| CUE chosen as the schema source and in-process validation wanted | Go validator first, then core |
-| Ticket 10 subtype rules prove hard to check by hand in Python | CUE via `cue vet` (stays Python), then Go if embedding is needed |
-| Wails v3 updater, tray and Linux packaging verified, and the user wants one language | shell in Go (C); then D |
-| Daemon needs hard real-time or many thousands of concurrent runs | Go core |
-| Python daemon memory or start-up cost is measured to be a problem on the target | Go core |
-| Tauri's Linux tray or webview limits [6][17] block a required feature | Wails or Electron shell, re-evaluated |
+| Phones must validate and render specs offline | add a Rust crate with UniFFI [64] for J3 and J4 only; keep Python for the orchestrator |
+| App must install on desktops with neither Python nor nix, and a bundled interpreter is unacceptable | Go core, or Rust core if the SDK gap closes [20] |
+| CUE chosen as schema source and in-process validation wanted | Go validator first, then core |
+| Spike shows a toolkit misses the speed ruling | drop it; a different row of section 3.1 or per-platform native |
+| Slint verifies Android, iOS and accessibility, and the user wants a Rust-aligned UI | Slint [49] |
+| "Native" means platform widgets | per-platform native UIs (option C) |
+| Qt licence terms for iOS or static linking are unacceptable | Flutter, or Qt commercial |
 
 ---
 
-## 11. Consequences for tickets 06, 13, 22
+## 12. Consequences for tickets 06, 13, 22
 
 | Ticket | Consequence |
 |---|---|
-| 06 notation | Keep YAML on disk. Add: the schema is exported as committed JSON Schema; the renderer gets byte-exact golden fixtures; the strict-YAML rule set becomes a fixture suite. The notation does not depend on the host language, so no change to the closed-record or subtype rules |
-| 13 validator | Python module beside `model-bench`, pure where possible (spec in, typed report out). Its report format and failure-mode enum are part of the language-neutral interface set. Reads run stop reasons from the ledger, not from Python objects, so a later split stays cheap |
-| 22 experiment harness | Python modules in `model-bench`; stats from `scipy` and `statsmodels` [34][35]. Writes only through the ledger format. A later port must pass a stats fixture set (inputs and expected p-values) |
+| 06 notation | Keep YAML on disk. The schema is exported as committed JSON Schema; the renderer gets byte-exact golden fixtures; the strict-YAML rule set becomes a fixture suite. The renderer and validator stay pure functions, so a later Rust or UniFFI port for phones is possible without a notation change |
+| 13 validator | Python module beside `model-bench`, pure where possible (spec in, typed report out). Its report format and failure-mode enum join the language-neutral set. It is the first candidate for a shared crate if phones need offline validation. Reads run stop reasons from the ledger, not Python objects |
+| 22 experiment harness | Python modules in `model-bench`; stats from `scipy` and `statsmodels` [34][35]; host-only, never on a phone. Writes only through the ledger format. A later port must pass a stats fixture set. The harness may also host the Stage 2 UI speed spike |
 
 ---
 
 ## Gaps and cautions
 
-- **Wails** docs site returned 403; updater, tray, Linux packaging and v3 maturity are
-  unverified. Its README says v3.0.0 is "Stable" [1] without detail.
-- **PySide6 and pywebview** deployment pages were truncated or silent on updater and tray.
-- **Tauri plugin support columns** (Linux, macOS, Windows) did not render [12]; per-OS
-  support for autostart, global shortcut and file watching is unverified.
-- **No footprint figures** (RAM, binary MB) were found on primary pages; footprint is
-  qualitative here. Measuring a hello-world per shell would settle it, locally and free.
-- **Nixpkgs** Electron and Tauri builders were not found in the part of the manual read.
-- **Duplicate-key behaviour** of PyYAML, ruamel and `yaml.v3` is unconfirmed; the pre-pass
-  makes it moot.
-- **Carried from the earlier note:** `schemars`, `statrs`, `yaml`/`js-yaml` and CUE Python
-  bindings were not fetched.
+- **Python-on-mobile** is the task's premise; no primary page cited. **iOS background
+  limits** come from general knowledge; the Apple page had only a title [68].
+- **No primary speed measurement** exists for any option (section 3.4); rankings are
+  coverage and maturity.
+- **Unverified:** Slint mobile maturity and accessibility; Compose MP stability labels;
+  Flutter desktop screen readers and licence; Qt per-OS accessibility and iOS LGPL terms;
+  SwiftUI, WinUI, GTK4 and React Native mobile (not fetched); update paths for every
+  native toolkit; Wails updater, tray and v3 maturity (docs returned 403; moot under the
+  native ruling).
+- **Carried over:** YAML duplicate-key behaviour, nixpkgs Electron and Tauri builders,
+  `schemars`, `statrs`, `yaml`/`js-yaml`, CUE Python bindings.
 
 ---
 
 ## Sources
 
-Fetched 2026-12-22.
+Fetched 2026-12-22. Numbers 1 to 40 carry over from the earlier version; 41 to 70 are new.
 
 1. https://github.com/wailsapp/wails and its raw README (v2 and v3.0.0 both labelled Stable)
-2. (unused; number kept free)
-3. (unused; number kept free)
+2. (unused)
+3. (unused)
 4. https://v2.tauri.app/plugin/updater/
 5. https://v2.tauri.app/distribute/
 6. https://v2.tauri.app/learn/system-tray/
 7. https://www.electronjs.org/docs/latest/api/auto-updater
 8. https://www.electronjs.org/docs/latest/tutorial/application-distribution
 9. https://www.electronjs.org/docs/latest/tutorial/tray
-10. (unused; number kept free)
+10. (unused)
 11. https://nixos.org/manual/nixpkgs/stable/#sec-language-go (partial; manual 675k characters)
 12. https://v2.tauri.app/plugin/ (support columns unreadable)
 13. https://v2.tauri.app/concept/size/
@@ -316,4 +392,33 @@ Fetched 2026-12-22.
 37. https://cuelang.org/docs/concept/how-cue-works-with-go/
 38. https://cuelang.org/docs/introduction/installation/
 39. https://v2.tauri.app/learn/sidecar-nodejs/
-40. Local code: `nix/pkgs/model-bench`, `nix/pkgs/dots-overview`, `nix/pkgs/otter-launcher.nix`
+41. https://docs.flutter.dev/reference/supported-platforms
+42. https://docs.flutter.dev/perf/impeller
+43. https://docs.flutter.dev/ui/accessibility
+44. https://doc.qt.io/qt-6/supported-platforms.html
+45. https://doc.qt.io/qt-6/licensing.html
+46. https://doc.qt.io/qt-6/ios.html
+47. https://doc.qt.io/qt-6/qtquick-performance.html
+48. https://doc.qt.io/qt-6/accessible.html
+49. https://github.com/slint-ui/slint (README)
+50. https://github.com/JetBrains/compose-multiplatform (README)
+51. https://kotlinlang.org/docs/multiplatform/compose-multiplatform-and-jetpack-compose.html
+52. https://kotlinlang.org/docs/multiplatform/compose-compatibility-and-versioning.html (partial; stability table missing)
+53. https://kotlinlang.org/docs/multiplatform/compose-accessibility.html
+54. https://github.com/DioxusLabs/dioxus (README)
+55. https://github.com/DioxusLabs/blitz (README)
+56. https://github.com/iced-rs/iced (README)
+57. https://github.com/emilk/egui (README)
+58. https://www.gpui.rs/
+59. https://github.com/zed-industries/gpui (README)
+60. https://reactnative.dev/docs/out-of-tree-platforms
+61. https://github.com/microsoft/react-native-windows
+62. https://github.com/gioui/gio
+63. https://github.com/fyne-io/fyne and https://docs.fyne.io/started/ (partial)
+64. https://mozilla.github.io/uniffi-rs/latest/
+65. https://docs.flutter.dev/platform-integration/bind-native-code
+66. https://docs.flutter.dev/platform-integration/desktop
+67. https://developer.android.com/develop/background-work/services/foreground-services
+68. https://developer.apple.com/documentation/backgroundtasks (title only; body not read)
+69. https://docs.slint.dev/latest/docs/slint/ (no status for mobile)
+70. Local code: `nix/pkgs/model-bench`, `nix/pkgs/dots-overview`, `nix/pkgs/otter-launcher.nix`

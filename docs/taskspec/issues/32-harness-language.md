@@ -54,7 +54,7 @@ cost of moving from today's Python, and the schema, CUE and YAML ecosystem. Reco
 staged path such as Python now behind a defined port boundary. The 2026-12-22 resolution above
 answered the old question and is superseded.
 
-## Resolution (2026-12-22, after the reframe)
+## Superseded resolution (2026-12-22, desktop-app reframe, before the native ruling)
 
 Detail: [research/32-harness-language.md](../research/32-harness-language.md). Supersedes the resolution above.
 
@@ -65,4 +65,16 @@ Detail: [research/32-harness-language.md](../research/32-harness-language.md). S
 5. **The Go lean buys:** a one-binary daemon with no Python or nix on the target, goroutines, embedded CUE, strict `yaml.v3` unknown-key decoding, same-language shell via Wails. **Costs:** a port of about 28k lines, the repo's first first-party Go, paired stats written by hand.
 6. **Flip to a Go core when:** the app must install where neither Python nor nix exists; CUE becomes the in-process schema source; ticket 10's subtype checks prove hard in Python; Wails v3 updater, tray and Linux packaging are verified and the user wants one language; a measured daemon memory or start-up problem appears.
 7. **Unverified:** Wails docs (403), footprint figures, Tauri per-OS plugin support, nixpkgs Electron and Tauri builders.
+
+## Resolution (2026-12-22, after the native and fast ruling)
+
+User ruled: the app MUST be native (no webview or Electron-style shell), MUST be fast, and MUST run on Linux, macOS, Windows, Android and iOS; the UI may differ from the core language. Detail: [research/32-harness-language.md](../research/32-harness-language.md).
+
+1. **Webview shells fail:** Tauri, Wails, Electron and Dioxus (default) are out for the UI.
+2. **Native options:** Flutter is the only one with all five OS families in supported tiers; Qt/QML is the equal candidate (some modules GPL-only); per-platform native UIs over a shared core is the only platform-widget route, at up to five UIs. Compose Multiplatform and Slint need more verification. iced, egui, GPUI and React Native each miss a target today.
+3. **Speed:** no primary measurement exists for any option. Stage 2 is a local spike: a 10,000-row streaming log screen on Flutter, Qt Quick, Slint and one platform-native build.
+4. **Mobile:** no language runs the orchestrator on a phone. Phones are network clients of the host daemon, so the daemon API MUST be network-capable and authenticated, not Unix-socket only.
+5. **Core:** stays Python as a host-only orchestrator behind the five frozen interfaces. A small Rust crate (via UniFFI) for the validator and renderer only if phones need offline validate and render.
+6. **Staged path:** freeze interfaces; Python daemon; speed spike then UI choice (provisional lean Flutter); mobile network client; core port only on a trigger.
+7. **Open for the user:** does "native" mean no webview (own-rendered toolkits qualify) or platform widgets (only the per-platform route qualifies)?
 

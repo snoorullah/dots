@@ -112,7 +112,7 @@ Acceptance: it flags today's 7 failed delegate specs as unfit and passes a rewri
   Detail: research/31-grounding-impact.md
 - [DPSE harvest](issues/08-hierarchy-and-dependencies.md) (2026-12-22): from the DPSE design conversation, folded in: `member-of` and `derived-from` edges with staleness on semantic change (08); obligation as a `mandatory` flag outside tiers (09); register change classes (07); outcome is a state, never an intervention (13); verified / validated / accepted kept apart (fog below). The rest of DPSE is its own work-agnostic map, `docs/dpse/map.md` on branch `wayfinder/dpse`.
 
-- [Which language and schema tool does the factory use?](issues/32-harness-language.md): reframed for a future desktop app: Python core now behind five frozen language-neutral interfaces (JSON Schema, renderer golden files, JSONL ledger, daemon local API, strict-YAML fixtures); Tauri shell later as a separate client; port to Go only when a named trigger fires. Detail: research/32-harness-language.md
+- [Which language and schema tool does the factory use?](issues/32-harness-language.md): native and fast on Linux, macOS, Windows, Android, iOS; webview shells out; Python stays a host-only core behind five frozen interfaces, daemon API network-capable and authenticated; native UI chosen after a speed spike (provisional lean Flutter, Qt/QML equal); core port only on a named trigger. Detail: research/32-harness-language.md
 - [How do trackers unify and sync?](issues/18-tracker-unification.md): one owner per Task, read-only mirrors elsewhere; reconcile by re-reading and flagging drift, never merging; promote is one ordered operation; 12 gaps in today's flow. Detail: research/18-tracker-unification.md
 
 ## Not yet specified
