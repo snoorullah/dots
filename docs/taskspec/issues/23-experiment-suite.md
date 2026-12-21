@@ -13,5 +13,5 @@ Build the experiment suite: the 20 bench tasks, today's 7 failed specs rewritten
 personal admin, 11 each), all validated, all deterministic gates. Split recorded before any
 arm: [experiments/suite/suite.toml](../experiments/suite/suite.toml) (27 tune, 23 held-out,
 10 sealed). Details and limits: [experiments/suite/SUITE.md](../experiments/suite/SUITE.md).
-Left: the 7 private rewritten failed specs (need the original specs and their repos), a mutation
+Left: the 7 private rewritten failed specs (need the original specs and their repos), a code-gate mutation
 check of the gates, and the A0 floor/ceiling calibration. Stays open until those are done.

@@ -49,8 +49,12 @@ Rules, enforced by the harness ([../HARNESS.md](../HARNESS.md) section 6):
 1. **Families, not 33 independent tasks.** Each non-code family shares one checker shape. Task
    difficulty varies through data and constraints, not through new kinds of work. Subgroup
    results are exploratory only (HARNESS section 6).
-2. **Gates are not mutation-tested yet.** `validate` proves red at base and green on the
-   reference. It does not prove the gate rejects a plausible wrong answer. Do this before round 1.
+2. **Gates are lightly mutation-tested.** `validate` proves red at base and green on the reference.
+   Four mutants of each reference (drop the last line, swap two middle lines, duplicate a line,
+   upper-case everything) were run against the 33 non-code gates. Every admin gate caught all four.
+   Survivors: duplicating a line in an ops runbook, and swapping two lines of a sales email.
+   Both are mostly equivalent changes (a repeated blank line, reordered prose), not weak checks.
+   The 20 code gates were not mutation-tested. Do a stronger pass before round 1.
 3. **Floor and ceiling are unmeasured for the 33 new tasks.** The A/A step must run A0 on every task
    and mark any at floor or ceiling. Tasks that stay saturated become regression canaries, and
    the suite grows to replace them.
