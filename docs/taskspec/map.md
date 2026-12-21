@@ -53,11 +53,21 @@ Acceptance: it flags today's 7 failed delegate specs as unfit and passes a rewri
   Tasks without specs. Property 10 drops to a reference slot. Determinism, executor variance,
   the non-code atom and steps are deferred to experiment. Terms: GLOSSARY.md
 
+- [What must every TaskSpec state?](issues/02-what-a-taskspec-states.md): eight required fields
+  (id+hash, parent, outcome, assets, base, tests, boundary, size) plus optional human-needs;
+  closed schema; tests must fail at the base; estimates are the validator's output, never the
+  author's; size in the spec, budgets on the Run; write scope separate from read scope. Assets
+  vs reference slots goes to ticket 27, tracker links to ticket 28.
+
 ## Not yet specified
 
 - **Building the validator.** Language, where it runs, how it is invoked (CLI, hook,
   `model-bench delegate` preflight). Build tickets graduate after "What does the validator check,
   and what does it output?".
+- **A work-intelligence layer, possibly its own map.** The ERP, Linear, GitHub, taskwarrior,
+  dots-task, herdr projects, and work arriving by email and Slack; planned vs unplanned vs
+  routine vs urgent; budgets. Ticket 28 researches it; whether it fits inside this map's
+  destination is an open question for the user.
 - **Migrating existing work.** How today's open dots-tasks, ERP Tasks and taskwarrior items move
   into the one task system, once its shape is known.
 - **Where a TaskSpec is seen.** Views for the user (Quickshell, herdr, a page) once the record
