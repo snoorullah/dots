@@ -57,3 +57,13 @@ the gate). A Task carrying a mid-run human act may not be dispatched unattended.
 | Are assets and reference slots one mechanism? Which reference-management tools exist, and how is drift maintained? | ticket 27 (new, research) |
 | Where tracker links live, across ERP, Linear, GitHub, taskwarrior, herdr, email and Slack | ticket 28 (new, research) |
 | Whether steps belong in the contract | experiment arm, from ticket 01 |
+
+## Note from research 14 (2026-12-21)
+
+**A missing slot: definitions.** One failed Run looped because it needed a formula the spec
+never gave. "What, never how" does not forbid this: a formula is a definition, not a
+procedure. Candidate ninth field, to be tested rather than assumed.
+
+**Reference slot settled by ticket 27:** one `ref` type (kind, locator, immutable pin) in two
+lists. `refs` is read-only; `assets` is a ref plus a before-pin plus an after-state predicate.
+A ref may not appear in both.

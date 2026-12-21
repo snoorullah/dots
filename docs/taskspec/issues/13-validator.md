@@ -6,3 +6,10 @@ Map: [TaskSpec map](../map.md)
 ## Question
 
 What does the validator check, and what does it output? Three parts: schema and vocabulary (deterministic pass/fail), the estimate (size, cost, time, impact/risk/priority, with a fail when over limits), and the dry-run of Task-level tests. Exit codes and report format, and when it runs (on authoring, before delegation, in CI). Acceptance: it flags today's 7 failed delegate specs and passes a rewrite of each.
+
+## Note from research 14 (2026-12-21)
+
+**Failure modes must be data, not prose.** The runner collapsed length stops, cost caps and a
+one-token stop into "changed nothing" and `infra_error`. The acceptance test for this
+validator (it flags the 7 failed specs, passes a rewrite of each) needs each failure mode as a
+typed value, or the acceptance cannot be checked mechanically.

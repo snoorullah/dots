@@ -1,6 +1,6 @@
 Type: grilling
 Status: open
-Blocked by: 01
+Blocked by: 01, 23 (evidence-gated: decided from experiment, see the note below)
 Map: [TaskSpec map](../map.md)
 
 ## Question

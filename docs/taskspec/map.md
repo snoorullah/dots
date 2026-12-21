@@ -59,6 +59,20 @@ Acceptance: it flags today's 7 failed delegate specs as unfit and passes a rewri
   author's; size in the spec, budgets on the Run; write scope separate from read scope. Assets
   vs reference slots goes to ticket 27, tracker links to ticket 28.
 
+- [How does the fixed vocabulary work?](issues/07-fixed-vocabulary.md): one append-only
+  register of terms and approved words, GLOSSARY.md generated from it; governs the controlled
+  slots only; clause templates for states and tests; MUST and MUST NOT the only obligation
+  verbs; unapproved word fails with its replacement named; growth is Claude proposing and the
+  user approving; seeded by harvesting the bench and failed specs.
+- [Why did the delegate runs fail?](issues/14-why-delegates-failed.md): 7 lineages; the v1
+  design catches 3, partly catches 3, misses 1. Size is the strongest predictor; no Run broke
+  scope. Ten remaining gaps, filed as notes on tickets 02, 04, 05, 13 and 26. Detail:
+  research/14-why-delegates-failed.md
+- [Reference management prior art](issues/27-reference-management-prior-art.md): one `ref` type
+  (kind, locator, immutable pin) in two roles, read-only refs and assets; borrow immutable
+  pins, a closed kind vocabulary, canonical-form hashing and re-resolve drift checks; leave
+  AST drift classification to the reference-layer map. Detail: research/27-reference-management.md
+
 ## Not yet specified
 
 - **Building the validator.** Language, where it runs, how it is invoked (CLI, hook,

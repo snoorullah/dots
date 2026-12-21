@@ -45,11 +45,20 @@ Settled by [What is a Task, and what is a TaskSpec?](issues/01-what-is-a-task.md
 
 ## Asset
 
-A thing a Task changes, named in its TaskSpec with the state it is in before and the state it
-must be in after. A file, a function, a record, a document. Whether an Asset is the same
-mechanism as a reference slot is open ([reference prior art](issues/27-reference-management-prior-art.md)).
+A thing a Task changes: a Ref plus the pin it is at before and a predicate for the state it
+must be in after. A file, a function, a record, a document. Every Asset lies inside the write
+scope, and no Ref may be both an Asset and a read-only reference.
 
-Settled by [What must every TaskSpec state?](issues/02-what-a-taskspec-states.md).
+Settled by [What must every TaskSpec state?](issues/02-what-a-taskspec-states.md) and
+[Reference management prior art](issues/27-reference-management-prior-art.md).
+
+## Ref
+
+A pointer to one thing outside the TaskSpec: its kind, its locator, and an immutable pin (a
+commit, never a branch). Used in two roles: read-only references, and Assets. Position is a
+fallback for locating a Ref, never its identity.
+
+Settled by [Reference management prior art](issues/27-reference-management-prior-art.md).
 
 ## Base
 
@@ -81,3 +90,19 @@ The executor-independent size ceilings a TaskSpec states: how many Assets, how l
 Token, wall-time and turn budgets are not Limits; they are set per Run at dispatch.
 
 Settled by [What must every TaskSpec state?](issues/02-what-a-taskspec-states.md).
+
+## Register
+
+The single machine-readable source of approved language: one entry per term, with a stable
+id, a class (domain term or approved word), exactly one definition, a status, and who settled
+it. Append-only; a changed meaning is a new entry. `GLOSSARY.md` is generated from the
+domain-term entries. A TaskSpec records the Register version it validated against.
+
+Settled by [How does the fixed vocabulary work?](issues/07-fixed-vocabulary.md).
+
+## Controlled slot
+
+A part of a TaskSpec the Register governs: the outcome sentence, an Asset's before-state and
+after-state, and the test scenarios. Identifiers live in typed slots and are exempt.
+
+Settled by [How does the fixed vocabulary work?](issues/07-fixed-vocabulary.md).
