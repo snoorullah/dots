@@ -110,6 +110,13 @@ Acceptance: it flags today's 7 failed delegate specs as unfit and passes a rewri
   unblocking), taken as a max and never summed; agents may fetch evidence but never author a
   tier; ungroundable work is marked `grounding: none` and gets a fixed appetite.
   Detail: research/31-grounding-impact.md
+- [How are impact, risk and priority defined, measured and combined?](issues/09-impact-risk-priority.md):
+  four impact levels with a floor nobody authors; risk derived from reversibility and blast
+  class, local, never raising rank; a declared tier table over inherited impact and deadline
+  class; caps of 3 open P0 and 2 high-risk in flight; mandatory work in its own lane; a 36-cell
+  allowance table on the Task's own impact, in tokens; overrides by the principal only, in
+  their own field, expiring at 30 days. Derived values are never stored. The J1-J3 numbers go
+  to ticket 33.
 - [DPSE harvest](issues/08-hierarchy-and-dependencies.md) (2026-12-22): from the DPSE design conversation, folded in: `member-of` and `derived-from` edges with staleness on semantic change (08); obligation as a `mandatory` flag outside tiers (09); register change classes (07); outcome is a state, never an intervention (13); verified / validated / accepted kept apart (fog below). The rest of DPSE is its own work-agnostic map, `docs/dpse/map.md` on branch `wayfinder/dpse`.
 
 - [Which language and schema tool does the factory use?](issues/32-harness-language.md): native and fast on Linux, macOS, Windows, Android, iOS; webview shells out; Python stays a host-only core behind five frozen interfaces, daemon API network-capable and authenticated; native UI chosen after a speed spike (provisional lean Flutter, Qt/QML equal); core port only on a named trigger. Detail: research/32-harness-language.md
@@ -120,9 +127,10 @@ Acceptance: it flags today's 7 failed delegate specs as unfit and passes a rewri
 - **Building the validator.** Language, where it runs, how it is invoked (CLI, hook,
   `model-bench delegate` preflight). Build tickets graduate after "What does the validator check,
   and what does it output?".
-- **What work is worth, before what it costs.** Impact and risk now sit upstream of sizing
-  and share (ticket 09), grounded in observable metrics (ticket 31). Until both land, effort
-  share may be shown as effort and never as progress or priority.
+- **The J1 to J3 numbers.** The scoring rules are settled (ticket 09); the threshold values,
+  the root weights and the named constants are not, and the validator cannot score anything
+  until they exist: [ticket 33](issues/33-threshold-config.md). Effort share may still be shown
+  as effort and never as progress or priority.
 - **Migrating existing work.** How today's open dots-tasks, ERP Tasks and taskwarrior items move
   into the one task system, once its shape is known.
 - **Where a TaskSpec is seen.** Views for the user (Quickshell, herdr, a page) once the record
