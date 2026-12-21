@@ -76,5 +76,5 @@ User ruled: the app MUST be native (no webview or Electron-style shell), MUST be
 4. **Mobile:** no language runs the orchestrator on a phone. Phones are network clients of the host daemon, so the daemon API MUST be network-capable and authenticated, not Unix-socket only.
 5. **Core:** stays Python as a host-only orchestrator behind the five frozen interfaces. A small Rust crate (via UniFFI) for the validator and renderer only if phones need offline validate and render.
 6. **Staged path:** freeze interfaces; Python daemon; speed spike then UI choice (provisional lean Flutter); mobile network client; core port only on a trigger.
-7. **Open for the user:** does "native" mean no webview (own-rendered toolkits qualify) or platform widgets (only the per-platform route qualifies)?
+7. **Settled by the user (2026-12-22):** "native" means no webview; own-rendered toolkits (Flutter, Qt/QML, Slint) qualify. The Stage 2 speed spike runs before the UI toolkit is chosen.
 
