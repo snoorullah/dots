@@ -1,365 +1,319 @@
-# Language for the validator and the factory harness: Go, Python, Rust, TypeScript, CUE
+# Language for a factory that becomes a desktop app: Go, Rust, TypeScript, Python and mixes
 
-Research note for ticket 32. Bracketed numbers `[n]` point to the Sources list.
-Date of research: 2026-12-22. Anything not verified is marked "unverified".
-Method: official docs, package pages and benchmark pages fetched on 2026-12-22. Local facts
-come from the repo ("local code"). Several fetches returned only part of a page or did not
-cover the point asked; those claims are marked "unverified" or "partial". No model was run
-and nothing was installed.
+Research note for ticket 32 (reopened and reframed). Bracketed numbers `[n]` point to the
+Sources list. Date of research: 2026-12-22. Anything not verified is marked "unverified".
+Method: official docs and release pages fetched on 2026-12-22, plus local code ("local
+code"). Many fetches returned only part of a page; those claims are marked "partial" or
+"unverified". Nothing was installed, run or paid for.
+
+The earlier version of this note asked how well local models write each language. The
+user's lean concerns which language the factory itself is built in, so that criterion and its
+sources are dropped. Material on schema, YAML and parsers is kept where it still decides
+something.
 
 ---
 
 ## TL;DR
 
-1. **Incumbent inertia wins for the harness.** `model-bench` and `dots-task` are pure-stdlib
-   Python, about 28k lines between them, packaged through nix with no pip deps (local code).
-   The experiment harness (ticket 22) extends `model-bench`, so it is Python or a rewrite.
-2. **The validator can stay in Python too**, with typed models exporting JSON Schema. Go is a
-   real contender only for a standalone validator, and only if CUE is chosen as the schema.
-3. **Go beats Python on distribution**, not on anything the harness is short of. A single
-   static-ish binary matters little when every consumer already has Python through nix.
-4. **CUE does not change the ranking of the harness language.** It is usable from any
-   language through its CLI. Embedding it in Go is the only case where it favours Go.
-5. **No measurement exists for the two local models on Go, Rust or TypeScript** (section 9).
-   LLM-writability is therefore a tie-breaker, not evidence.
+1. **Recommendation: keep Python for the core now, behind a defined port boundary, and add
+   the desktop shell later as a separate process.** The core is a daemon with a local API;
+   the shell talks to it. Nothing the factory does today is blocked in Python.
+2. **Make five interfaces language-neutral now** (section 9): schema source, renderer golden
+   files, ledger format, daemon API, and the strict-YAML pre-pass. Then any later port is a
+   module-by-module swap against fixtures, not a rewrite.
+3. **The shell is where the language choice bites, not the core.** Of the shell options only
+   Tauri has a verified auto-update path on Linux, macOS and Windows [4]; Electron has none
+   on Linux [7]; Wails and PySide were not confirmed (section 3).
+4. **The Go lean buys** one-binary daemon, goroutines, embedded CUE, strict YAML decode and a
+   same-language shell (Wails). **It costs** a rewrite of about 28k lines of stdlib Python
+   and a first first-party Go toolchain in nix (section 8).
+5. **Flip to a Go core** when a trigger in section 10 fires: chiefly, the app must install on
+   machines with neither Python nor nix, or CUE becomes the schema source of truth.
 
 ---
 
-## 1. What the harness has to do
+## 1. What the factory must be
 
 | # | Job | Source ticket |
 |---|---|---|
-| J1 | Parse YAML into a closed typed record, reject unknown fields | 06, 13 |
-| J2 | Subtypes that add and narrow only | 06, 10 |
-| J3 | Clause grammar over controlled-English slots | 07, 20 |
-| J4 | Look terms up in an append-only register | 13 |
-| J5 | Export a JSON Schema for constrained decoding | 15 |
-| J6 | Call model APIs, stream | 22 |
-| J7 | Run sandboxed executors and gates, control subprocesses | 22 |
-| J8 | Hash and pin references, read and write a run ledger | 27 |
-| J9 | Paired statistics (McNemar, bootstrap, Holm) | 22 |
-| J10 | Install through nix beside existing tools | 32 |
+| J1 | Long-running daemon: schedule runs, hold state, stream model output, survive crashes | 22, 27 |
+| J2 | Run sandboxed executors and gates, control subprocesses and their process groups | 22 |
+| J3 | Validate YAML TaskSpecs: closed typed record, add-and-narrow subtypes | 06, 13 |
+| J4 | Render spec to prompt deterministically; clause grammar and append-only register | 06, 07, 13 |
+| J5 | Experiment harness: paired stats (McNemar, bootstrap, Holm), run ledger | 22, 27 |
+| J6 | Desktop app: install, update, tray, notifications, hotkeys, autostart, file watching | new |
 
 ---
 
-## 2. What already exists here (local code)
+## 2. What exists today (local code)
 
 | Item | Language | Size | Packaging |
 |---|---|---|---|
-| `model-bench` (`nix/pkgs/model-bench`) | Python, stdlib only | ~16k lines, ~27 modules (agent, delegate, gate, ledger, sandbox, scope, runner, remote, usage ...) | nix `writeShellApplication` + `python3`, no pip |
-| `dots-overview`, `dots-task` (`nix/pkgs/dots-overview`) | Python, stdlib only | ~12.5k lines | same; shells out to taskwarrior `task` |
-| Hooks | shell and Python scripts | small | chezmoi |
-| Bench tasks (`nix/pkgs/model-bench/tasks`) | 20 tasks: 5 `js-`, 9 `py-`, 5 `sh-`, 1 `json-`, 1 `nix-` | | no Go, Rust or TypeScript task |
+| `model-bench` (`nix/pkgs/model-bench`) | Python, stdlib only | ~16k lines, ~27 modules | nix `writeShellApplication` plus `python3`, no pip |
+| `dots-overview`, `dots-task` | Python, stdlib only | ~12.5k lines; shells out to taskwarrior | same |
+| Go in repo | none | no `go.mod`, no `buildGoModule` | |
+| Rust in repo | one third-party package | `otter-launcher.nix` via `buildRustPackage` | first-party Rust: none |
 
-Go or Rust in the repo, grep of `go.mod`, `Cargo.toml`, `buildGoModule`, `buildRustPackage`,
-`*.go`, `*.rs`:
-
-- **Go: none.** No `go.mod`, no `buildGoModule`, no `.go` file.
-- **Rust: one package.** `nix/pkgs/otter-launcher.nix` uses `rustPlatform.buildRustPackage`
-  to build a third-party launcher from a pinned git revision. No first-party Rust source.
-- `Cargo.toml` appears nowhere in the repo tree.
-
-So a Go validator would be the first first-party Go in the repo, and would add a
-`buildGoModule` and a `vendorHash` to maintain [9].
+A first-party Go or Rust core would be the first of its kind here; `buildGoModule` needs a
+pinned vendor hash [11].
 
 ---
 
-## 3. Schema and validation story (what plays Pydantic's part)
+## 3. Desktop app path (criterion 1)
 
-| Language | Closed typed record | Subtype add-and-narrow | JSON Schema export | Cross-field rules |
-|---|---|---|---|---|
-| Python | Pydantic models; `extra` config forbids unknown keys (not confirmed on the fetched page [1]) | class inheritance plus validators; narrowing is by convention, nothing proves it | built in, `model_json_schema` [1] | validators in code |
-| Go | struct plus decoder option (below) | embedding; no narrowing check | third-party reflection; `invopop/jsonschema` emits `additionalProperties: false` by default [2] | hand-written functions |
-| Rust | serde with `deny_unknown_fields` [3] | enums and traits; narrowing is by shape | `schemars` (not fetched, unverified) | hand-written functions |
-| TypeScript | Zod; `strictObject` always sets `additionalProperties: false` [4] | `.extend` and `.pick` | `z.toJSONSchema`, Draft 2020-12 default [4] | `.refine` |
-| CUE | closed definitions (`#`); unification narrows [5] | native: a subtype is a unification, and the spec states a new version may not forbid what the old allowed [5] | `Generate` exists, marked experimental [6] | native constraints |
+| Shell | Linux packaging | mac / Windows | Auto-update | OS integration | Footprint |
+|---|---|---|---|---|---|
+| **Tauri 2** (Rust shell, any web UI) | AppImage, deb, rpm, Flatpak, Snap, AUR [5] | app bundle, DMG, App Store; installer, Store [5] | built in, **signed, mandatory**; Linux updates the AppImage; MSI and NSIS on Windows; deb and rpm not covered by the page [4] | tray (no tray click events on Linux, icon and menu work [6]); official plugins for autostart, global shortcut, notification, single instance, store (support columns unreadable on the fetched page [12]) | "very small binaries by default", no figures given [13]; uses system webview: WebKitGTK 4.1 on Linux, WebView2 on Windows [14] |
+| **Wails** (Go shell, any web UI) | not confirmed (unverified) | not confirmed (unverified) | not confirmed (unverified) | native dialogs, menus, dark/light, event system [1]; tray not confirmed (unverified) | "native rendering engines, no embedded browser", one binary [1]; MIT [1] |
+| **Electron** (TS, bundled Chromium) | Forge is the recommended packager; formats not covered by the page [8] | Squirrel.Mac, Squirrel.Windows, MSIX [7] | **none on Linux**: docs say to use the distro package manager [7] | tray works; location varies by desktop environment on Linux [9] | bundles its own browser and Node (size unverified) |
+| **Python, PySide6/Qt** | pyside6-deploy exists; its page was truncated (unverified) [15] | unverified | no built-in updater found (unverified) | Qt tray and notifications (unverified) | Qt libraries bundled (unverified) |
+| **Python, pywebview** | not covered | backends: WinForms, Cocoa, GTK or Qt [16] | none | tray not mentioned on the page [16] | small: does not bundle a GUI toolkit or renderer [16] |
 
 Notes:
 
-1. Only CUE makes "subtypes add and narrow only" a property of the language instead of a
-   convention. The other four need a hand-written subtype check (ticket 10 territory) in the
-   validator.
-2. Closedness claims for CUE `#` definitions rest on the lattice description [5]; the page
-   did not state the unknown-field rule directly (partial).
-3. None of the four host languages checks that a subtype record is valid under its base. A
-   test that loads each subtype's schema and checks the base accepts a sample is needed in
-   all four.
+1. **Wails status is unclear.** Its README lists both v2 and v3.0.0 as "Stable" [1]; the docs
+   site returned HTTP 403 and was not read. Treat v3 maturity as unverified.
+2. **Flatpak of a Tauri app is documented** but needs generated Node and Cargo source lists,
+   AppStream metadata and a tray permission [17]. It is workable, not free.
+3. **Nix.** Nixpkgs has `buildGoModule` [11]. The fetched parts of the manual did not show an
+   Electron or Tauri section (partial, 675k-character page, about half read); whether
+   nixpkgs has a first-class Tauri or Electron builder is unverified.
+4. **The updater and the nix target conflict.** A signed in-app updater replaces the install;
+   nix expects the store to own versions. The app path therefore needs two channels: nix for
+   the user's machine, signed bundles for anyone else. This holds in every language.
 
 ---
 
-## 4. JSON Schema generation for constrained decoding
-
-| Language | Route | Cost |
-|---|---|---|
-| Python | Pydantic `model_json_schema` [1] | zero extra tooling |
-| Go | reflect over structs [2] | one dependency; comment descriptions need a `CommentMap` [2] |
-| Rust | `schemars` (unverified) | one crate |
-| TypeScript | `z.toJSONSchema` [4] | zero extra tooling |
-| CUE | `jsonschema.Generate` in Go; the page marks it experimental [6] | experimental, so not the foundation of decoding |
-
-Decoding engines consume JSON Schema [research 15, 13, 14 there]. The schema is a one-way
-export in every route: the register and clause checks stay in the validator.
-
----
-
-## 5. YAML handling
-
-Needs: closed-record parsing, unknown-field rejection, defined behaviour on anchors and
-duplicate keys.
-
-| Language | Library | Unknown fields | Anchors | Duplicate keys |
-|---|---|---|---|---|
-| Python | PyYAML or ruamel (docs page not fetched, unverified) | by the model layer | supported | unverified for each; PyYAML silently keeps the last key (unverified) |
-| Go | `yaml.v3` [7] | `Decoder.KnownFields` rejects unknown keys [7] | anchors, tags, merge keys supported [7] | not stated on the page [7] (unverified) |
-| Go alt. | `goccy/go-yaml` [8] | options not confirmed | not confirmed | not confirmed; project claims 60 more YAML test-suite cases than `yaml.v3` [8] (its own claim) |
-| Rust | `serde_yaml` is archived and "no longer maintained" [10] | `deny_unknown_fields` [3] | | |
-| TypeScript | `yaml` or `js-yaml` (not fetched, unverified) | by Zod | | |
-
-Findings:
-
-1. **Go has the strictest decoder switch that was confirmed** (`KnownFields` [7]).
-2. **Rust's default YAML crate is dead** [10]. Maintained forks exist (unverified). That is a
-   supply-chain mark against Rust for a YAML-on-disk design.
-3. **Duplicate keys and anchors are not confirmed safe in any language.** The cheap
-   language-neutral fix is a pre-pass that bans anchors, aliases, merge keys and duplicate
-   keys for TaskSpec files (the spec is a flat closed record, it has no use for them). That
-   pass is about 50 lines in any language and removes the difference between the four.
-4. **CUE reads YAML natively** (`cue import` accepts `yaml` and `jsonschema` modes [11]);
-   the Go API has `encoding/yaml` [12].
-
----
-
-## 6. Parser-generator options for the clause grammar
-
-The grammar is small: fixed clause templates with controlled-English slots, no left
-recursion needed (research 20).
-
-| Language | Option | Notes |
-|---|---|---|
-| Python | Lark: EBNF, Earley or LALR(1) [13]; regex for the simplest templates | best error reporting for authors is unverified |
-| Go | `participle` v2: grammar in struct tags, the structs are the AST; no left recursion; lexer codegen experimental [14] | ~3.9k stars, MIT [14] |
-| Rust | `pest`: PEG in `.pest` files, auto error reports [15] | fast, more ceremony |
-| TypeScript | Chevrotain: LL(k), grammar as JS, no codegen step [16] | |
-| CUE | none; CUE does not parse prose | the clause check is custom in any case |
-
-All four are adequate. Lark (Earley) tolerates ambiguity, which helps while the register
-still changes; `participle` and `pest` are PEG-like and need an unambiguous grammar
-(unverified for the exact classes). The choice of parser is a late detail (research 15).
-
----
-
-## 7. LLM clients, sandboxing, distribution
+## 4. Daemon and orchestrator core (criterion 2)
 
 | Axis | Python | Go | Rust | TypeScript |
 |---|---|---|---|---|
-| Official Anthropic SDK | yes [17] | yes, context cancellation [17] | **beta** [17] | yes [17] |
-| Streaming | built in for all official SDKs [17] | same | same, beta | same |
-| Local OpenAI-compatible endpoints (Ollama) | `openai` SDK or plain `urllib` (what `model-bench` does, local code) | stdlib `net/http` | `reqwest` (unverified) | `fetch` |
-| Subprocess and sandbox control | `subprocess`; sandbox is an external tool, not a language feature | `os/exec`, process groups and context kill are first-class (unverified detail) | `std::process` (unverified detail) | `child_process` |
-| Distribution | nix wraps `python3` today (local code); no build step | one binary; `buildGoModule` needs `vendorHash` [9] | one binary; `buildRustPackage` exists locally for one package | Node runtime plus dependency tree; heaviest |
-| Concurrency for N parallel runs | threads or `asyncio`; GIL not an issue for IO-bound calls | goroutines | tokio | event loop |
+| Concurrency for N streaming runs | threads or asyncio; IO-bound, so the GIL does not bind | goroutines | tokio | event loop |
+| Subprocess control | `subprocess`; sandbox is an external tool | `os/exec` with context kill (unverified detail) | `std::process`; `process_group` and `pre_exec` exist on Unix; no kill-on-drop, you kill the child yourself [18] | `spawn` with `signal` (AbortSignal) and `detached` [19] |
+| Official Anthropic SDK | yes | yes | beta | yes (all from the earlier fetch of the SDK overview page [20]) |
+| Crash isolation | a daemon crash loses in-memory state; mitigate with a ledger | same | same; panics can be `abort` or caught | same |
+| Single-binary daemon | no (nix wraps `python3`) | yes | yes | no |
 
-Notes:
-
-1. Sandboxing in `model-bench` is done by `bwrap`-style tooling (local code `sandbox`
-   module), not by the language. No language changes that.
-2. Single-binary distribution is real for Go and Rust and is the only axis where Python
-   loses outright. Here it does not bind, because nix already ships the Python tools.
-3. Rust's SDK is beta [17]. That alone rules it out for the harness core.
+1. The model-API and subprocess jobs are plain programming in all four; none is blocked.
+2. **Crash isolation comes from architecture, not language:** one process per run, a ledger
+   as the source of truth, the daemon restartable. That is a design for the boundary in
+   section 9, and it is the same in every language.
+3. Rust's SDK is beta [20], which weighs against a Rust core, not against a Rust shell.
 
 ---
 
-## 8. CUE in detail
+## 5. Validator and renderer (criterion 3)
+
+The ticket 06 design: YAML on disk, a closed typed record, add-and-narrow subtypes, a
+deterministic renderer, a clause grammar and an append-only register.
+
+| Language | Closed record | Subtype narrowing | JSON Schema out | Strict YAML |
+|---|---|---|---|---|
+| Python | Pydantic models; `extra` setting not confirmed on the fetched page [21] | inheritance plus validators; by convention | built in, `model_json_schema` [21] | PyYAML or ruamel: duplicate-key behaviour unverified |
+| Go | struct plus decoder | embedding; by convention | `invopop/jsonschema`, `additionalProperties: false` by default [22] | `yaml.v3` `KnownFields` rejects unknown keys; duplicates not stated [23] |
+| Rust | serde `deny_unknown_fields` [24] | enums and traits | `schemars` (unverified) | `serde_yaml` archived [25] |
+| TypeScript | Zod `strictObject` [26] | `.extend` | `z.toJSONSchema` [26] | `yaml` or `js-yaml` (unverified) |
+| CUE | closed definitions | native: unification narrows; a new version may not forbid what the old allowed [27] | `Generate`, experimental [28] | native YAML import [29] |
+
+Findings:
+
+1. **Only CUE makes "add and narrow only" a language property.** All four host languages need
+   a hand-written check that a subtype sample validates under its base.
+2. **A pre-pass banning anchors, aliases, merge keys and duplicate keys** is about 50 lines
+   in any language and removes the YAML difference between them. TaskSpec is a flat closed
+   record and has no use for those features.
+3. **The renderer is a pure function** (spec plus register in, text out). Pure functions port
+   cleanly: golden files are the contract. Parser generators exist in all four (Lark [30],
+   `participle` [31], `pest` [32], Chevrotain [33]); the grammar is small, so the choice is a
+   late detail.
+4. **Rust's default YAML crate is dead** [25], a supply-chain mark for YAML on disk.
+
+---
+
+## 6. Experiment harness (criterion 4)
+
+Ticket 22 needs exact McNemar, paired bootstrap and Holm.
+
+| Language | Library status |
+|---|---|
+| Python | `scipy.stats.bootstrap` exists [34]; `statsmodels` `mcnemar(table, exact=True)` uses the binomial distribution [35]; Holm is a few lines or `statsmodels.stats.multitest` (unverified) |
+| Go | `gonum/stat`: no bootstrap, no exact test, no p-value adjustment on the fetched page; chi-square distance only [36]. Exact McNemar is a binomial tail: small to write, but all of it is hand-written |
+| Rust | `statrs` (unverified) |
+| TypeScript | no standard option found (unverified) |
+
+Python is the only option with the three statistics in maintained libraries. In another
+language the harness hand-writes them and tests them against Python's output.
+
+---
+
+## 7. CUE, schema and YAML ecosystem (criterion 6)
 
 | Question | Finding |
 |---|---|
-| Language of CUE | Go. `cuelang.org/go/cue` holds the value type with `Unify`, `Validate`, `LookupPath` [12] |
-| Embeddable | yes: `cuecontext` compiles strings, `encoding/yaml` extracts YAML, `load` loads packages [12] |
-| Go types to CUE | `cue get go` generates CUE definitions from Go types [12] |
-| YAML in | `cue import` yaml mode; JSON Schema read as `jsonschema` mode [11] |
-| JSON Schema in | `jsonschema.Extract`, Draft 4 to 2020-12, OpenAPI 3.0 [6] |
-| JSON Schema out | `jsonschema.Generate`, marked experimental, Draft 2020-12 default [6] |
-| Subtypes | unification narrows, "a new version may not forbid what was allowed in the older version" [5] |
-| Clause grammar, register | not provided |
-| Use from Python or other | through the `cue` CLI (`cue vet`, `cue export`) as a nix-packaged subprocess; a Python binding was not found in this pass (unverified) |
+| Implementation | Go; embeddable through `cuelang.org/go/cue` [37] |
+| Use from other languages | the `cue` CLI (`cue vet`, `cue export`) as a subprocess; installable by `go install` or the official distribution [38]; no Python binding found (unverified) |
+| JSON Schema in | `jsonschema.Extract`, Draft 4 to 2020-12 [28] |
+| JSON Schema out | `jsonschema.Generate`, experimental [28] |
+| Go types to CUE | `cue get go` [37] |
 
-Does CUE change the ranking?
-
-1. **It does not move the harness off Python.** The harness jobs J6 to J9 are plain
-   programming; CUE contributes nothing to them.
-2. **It makes Go the best home for a standalone validator** if CUE is the schema, because
-   embedding avoids a subprocess and the `Generate` export lives there.
-3. **It is not required to run in Go.** `cue vet schema.cue spec.yaml` from a Python
-   validator costs one subprocess and one nix dependency, and keeps subtype narrowing as a
-   language property.
-4. **Risks:** CUE is the weakest language here for small local models (research 15), and
-   `Generate` is experimental [6]. A schema authored in CUE must be re-exported to JSON Schema
-   for decoding; if that export is lossy, the decoder sees a looser schema than the validator
-   (unverified how lossy).
+CUE does not change the daemon or shell choice. It favours a **Go core** only if the schema
+lives in CUE and the validator runs in-process; from any other language it is one subprocess.
 
 ---
 
-## 9. How well an LLM writes and maintains each language
+## 8. Options by criterion
 
-Primary evidence only. Dates are page dates or run dates stated on the page.
+Scale: strong, ok, weak. "Shell" options assume the core is separate.
 
-| Source | What it measures | What it says about our four |
-|---|---|---|
-| Aider polyglot leaderboard [18], page updated 2025-11-20 | 225 Exercism exercises across C++, Go, Java, JavaScript, Python, Rust | Reports one score per model across languages, **no per-language split on the fetched page**. TypeScript is not in the set. Qwen results: Qwen3 32B 40.0% (2025-05-08); Qwen2.5-Coder-32B 16.4% (whole) and 8.0% (diff) (Dec 2024) [18] |
-| SWE-bench Multilingual [19] | 300 real issues, 42 repos, 9 languages; one agent and model (SWE-agent, Claude 3.7 Sonnet, $2.50 cap) | Resolved: Go 30.95%, JS/TS 34.88%, Rust 58.14% (the page lists no Python row). The author says task difficulty, by patch size, does not explain the gaps [19]. A **different model** from ours, so it is a statement about that model |
-| MultiPL-E [20] | HumanEval and MBPP translated to 18 other languages | Covers Rust and TypeScript; Go not confirmed on the fetched page. No Qwen3 numbers fetched |
-| Qwen3-Coder-30B-A3B model card [21] | | **Reports no benchmark numbers**, by language or overall; points to a blog |
-| Local model-bench tasks | 20 tasks | Python, JS, shell, JSON, nix only. **No Go, Rust or TypeScript task** (local code) |
+| Option | Desktop path | Daemon core | Validator, renderer | Harness stats | Move cost from Python | Ecosystem |
+|---|---|---|---|---|---|---|
+| **A. Python core, no shell yet** | n/a (web UI on localhost possible) | ok | strong | strong | none | strong |
+| **B. Python core, Tauri shell** (UI in TS) | strong: updater, many formats | ok | strong | strong | low: new shell only, plus a small Rust layer | strong |
+| **C. Python core, Wails shell** | ok, unverified updater | ok | strong | strong | low: new Go shell, a second toolchain | ok |
+| **D. All Go** (Go core, Wails shell) | ok, unverified | strong | ok | weak (hand-written) | high: ~28k lines | ok; CUE embeds |
+| **E. All Rust** (Rust core, Tauri) | strong | ok; SDK beta | ok; dead YAML crate | weak | highest | weak |
+| **F. All TypeScript** (Electron) | weak: no Linux updater [7] | ok | strong | weak | high | strong; heaviest runtime |
+| **G. All Python desktop** (PySide6 or pywebview) | unverified; tray and updater gaps | ok | strong | strong | none | ok |
 
-What can be said:
+Mixes in short:
 
-1. **No published measurement exists for `qwen3.6:27b-coding` or `qwen3-coder:30b` on Go,
-   Rust or TypeScript** that this pass found. Not claimed either way.
-2. **The local bench has only Python-side evidence**, and the local bench record (14/14 for
-   `qwen3.6:27b-coding`, from the user's model-routing note, not re-verified here) is on
-   those tasks.
-3. The Aider and SWE-bench pages [18][19] show language differences within one model. They do
-   not rank our four languages for our models.
-4. A fair local test would be: add one Go, one Rust and one TypeScript task to
-   `nix/pkgs/model-bench/tasks` and run both models. Cost: a few small tasks and local GPU
-   time, no paid spend. Not done here.
-
-Maintainability, judgement only (unverified, no study cited): Python and TypeScript have the
-most training text; Go's small surface and uniform style make diffs easy to review; Rust's
-borrow checker costs small models retries. Treat as a prior, not a finding.
+1. **A then B or C** is the staged path. The shell is a separate process, so the core
+   language never reaches the packaging decision.
+2. **D** is the cleanest end state for a single-language app, at the price of a rewrite
+   whose first step has no user-visible gain.
+3. **E and F** lose on one axis each that cannot be fixed by effort: Rust's beta SDK and dead
+   YAML crate for a core; Electron's missing Linux updater [7] with Linux as the first target.
 
 ---
 
-## 10. Ranking per axis
+## 9. Recommendation and staged path
 
-Scale: strong, ok, weak. Judgements from sections 3 to 9.
+**Stage 0, now: stay Python, and make the boundary explicit.** Do these now; each is cheap
+and each is what makes a later port mechanical.
 
-| Axis | Python | Go | Rust | TypeScript | Go + CUE |
-|---|---|---|---|---|---|
-| Schema and validation | strong | ok | ok | strong | strong (subtypes native) |
-| JSON Schema export | strong | ok | ok | strong | ok (`Generate` experimental) |
-| YAML strictness | ok (pre-pass) | strong | weak (dead crate) | ok | strong |
-| Clause parser | strong | ok | ok | ok | n/a |
-| LLM client | strong | strong | weak (beta) | strong | strong |
-| Subprocess control | ok | strong | ok | ok | strong |
-| Single binary, nix | ok | strong | strong | weak | strong |
-| Fits existing code | **strong** | weak (first-party Go) | weak | weak | weak |
-| LLM writes it | strong (measured locally) | unmeasured | unmeasured | unmeasured | unmeasured |
-
----
-
-## 11. Options and what each costs
-
-| Option | Shape | Added cost |
-|---|---|---|
-| A. All Python | validator and harness in Python; Pydantic models export JSON Schema | none beyond writing it |
-| B. Go validator, Python harness | Go binary with embedded CUE; harness stays | a second language, a `vendorHash`, two test suites; the Python harness calls the binary and parses its typed report |
-| C. All Go | rewrite `model-bench` and extend | ~16k lines rewritten; `dots-task` stays Python or is rewritten too |
-| D. Python validator, CUE for subtypes | Python calls `cue vet` | one nix dependency, one subprocess; schema lives in CUE, Pydantic only in the harness |
-| E. Rust, TypeScript | | no gain over A on any job; Rust SDK is beta [17], TypeScript adds a Node runtime |
-
-The ticket 13 validator also needs to read `model-bench` run records and stop reasons as
-typed values and to dry-run a test through the same sandbox (tickets 13, 14). Those live in
-Python modules. Option B means the Go binary either re-implements that reading or accepts the
-records as JSON from a Python helper. That is the hidden cost of any split.
-
----
-
-## 12. Verdict
-
-**Recommended stack: Option A, Python end to end, inertia included.** The user's lean to Go
-is reasonable for a standalone tool, but nothing the harness does is blocked in Python, and
-the incumbent code carries the parts that matter (ledger, sandbox, gates, usage).
-
-1. **Validator:** Python, typed models, a closed record, exported JSON Schema for decoding,
-   plus a pre-pass banning YAML anchors, aliases, merge keys and duplicate keys.
-2. **Harness (ticket 22):** Python, as new modules in `model-bench`.
-3. **Subtype narrowing:** a plain Python check that each subtype's sample validates under its
-   base, until CUE is justified.
-
-Ranked alternatives:
-
-| Rank | Option | Why it ranks here |
-|---|---|---|
-| 2 | D: Python plus `cue vet` for the schema | gets language-level narrowing without a second language |
-| 3 | B: Go validator with embedded CUE | best distribution and strictness; pays the split cost |
-| 4 | C: all Go | a 16k-line rewrite for no capability gain |
-| 5 | TypeScript, Rust | no axis where they win here |
-
-What would flip it:
-
-1. **Ticket 10's subtype rules prove hard to check by hand** in Python: move to D, then B.
-2. **The validator must ship to a machine without Python or nix:** move to B.
-3. **A local Go test set shows both local models write Go as well as Python** (section 9,
-   point 4) and the user wants one language for new tools: C becomes a choice, not a cost.
-4. **`jsonschema.Generate` leaves experimental** and CUE is chosen as the single schema
-   source: B improves.
-
----
-
-## 13. What it costs to switch
-
-Lines are from local code; rewrite effort is in modules, not money or hours.
-
-| Tool | Rewrite in Go | Split (Go validator beside it) | Keep Python |
+| # | Interface to freeze | Form | Why it is the port boundary |
 |---|---|---|---|
-| `model-bench`, ~16k lines, ~27 modules | rewrite all; sandbox, ledger, remote, usage, scope each need parity tests; the bench's own run records must stay readable | untouched; adds a JSON handoff of run records and stop reasons to the validator | none; extend with the ticket 22 modules |
-| `dots-overview`, `dots-task`, ~12.5k lines | rewrite; shells out to the `task` CLI, so Go gains nothing | untouched; no TaskSpec role | none |
-| New validator | n/a | new Go module, `vendorHash`, second test runner | new Python module |
-| Nix | `buildGoModule` plus pinned hash [9] | both packages, two toolchains | no change |
+| 1 | Schema source of truth | JSON Schema files committed, generated from the Pydantic models; CUE if ticket 10 needs native narrowing | any language validates against it |
+| 2 | Renderer contract | golden files: spec fixture in, prompt text out, byte-exact | a port passes the same fixtures |
+| 3 | Run ledger | append-only JSON Lines, versioned, with a written field list | every language reads and writes it |
+| 4 | Daemon API | local HTTP or Unix socket, JSON bodies, an event stream; written as an OpenAPI or similar description (format not yet chosen) | a shell in any language is a client |
+| 5 | Strict-YAML pre-pass | rules written as a fixture suite (accept and reject files) | identical behaviour across parsers |
 
-The split is cheap only if the validator is pure (spec in, typed report out). Dry-running
-tests and reading Run stop reasons make it impure (tickets 13, 14).
+**Stage 1: the daemon.** Run the harness as one long-lived Python process with a
+per-run child process, state in the ledger, restart safe. This is also what a desktop shell
+needs, so it is not wasted.
+
+**Stage 2: the shell, when a desktop app is wanted.** Build it as a client of the daemon API.
+Default choice: **Tauri**, because its updater, bundle formats and tray are the best
+documented here [4][5][6]. A Python sidecar can be bundled and driven over a local socket,
+which the Tauri sidecar page itself suggests for long-running work [39] (that page's example
+is a short-lived process; the long-running case is its suggestion, not a tested path).
+**Wails is the equal candidate if the user wants the shell in Go**; confirm its updater,
+packaging and tray first (all unverified).
+
+**Stage 3: port the core only on a trigger** (section 10), one module at a time, validated
+against the fixtures of Stage 0.
+
+**What the Go lean buys under this framing**
+
+1. One-binary daemon and shell with no Python or nix on the target machine.
+2. Goroutines and context kill for the orchestrator.
+3. CUE embedded, no subprocess; `yaml.v3` `KnownFields` [23].
+4. A single language for core and shell if Wails is the shell.
+
+**What it costs**
+
+1. About 28k lines of stdlib Python to port, with sandbox, ledger, remote and usage modules
+   each needing parity tests.
+2. A first-party Go toolchain and vendor hash in nix [11].
+3. Hand-written paired statistics [36].
+4. Wails maturity and updater are unverified, so the single-language shell is not yet a
+   verified benefit.
 
 ---
 
-## 14. Consequences for tickets 13, 22 and 06's schema tool
+## 10. What would flip the recommendation
+
+| Trigger | Flip to |
+|---|---|
+| App must install on machines with neither Python nor nix, and a bundled interpreter is unacceptable | Go core (D), Rust only if Go fails a requirement |
+| CUE chosen as the schema source and in-process validation wanted | Go validator first, then core |
+| Ticket 10 subtype rules prove hard to check by hand in Python | CUE via `cue vet` (stays Python), then Go if embedding is needed |
+| Wails v3 updater, tray and Linux packaging verified, and the user wants one language | shell in Go (C); then D |
+| Daemon needs hard real-time or many thousands of concurrent runs | Go core |
+| Python daemon memory or start-up cost is measured to be a problem on the target | Go core |
+| Tauri's Linux tray or webview limits [6][17] block a required feature | Wails or Electron shell, re-evaluated |
+
+---
+
+## 11. Consequences for tickets 06, 13, 22
 
 | Ticket | Consequence |
 |---|---|
-| 13 validator | Python module beside `model-bench`. Output is a typed report (failure modes as enum values). Reads run stop reasons straight from the ledger. Pre-pass for anchors and duplicate keys. Acceptance (flags 7 failed specs, passes the rewrites) is a Python test over fixtures |
-| 22 experiment harness | New Python modules in `model-bench`; paired statistics in stdlib (McNemar exact test and bootstrap are small; Holm is a few lines). No language question remains |
-| 06 schema tool | Typed models are the source; JSON Schema is exported for constrained decoding. A subtype check (add and narrow only) is a test. CUE stays an option (D) and is re-opened by flip 1 or 4 above |
+| 06 notation | Keep YAML on disk. Add: the schema is exported as committed JSON Schema; the renderer gets byte-exact golden fixtures; the strict-YAML rule set becomes a fixture suite. The notation does not depend on the host language, so no change to the closed-record or subtype rules |
+| 13 validator | Python module beside `model-bench`, pure where possible (spec in, typed report out). Its report format and failure-mode enum are part of the language-neutral interface set. Reads run stop reasons from the ledger, not from Python objects, so a later split stays cheap |
+| 22 experiment harness | Python modules in `model-bench`; stats from `scipy` and `statsmodels` [34][35]. Writes only through the ledger format. A later port must pass a stats fixture set (inputs and expected p-values) |
 
 ---
 
 ## Gaps and cautions
 
-- **No per-language benchmark for the two local models.** Stated in section 9, not guessed.
-- **Pydantic's `extra` setting and `ruamel`/PyYAML duplicate-key behaviour were not
-  confirmed** from fetched pages; the docs fetch for each did not cover them.
-- **Duplicate-key and anchor safety of `yaml.v3` is not confirmed** [7].
-- **`schemars`, `yaml`/`js-yaml`, `reqwest` and `cue` Python bindings were not fetched.**
-- **The nix page says nothing on static linking for `buildGoModule`** [9]; binary
-  self-containment for Go under nix is therefore unverified.
-- **Aider and SWE-bench pages give no per-language results for Qwen models** [18][19].
-- **Sandbox claims** (`bwrap`-style module) come from the module name, not a re-read.
+- **Wails** docs site returned 403; updater, tray, Linux packaging and v3 maturity are
+  unverified. Its README says v3.0.0 is "Stable" [1] without detail.
+- **PySide6 and pywebview** deployment pages were truncated or silent on updater and tray.
+- **Tauri plugin support columns** (Linux, macOS, Windows) did not render [12]; per-OS
+  support for autostart, global shortcut and file watching is unverified.
+- **No footprint figures** (RAM, binary MB) were found on primary pages; footprint is
+  qualitative here. Measuring a hello-world per shell would settle it, locally and free.
+- **Nixpkgs** Electron and Tauri builders were not found in the part of the manual read.
+- **Duplicate-key behaviour** of PyYAML, ruamel and `yaml.v3` is unconfirmed; the pre-pass
+  makes it moot.
+- **Carried from the earlier note:** `schemars`, `statrs`, `yaml`/`js-yaml` and CUE Python
+  bindings were not fetched.
 
 ---
 
 ## Sources
 
-Fetched 2026-12-22 unless marked.
+Fetched 2026-12-22.
 
-1. https://pydantic.dev/docs/validation/latest/concepts/json_schema/ (partial: no `extra` mention)
-2. https://pkg.go.dev/github.com/invopop/jsonschema
-3. https://serde.rs/container-attrs.html
-4. https://zod.dev/json-schema
-5. https://cuelang.org/docs/concept/the-logic-of-cue/ (partial: `#` closedness not stated)
-6. https://pkg.go.dev/cuelang.org/go/encoding/jsonschema
-7. https://pkg.go.dev/gopkg.in/yaml.v3 (partial: duplicate keys not stated)
-8. https://github.com/goccy/go-yaml (partial; the project's own claims)
-9. https://nixos.org/manual/nixpkgs/stable/#sec-language-go (partial: first 100k characters of a 675k page)
-10. https://github.com/dtolnay/serde-yaml
-11. https://cuelang.org/docs/reference/command/cue-help-import/
-12. https://cuelang.org/docs/concept/how-cue-works-with-go/
-13. https://github.com/lark-parser/lark
-14. https://github.com/alecthomas/participle
-15. https://pest.rs/
-16. https://github.com/Chevrotain/chevrotain
-17. https://platform.claude.com/docs/en/api/client-sdks (redirects to the SDK overview page)
-18. https://aider.chat/docs/leaderboards/ (page dated 2025-11-20)
-19. https://www.swebench.com/multilingual.html
-20. https://github.com/nuprl/MultiPL-E (README only; paper not fetched)
-21. https://huggingface.co/Qwen/Qwen3-Coder-30B-A3B-Instruct
-22. Local code: `nix/pkgs/model-bench`, `nix/pkgs/dots-overview`, `nix/pkgs/otter-launcher.nix`, `docs/work-factory/model-bench.md`
+1. https://github.com/wailsapp/wails and its raw README (v2 and v3.0.0 both labelled Stable)
+2. (unused; number kept free)
+3. (unused; number kept free)
+4. https://v2.tauri.app/plugin/updater/
+5. https://v2.tauri.app/distribute/
+6. https://v2.tauri.app/learn/system-tray/
+7. https://www.electronjs.org/docs/latest/api/auto-updater
+8. https://www.electronjs.org/docs/latest/tutorial/application-distribution
+9. https://www.electronjs.org/docs/latest/tutorial/tray
+10. (unused; number kept free)
+11. https://nixos.org/manual/nixpkgs/stable/#sec-language-go (partial; manual 675k characters)
+12. https://v2.tauri.app/plugin/ (support columns unreadable)
+13. https://v2.tauri.app/concept/size/
+14. https://v2.tauri.app/start/prerequisites/
+15. https://doc.qt.io/qtforpython-6/deployment/deployment-pyside6-deploy.html (truncated)
+16. https://pywebview.flowrl.com/guide/
+17. https://v2.tauri.app/distribute/flatpak/
+18. https://doc.rust-lang.org/std/process/struct.Command.html
+19. https://nodejs.org/api/child_process.html
+20. https://platform.claude.com/docs/en/api/client-sdks (from the earlier note's fetch)
+21. https://pydantic.dev/docs/validation/latest/concepts/json_schema/ (partial)
+22. https://pkg.go.dev/github.com/invopop/jsonschema
+23. https://pkg.go.dev/gopkg.in/yaml.v3 (partial)
+24. https://serde.rs/container-attrs.html
+25. https://github.com/dtolnay/serde-yaml
+26. https://zod.dev/json-schema
+27. https://cuelang.org/docs/concept/the-logic-of-cue/ (partial)
+28. https://pkg.go.dev/cuelang.org/go/encoding/jsonschema
+29. https://cuelang.org/docs/reference/command/cue-help-import/
+30. https://github.com/lark-parser/lark
+31. https://github.com/alecthomas/participle
+32. https://pest.rs/
+33. https://github.com/Chevrotain/chevrotain
+34. https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.bootstrap.html
+35. https://www.statsmodels.org/stable/generated/statsmodels.stats.contingency_tables.mcnemar.html
+36. https://pkg.go.dev/gonum.org/v1/gonum/stat
+37. https://cuelang.org/docs/concept/how-cue-works-with-go/
+38. https://cuelang.org/docs/introduction/installation/
+39. https://v2.tauri.app/learn/sidecar-nodejs/
+40. Local code: `nix/pkgs/model-bench`, `nix/pkgs/dots-overview`, `nix/pkgs/otter-launcher.nix`

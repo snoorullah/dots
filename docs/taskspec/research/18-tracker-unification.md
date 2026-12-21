@@ -173,8 +173,8 @@ the same shape as the three-way row and is not relied on (not fetched).
 | Local runtime: clock, session, pane, agent, workspace | Taskwarrior and the dots-task state dir | **Never** upstream |
 | Evidence of completion (PR, deploy, links) | The ERP Task (one comment or field per event) | Local task holds a `url` |
 
-Trade-off: the ERP owning company status means a local `done` must be earned upstream (a write by
-the agent through the existing MCP path), not inferred. That keeps one writer per field but adds a
+Trade-off: the ERP owning company status means a local `done` is only a claim until confirmed upstream (a write by
+the agent through the existing MCP path), not inferred. The user decided on 2026-12-22 to allow the local `done` and flag `drift` until the ERP agrees. That keeps one writer per field but adds a
 step the agent can forget; the Stop hook already catches that class.
 
 ### D.2 Direction
@@ -255,7 +255,7 @@ local-to-ERP edge beyond the agent's manual write.
 |---|---|
 | 12 | "One task system" means one **owner per Task** plus mirrors, not one database. The ERP-tracking rule (one ERP Task per unit of company work) becomes: a company TaskSpec's Task has an ERP binding at promotion. A `dots-task` record stays valid un-spec'd and local until promoted. |
 | 12 | The sync direction is fixed: owner to mirrors by pull. Local-to-owner flows only through promotion and explicit status writes, never a background push. |
-| 12 | Open for the user: whether a local `done` on a bound company task should be refused, or allowed and flagged `drift`. |
+| 12 | Settled by the user 2026-12-22: a local `done` on a bound company task is allowed and flagged `drift` until the ERP agrees. |
 | 08 | A cross-store binding record is the natural carrier for the `duplicates` and `supersedes` edges (two records, one unit of work). |
 | 08 | `parentref` today is a free string in taskwarrior; the hierarchy and `blocks` edges MUST live in the TaskSpec, with ERP `parent_task` and taskwarrior `parentref` as projections only. |
 | 08 | The ERP has its own parent chain (umbrella Tasks per project); the canonical hierarchy does not adopt it, it maps to it at binding time. |

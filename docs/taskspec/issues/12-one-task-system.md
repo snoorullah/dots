@@ -20,3 +20,12 @@ Ticket 28 left this map as its own effort. This ticket keeps only the narrow que
 destination names: how one **Task** record is held across `dots-task`, the ERP and taskwarrior.
 Linear, GitHub, herdr projects, email, Slack, work classes and budgets belong to the
 work-intelligence map.
+
+## Decision from ticket 18 (2026-12-22, user)
+
+A local `done` on a Task bound to a company ticket is **allowed**. The Task is then marked
+`drift` until the owning tracker (the ERP) agrees, and the drift is surfaced, never silently
+merged. The owner still decides lifecycle status; the local `done` is a claim awaiting
+confirmation. Research: [18](../research/18-tracker-unification.md). Ticket stays open for the
+remaining questions (source of truth per Task kind, mapping of ERP rules onto TaskSpecs).
+

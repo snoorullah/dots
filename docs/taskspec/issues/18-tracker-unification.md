@@ -21,4 +21,4 @@ Detail: [research/18-tracker-unification.md](../research/18-tracker-unification.
 3. **Reconcile** by re-reading the owner and flagging drift. No background push, no CRDT, no last-writer-wins.
 4. **Keys:** local `uuid` as an ERP custom field with find-before-create; `ref` for mirrors; a binding pair for promote, done as one ordered operation.
 5. **Never sync:** session, pane, clock, tokens, secrets, TaskSpec bodies, Run records, free-text comments; deletions become tombstone states.
-6. **Consequences:** ticket 12 means one owner per Task plus mirrors, not one database. Ticket 08: hierarchy and `blocks` edges MUST live in the TaskSpec; the ERP parent and taskwarrior `parentref` are projections. Open for ticket 12: refuse a local `done` on a bound company task, or allow it and flag drift.
+6. **Consequences:** ticket 12 means one owner per Task plus mirrors, not one database. Ticket 08: hierarchy and `blocks` edges MUST live in the TaskSpec; the ERP parent and taskwarrior `parentref` are projections. Settled by the user 2026-12-22: a local `done` on a bound company task is allowed and flagged `drift` until the owning tracker agrees (recorded in ticket 12).
