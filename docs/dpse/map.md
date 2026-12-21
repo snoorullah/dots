@@ -65,13 +65,18 @@ TaskSpec (see the TaskSpec map, `docs/taskspec/map.md`).
 
 ## Not yet specified
 
-- **The minimal ontology.** The source uses 42 to 50 entity types and six unmapped status
-  vocabularies. The smallest type set that still covers real problems waits on prior-art
-  mapping and decomposition agreement.
-- **Volume II methods** (TRIZ, C-K, morphological analysis, quality-diversity search, Pareto,
-  value of information). The source names them; nothing specifies them yet.
-- **Readiness.** The source's "sufficient understanding?" gate has no checker. What a
-  deterministic readiness verdict can actually test is open.
+All three patches that stood here have graduated into tickets: the minimal ontology, the
+methodology object and the method bar, and the deterministic readiness verdict. What is left
+is coarser than a ticket:
+
+- **Writing the chapters.** This map carries execution, by the standing order that every
+  volume and chapter is registered before any further chapter is written. 68 chapters are
+  registered and 9 exist only as private-source drafts. Chapter work graduates a volume at a
+  time, as the cross-cutting decisions above settle, rather than as 68 tickets charted now.
+  Volume I is first, and `V1.C04` cannot start before the ontology ticket closes.
+- **Serialisation.** Ticket 02 adopted two external vocabularies for their concepts, not for
+  any particular encoding. Which wire format the contracts use is a later call, probably with
+  `V6.C03`.
 
 ## Out of scope
 
