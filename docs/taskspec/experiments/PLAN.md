@@ -101,3 +101,27 @@ Further candidate arms (A9-A11) and reviewed outside proposals: [ideas.md](ideas
 | Start | after tickets 01-03 |
 | Autonomy | nightly, unattended within caps; morning report; any kept change revertable |
 | Judge models | deterministic checks first; judge-scored results reported apart (plan default) |
+
+## Required changes before round 1 (from research 24, 2026-12-21)
+
+The method was ratified before its power was analysed. Research 24 finds the suite
+underpowered for this plan's own win bar: the minimum detectable effect is about 14 points
+over roughly 30 tasks, about 18 with Holm over 8 arms, and about 26 on the held-out half, so
+a real +10 clears the bar 20-53% of the time and 10-31% on the held-out half.
+
+Before the first round:
+
+1. Run an A/A test and measure the real per-task standard deviation; the 0.30 above is
+   assumed, not observed.
+2. Add a placebo arm: a rewrite that changes wording without changing the mechanism.
+3. State the resampling unit: resample tasks, never pool repeats as independent samples.
+4. Grow the suite. Sixty tasks brings the detectable effect to about 10 points; repeats stop
+   helping past about five.
+5. Fix a look policy on the held-out set and add a sealed third tier, because a nightly loop
+   makes every look adaptive.
+6. Rerun A0 on the 7 rewritten failed specs: they are a selected sample and will regress to
+   the mean.
+7. Print the minimum detectable effect on every hypothesis card, and report intervals rather
+   than verdicts.
+
+Detail and the full trap table: [research/24-experiment-prior-art.md](../research/24-experiment-prior-art.md).

@@ -73,11 +73,36 @@ Acceptance: it flags today's 7 failed delegate specs as unfit and passes a rewri
   pins, a closed kind vocabulary, canonical-form hashing and re-resolve drift checks; leave
   AST drift classification to the reference-layer map. Detail: research/27-reference-management.md
 
+- [What is the hierarchy above a Task?](issues/08-hierarchy-and-dependencies.md): every level
+  carries a spec in the same schema as a different subtype, and only a Task is dispatched;
+  four edge types (blocks, supersedes, duplicates, relates-to) with blocks acyclic; effort
+  share and unblocked share are computed, and effort share is explicitly not progress; size is
+  measured weight priced per tier in tokens, never money. The level set itself goes to ticket 30.
+- [Which notation can express a TaskSpec?](issues/15-notation-options.md): no single notation
+  does both jobs; a typed closed record with controlled-English slots inside it, checked by a
+  clause parser plus register lookup. Pydantic-to-JSON-Schema ranked first, CUE second.
+  Detail: research/15-notation-options.md
+- [How is agent work estimated before it runs?](issues/16-estimating-agent-work.md): a
+  reference-class lookup over past Runs with support labels, not a model; the ledger needs
+  spec features and typed stop reasons before it can fit anything. Detail: research/16-estimating-agent-work.md
+- [What prior art exists for work contracts?](issues/19-prior-art-sweep.md): nobody enforces
+  size or ambiguity; copy the pinned-base and must-fail-then-pass shape; the enforcement ideas
+  are unproven and become arms. Detail: research/19-prior-art-sweep.md
+- [How do others run experiments on specs?](issues/24-experiment-prior-art.md): the suite is
+  underpowered for its own +10 bar; seven changes required before round 1, recorded in
+  experiments/PLAN.md. Detail: research/24-experiment-prior-art.md
+- [Can the rest of RFC 2119 be verified?](issues/29-verifying-rfc2119-words.md): no, drop all
+  five with a named replacement each; MAY is unnecessary under default-deny; stop reasons stay
+  at eight. Detail: research/29-verifying-rfc2119-words.md
+
 ## Not yet specified
 
 - **Building the validator.** Language, where it runs, how it is invoked (CLI, hook,
   `model-bench delegate` preflight). Build tickets graduate after "What does the validator check,
   and what does it output?".
+- **What work is worth, before what it costs.** Impact and risk now sit upstream of sizing
+  and share (ticket 09), grounded in observable metrics (ticket 31). Until both land, effort
+  share may be shown as effort and never as progress or priority.
 - **Migrating existing work.** How today's open dots-tasks, ERP Tasks and taskwarrior items move
   into the one task system, once its shape is known.
 - **Where a TaskSpec is seen.** Views for the user (Quickshell, herdr, a page) once the record
