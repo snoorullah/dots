@@ -1,0 +1,52 @@
+# Map: DPSE, deterministic problem formulation and solving
+
+Label: wayfinder:map · Task: local:66ef65 (project dots) · Tracker: local markdown in `docs/dpse/`, branch `wayfinder/dpse`, one PR when the map closes
+
+## Destination
+
+A complete, work-agnostic DPSE specification series. First, a register of every volume and
+every chapter, each with its scope, exclusions and dependencies. Then each chapter specified.
+The series ends at a handoff contract that turns a formulated problem into a parent-level
+TaskSpec (see the TaskSpec map, `docs/taskspec/map.md`).
+
+## Notes
+
+- Source: a long design conversation held elsewhere. The raw export, per-turn split, eight
+  structured extracts and a synthesis live in the git-excluded `.scratch/taskspec/evidence/dpse/`
+  of the main checkout. They may carry company specifics: nothing from them is copied here
+  verbatim; everything here is restated in our own words and anonymised.
+- **Work-agnostic.** DPSE covers any kind of work: software, IT and security operations,
+  research, marketing, sales, accounts, personal admin. Software is one instance, never the
+  default. Every chapter's examples MUST span at least three unlike kinds of work.
+- **Order (user's call):** all volumes and all planned chapters are registered first, before
+  any further chapter is written.
+- Proposed, not decided: "mechanism-first" chapters, where each normative statement compiles
+  to a schema, a checker and fixtures, and prose is rationale only. Decided in the chapter
+  definition-of-done ticket.
+- Vocabulary is shared with the TaskSpec map: its `GLOSSARY.md` and register (ticket 07 there)
+  govern; DPSE terms that collide (Task, Gate, Boundary, Run, Register, Ref) are renamed here.
+- Settled TaskSpec decisions bind DPSE too: no ordinal arithmetic (TaskSpec 17), MUST and
+  MUST NOT only (TaskSpec 29), tokens not money for planning (TaskSpec 08).
+- Grilling tickets load grilling and domain-modeling; research tickets load research.
+  Questions go through AskUserQuestion. One ticket per sitting, research excepted.
+
+## Decisions so far
+
+- Where DPSE lives: harvest its strongest ideas into the TaskSpec map, and carry the rest as
+  this separate, work-agnostic map (user, 2026-12-22).
+
+## Not yet specified
+
+- **The minimal ontology.** The source uses 42 to 50 entity types and six unmapped status
+  vocabularies. The smallest type set that still covers real problems waits on prior-art
+  mapping and decomposition agreement.
+- **Volume II methods** (TRIZ, C-K, morphological analysis, quality-diversity search, Pareto,
+  value of information). The source names them; nothing specifies them yet.
+- **Factory volumes (IV, V).** Their overlap with the future work-intelligence map (TaskSpec
+  ticket 28, out of scope there) is not yet drawn.
+- **Readiness.** The source's "sufficient understanding?" gate has no checker. What a
+  deterministic readiness verdict can actually test is open.
+
+## Out of scope
+
+<!-- none yet -->
