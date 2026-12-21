@@ -13,3 +13,10 @@ What does the validator check, and what does it output? Three parts: schema and 
 one-token stop into "changed nothing" and `infra_error`. The acceptance test for this
 validator (it flags the 7 failed specs, passes a rewrite of each) needs each failure mode as a
 typed value, or the acceptance cannot be checked mechanically.
+
+## From the v1.1 amendment (2026-12-21)
+
+The validator must now also: check both size ceilings (output and specification weight);
+prove a gate fails at the base, passes with a reference AND fails against a stub; refuse a
+spec whose assets include its own gate; include gate-authoring cost in the estimate; and
+read Run stop reasons as typed values rather than text.

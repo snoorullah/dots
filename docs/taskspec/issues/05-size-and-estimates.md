@@ -17,3 +17,9 @@ How is a Task sized, and how are its cost (tokens, money, share of the weekly bu
 - **Discovery cost is real.** Prompt tokens ran 7x to 12x completion tokens because models
   searched for files the author already knew. Read scope says where a Task may read, not what
   it should read; the ref slot (ticket 27) can carry file-plus-symbol anchors.
+
+## From the v1.1 amendment (2026-12-21)
+
+Two ceilings now exist by decision: output and specification weight. This ticket sets the
+numbers for both, per model tier if the evidence calls for it. It must also estimate
+**gate-authoring** cost, because rule 6 moves test writing to the expensive tier.

@@ -22,8 +22,11 @@ Settled by [What is a Task, and what is a TaskSpec?](issues/01-what-is-a-task.md
 
 ## Run
 
-One attempt at a Task by one executor under one budget, ending in pass, fail or abort. A
-Task may have many Runs. The failures of 2026-12-14 were Runs.
+One attempt at a Task by one executor under one budget, ending in a typed stop reason
+(`passed`, `gate_failed`, `cost_cap`, `time_cap`, `length_stop`, `no_change`, `refused`,
+`infra_error`). Its budget carries per-request output and reasoning caps as well as totals,
+and a wall-clock ceiling that may differ per lane. A Task may have many Runs. The failures of
+2026-12-14 were Runs.
 
 Settled by [What is a Task, and what is a TaskSpec?](issues/01-what-is-a-task.md).
 
@@ -86,8 +89,10 @@ placement settled by [What must every TaskSpec state?](issues/02-what-a-taskspec
 
 ## Limits
 
-The executor-independent size ceilings a TaskSpec states: how many Assets, how large a change.
-Token, wall-time and turn budgets are not Limits; they are set per Run at dispatch.
+The executor-independent size ceilings a TaskSpec states, of two kinds: **output** (Assets
+touched, diff lines) and **specification weight** (test scenarios, MUST clauses, distinct
+behaviours). Exceeding either fails validation. Token, wall-time and turn budgets are not
+Limits; they are set per Run at dispatch.
 
 Settled by [What must every TaskSpec state?](issues/02-what-a-taskspec-states.md).
 
@@ -106,3 +111,12 @@ A part of a TaskSpec the Register governs: the outcome sentence, an Asset's befo
 after-state, and the test scenarios. Identifiers live in typed slots and are exempt.
 
 Settled by [How does the fixed vocabulary work?](issues/07-fixed-vocabulary.md).
+
+## Gate
+
+The check that decides whether a Task is done. It must fail at the Base, pass with a
+reference solution, fail against a stub, and run inside the executor's own sandbox. It is
+written by the author, never by the executor whose work it judges.
+
+Settled by [What must every TaskSpec state?](issues/02-what-a-taskspec-states.md), amended
+from [Why did the delegate runs fail?](issues/14-why-delegates-failed.md).

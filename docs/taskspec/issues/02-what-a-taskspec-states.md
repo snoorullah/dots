@@ -67,3 +67,64 @@ procedure. Candidate ninth field, to be tested rather than assumed.
 **Reference slot settled by ticket 27:** one `ref` type (kind, locator, immutable pin) in two
 lists. `refs` is read-only; `assets` is a ref plus a before-pin plus an after-state predicate.
 A ref may not appear in both.
+
+## Amendment: base TaskSpec v1.1 (2026-12-21)
+
+Research 14's four load-bearing gaps, folded into the design. The user approved folding them
+in; each one changes a field or a rule rather than sitting as a note.
+
+### Field change: `size` gains a second ceiling
+
+`size` now carries two kinds of ceiling, because output volume did not predict failure on its
+own.
+
+| Ceiling | Measures | Why |
+|---|---|---|
+| output | assets touched, diff lines | the original v1 ceiling |
+| specification weight | test scenarios, MUST clauses, distinct behaviours | a 2-file, ~25-rule spec passes every output ceiling and still failed |
+
+A TaskSpec over either ceiling fails validation. Which numbers the ceilings take is ticket
+05's question; that both exist is settled here.
+
+### Rule change: rule 2 strengthened, red at base is not enough
+
+A gate must do three things, not one. `model-bench validate` does the first two today.
+
+1. **Fail at the base.** No vacuous spec.
+2. **Pass with the reference.** The gate is satisfiable.
+3. **Fail against a stub.** An implementation that returns a constant, or does nothing but
+   satisfy the signature, must NOT pass. A `grep` gate is red at base and green on a stub, so
+   it proves nothing.
+
+A gate must also dry-run inside the executor's own sandbox. A gate the executor cannot run is
+an invalid gate, not a failed Run.
+
+### New rule 6: the author writes the gate, never the executor
+
+A TaskSpec may not name, as one of its own assets, the tests that form its gate. Five of the
+seven failed specs did, which let the executor define its own success. The gate is written
+before the work, by someone who does not write the implementation.
+
+Consequence, stated because it is a real cost and not a free win: test authoring moves to the
+expensive tier. Where that cost is large, the tests are their own Task with their own
+TaskSpec, and the implementation Task declares the gate as a read-only ref. Estimating this
+is ticket 05's job; the validator's estimate MUST include gate-authoring cost, not only
+execution cost.
+
+### New rule 7: a Run records typed budgets and a typed stop reason
+
+Budgets stay on the Run (rule 4), but Run-level totals could not express what actually killed
+four attempts: a single turn that was almost entirely reasoning. A Run therefore carries
+per-request caps, not only totals:
+
+- output cap and reasoning cap per request, as well as the total token budget;
+- a wall-clock ceiling that may differ per lane, because both timeouts were the local lane
+  doing work the cloud lane handles;
+- a **typed** stop reason: `passed`, `gate_failed`, `cost_cap`, `time_cap`, `length_stop`,
+  `no_change`, `refused`, `infra_error`. Never free text. The runner collapsed three distinct
+  causes into one string, which is why the acceptance test for the validator could not be
+  checked mechanically.
+
+Per-lane ceilings are a real tension with rule 4's "size is executor-independent": the
+ceiling lives on the Run, the size lives on the spec, and ticket 26 tests whether that split
+survives contact with cheap tiers.
