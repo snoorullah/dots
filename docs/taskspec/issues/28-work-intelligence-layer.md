@@ -1,5 +1,5 @@
 Type: research
-Status: open
+Status: closed, out of scope
 Blocked by: 01
 Map: [TaskSpec map](../map.md)
 
@@ -21,3 +21,16 @@ tracker links live, which ticket 02 left open.
 
 Open question for the user: this may be wider than this map's destination and deserve its own
 map.
+
+## Ruled out of scope (2026-12-21)
+
+The user agreed this is its own effort. It is not a step on this map's route, so it is closed
+here rather than resolved: a scope boundary, not a decision.
+
+What stays in this map: ticket 12, the one task system, narrowed to how a **Task** record is
+held across `dots-task`, the ERP and taskwarrior, because the destination names it.
+
+What leaves: the intelligence and integration layer across Linear, GitHub, herdr projects,
+email and Slack; planned vs unplanned vs routine vs urgent work; budgets; which system holds
+truth for which record. Chart it as a fresh map (`/mattpocock-skills:wayfinder` with the loose
+idea), not as a resumption of this one. The question text above is the starting material.

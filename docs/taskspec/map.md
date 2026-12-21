@@ -64,10 +64,6 @@ Acceptance: it flags today's 7 failed delegate specs as unfit and passes a rewri
 - **Building the validator.** Language, where it runs, how it is invoked (CLI, hook,
   `model-bench delegate` preflight). Build tickets graduate after "What does the validator check,
   and what does it output?".
-- **A work-intelligence layer, possibly its own map.** The ERP, Linear, GitHub, taskwarrior,
-  dots-task, herdr projects, and work arriving by email and Slack; planned vs unplanned vs
-  routine vs urgent; budgets. Ticket 28 researches it; whether it fits inside this map's
-  destination is an open question for the user.
 - **Migrating existing work.** How today's open dots-tasks, ERP Tasks and taskwarrior items move
   into the one task system, once its shape is known.
 - **Where a TaskSpec is seen.** Views for the user (Quickshell, herdr, a page) once the record
@@ -78,6 +74,12 @@ Acceptance: it flags today's 7 failed delegate specs as unfit and passes a rewri
   the slot is defined.
 
 ## Out of scope
+
+- **The work-intelligence and integration layer** across Linear, GitHub, herdr projects, email
+  and Slack, with work classes (planned, unplanned, routine, urgent) and budgets: its own map,
+  per the user 2026-12-21. Closed ticket: [Research the work-intelligence and integration
+  layer](issues/28-work-intelligence-layer.md). Ticket 12 keeps only the Task record across
+  dots-task, the ERP and taskwarrior.
 
 - **The reference layer itself** (resolving references to code with exact accuracy, expiry,
   drift checks, scoped knowledge queries): its own map.

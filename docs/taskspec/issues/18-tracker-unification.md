@@ -9,5 +9,5 @@ How do task trackers unify and sync, and what does our code do today? Read local
 
 ## Note from ticket 02 (2026-12-21)
 
-Superseded in scope by ticket 28, which surveys the whole work-intelligence layer. Keep this
-ticket for the narrow tracker-to-tracker sync question, or fold it into 28 when 28 reports.
+Scope settled 2026-12-21: the wide survey left this map with ticket 28. This ticket keeps the
+narrow question only: syncing one Task record across dots-task, the ERP and taskwarrior.

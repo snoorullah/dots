@@ -13,3 +13,10 @@ Widened by the user: the one task system must account for Linear, GitHub, herdr 
 work arriving by email and Slack, not only dots-task, the ERP and taskwarrior. It must also
 distinguish planned, unplanned, routine and urgent work, and carry budgets. Research runs in
 ticket 28 first.
+
+## Narrowed (2026-12-21)
+
+Ticket 28 left this map as its own effort. This ticket keeps only the narrow question the
+destination names: how one **Task** record is held across `dots-task`, the ERP and taskwarrior.
+Linear, GitHub, herdr projects, email, Slack, work classes and budgets belong to the
+work-intelligence map.
