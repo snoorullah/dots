@@ -1,0 +1,528 @@
+<section class="chapter" id="ch-06" data-title="Cheap Hands, Scarce Brains, One Owner">
+
+<h2>Cheap Hands, Scarce Brains, One Owner</h2>
+
+<p>It is Wednesday evening and your strongest assistant has stopped answering. It spent Monday to Wednesday renaming variables, and its weekly allowance is gone. The hard problem of the day is still waiting.</p>
+
+<p>The last chapter ended with seven failed handoffs. Those were failures of the <em>brief</em>. This chapter is about the <em>setting</em>: three facts about the workers and the records that make a plain to-do list unsafe, however good the brief is.</p>
+
+<h3>1. Three small failures</h3>
+
+<ol class="step-reveal">
+  <li class="step"><strong>The rationed expert.</strong> The strongest worker is the scarcest. Spend it on routine renames and it is empty by Wednesday, just when you need it.</li>
+  <li class="step"><strong>The self-graded helper.</strong> You ask a helper to fix the guest tap and to say whether it worked. It reports "perfect". The tap still drips. A helper that writes the exam and marks it always passes.</li>
+  <li class="step"><strong>Two notes, two answers.</strong> Your own note says the tap job is done. The shared household record still says open. Both are "true", each in its own place, and nobody knows which one to believe.</li>
+</ol>
+
+<p>Each failure has a different cure: <strong>route by price</strong>, <strong>separate the judge from the doer</strong>, and <strong>give every fact one home</strong>. We take the three in turn.</p>
+
+<h3>2. What an AI worker is, in plain terms</h3>
+
+<p>An AI worker is a program that reads a written brief and produces text, code or edits. Think of a very fast temp who has never seen your house. Five traits matter here.</p>
+
+<table>
+  <caption>Five traits of an AI worker, and what each one forces you to do.</caption>
+  <thead><tr><th>Trait</th><th>In plain words</th><th>So you must</th></tr></thead>
+  <tbody>
+    <tr><td>Fast</td><td>A full attempt takes minutes, not days.</td><td>Expect many attempts; make each cheap.</td></tr>
+    <tr><td>Literal</td><td>It does what the words say, not what you meant.</td><td>Write the end state, not a mood.</td></tr>
+    <tr><td>Confident</td><td>It sounds sure when it is wrong.</td><td>Never accept its own "done".</td></tr>
+    <tr><td>Forgetful</td><td>Every new job starts from a blank head.</td><td>Put what it needs in the brief.</td></tr>
+    <tr><td>Blind to contradiction</td><td>It will not notice that your brief disagrees with itself.</td><td>Have the brief checked before dispatch.</td></tr>
+  </tbody>
+</table>
+
+<p class="analogy"><span class="analogy-label">Like this</span> A new temp on day one. Quick and willing, but they follow your note word for word, they say "all done" with a smile, and tomorrow they will have forgotten the lot.</p>
+
+<h3>3. The kitchen brigade</h3>
+
+<p>Restaurants solved this long ago. The <strong>head chef</strong> decides the menu and tastes the dish. The <strong>line cooks</strong> chop and sear from a written recipe. A <strong>separate checker</strong> at the pass decides whether the plate may leave the kitchen.</p>
+
+<p>The factory copies the shape. The scarce top-tier worker writes the spec and judges. Cheap workers type. A deterministic check, not anybody's opinion, decides whether the work counts.</p>
+
+<figure class="figure">
+  <svg viewBox="0 0 640 230" width="100%" role="img" preserveAspectRatio="xMidYMid meet" aria-labelledby="ch06-brig-t ch06-brig-d">
+    <title id="ch06-brig-t">The kitchen brigade mapped to the factory</title>
+    <desc id="ch06-brig-d">A head chef sends a written recipe to line cooks, the line cooks send a dish to a separate checker, and the checker either sends it back to the line or reports to the chef, who reviews risky work.</desc>
+    <defs>
+      <marker id="ch06-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker>
+    </defs>
+    <g class="ch06-box">
+      <rect x="10" y="60" width="170" height="90" rx="10" class="ch06-b-accent"/>
+      <rect x="235" y="60" width="170" height="90" rx="10"/>
+      <rect x="460" y="60" width="170" height="90" rx="10" class="ch06-b-ok"/>
+    </g>
+    <text x="95" y="92" text-anchor="middle" class="ch06-strong">Head chef</text>
+    <text x="95" y="114" text-anchor="middle">decides, tastes</text>
+    <text x="95" y="134" text-anchor="middle" class="ch06-dim">top tier, rationed</text>
+    <text x="320" y="92" text-anchor="middle" class="ch06-strong">Line cooks</text>
+    <text x="320" y="114" text-anchor="middle">chop from a recipe</text>
+    <text x="320" y="134" text-anchor="middle" class="ch06-dim">cheap workers</text>
+    <text x="545" y="92" text-anchor="middle" class="ch06-strong">Checker</text>
+    <text x="545" y="114" text-anchor="middle">may it leave?</text>
+    <text x="545" y="134" text-anchor="middle" class="ch06-dim">a test, not a view</text>
+    <g stroke="currentColor" fill="none" stroke-width="2">
+      <line x1="182" y1="105" x2="233" y2="105" marker-end="url(#ch06-arr)"/>
+      <line x1="407" y1="105" x2="458" y2="105" marker-end="url(#ch06-arr)"/>
+      <path d="M545 152 C545 205 320 205 320 152" marker-end="url(#ch06-arr)" class="ch06-warnline"/>
+      <path d="M545 58 C545 20 95 20 95 58" marker-end="url(#ch06-arr)"/>
+    </g>
+    <text x="207" y="95" text-anchor="middle" class="ch06-dim">recipe</text>
+    <text x="432" y="95" text-anchor="middle" class="ch06-dim">dish</text>
+    <text x="320" y="20" text-anchor="middle" class="ch06-dim">passed, or a risky change goes to the chef</text>
+    <text x="432" y="212" text-anchor="middle" class="ch06-dim">fails: back to the line</text>
+  </svg>
+  <figcaption>Three roles. The cook never grades their own plate.</figcaption>
+</figure>
+
+<p>Thread one, the household, has the same shape. The head chef is you, deciding that the guest tap must stop dripping. The cook is the helper with the spanner. The checker is a neighbour holding the checklist, who never touched the tap.</p>
+
+<p>Watch the self-graded helper get caught.</p>
+
+<ol class="step-reveal">
+  <li class="step">The helper tightens the tap and says: "done, perfect."</li>
+  <li class="step">The neighbour runs the checklist: turn it off, wait a minute, look underneath. Verdict: "still dripping."</li>
+  <li class="step">The job goes back to the helper. The helper's own word never counted, only the checklist did.</li>
+</ol>
+
+<h3>4. Tiers: the cheapest reliable hands first</h3>
+
+<p>Workers come in <span class="key-term" data-term="tier">tiers</span>, from a free worker on your own graphics card up to the top hosted worker. The cheap end costs nothing or a fraction of a cent a task. The top end costs far more per token (a token is a word-sized chunk of text, and hosted workers bill by the chunk), and it is rationed by a weekly allowance.</p>
+
+<p>The routing rule has two halves. Start on the <strong>cheapest tier that can do the job reliably</strong>. When a real failure happens, move up <strong>exactly one rung</strong>. Do not jump ahead "just in case".</p>
+
+<p>The top rung is the exception: it opens after the mid rung has failed twice, or at once if a mistake would be costly.</p>
+
+<p>Try it below. Pick a job card, watch it fall to its cheapest reliable rung, then press the fail button. The dashed box is a side branch, not a rung: when the local card is busy, the same model runs in the cloud.</p>
+
+<div class="ch06-panel" id="ch06-ladder">
+  <div class="ch06-row" role="group" aria-label="Pick a job card">
+    <button type="button" class="ch06-btn" data-job="0" aria-pressed="true">Rename a function</button>
+    <button type="button" class="ch06-btn" data-job="1" aria-pressed="false">Tests for a listed behaviour</button>
+    <button type="button" class="ch06-btn" data-job="2" aria-pressed="false">Multi-file change with tests</button>
+    <button type="button" class="ch06-btn" data-job="3" aria-pressed="false">Review a risky change</button>
+  </div>
+  <figure class="figure">
+    <svg viewBox="0 0 640 250" width="100%" role="img" preserveAspectRatio="xMidYMid meet" aria-labelledby="ch06-lad-t ch06-lad-d">
+      <title id="ch06-lad-t">Brigade ladder with a job card</title>
+      <desc id="ch06-lad-d">Four rungs from a free local runner to a top hosted worker, with a dashed side branch under the first rung for the cloud twin of the same local model. A job card sits on one rung. A fail button hands it to a stronger worker.</desc>
+      <g id="ch06-rungs"></g>
+      <g class="ch06-twin">
+        <line x1="78" y1="182" x2="78" y2="196" stroke="currentColor" stroke-dasharray="4 4" opacity="0.6"/>
+        <rect x="8" y="196" width="290" height="46" rx="8"/>
+        <text x="20" y="215" class="ch06-strong">Side branch: the cloud twin</text>
+        <text x="20" y="234" class="ch06-dim">busy card: same model, in the cloud</text>
+      </g>
+      <g id="ch06-card">
+        <rect x="0" y="0" width="128" height="52" rx="8" class="ch06-cardrect"/>
+        <text x="64" y="23" text-anchor="middle" class="ch06-strong" id="ch06-cardtxt">Rename</text>
+        <text x="64" y="42" text-anchor="middle" class="ch06-dim">job card</text>
+      </g>
+    </svg>
+    <figcaption>The card falls to the cheapest rung that can take it. The cost line counts every attempt, including the failed ones. The twin changes where the work runs, not how strong the worker is.</figcaption>
+  </figure>
+  <div class="ch06-row">
+    <button type="button" class="ch06-btn ch06-btn-warn" id="ch06-fail">The check failed: a stronger worker takes it</button>
+    <button type="button" class="ch06-btn" id="ch06-reset">Reset</button>
+  </div>
+  <p class="ch06-readout" id="ch06-lad-out" role="status" aria-live="polite">Rung 1, a local runner. Cost so far: nothing.</p>
+</div>
+
+<aside class="callout callout-open">
+  <p>The cost units here (free, 1, 20, 100) are an <strong>illustration</strong> of "a gap of around a hundredfold between the cheapest paid rung and the top". They are not a price list, and the cloud twin is not on the ladder. There are two real figures, from different workers. The cloud twin costs about a third of a cent per small task (measured). A separate budget pick costs about a twentieth of a mid-tier worker per token (a figure from the routing rules, not our measurement).</p>
+</aside>
+
+<p>Side panel, thread two. A cheap worker is asked to add a range to the weekly report, so the number shows how sure it is. Its first attempt ran out of room before writing anything, and nothing was changed. That is one real failure, so a stronger worker takes it, and the check passes.</p>
+
+<details class="deep-dive">
+  <summary>Where the top rung really sits, and what was measured</summary>
+  <p>Escalation by one rung is the default. The top tier has a second door: it is also used directly when being wrong is costly (security, secrets, data migrations, anything hard to undo), and after the middle tier has already failed twice.</p>
+  <p>A bench of fourteen hand-written coding tasks, each with a deterministic check, was run in late 2026. One local reasoning model passed all fourteen. A second local model passed six. That is one bench, one month, and tasks of this one team, so read it as "this is why we pick the first model", not as a law about models.</p>
+  <p>A separate budget cloud pick also passed all fourteen on that bench. The cloud twin of the local model is a different thing: same model, hosted, and measured at about a third of a cent a small task. The two strongest cloud models are kept in reserve and are used only when the weekly allowance of the main provider is nearly spent.</p>
+</details>
+
+<h3>5. Free is not free</h3>
+
+<p>A local worker costs no money per task. But one graphics card runs <strong>one</strong> local worker at a time. The rest queue. The price is waiting.</p>
+
+<p>That means a slow answer from a local worker often means "in line", not "broken". Move the slider.</p>
+
+<div class="ch06-panel" id="ch06-queue">
+  <label for="ch06-jobs">Jobs sent to one card at once: <strong id="ch06-jobs-n">4</strong></label>
+  <input type="range" id="ch06-jobs" min="1" max="8" value="4" step="1" />
+  <svg viewBox="0 0 640 216" width="100%" role="img" preserveAspectRatio="xMidYMid meet" aria-labelledby="ch06-q-t ch06-q-d">
+    <title id="ch06-q-t">Jobs queued on a single card</title>
+    <desc id="ch06-q-d">Each job runs for one unit of time, one after another. A hatched block shows each job waiting before its bar starts.</desc>
+    <defs>
+      <pattern id="ch06-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" style="stroke: var(--c-muted); stroke-width: 2"/></pattern>
+    </defs>
+    <g id="ch06-qbars"></g>
+    <line x1="60" y1="170" x2="620" y2="170" stroke="currentColor" opacity="0.4"/>
+    <text x="340" y="208" text-anchor="middle" class="ch06-dim">time, one unit per job</text>
+  </svg>
+  <p class="ch06-readout" id="ch06-q-out" role="status" aria-live="polite">The last of 4 jobs waits for 3 other jobs first.</p>
+</div>
+
+<p>When the card is busy, the same cheap model can run in the cloud instead, at about a third of a cent a small task. You trade waiting for a few cents. The routing is a decision about <strong>waiting versus money versus the weekly allowance</strong>, and all three are limited.</p>
+
+<h3>6. The weekly allowance</h3>
+
+<p>The top tier's allowance is the scarcest of the three. This bar shows a week in which each day brings seven routine jobs and one hard one. Flip the routing and watch.</p>
+
+<div class="ch06-panel" id="ch06-allow">
+  <div class="ch06-row" role="group" aria-label="Routing policy">
+    <button type="button" class="ch06-btn" data-mode="top" aria-pressed="false">Everything to the top tier</button>
+    <button type="button" class="ch06-btn" data-mode="cheap" aria-pressed="true">Cheapest reliable tier first</button>
+  </div>
+  <svg viewBox="0 0 640 230" width="100%" role="img" preserveAspectRatio="xMidYMid meet" aria-labelledby="ch06-al-t ch06-al-d">
+    <title id="ch06-al-t">Weekly allowance remaining by day</title>
+    <desc id="ch06-al-d">Seven bars, Monday to Sunday, show how much of the top-tier allowance is left at the end of each day under the chosen routing.</desc>
+    <g id="ch06-albars"></g>
+  </svg>
+  <p class="ch06-readout" id="ch06-al-out" role="status" aria-live="polite">The allowance survives the week, with room for a bad day.</p>
+</div>
+
+<aside class="callout callout-open">
+  <p>The allowance is shown as 100 points, with each top-tier job costing 5. That is a teaching model, not a measured quota.</p>
+</aside>
+
+<h3>7. Hard limits: what a cheap worker never gets</h3>
+
+<p>Cheap hands are drafts, not decisions. A cheap worker never gets anything it can <strong>act on unchecked</strong>. That means no publishing, no merging, no secrets, no final yes or no.</p>
+
+<p>The delegation runner enforces this by construction. The worker edits a sealed copy (a throwaway duplicate of the project) with no secrets and no network except one pipe to its model. A report and a diff (a before-and-after list of edits) come back. Nothing is applied, merged or pushed until a reviewer reads it.</p>
+
+<p>The check is not a row in the table because a test is not an actor. It runs on its own clean copy, and "done" means it passes.</p>
+
+<p>Click any cell to see the reason.</p>
+
+<div class="ch06-panel" id="ch06-matrix">
+  <table>
+    <caption>Who may touch what. Cells are buttons; press one for the reason.</caption>
+    <thead><tr><th>Actor</th><th>Draft</th><th>Touch the outside world</th><th>Decide</th></tr></thead>
+    <tbody></tbody>
+  </table>
+  <p class="ch06-readout" id="ch06-mx-out" role="status" aria-live="polite">Press a cell.</p>
+</div>
+
+<p>Spending sits outside the table on purpose. Money is kept in a ledger (a running tally) with hard caps, held by the harness, the program that runs the workers. The key never reaches the worker, so a worker cannot spend.</p>
+
+<details class="deep-dive">
+  <summary>Why a local worker's output is only a draft</summary>
+  <p>A cheap worker can write code that looks right and is subtly broken, and its own report is the least trustworthy part. So its output becomes real only after something deterministic runs against it: a test on a second clean copy with no network. The worker never controls the check, and the check's own files are off-limits to it.</p>
+  <p>This is "nobody marks their own homework" made mechanical. It is also why a check that a stub (a fake that returns fixed answers) could pass is a bad check. The chapter titled Proving Done: One Meaning Per Word returns to that.</p>
+</details>
+
+<h3>8. One owner per fact</h3>
+
+<p>Back to the third failure: your note says done, the shared record says open. The cure is not a smarter merge. It is to decide <strong>which one is real</strong>.</p>
+
+<p class="analogy"><span class="analogy-label">Like this</span> A deed registry. One office keeps the original. Other offices hold copies stamped "copy, check the registry". If a copy is edited, the registry does not change; the copy is simply flagged.</p>
+
+<p>Each fact has exactly one owning home, and every other place holds a mirror. Different facts have different owners: status lives in the record system, outcome and tests in the spec. A local task is owned locally until it is promoted.</p>
+
+<p>For a company task, the company record system owns whether it is open or closed, and the task spec in the repo owns the outcome and the tests. The terminal task manager is then a mirror plus the local runtime. A copy can still be written to locally, but the owner does not follow it, so the copy is flagged.</p>
+
+<p>When two places disagree, the system raises a <span class="key-term" data-term="drift">drift</span> flag. It does not pick a winner and it does not merge. A silent last-writer-wins loses data. A flag on one owned record is cheaper and honest.</p>
+
+<p>Example: the owner closes the task at noon. At one o'clock a stale copy writes "open". Last-writer-wins reopens it and the close is lost. With one owner, the stale copy is flagged and "closed" stays.</p>
+
+<div class="ch06-panel" id="ch06-shelves">
+  <div class="ch06-row">
+    <button type="button" class="ch06-btn" data-act="a">Mark copy A done</button>
+    <button type="button" class="ch06-btn" data-act="b">Mark copy B done</button>
+    <button type="button" class="ch06-btn" data-act="own">Owner agrees: close it</button>
+    <button type="button" class="ch06-btn" data-act="reset">Reset</button>
+  </div>
+  <figure class="figure">
+    <svg viewBox="0 0 640 260" width="100%" role="img" preserveAspectRatio="xMidYMid meet" aria-labelledby="ch06-sh-t ch06-sh-d">
+      <title id="ch06-sh-t">Three shelves, one deed</title>
+      <desc id="ch06-sh-d">A gold original record on the top shelf and two ghost copies below. Marking a copy done turns it amber with a drift tag until the owner closes the original.</desc>
+      <rect x="20" y="20" width="600" height="70" rx="10" id="ch06-own-r" class="ch06-own"/>
+      <text x="40" y="50" class="ch06-strong">The owner (original)</text>
+      <text x="40" y="74" id="ch06-own-t">status: open</text>
+      <rect x="20" y="130" width="290" height="100" rx="10" id="ch06-ca-r" class="ch06-ghost"/>
+      <text x="40" y="160" class="ch06-strong">Copy A (task manager)</text>
+      <text x="40" y="184" id="ch06-ca-t">status: open</text>
+      <text x="40" y="210" id="ch06-ca-d" class="ch06-tag"></text>
+      <rect x="330" y="130" width="290" height="100" rx="10" id="ch06-cb-r" class="ch06-ghost"/>
+      <text x="350" y="160" class="ch06-strong">Copy B (session note)</text>
+      <text x="350" y="184" id="ch06-cb-t">status: open</text>
+      <text x="350" y="210" id="ch06-cb-d" class="ch06-tag"></text>
+      <g stroke="currentColor" opacity="0.5" stroke-dasharray="4 4"><line x1="165" y1="92" x2="165" y2="128"/><line x1="475" y1="92" x2="475" y2="128"/></g>
+    </svg>
+    <figcaption>Copies may say "done" early, and that is allowed. The owner still decides, so the claim stays flagged until it agrees.</figcaption>
+  </figure>
+  <p class="ch06-readout" id="ch06-sh-out" role="status" aria-live="polite">All three agree: open.</p>
+</div>
+
+<p>Side panel, thread two. After the report job passes its check, the local task is marked done. The company record still says open, so the local "done" sits amber with a drift tag. It turns green only when the owning record agrees.</p>
+
+<aside class="callout callout-open">
+  <p>The drift rule for a local "done" on a bound company task was decided, not yet built. It is a design decision recorded in the tracker design notes. <span class="chip status-decided">decided, not built</span></p>
+</aside>
+
+<h3>9. Three principles that carry forward</h3>
+
+<ol>
+  <li><strong>Scarcity drives routing.</strong> The scarce brain specifies and judges. Cheap hands type.</li>
+  <li><strong>Nobody marks their own homework.</strong> The judge is never the doer, and the check is outside the worker's reach.</li>
+  <li><strong>Truth has one home.</strong> Copies are flagged, never silently merged.</li>
+</ol>
+
+<p>Next, <em>The Reveal: Meet the Factory</em> shows the machine that these three facts make necessary.</p>
+
+<p class="one-line"><strong>In one line.</strong> Spend the scarce brain only where being wrong is costly, let nobody grade their own work, and keep each fact in exactly one owned home.</p>
+<p class="source-note">Sources: work/knowledge-delegation.md, work/knowledge-taskspec-systems.md, work/knowledge-orchestration-vision.md</p>
+
+</section>
+
+<style>
+#ch-06 .ch06-panel { background: var(--c-surface); border: 1px solid var(--c-border); border-radius: var(--r-md); padding: var(--sp-3); margin: var(--sp-3) 0; }
+#ch-06 .ch06-row { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin-bottom: var(--sp-2); }
+#ch-06 .ch06-btn { font: inherit; font-size: var(--fs-sm); color: var(--c-text); background: var(--c-surface-2); border: 1px solid var(--c-border); border-radius: var(--r-sm); padding: var(--sp-1) var(--sp-2); cursor: pointer; }
+#ch-06 .ch06-btn:hover { border-color: var(--c-accent); }
+#ch-06 .ch06-btn:focus-visible, #ch-06 .ch06-cell:focus-visible { outline: 2px solid var(--c-accent); outline-offset: 2px; }
+#ch-06 .ch06-btn[aria-pressed="true"] { background: var(--c-accent-soft); border-color: var(--c-accent); }
+#ch-06 .ch06-btn-warn { background: var(--c-warn-soft); border-color: var(--c-warn); }
+#ch-06 .ch06-readout { font-size: var(--fs-sm); color: var(--c-text-dim); margin: var(--sp-2) 0 0; }
+#ch-06 svg text { font-size: var(--fs-sm); fill: var(--c-text); font-family: var(--font-sans); }
+#ch-06 svg .ch06-dim { fill: var(--c-text-dim); }
+#ch-06 svg .ch06-strong { font-weight: 700; }
+#ch-06 svg .ch06-box rect, #ch-06 .ch06-rung rect { fill: var(--c-surface-2); stroke: var(--c-border); stroke-width: 1.5; }
+#ch-06 svg .ch06-box .ch06-b-accent { fill: var(--c-accent-soft); stroke: var(--c-accent); }
+#ch-06 svg .ch06-box .ch06-b-ok { fill: var(--c-ok-soft); stroke: var(--c-ok); }
+#ch-06 svg .ch06-warnline { stroke: var(--c-warn); color: var(--c-warn); }
+#ch-06 .ch06-rung.ch06-on rect { fill: var(--c-accent-soft); stroke: var(--c-accent); }
+#ch-06 svg .ch06-twin rect { fill: var(--c-surface-2); stroke: var(--c-muted); stroke-width: 1.5; stroke-dasharray: 6 4; }
+#ch-06 .ch06-cardrect { fill: var(--c-info-soft); stroke: var(--c-info); stroke-width: 2; }
+#ch-06 .ch06-qbar { fill: var(--c-accent-soft); stroke: var(--c-accent); }
+#ch-06 .ch06-qwait { fill: url(#ch06-hatch); stroke: var(--c-muted); stroke-width: 1; stroke-dasharray: 3 3; }
+#ch-06 .ch06-albar { fill: var(--c-ok-soft); stroke: var(--c-ok); }
+#ch-06 .ch06-albar.ch06-low { fill: var(--c-warn-soft); stroke: var(--c-warn); }
+#ch-06 .ch06-own { fill: var(--c-surface-2); stroke: var(--c-warn); stroke-width: 3; }
+#ch-06 .ch06-own.ch06-closed { stroke: var(--c-ok); fill: var(--c-ok-soft); }
+#ch-06 .ch06-ghost { fill: var(--c-surface-2); stroke: var(--c-muted); stroke-dasharray: 6 4; stroke-width: 2; }
+#ch-06 .ch06-ghost.ch06-drift { fill: var(--c-warn-soft); stroke: var(--c-warn); }
+#ch-06 .ch06-ghost.ch06-agree { fill: var(--c-ok-soft); stroke: var(--c-ok); }
+#ch-06 svg .ch06-tag { font-weight: 700; fill: var(--c-warn); }
+#ch-06 #ch06-matrix table { width: 100%; }
+#ch-06 .ch06-cell { font: inherit; font-size: var(--fs-sm); color: var(--c-text); width: 100%; border: 1px solid var(--c-border); border-radius: var(--r-sm); padding: var(--sp-1); cursor: pointer; background: var(--c-surface-2); }
+#ch-06 .ch06-cell[data-v="never"] { background: var(--c-warn-soft); border-color: var(--c-warn); }
+#ch-06 .ch06-cell[data-v="ok"] { background: var(--c-ok-soft); border-color: var(--c-ok); }
+#ch-06 .ch06-cell[data-v="gated"] { background: var(--c-info-soft); border-color: var(--c-info); }
+#ch-06 input[type="range"] { width: 100%; }
+</style>
+
+<script>
+(function () {
+  var root = document.getElementById('ch-06');
+  if (!root) return;
+  if (root.dataset.ch06Init) return;
+  root.dataset.ch06Init = '1';
+  var NS = 'http:' + '//www.w3.org/2000/svg';
+  function $(s) { return root.querySelector(s); }
+  function $$(s) { return Array.prototype.slice.call(root.querySelectorAll(s)); }
+  function el(name, attrs, parent) {
+    var e = document.createElementNS(NS, name);
+    for (var k in attrs) e.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+  function clear(n) { while (n && n.firstChild) n.removeChild(n.firstChild); }
+
+  /* ---------- ladder ---------- */
+  try {
+    var RUNGS = [
+      { name: 'Local runner', sub: 'free, one at a time', cost: 0, label: 'free' },
+      { name: 'Small hosted', sub: 'cheap cloud worker', cost: 1, label: '1' },
+      { name: 'Mid hosted', sub: 'default implementer', cost: 20, label: '20' },
+      { name: 'Top hosted', sub: 'rationed weekly', cost: 100, label: '100' }
+    ];
+    var JOBS = [
+      { t: 'Rename', start: 0 },
+      { t: 'Tests', start: 0 },
+      { t: 'Multi-file', start: 2 },
+      { t: 'Risky review', start: 3 }
+    ];
+    var rg = $('#ch06-rungs'), card = $('#ch06-card');
+    var cur = 0, rung = 0, spent = 0, midFails = 0, rungEls = [];
+    if (rg && card) {
+      clear(rg);
+      RUNGS.forEach(function (r, i) {
+        var g = el('g', { 'class': 'ch06-rung' }, rg);
+        el('rect', { x: 8 + i * 156, y: 90, width: 140, height: 90, rx: 10 }, g);
+        var a = el('text', { x: 78 + i * 156, y: 118, 'text-anchor': 'middle', 'class': 'ch06-strong' }, g); a.textContent = r.name;
+        var b = el('text', { x: 78 + i * 156, y: 138, 'text-anchor': 'middle', 'class': 'ch06-dim' }, g); b.textContent = r.sub;
+        var c = el('text', { x: 78 + i * 156, y: 164, 'text-anchor': 'middle' }, g); c.textContent = 'cost x ' + r.label;
+        var n = el('text', { x: 78 + i * 156, y: 82, 'text-anchor': 'middle', 'class': 'ch06-dim' }, g); n.textContent = 'rung ' + (i + 1);
+        rungEls.push(g);
+      });
+      var place = function () {
+        rungEls.forEach(function (g, i) { g.setAttribute('class', 'ch06-rung' + (i === rung ? ' ch06-on' : '')); });
+        card.style.transform = 'translate(' + (14 + rung * 156) + 'px, 20px)';
+        $('#ch06-cardtxt').textContent = JOBS[cur].t;
+        var msg = 'Rung ' + (rung + 1) + ', ' + RUNGS[rung].name.toLowerCase() + '. Cost so far: ' + (spent === 0 ? 'nothing' : spent + ' units') + '.';
+        if (rung === 3) msg += ' Top of the ladder: only for costly mistakes, or after the mid rung failed twice.';
+        $('#ch06-lad-out').textContent = msg;
+      };
+      card.style.transform = 'translate(14px, 20px)';
+      if (!(typeof FX !== 'undefined' && FX.reducedMotion())) card.style.transition = 'transform 0.4s ease';
+      var load = function (j) {
+        cur = j; rung = JOBS[j].start; midFails = 0; spent = RUNGS[rung].cost; place();
+        $$('#ch06-ladder [data-job]').forEach(function (b) { b.setAttribute('aria-pressed', String(+b.getAttribute('data-job') === j)); });
+      };
+      $$('#ch06-ladder [data-job]').forEach(function (b) {
+        b.addEventListener('click', function () { load(+b.getAttribute('data-job')); });
+      });
+      $('#ch06-fail').addEventListener('click', function () {
+        if (rung >= 3) { $('#ch06-lad-out').textContent = 'No higher rung in this model.'; return; }
+        if (rung === 2 && midFails === 0) {
+          midFails = 1; spent += RUNGS[2].cost; place();
+          $('#ch06-lad-out').textContent = 'First mid-rung failure: one more try here. The top rung opens after a second. Cost so far: ' + spent + ' units.';
+          return;
+        }
+        rung += 1; spent += RUNGS[rung].cost; place();
+      });
+      $('#ch06-reset').addEventListener('click', function () { load(cur); });
+      load(0);
+    }
+  } catch (e) { }
+
+  /* ---------- queue ---------- */
+  try {
+    var qs = $('#ch06-jobs'), qb = $('#ch06-qbars');
+    if (qs && qb) {
+      var drawQ = function () {
+        var n = +qs.value, unit = 540 / 8;
+        $('#ch06-jobs-n').textContent = n;
+        clear(qb);
+        for (var i = 0; i < n; i++) {
+          if (i > 0) {
+            el('rect', { x: 60, y: 20 + i * 18, width: i * unit - 4, height: 14, rx: 3, 'class': 'ch06-qwait' }, qb);
+            if (i >= 2) { var w = el('text', { x: 60 + (i * unit - 4) / 2, y: 31 + i * 18, 'text-anchor': 'middle', 'class': 'ch06-dim' }, qb); w.textContent = 'waiting'; }
+          }
+          el('rect', { x: 60 + i * unit, y: 20 + i * 18, width: unit - 4, height: 14, rx: 3, 'class': 'ch06-qbar' }, qb);
+        }
+        for (var k = 0; k <= 8; k++) {
+          el('line', { x1: 60 + k * unit, y1: 170, x2: 60 + k * unit, y2: 176, stroke: 'currentColor', opacity: 0.5 }, qb);
+          var tk = el('text', { x: 60 + k * unit, y: 192, 'text-anchor': 'middle', 'class': 'ch06-dim' }, qb); tk.textContent = k;
+        }
+        $('#ch06-q-out').textContent = n === 1
+          ? 'One job: starts at once.'
+          : 'The last of ' + n + ' jobs waits for ' + (n - 1) + ' other jobs first.';
+      };
+      qs.addEventListener('input', drawQ); drawQ();
+    }
+  } catch (e) { }
+
+  /* ---------- allowance ---------- */
+  try {
+    var ab = $('#ch06-albars');
+    if (ab) {
+      var DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+      var mode = 'cheap';
+      var drawA = function () {
+        clear(ab);
+        var left = 100, out = -1, perDay = mode === 'top' ? 40 : 5;
+        DAYS.forEach(function (d, i) {
+          left = Math.max(0, left - perDay);
+          if (left === 0 && out < 0) out = i;
+          var h = left * 1.5;
+          el('rect', { x: 30 + i * 85, y: 170 - h, width: 60, height: Math.max(h, 2), rx: 4, 'class': 'ch06-albar' + (left <= 20 ? ' ch06-low' : '') }, ab);
+          var t = el('text', { x: 60 + i * 85, y: 195, 'text-anchor': 'middle' }, ab); t.textContent = d;
+          var v = el('text', { x: 60 + i * 85, y: 162 - h, 'text-anchor': 'middle', 'class': 'ch06-dim' }, ab); v.textContent = left;
+        });
+        $('#ch06-al-out').textContent = out >= 0
+          ? 'The allowance is gone by ' + DAYS[out] + ' evening. ' + DAYS[out] + '\'s hard job has nothing left to run on.'
+          : 'The allowance survives the week, with room for a bad day.';
+      };
+      $$('#ch06-allow [data-mode]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          mode = b.getAttribute('data-mode');
+          $$('#ch06-allow [data-mode]').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+          drawA();
+        });
+      });
+      drawA();
+    }
+  } catch (e) { }
+
+  /* ---------- matrix ---------- */
+  try {
+    var tb = $('#ch06-matrix tbody');
+    if (tb) {
+      clear(tb);
+      var ROWS = [
+        ['Local runner', [
+          ['ok', 'yes', 'A draft is its whole job, made in a sealed copy with no secrets and no network but one pipe to its model.'],
+          ['never', 'never', 'A local model gets no push, no merge, no cluster change and no write to a shared service.'],
+          ['never', 'never', 'No final yes or no. It cannot grade its own output.']]],
+        ['Cloud twin', [
+          ['ok', 'yes', 'Same model as the local runner, hosted, used when the card is busy.'],
+          ['never', 'never', 'Same limits as the local runner. The venue changes, the rules do not.'],
+          ['never', 'never', 'Same limits as the local runner.']]],
+        ['Delegation runner', [
+          ['ok', 'runs the worker', 'It hands the worker a sealed copy and collects a report and a diff.'],
+          ['never', 'never applies', 'It never applies, merges or pushes. It only prints a diff for review.'],
+          ['gated', 'reports', 'It runs the check and reports pass or fail. A reviewer decides what to do with the diff.']]],
+        ['Top hosted worker', [
+          ['ok', 'yes', 'Writes specs, and the brief the cheap workers follow.'],
+          ['gated', 'after review', 'The routing rules have this tier read the diff and run the check; only then is anything applied.'],
+          ['gated', 'judges', 'It reviews the diff and the risky changes. The final review stays here, not with the cheap workers.']]]
+      ];
+      ROWS.forEach(function (r) {
+        var tr = document.createElement('tr');
+        var th = document.createElement('th'); th.setAttribute('scope', 'row'); th.textContent = r[0]; tr.appendChild(th);
+        r[1].forEach(function (c) {
+          var td = document.createElement('td');
+          var b = document.createElement('button');
+          b.type = 'button'; b.className = 'ch06-cell'; b.setAttribute('data-v', c[0]);
+          b.textContent = c[1];
+          b.addEventListener('click', function () { $('#ch06-mx-out').textContent = r[0] + ': ' + c[2]; });
+          td.appendChild(b); tr.appendChild(td);
+        });
+        tb.appendChild(tr);
+      });
+    }
+  } catch (e) { }
+
+  /* ---------- shelves ---------- */
+  try {
+    var st = { a: false, b: false, own: false };
+    var setTxt = function (id, t) { var n = $(id); if (n) n.textContent = t; };
+    var paint = function () {
+      var o = $('#ch06-own-r');
+      o.setAttribute('class', 'ch06-own' + (st.own ? ' ch06-closed' : ''));
+      setTxt('#ch06-own-t', 'status: ' + (st.own ? 'closed' : 'open'));
+      ['a', 'b'].forEach(function (k) {
+        var r = $('#ch06-c' + k + '-r');
+        var claim = st[k];
+        var cls = 'ch06-ghost';
+        var drift = claim && !st.own;
+        if (drift) cls += ' ch06-drift';
+        else if (st.own) cls += ' ch06-agree';
+        r.setAttribute('class', cls);
+        setTxt('#ch06-c' + k + '-t', 'status: ' + (claim || st.own ? 'done' : 'open'));
+        setTxt('#ch06-c' + k + '-d', drift ? 'DRIFT: owner says open' : (st.own ? 'agrees with owner' : ''));
+      });
+      var any = st.a || st.b;
+      setTxt('#ch06-sh-out', st.own ? 'The owner closed it, and the copies now agree.'
+        : any ? 'A copy claims done. The owner still says open, so the copy is flagged, not merged.'
+        : 'All three agree: open.');
+    };
+    $$('#ch06-shelves [data-act]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var a = b.getAttribute('data-act');
+        if (a === 'reset') { st = { a: false, b: false, own: false }; }
+        else if (a === 'own') { st.own = true; }
+        else { st[a] = true; }
+        paint();
+      });
+    });
+    paint();
+  } catch (e) { }
+
+  if (typeof FX !== 'undefined') { try { FX.onEnter('ch-06', function () { }); } catch (e) { } }
+}());
+</script>

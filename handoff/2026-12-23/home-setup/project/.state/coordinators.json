@@ -1,0 +1,13 @@
+[
+  {
+    "pane_id": "w2H:p1",
+    "tab_id": "w2H:t1",
+    "workspace_id": "w2H",
+    "name": "hpc-home-setup",
+    "agent": "claude",
+    "agent_status": "idle",
+    "state_change_seq": 983,
+    "pair_since": "2026-12-22T21:06:32Z",
+    "agent_session": "5682a347-385f-4211-8108-a4a23896e3fc"
+  }
+]

@@ -1,0 +1,867 @@
+#!/usr/bin/env python3
+"""mdreview: Claude's side of `mdr`, the live markdown review viewer.
+
+  mdreview open [PATH] [--line N] open mdr on PATH (file or folder) in a herdr pane to the right
+  mdreview watch [PATH]           stream each new user comment, one line per comment (for Monitor)
+  mdreview pending [PATH]         list threads whose last message is the user's
+  mdreview reply PATH THREAD TEXT [--line N] [--asks]   answer a thread; --line re-anchors it after
+                                  an edit; --asks marks the reply as a question for the user
+  mdreview ask ROOT FILE LINE ID "question" value=label ... [--multi] [--recommend VALUE]
+                                  a decision card; enter in mdr accepts the recommended option
+  mdreview summary [PATH]         four counts: queued, with Claude, for you, done
+  mdreview resolve PATH THREAD    close a thread
+  mdreview close [PATH]           close the pane `open` made for PATH's root (default: cwd's root)
+
+Threads live in <root>/.mdreview/threads.jsonl; root is PATH, or PATH's folder for a file.
+"""
+import atexit
+import fcntl
+import hashlib
+import json
+import os
+import re
+import secrets
+import shlex
+import shutil
+import signal
+import subprocess
+import sys
+import time
+
+BEAT = 2.0  # seconds between watch.json heartbeats
+INDEX_REFRESH = 30.0  # seconds between reviews.json rebuilds while watching
+STALE = 6.0  # a heartbeat older than this means nobody is listening
+HEAD = re.compile(r"^(#{1,6})\s+(.*)")
+SKEW = 5.0  # a heartbeat or seen stamp this far in the future is not believable (same rule as Go)
+PANE_ID = re.compile(r"^[A-Za-z0-9_:.][A-Za-z0-9_:.-]{0,63}$")  # herdr ids; never a leading '-'
+CONTROL = re.compile(r"[\x00-\x1f\x7f-\x9f]")
+
+
+def root_of(path):
+    p = os.path.abspath(os.path.expanduser(path))
+    return p if os.path.isdir(p) else os.path.dirname(p)
+
+
+def tfile(root):
+    return os.path.join(root, ".mdreview", "threads.jsonl")
+
+
+def events(root):
+    try:
+        with open(tfile(root), encoding="utf-8") as f:
+            return [json.loads(l) for l in f if l.strip()]
+    except FileNotFoundError:
+        return []
+
+
+RETRACTABLE = ("comment", "reply", "resolve")
+
+
+def retracted_indexes(evs):
+    """Indexes of events withdrawn by a valid retract: same thread, same author, target a
+    comment|reply|resolve, and the target line comes before the retract. Same rule as Go."""
+    first = {}
+    for i, e in enumerate(evs):
+        if e.get("id"):
+            first.setdefault(e["id"], i)
+    out = set()
+    for i, e in enumerate(evs):
+        tgt = e.get("target")
+        if e.get("type") != "retract" or not tgt:
+            continue
+        j = first.get(tgt)
+        if j is None or j >= i:
+            continue
+        t = evs[j]
+        if (t.get("thread") == e.get("thread") and t.get("author") == e.get("author")
+                and t.get("type") in RETRACTABLE):
+            out.add(j)
+    return out
+
+
+def threads(root):
+    out = {}
+    evs = [e for e in events(root) if isinstance(e, dict) and e.get("thread") and e.get("type")]
+    gone = retracted_indexes(evs)
+    for i, e in enumerate(evs):
+        if i in gone:
+            continue
+        t = out.setdefault(e["thread"], {"id": e["thread"], "msgs": [], "resolved": False})
+        for k in ("file", "line", "anchor"):
+            if e.get(k):
+                t[k] = e[k]
+        if e.get("quote") and "quote" not in t:  # first wins, like Go store.go
+            t["quote"] = e["quote"]
+        if e.get("scope") and "scope" not in t:
+            t["scope"] = e["scope"]
+            if e.get("end"):
+                t["end"] = e["end"]
+        if e["type"] in ("comment", "reply"):
+            t["msgs"].append(e)
+            t["resolved"] = False
+        elif e["type"] == "resolve":
+            t["resolved"] = True
+    return out
+
+
+def section(root, rel, line):
+    try:
+        lines = open(os.path.join(root, rel), encoding="utf-8").read().splitlines()
+    except OSError:
+        return "?"
+    sec = "(top)"
+    for l in lines[:line]:
+        h = HEAD.match(l)
+        if h:
+            sec = h.group(2).strip()
+    return sec
+
+
+def fmt(root, t, e):
+    q = t.get("quote") or e.get("quote") or ""
+    scope = t.get("scope", "block")
+    rng = f"lines {t.get('line', 0)}-{t.get('end') or t.get('line', 0)}"
+    if scope == "section":
+        q = f' on the WHOLE SECTION "{q}" ({rng})'
+    elif scope in ("cell", "row", "column", "node", "media"):
+        q = f' on table/diagram {scope.upper()} "{q[:300]}" ({rng})'
+    elif scope in ("table", "diagram"):
+        q = f" on the WHOLE {scope.upper()} ({rng})"
+    elif q:
+        q = f' on selected text "{" / ".join(q.splitlines())[:300]}" ({rng})'
+    else:
+        q = f" on {scope} ({rng})"
+    return (f"NEW thread={t['id']} {os.path.join(root, t.get('file', '?'))}:{t.get('line', 0)} "
+            f"[{section(root, t.get('file', ''), t.get('line', 0))}]{q} you: {e['text']}")
+
+
+def ensure_store(root):
+    """Create <root>/.mdreview/ once: self-ignoring (.gitignore '*') with meta.json {"schema": 1}.
+    Existing files are never overwritten. A folder without meta.json reads as schema 1."""
+    d = os.path.join(root, ".mdreview")
+    os.makedirs(d, exist_ok=True)
+    for name, body in ((".gitignore", "*\n"), ("meta.json", '{"schema": 1}\n')):
+        try:
+            with open(os.path.join(d, name), "x", encoding="utf-8") as f:
+                f.write(body)
+        except FileExistsError:
+            pass
+    return d
+
+
+def append(root, e):
+    """Append one event to threads.jsonl under the same flock the Go side takes for state.json
+    (.mdreview/state.lock), so a line longer than PIPE_BUF never interleaves with another writer."""
+    d = ensure_store(root)
+    e.setdefault("ts", int(time.time()))
+    e.setdefault("id", f"e{time.time_ns()}{secrets.token_hex(3)}")
+    line = json.dumps(e) + "\n"
+    fd = os.open(os.path.join(d, "state.lock"), os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW, 0o600)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX)
+        with open(tfile(root), "a", encoding="utf-8") as f:
+            f.write(line)
+    finally:
+        os.close(fd)  # closing drops the flock
+
+
+def wfile(root):
+    return os.path.join(root, ".mdreview", "watch.json")
+
+
+def hub_dir():
+    """The desktop index mdr owns: ~/.local/state/mdreview."""
+    return os.path.join(os.path.expanduser("~"), ".local", "state", "mdreview")
+
+
+def root_hash(root):
+    """Same name mdr uses: first 12 hex of sha256 of the cleaned path."""
+    return hashlib.sha256(os.path.normpath(root).encode()).hexdigest()[:12]
+
+
+def write_hub_beat(root, sess):
+    """Write the hub's half of the heartbeat, <hub>/watchers/<hash>.json.
+
+    Without it `mdr --ls` can never say waiting_claude or orphaned: the viewer writes
+    sessions, and this is the only record that a watcher exists (run-8 §1.4)."""
+    d = os.path.join(hub_dir(), "watchers")
+    try:
+        os.makedirs(d, mode=0o700, exist_ok=True)
+        path = os.path.join(d, root_hash(root) + ".json")
+        tmp = path + f".{os.getpid()}.tmp"
+        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, 0o600)
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            json.dump({"v": 1, "root": root, "pid": os.getpid(), "ts": int(time.time()),
+                       "sess": sess or None}, f)
+        os.replace(tmp, path)
+    except OSError:
+        pass
+
+
+def drop_hub_beat(root):
+    """A watcher that stops cleanly is unwatched, not orphaned: take the file away."""
+    try:
+        os.remove(os.path.join(hub_dir(), "watchers", root_hash(root) + ".json"))
+    except OSError:
+        pass
+
+
+def refresh_index():
+    """Rebuild reviews.json through mdr, so a review nobody opened in the viewer still
+    shows up for the desktop (run-7 3.1). Best effort, and never a blocker."""
+    if not shutil.which("mdr"):
+        return
+    try:
+        subprocess.run(["mdr", "--ls", "--json"], capture_output=True, timeout=20)
+    except (OSError, subprocess.SubprocessError):
+        pass
+
+
+def read_beat(root):
+    try:
+        with open(wfile(root), encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return None
+
+
+def pid_alive(pid):
+    if not isinstance(pid, int) or isinstance(pid, bool) or pid <= 0:
+        return False
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    except OSError:
+        return False
+    return True
+
+
+def listening(root, now=None):
+    """True when a live watcher wrote a heartbeat in the last STALE seconds.
+
+    Same rule as Go readListening: ts must be positive, not more than SKEW seconds in the
+    future, and the pid in watch.json must be alive (kill -0)."""
+    b = read_beat(root)
+    if not isinstance(b, dict):
+        return False
+    ts = b.get("ts")
+    if isinstance(ts, bool) or not isinstance(ts, (int, float)) or ts <= 0:
+        return False
+    age = (time.time() if now is None else now) - ts
+    return -SKEW <= age < STALE and pid_alive(b.get("pid"))
+
+
+def write_beat(root, last):
+    b = {"pid": os.getpid(), "ts": time.time(), "session": os.environ.get("CLAUDE_SESSION_ID", ""),
+         "last": last}
+    tmp = wfile(root) + f".{os.getpid()}.tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(b, f)
+    os.replace(tmp, wfile(root))
+
+
+def lock_root(root):
+    """One watcher per root: an flock held for the life of the process (dies with it)."""
+    ensure_store(root)
+    fd = os.open(os.path.join(os.path.dirname(wfile(root)), "watch.lock"), os.O_CREAT | os.O_RDWR, 0o600)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        b = read_beat(root) or {}
+        sys.exit(f"mdreview: another watch already runs on {root} (pid {b.get('pid', '?')}); not starting a second")
+    return fd
+
+
+def cmd_watch(path):
+    root = root_of(path)
+    lock = lock_root(root)  # noqa: F841 (kept open on purpose)
+    evs = events(root)
+    seen = {e.get("id") for e in evs}
+    last = evs[-1].get("id", "") if evs else ""
+    write_beat(root, last)
+    sess = os.environ.get("CLAUDE_SESSION_ID", "")
+    write_hub_beat(root, sess)
+    refresh_index()
+    beat = ticket_at = index_at = time.time()
+
+    def drop():
+        try:
+            os.remove(wfile(root))
+        except OSError:
+            pass
+        drop_hub_beat(root)
+        refresh_index()
+
+    atexit.register(drop)
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
+    print(f"mdreview: watching {tfile(root)}", flush=True)
+    for t in threads(root).values():
+        if not t["resolved"] and t["msgs"] and t["msgs"][-1]["author"] != "claude":
+            print("PENDING " + fmt(root, t, t["msgs"][-1])[4:], flush=True)
+    size = -1
+    apath = os.path.join(os.path.dirname(tfile(root)), "actions.jsonl")
+    apos = os.path.getsize(apath) if os.path.exists(apath) else 0
+    while True:
+        if time.time() - beat >= BEAT:
+            beat = time.time()
+            write_beat(root, last)
+            write_hub_beat(root, sess)
+        if time.time() - index_at >= INDEX_REFRESH:
+            index_at = time.time()
+            refresh_index()
+        if time.time() - ticket_at >= TICKET_REFRESH:
+            ticket_at = time.time()
+            parent = os.environ.get("HERDR_PANE_ID")
+            child = load_panes().get(root)
+            if parent and child and shutil.which("herdr"):
+                copy_ticket(parent, child, root, verify=True)
+        if os.path.exists(apath) and os.path.getsize(apath) > apos:
+            with open(apath, encoding="utf-8") as f:
+                f.seek(apos)
+                for l in f:
+                    try:
+                        a = json.loads(l)["action"]
+                    except Exception:
+                        continue
+                    print(f"ACTION surface={a.get('surfaceId')} name={a.get('name')} "
+                          f"context={json.dumps(a.get('context', {}))} "
+                          f"data={json.dumps((a.get('metadata') or {}).get('extensions', {}).get('mdreview/dataModel'))}",
+                          flush=True)
+                apos = f.tell()
+        try:
+            s = os.stat(tfile(root)).st_size
+        except FileNotFoundError:
+            s = 0
+        if s != size:
+            size = s
+            ts = threads(root)
+            for e in events(root):
+                if e.get("id") not in seen:
+                    seen.add(e.get("id"))
+                    last = e.get("id", "")
+                    if e.get("type") == "comment" and e.get("author") != "claude" and e.get("thread") in ts:
+                        print(fmt(root, ts[e["thread"]], e), flush=True)
+                    elif e.get("type") == "retract":
+                        print(f"RETRACT thread={e.get('thread')} event={e.get('target', '')} "
+                              "the user withdrew that comment: stop work on it", flush=True)
+        time.sleep(0.5)
+
+
+def ui_append(root, msg):
+    msg = {"version": "1.0", **msg}
+    path = os.path.join(os.path.dirname(tfile(root)), "ui.jsonl")
+    ensure_store(root)
+    with open(path, "a", encoding="utf-8") as f:
+        f.write(json.dumps(msg) + "\n")
+
+
+def cmd_ask(path, rel, line, sid, question, options, multi, recommend=None):
+    """A2UI decision card: question text, one ChoicePicker, a Send button.
+
+    recommend names the option value mdr accepts on enter."""
+    root = root_of(path)
+    comps = [
+        {"id": "root", "component": "Column", "children": ["q", "pick", "send"]},
+        {"id": "q", "component": "Text", "text": question},
+        {"id": "pick", "component": "ChoicePicker", "label": "Your answer",
+         "variant": "multipleSelection" if multi else "mutuallyExclusive",
+         "options": [{"value": v, "label": l, **({"recommended": True} if v == recommend else {})}
+                     for v, l in options], "value": {"@path": "/answer"}},
+        {"id": "send", "component": "Button", "variant": "primary", "child": "send_label",
+         "action": {"event": {"name": "answer", "context": {"answer": {"@path": "/answer"}}}}},
+        {"id": "send_label", "component": "Text", "text": "Send to Claude"},
+    ]
+    ui_append(root, {"createSurface": {
+        "surfaceId": sid, "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+        "sendDataModel": True, "components": comps, "dataModel": {"answer": []},
+        "metadata": {"extensions": {"mdreview/placement": {"file": rel, "line": line}}}}})
+    toast(root, rel, "Claude asked you to decide")
+    print(f"card {sid} placed at {rel}:{line}")
+
+
+def cmd_pending(path):
+    root = root_of(path)
+    n = 0
+    for t in threads(root).values():
+        if not t["resolved"] and t["msgs"] and t["msgs"][-1]["author"] != "claude":
+            print(fmt(root, t, t["msgs"][-1])[4:])
+            n += 1
+    if not n:
+        print("no pending comments")
+
+
+def cmd_summary(path):
+    """Four counts by one rule: queued, with Claude, for you, done.
+
+    done = resolved, or answered (Claude replied, no question, and the user saw it:
+    state.json `seen[thread]` is at or past the reply). Without state.json nothing is seen yet.
+    """
+    root = root_of(path)
+    try:
+        with open(os.path.join(root, ".mdreview", "state.json"), encoding="utf-8") as f:
+            seen = json.load(f).get("seen", {})
+    except (OSError, ValueError):
+        seen = {}
+    if not isinstance(seen, dict):
+        seen = {}
+    horizon = time.time() + SKEW  # a seen stamp from the future is not believable: ignore it
+    seen = {k: v for k, v in seen.items() if isinstance(v, (int, float)) and v <= horizon}
+    c = {"queued": 0, "with_claude": 0, "for_you": 0, "done": 0}
+    live = listening(root)
+    for t in threads(root).values():
+        if t["resolved"]:
+            c["done"] += 1
+        elif not t["msgs"]:
+            continue
+        elif t["msgs"][-1].get("author") != "claude":
+            c["with_claude" if live else "queued"] += 1
+        else:
+            m = t["msgs"][-1]
+            asked = m.get("asks") or m.get("text", "").rstrip().endswith("?")
+            if not asked and seen.get(t["id"], 0) >= m.get("ts", 0) > 0:
+                c["done"] += 1
+            else:
+                c["for_you"] += 1
+    print(f"queued {c['queued']} | with Claude {c['with_claude']} | for you {c['for_you']} | done {c['done']}")
+
+
+def cmd_reply(path, tid, text, line, asks=False):
+    root = root_of(path)
+    ts = threads(root)
+    if tid not in ts:
+        sys.exit(f"no thread {tid}")
+    e = {"type": "reply", "thread": tid, "author": "claude", "text": text}
+    if asks:
+        e["asks"] = True
+    if line:
+        t = ts[tid]
+        e["line"] = line
+        try:
+            src = open(os.path.join(root, t["file"]), encoding="utf-8").read().splitlines()
+            block = []
+            for l in src[line - 1:]:
+                if not l.strip():
+                    break
+                block.append(l)
+            e["anchor"] = re.sub(r"\s+", " ", "\n".join(block).strip())[:80]
+        except (OSError, KeyError):
+            pass
+    append(root, e)
+    toast(root, ts[tid].get("file"), "Claude replied")
+    print(f"replied to {tid}")
+
+
+def herdr(*args):
+    return subprocess.run(["herdr", *args], capture_output=True, text=True).stdout
+
+
+TOAST_GAP = 60.0  # seconds: at most one toast per review in this window
+GENERIC_TOAST = "A review needs you"
+
+
+def doc_title(root, rel):
+    """First '# ' heading of rel, else its file name."""
+    try:
+        with open(os.path.join(root, rel), encoding="utf-8") as f:
+            for l in f:
+                m = HEAD.match(l)
+                if m and len(m.group(1)) == 1:
+                    return CONTROL.sub("", m.group(2)).strip() or os.path.basename(rel)
+    except (OSError, TypeError):
+        pass
+    return os.path.basename(rel or "") or os.path.basename(root)
+
+
+def pane_focused(root):
+    """True only when herdr says the review pane of this root is focused."""
+    pid = load_panes().get(root)
+    if not pid or not shutil.which("herdr"):
+        return False
+    try:
+        p = find_pane(pane_info(pid), pid)
+    except OSError:
+        return False
+    return bool(p and p.get("focused") is True)
+
+
+def tfile_stamp(root):
+    return os.path.join(root, ".mdreview", "toast.json")
+
+
+def read_stamp(root):
+    """The last toast time, 0 when there is none. O_NOFOLLOW: a symlinked toast.json is
+    not read, the same rule append() uses for the lock."""
+    try:
+        fd = os.open(tfile_stamp(root), os.O_RDONLY | os.O_NOFOLLOW)
+    except OSError:
+        return 0.0
+    try:
+        with os.fdopen(fd, encoding="utf-8") as fh:
+            return float(json.load(fh).get("at", 0))
+    except (OSError, ValueError, AttributeError, TypeError):
+        return 0.0
+
+
+def write_stamp(root, at):
+    """Store the toast time at 0600, refusing a symlinked file or .mdreview. False on failure."""
+    d = os.path.join(root, ".mdreview")
+    try:
+        if os.path.islink(d):
+            return False
+        os.makedirs(d, exist_ok=True)
+        fd = os.open(tfile_stamp(root), os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, 0o600)
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            json.dump({"at": at}, fh)
+        os.chmod(tfile_stamp(root), 0o600)
+        return True
+    except OSError:
+        return False
+
+
+def toast_due(root, now):
+    """Claim the 60 s slot for this review.
+
+    Returns (ok, release). ok is False when a toast was shown inside the window, or when
+    the stamp cannot be written: claiming a slot we cannot record would toast on every
+    reply, so it fails closed. release() hands the slot back when no toast was actually
+    shown, so a reply is never silently swallowed by two dead backends."""
+    last = read_stamp(root)
+    if 0 <= now - last < TOAST_GAP:
+        return False, None
+    if not write_stamp(root, now):
+        return False, None
+    return True, lambda: write_stamp(root, last)
+
+
+def private_root(root, rel):
+    """True when the toast must not name the document (D20).
+
+    Company work lives under ~/work: that is tested on the real path of both the review
+    folder and the document, so a symlink into ~/work cannot leak a title, and a document
+    that is not inside its own root is never named either."""
+    home = os.path.expanduser("~")
+    work = os.path.realpath(os.path.join(home, "work"))
+    rroot = os.path.realpath(root)
+    rdoc = os.path.realpath(os.path.join(root, rel or ""))
+    for p in (rroot, rdoc):
+        try:
+            if os.path.commonpath([work, p]) == work:
+                return True
+        except ValueError:
+            pass
+    try:
+        if os.path.commonpath([rroot, rdoc]) != rroot:
+            return True
+    except ValueError:
+        return True
+    return False
+
+
+def clean_toast(text, fallback=""):
+    """A notification string no backend can read as a flag: no control characters, never
+    a leading '-', and bounded."""
+    t = CONTROL.sub("", text or "").strip()
+    while t[:1] == "-":
+        t = t[1:].strip()
+    return t[:120] or fallback
+
+
+def toast(root, rel, what):
+    """Tell the user Claude wrote back: notify-send -a mdr, herdr as fallback. Never raises."""
+    release = None
+    try:
+        if pane_focused(root):
+            return
+        ok, release = toast_due(root, time.time())
+        if not ok:
+            return
+        generic = private_root(root, rel)
+        title = GENERIC_TOAST if generic else clean_toast(doc_title(root, rel), GENERIC_TOAST)
+        body = "" if generic else clean_toast(what)
+        shown = False
+        if shutil.which("notify-send"):
+            r = subprocess.run(["notify-send", "-a", "mdr", "--", title, body], capture_output=True, timeout=5)
+            shown = r.returncode == 0
+        if not shown and shutil.which("herdr"):
+            r = subprocess.run(["herdr", "notification", "show", "--body", body, "--", title],
+                               capture_output=True, timeout=5)
+            if r.returncode != 0:  # an older herdr without end-of-options
+                r = subprocess.run(["herdr", "notification", "show", title, "--body", body],
+                                   capture_output=True, timeout=5)
+            shown = r.returncode == 0
+        if not shown and release:  # nothing reached the screen: the slot is free again
+            release()
+    except (OSError, subprocess.SubprocessError):
+        if release:
+            release()
+
+
+def find_pane_id(node):
+    """First pane_id anywhere in a herdr JSON reply (the split result's exact nesting varies)."""
+    if isinstance(node, dict):
+        if isinstance(node.get("pane_id"), str):
+            return node["pane_id"]
+        for v in node.values():
+            r = find_pane_id(v)
+            if r:
+                return r
+    elif isinstance(node, list):
+        for v in node:
+            r = find_pane_id(v)
+            if r:
+                return r
+    return None
+
+
+def panes_file():
+    xdg = os.environ.get("XDG_RUNTIME_DIR")
+    base = os.path.join(xdg, "mdr") if xdg else os.path.join(os.path.expanduser("~"), ".local", "state", "mdreview")
+    return os.path.join(base, "panes.json")
+
+
+def load_panes():
+    try:
+        with open(panes_file(), encoding="utf-8") as f:
+            d = json.load(f)
+    except (OSError, ValueError):
+        return {}
+    if not isinstance(d, dict):
+        return {}
+    return {k: v for k, v in d.items() if isinstance(v, str) and PANE_ID.match(v)}
+
+
+def save_panes(d):
+    f = panes_file()
+    os.makedirs(os.path.dirname(f), mode=0o700, exist_ok=True)
+    tmp = f"{f}.{os.getpid()}.{secrets.token_hex(4)}.tmp"
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as fh:
+        json.dump(d, fh)
+    os.replace(tmp, f)
+
+
+TICKET_TTL_MS = 14400000
+TICKET_MIN_REFRESH = 60.0
+
+
+def ticket_refresh():
+    """MDR_TICKET_REFRESH seconds; a bad value falls back to an hour, and never below a minute."""
+    try:
+        v = float(os.environ.get("MDR_TICKET_REFRESH") or 3600)
+    except ValueError:
+        v = 3600.0
+    if v != v:  # NaN
+        v = 3600.0
+    return max(v, TICKET_MIN_REFRESH)
+
+
+TICKET_REFRESH = ticket_refresh()
+
+
+def find_pane(node, pane_id):
+    """The pane dict in a herdr reply whose pane_id is pane_id; None if absent."""
+    if isinstance(node, dict):
+        if node.get("pane_id") == pane_id:
+            return node
+        for v in node.values():
+            r = find_pane(v, pane_id)
+            if r:
+                return r
+    elif isinstance(node, list):
+        for v in node:
+            r = find_pane(v, pane_id)
+            if r:
+                return r
+    return None
+
+
+def find_ticket(node, pane_id):
+    """The `ticket` token of pane pane_id in a `herdr pane get` reply, verbatim; None if absent.
+    Only that pane's own tokens count, never another node's."""
+    pane = find_pane(node, pane_id)
+    tk = pane.get("tokens") if pane else None
+    if isinstance(tk, dict) and isinstance(tk.get("ticket"), str) and tk["ticket"]:
+        return tk["ticket"]
+    return None
+
+
+def pane_info(pane_id):
+    try:
+        return json.loads(herdr("pane", "get", pane_id) or "{}")
+    except ValueError:
+        return {}
+
+
+def is_ours(pane, root):
+    """A pane is a review pane we made when it is named 'review · …', carries MDR_ROOT=<root>,
+    or runs in <root>."""
+    def strings(n):
+        if isinstance(n, dict):
+            for v in n.values():
+                yield from strings(v)
+        elif isinstance(n, list):
+            for v in n:
+                yield from strings(v)
+        elif isinstance(n, str):
+            yield n
+
+    if root in (pane.get("cwd"), pane.get("foreground_cwd")):
+        return True
+    env = pane.get("env")
+    if isinstance(env, dict) and env.get("MDR_ROOT") == root:
+        return True
+    if any(s == f"MDR_ROOT={root}" for s in strings(pane)):
+        return True
+    # A 'review · …' name counts only on the pane's own name fields, and only when the pane
+    # is not known to run somewhere else: a stale id now on another project's pane is not ours.
+    named = any(isinstance(pane.get(k), str) and pane[k].startswith("review \u00b7 ")
+                for k in ("name", "title", "label"))
+    cwd = pane.get("cwd") or pane.get("foreground_cwd")
+    return named and (not cwd or cwd == root or cwd.startswith(root.rstrip(os.sep) + os.sep))
+
+
+def copy_ticket(parent, child, root=None, verify=False):
+    """Copy the parent's ticket token onto the review pane.
+
+    verify (the periodic refresh): the child must still exist and be ours, else it is dropped
+    from panes.json and nothing is labelled. A parent without a token clears the child's token,
+    so the desk never shows a stale ticket."""
+    if not (PANE_ID.match(parent or "") and PANE_ID.match(child or "")):
+        return
+    if verify:
+        cp = find_pane(pane_info(child), child)
+        if not cp or not is_ours(cp, root):
+            d = load_panes()
+            if d.get(root) == child:
+                d.pop(root)
+                save_panes(d)
+            return
+    tk = find_ticket(pane_info(parent), parent)
+    if tk:
+        herdr("pane", "report-metadata", child, "--source", "mdr", "--token", f"ticket={tk}",
+              "--ttl-ms", str(TICKET_TTL_MS))
+    elif verify:
+        herdr("pane", "report-metadata", child, "--source", "mdr", "--clear-token", "ticket")
+
+
+def cmd_open(path, line=None):
+    """Open (or reuse) the review pane for PATH. Returns an exit code: 1 when no pane could
+    be made, so `mdr --jump` can tell a reopen that worked from one that only printed."""
+    path = os.path.abspath(os.path.expanduser(path))
+    root = root_of(path)
+    if CONTROL.search(path) or CONTROL.search(root):
+        sys.exit("mdreview: path contains a control character; refusing")
+    cmd = f"mdr {shlex.quote(path)}"
+    pane = os.environ.get("HERDR_PANE_ID")
+    if not (pane and shutil.which("herdr")):
+        print("not inside herdr; run in another terminal:  " + cmd)
+        return 1
+    if not PANE_ID.match(pane):
+        sys.exit("mdreview: HERDR_PANE_ID is not a valid pane id; refusing")
+    ensure_store(root)
+    old = load_panes().get(root)
+    if old:  # a live review pane for this root is reused, never doubled
+        cp = find_pane(pane_info(old), old)
+        if cp and is_ours(cp, root):
+            if os.path.isfile(path):  # the pane picks the request up from .mdreview/goto.json
+                req = {"file": os.path.relpath(path, root)}
+                if line:
+                    req["line"] = line
+                with open(os.path.join(root, ".mdreview", "goto.json"), "w", encoding="utf-8") as f:
+                    json.dump(req, f)
+            print(f"mdr already open in pane {old}: {root}")
+            return 0
+    try:
+        reply = json.loads(herdr("pane", "split", pane, "--direction", "right", "--ratio", "0.45",
+                                 "--cwd", root, "--no-focus", "--env", f"MDR_ROOT={root}") or "{}")
+    except ValueError:
+        reply = {}
+    pid = find_pane_id(reply)
+    if not pid or not PANE_ID.match(pid):
+        print("could not create a pane; run:  " + cmd)
+        return 1
+    # wait for the shell prompt instead of sleeping; on timeout run anyway
+    subprocess.run(["herdr", "pane", "wait-output", pid, "--regex", r"(?m)[$%#>\u276f]\s*$",
+                    "--timeout", "3000"], capture_output=True, text=True)
+    herdr("pane", "run", pid, cmd)
+    herdr("pane", "rename", pid, "review \u00b7 " + (os.path.basename(root) or root))
+    copy_ticket(pane, pid)
+    d = load_panes()
+    d[root] = pid
+    save_panes(d)
+    print(f"mdr open in pane {pid}: {path}")
+    return 0
+
+
+def cmd_close(path="."):
+    root = root_of(path)
+    d = load_panes()
+    pid = d.pop(root, None)
+    if not pid:
+        print("no review pane recorded for " + root)
+        return
+    herdr("pane", "close", pid)
+    save_panes(d)
+    print(f"closed pane {pid}")
+
+
+def main():
+    a = sys.argv[1:]
+    line = None
+    if "--line" in a:
+        i = a.index("--line")
+        try:
+            line = int(a[i + 1])
+        except (IndexError, ValueError):
+            sys.exit("mdreview: --line needs a whole number, e.g. --line 12")
+        del a[i:i + 2]
+    asks = "--asks" in a
+    a = [x for x in a if x != "--asks"]
+    if not a or a[0] in ("-h", "--help", "help"):
+        print(__doc__.strip())
+        return
+    cmd, rest = a[0], a[1:]
+    path = rest[0] if rest else "."
+    if cmd == "open":
+        sys.exit(cmd_open(path, line) or 0)
+    elif cmd == "watch":
+        cmd_watch(path)
+    elif cmd == "pending":
+        cmd_pending(path)
+    elif cmd == "reply" and len(rest) >= 3:
+        cmd_reply(rest[0], rest[1], " ".join(rest[2:]), line, asks)
+    elif cmd == "summary":
+        cmd_summary(path)
+    elif cmd == "resolve" and len(rest) >= 2:
+        append(root_of(rest[0]), {"type": "resolve", "thread": rest[1], "author": "claude"})
+        print(f"resolved {rest[1]}")
+    elif cmd == "close":
+        cmd_close(path)
+    elif cmd == "ask" and len(rest) >= 5:
+        # mdreview ask ROOT FILE LINE ID "question" value=label ... [--multi]
+        multi = "--multi" in rest
+        rest = [r for r in rest if r != "--multi"]
+        recommend = None
+        if "--recommend" in rest:
+            i = rest.index("--recommend")
+            if i + 1 >= len(rest):
+                sys.exit("mdreview: --recommend needs an option value")
+            recommend = rest[i + 1]
+            del rest[i:i + 2]
+        opts = [tuple(o.split("=", 1)) for o in rest[5:]]
+        if recommend is not None and recommend not in [v for v, _ in opts]:
+            sys.exit(f"mdreview: --recommend {recommend} is not one of the options")
+        cmd_ask(rest[0], rest[1], int(rest[2]), rest[3], rest[4], opts, multi, recommend)
+    elif cmd == "ui" and len(rest) >= 2:
+        # mdreview ui ROOT '<one A2UI message as JSON>' (updateComponents/updateDataModel/deleteSurface)
+        ui_append(root_of(rest[0]), json.loads(rest[1]))
+        print("sent")
+    else:
+        sys.exit(__doc__.strip())
+
+
+if __name__ == "__main__":
+    main()

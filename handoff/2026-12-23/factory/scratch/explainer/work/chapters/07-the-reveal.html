@@ -1,0 +1,645 @@
+<section class="chapter" id="ch-07" data-title="The Reveal: Meet the Factory">
+
+<p>On Friday morning you handed three helpers the same sentence, "make it nice for Friday", and got back three different houses. One had a freshly painted hall, one had flowers everywhere, one had a tidy shelf. The guest basin still dripped.</p>
+
+<p>You have felt six failures. They have one answer. First, one piece of it that works today.</p>
+
+<h2>First, the part that works</h2>
+
+<p>The factory has a command that hands one small job to a cheap AI worker and gives back a change to read. You write the order in plain words and name a check command. The worker edits a private copy in a sealed room, and a second clean copy runs your check with no network.</p>
+
+<figure class="figure">
+  <pre><code>order    "add the missing test for the empty-list case"
+check    the project's own test command
+worker   cheap model, local if the graphics chip is idle, else a cloud twin
+sealed   private copy, no secrets, one narrow pipe to the model
+result   worker finished: yes   change not empty: yes   check passed: yes
+output   a diff of exactly which files changed (nothing applied)
+spend    a fraction of a cent, or nothing when it ran locally</code></pre>
+  <figcaption>The shape of one run, not a recorded transcript. Chapter 12 walks each step and its guard.</figcaption>
+</figure>
+
+<p><span class="chip status-built">built and in use</span> On the bench's own set of 14 hand-written coding tasks, both the local and the cloud worker passed all 14, each judged by that task's check. Measured in late 2026. A small cloud run cost a fraction of a cent.</p>
+
+<p>Nothing applies itself. You read the diff, then you decide.</p>
+
+<aside class="callout callout-open">
+  <p>That is 14 tasks the project chose and wrote itself. It shows the machinery works. It does not show the factory beats simply doing the job yourself, which nobody has measured.</p>
+</aside>
+
+<h2>Six failures, six principles</h2>
+
+<p>Shared meaning. Understand before solving. A check that can fail. The smallest verifiable unit. Honest numbers. Scarcity and ownership. Those six lessons are the cards below.</p>
+
+<details class="deep-dive">
+  <summary>The six failures and their principles, as a table</summary>
+  <table class="recap-table">
+  <caption>What each earlier chapter taught you to feel</caption>
+  <thead><tr><th>Chapter</th><th>What went wrong</th><th>Principle</th></tr></thead>
+  <tbody>
+    <tr><td>Make It Nice for Friday</td><td>Three helpers, three meanings of "nice"</td><td>Shared meaning</td></tr>
+    <tr><td>Buy the Bigger Hammer</td><td>A stronger tool aimed at the wrong cause</td><td>Understand before solving</td></tr>
+    <tr><td>Who Says It Is Done?</td><td>The helper declared victory</td><td>A check that can fail</td></tr>
+    <tr><td>Renovate the Whole House</td><td>A job too big to land</td><td>The smallest verifiable unit</td></tr>
+    <tr><td>The Problem Day</td><td>Seven handoffs failed for reasons nobody had counted</td><td>Honest numbers</td></tr>
+    <tr><td>Cheap Hands, Scarce Brains, One Owner</td><td>Expensive minds spent on routine work</td><td>Scarcity and ownership</td></tr>
+  </tbody>
+</table>
+</details>
+
+<h2>The reveal</h2>
+
+<p>The product is called <span class="key-term" data-term="factory">the factory</span>. It is the arrangement designed to answer all six failures at once, and only some of it exists today.</p>
+
+<p>People decide what and why. An upstream check asks whether it is the right problem, and a strict contract says what one unit of work is.</p>
+
+<p>Cheap workers do the typing. Mechanical checks, which are programs and not opinions, judge the result. An experiment method, running across the whole floor, keeps the project from believing its own press.</p>
+
+<p>Click a principle, then the part of the floor it produces. Dragging also works. Each part wears its real status: some exist, some are partly built, some are only decided, one is experimental, one is a hope.</p>
+
+<figure class="figure">
+  <div class="snap-cards" id="ch07-cards" role="group" aria-label="Principle cards">
+    <button type="button" class="snap-card" draggable="true" data-p="meaning">Shared meaning</button>
+    <button type="button" class="snap-card" draggable="true" data-p="understand">Understand before solving</button>
+    <button type="button" class="snap-card" draggable="true" data-p="check">A check that can fail</button>
+    <button type="button" class="snap-card" draggable="true" data-p="unit">The smallest verifiable unit</button>
+    <button type="button" class="snap-card" draggable="true" data-p="numbers">Honest numbers</button>
+    <button type="button" class="snap-card" draggable="true" data-p="scarcity">Scarcity and ownership</button>
+  </div>
+  <svg viewBox="0 0 720 400" width="100%" role="img" preserveAspectRatio="xMidYMid meet"
+       aria-labelledby="ch07-floor-t ch07-floor-d">
+    <title id="ch07-floor-t">The factory floor, six parts and their status</title>
+    <desc id="ch07-floor-d">Five stations in a snaking flow: people, upstream discipline and the work contract on the top row; cheap workers and mechanical checks on the second row. A return arrow leads from the checks back to a person. A band across the bottom is the experiment method, which spans the whole floor. Each part shows its status and lights when a matching principle is placed.</desc>
+    <defs>
+      <marker id="ch07-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0 0 L10 5 L0 10 z" fill="var(--c-muted)"/>
+      </marker>
+    </defs>
+    <g class="floor-arrows" stroke="var(--c-muted)" fill="none" stroke-width="2">
+      <path d="M232 74 H250" marker-end="url(#ch07-arr)"/>
+      <path d="M466 74 H484" marker-end="url(#ch07-arr)"/>
+      <path d="M594 128 V186" marker-end="url(#ch07-arr)"/>
+      <path d="M488 244 H470" marker-end="url(#ch07-arr)"/>
+      <path d="M254 244 H126 V134" marker-end="url(#ch07-arr)"/>
+    </g>
+    <text class="sub" x="126" y="272" text-anchor="middle">a person accepts</text>
+    <text class="sub" x="126" y="294" text-anchor="middle">or sends it back</text>
+    <g class="zone z-built" data-z="humans" tabindex="0" role="button" aria-pressed="false" data-label="Part: people decide what and why. Status: built, in the shell.">
+      <rect x="20" y="20" width="212" height="108" rx="10"/>
+      <text x="126" y="58" text-anchor="middle">People</text>
+      <text class="sub" x="126" y="82" text-anchor="middle">decide what and why</text>
+      <text class="zone-state" x="126" y="106" text-anchor="middle">built, in the shell</text>
+      <text class="zone-lit" x="220" y="42" text-anchor="end">lit</text>
+    </g>
+    <g class="zone z-asp" data-z="upstream" tabindex="0" role="button" aria-pressed="false" data-label="Part: upstream discipline. Status: aspiration.">
+      <rect x="254" y="20" width="212" height="108" rx="10"/>
+      <text x="360" y="58" text-anchor="middle">Upstream</text>
+      <text class="sub" x="360" y="82" text-anchor="middle">is it the right problem?</text>
+      <text class="zone-state" x="360" y="106" text-anchor="middle">aspiration</text>
+      <text class="zone-lit" x="454" y="42" text-anchor="end">lit</text>
+    </g>
+    <g class="zone z-decided" data-z="contract" tabindex="0" role="button" aria-pressed="false" data-label="Part: the work contract. Status: decided, not built.">
+      <rect x="488" y="20" width="212" height="108" rx="10"/>
+      <text x="594" y="58" text-anchor="middle">Work contract</text>
+      <text class="sub" x="594" y="82" text-anchor="middle">one unit, defined</text>
+      <text class="zone-state" x="594" y="106" text-anchor="middle">decided, not built</text>
+      <text class="zone-lit" x="688" y="42" text-anchor="end">lit</text>
+    </g>
+    <g class="zone z-built" data-z="workers" tabindex="0" role="button" aria-pressed="false" data-label="Part: cheap workers. Status: partly built.">
+      <rect x="488" y="190" width="212" height="108" rx="10"/>
+      <text x="594" y="228" text-anchor="middle">Cheap workers</text>
+      <text class="sub" x="594" y="252" text-anchor="middle">type small jobs</text>
+      <text class="zone-state" x="594" y="276" text-anchor="middle">partly built</text>
+      <text class="zone-lit" x="688" y="212" text-anchor="end">lit</text>
+    </g>
+    <g class="zone z-built" data-z="checks" tabindex="0" role="button" aria-pressed="false" data-label="Part: mechanical checks. Status: partly built. Gates run today in the bench; the contract checker that would police orders is not specified.">
+      <rect x="254" y="190" width="212" height="108" rx="10"/>
+      <text x="360" y="228" text-anchor="middle">Mechanical checks</text>
+      <text class="sub" x="360" y="252" text-anchor="middle">the gate runs today</text>
+      <text class="zone-state" x="360" y="276" text-anchor="middle">partly built</text>
+      <text class="zone-lit" x="454" y="212" text-anchor="end">lit</text>
+    </g>
+    <g class="zone z-exp" data-z="experiments" tabindex="0" role="button" aria-pressed="false" data-label="Part: experiment method, across the whole floor. Status: experimental.">
+      <rect x="20" y="322" width="680" height="66" rx="10"/>
+      <text x="360" y="350" text-anchor="middle">Experiment method: runs across the whole floor</text>
+      <text class="zone-state" x="360" y="376" text-anchor="middle">experimental</text>
+      <text class="zone-lit" x="688" y="344" text-anchor="end">lit</text>
+    </g>
+  </svg>
+  <p class="snap-msg" id="ch07-msg" aria-live="polite">Click a principle card, then click a part of the floor.</p>
+  <ul class="floor-key">
+    <li><strong>People</strong> <span class="chip status-built">built, in the shell</span></li>
+    <li><strong>Upstream check</strong> <span class="chip status-aspirational">aspiration</span> No layer of its own yet.</li>
+    <li><strong>Work contract</strong> <span class="chip status-decided">decided, not built</span> No checker yet.</li>
+    <li><strong>Cheap workers</strong> <span class="chip status-built">partly built</span> A bench and one command exist.</li>
+    <li><strong>Mechanical checks</strong> <span class="chip status-built">partly built</span> Gates run today in the bench. The contract checker that would police orders is unspecified.</li>
+    <li><strong>Experiment method</strong> <span class="chip status-experimental">experimental</span> Awaiting a fair test.</li>
+  </ul>
+  <div class="snap-nav" id="ch07-nav" hidden>
+    <p><strong>The floor is lit. It is also your map for the rest of the journey.</strong></p>
+    <ul>
+      <li><strong>People</strong>: Everything Is Priority One; Many Hands, One Truth.</li>
+      <li><strong>Upstream check</strong>: Formulate Before You Solve.</li>
+      <li><strong>Work contract</strong>: Anatomy of a Work Contract; Where Work Sits, and Why Effort Is Not Progress.</li>
+      <li><strong>Cheap workers</strong>: The Delegation Line.</li>
+      <li><strong>Mechanical checks</strong>: Proving Done: One Meaning Per Word.</li>
+      <li><strong>Experiment method</strong>: The Lab: How the Project Distrusts Itself.</li>
+    </ul>
+  </div>
+  <p><button type="button" class="snap-btn" id="ch07-showall">Show me the answers</button> <button type="button" class="snap-btn" id="ch07-reset">Reset</button></p>
+  <figcaption>Six principles, six parts. Several parts serve more than one principle, so a close second fit is accepted too. The colour of each part is its status.</figcaption>
+</figure>
+
+<p class="snap-why" id="ch07-why" aria-live="polite"></p>
+
+<h2>Is this for you?</h2>
+
+<p>Today, honestly, it is built for one person who already works with AI helpers and reads what they produce. It is not yet a team or company product.</p>
+
+<table class="recap-table">
+  <caption>If you are one person using AI helpers</caption>
+  <thead><tr><th>Without it</th><th>What you could start this week</th></tr></thead>
+  <tbody>
+    <tr><td>Paste a task into a chat, skim the answer, trust it</td><td>Commit your work, hand one small coding job to the delegation command, name a check, read the diff</td></tr>
+    <tr><td>Do small repetitive jobs yourself</td><td>Hand over only jobs you can state in one paragraph and check by machine</td></tr>
+  </tbody>
+</table>
+
+<p>The cost is real. You must commit first, because the worker sees only saved work. You write each check by hand, and you read every diff.</p>
+
+<p>Against doing the job yourself, it adds a second pair of hands that cannot mark its own homework.</p>
+
+<aside class="callout callout-open">
+  <p>Setup time, the time to write one good check, and whether the whole arrangement nets out as a saving are all unmeasured. The order also leaves your machine on the cloud route, and the data lane is your promise, since the tool cannot tell a private project from a public one. Whoever writes the check is not itself checked.</p>
+</aside>
+
+<h2>The one sentence</h2>
+
+<aside class="callout callout-key">
+  <p><strong>The machinery, not the AI, owns state, permission and truth. Nobody marks their own homework.</strong></p>
+</aside>
+
+<p>State is where work stands, permission is what may happen next, truth is whether it is really done. At the guest basin, the helper may fix the tap but does not get to say it is fixed. Someone else says so, from a checklist the helper did not write.</p>
+
+<h2>But how much of this exists?</h2>
+
+<p>That command is one slice of a larger plan. The plan sits at three very different levels of reality, and blurring them is the easiest way to mislead yourself.</p>
+
+<p>Click each brick. Each opens two lists: what exists today, and what it does not do or promise.</p>
+
+<figure class="figure">
+  <svg viewBox="0 0 720 270" width="100%" role="img" preserveAspectRatio="xMidYMid meet"
+       aria-labelledby="ch07-stack-t ch07-stack-d">
+    <title id="ch07-stack-t">Three layers of the factory, by status</title>
+    <desc id="ch07-stack-d">A stack of three bricks. The bottom brick, layer A, is built and in daily use. The middle brick, layer B, is designed and ratified, with only a bench and one small command in code. The top brick, layer C, is an aspiration.</desc>
+    <g class="brick brick-c" data-l="c" tabindex="0" role="button" aria-pressed="false">
+      <rect x="120" y="14" width="480" height="68" rx="10"/>
+      <text x="360" y="44" text-anchor="middle">Layer C: a whole organisation</text>
+      <text x="360" y="66" text-anchor="middle">aspiration</text>
+    </g>
+    <g class="brick brick-b" data-l="b" tabindex="0" role="button" aria-pressed="false">
+      <rect x="60" y="96" width="600" height="68" rx="10"/>
+      <text x="360" y="126" text-anchor="middle">Layer B: the personal work factory</text>
+      <text x="360" y="148" text-anchor="middle">decided, partly measured</text>
+    </g>
+    <g class="brick brick-a" data-l="a" tabindex="0" role="button" aria-pressed="true">
+      <rect x="0" y="178" width="720" height="68" rx="10"/>
+      <text x="360" y="208" text-anchor="middle">Layer A: the coordination shell</text>
+      <text x="360" y="230" text-anchor="middle">built and in daily use</text>
+    </g>
+  </svg>
+  <div class="layer-card" id="ch07-card" aria-live="polite"></div>
+  <figcaption>The stack rests on its bottom brick. Anything you read later about layer B or C is a plan until a chip says otherwise.</figcaption>
+</figure>
+
+<h3>Layer A, in daily use</h3>
+
+<p><span class="chip status-built">built and in use</span> This is the coordination shell, the layer that hands out jobs and tracks them. Think of a site office: a foreman hands out jobs and never lifts a hammer.</p>
+
+<ol class="step-reveal">
+  <li class="step"><strong>A coordinator that never does the work.</strong> It hands jobs out.</li>
+  <li class="step"><strong>One worker per job.</strong> Each job (a <span class="key-term" data-term="thread">thread</span>) gets a private copy of the files.</li>
+  <li class="step"><strong>Plain files are the record.</strong> A brief goes in, a report comes out.</li>
+  <li class="step"><strong>A short ticker.</strong> Every fifteen seconds a clock re-reads the files and sorts jobs by who must act next.</li>
+  <li class="step"><strong>A written routing policy.</strong> Cheapest capable worker first, one step up after one real failure.</li>
+</ol>
+
+<details class="deep-dive">
+  <summary>How the ticker sorts jobs</summary>
+  <table class="recap-table">
+  <caption>How the ticker sorts jobs (attention is the scarce thing)</caption>
+  <thead><tr><th>Group</th><th>Plain meaning</th></tr></thead>
+  <tbody>
+    <tr><td>Needs you</td><td>Blocked on a question, a prompt or a failed start</td></tr>
+    <tr><td>Ready for review</td><td>A report waits for a human to read it</td></tr>
+    <tr><td>Landing</td><td>A change has been approved and is on its way in</td></tr>
+    <tr><td>Working</td><td>Someone is busy; leave them alone</td></tr>
+    <tr><td>Idle, then resolved</td><td>Finished or quiet; tidied away later</td></tr>
+  </tbody>
+</table>
+</details>
+
+<p>This layer never merges or publishes anything itself.</p>
+
+<aside class="callout callout-open">
+  <p>Its safety guards are soft. An agent with a shell can step around them, and the layer says so plainly. We return to this in The Honest Ledger.</p>
+</aside>
+
+<h3>Layer B, decided but mostly unbuilt</h3>
+
+<p><span class="chip status-decided">decided, not built</span> This is the personal work factory: one voice for its owner, cheap workers on bounded jobs, automatic checks (gates), and a person's approval for weighty actions. Roughly two dozen decisions are ratified and written down, and a draft build plan exists.</p>
+
+<p>What exists in code is narrow but real: a measuring bench with its gates, and the delegation command you just saw. The single voice, the approval step and the shared memory are plans.</p>
+
+<p>The work contract sits here too. Most of its design tickets are resolved. The gate, a check on one result, runs today. The contract checker, which would police whether an order is well formed, is not yet specified.</p>
+
+<aside class="callout callout-open">
+  <p>The pass marks that would let that checker score anything are not set. The later contract design also treats the earlier factory design as evidence only, so which one governs is open.</p>
+</aside>
+
+<h3>Layer C, aspiration</h3>
+
+<p><span class="chip status-aspirational">aspiration</span> The same shape across a whole organisation: sales, finance, security and software as written processes, with AI workers earning freedom step by step. What exists is a design conversation and a thin draft of a multi-volume plan.</p>
+
+<aside class="callout callout-open">
+  <p>Treat every claim about this layer as a hope, not a fact.</p>
+</aside>
+
+<details class="deep-dive">
+  <summary>Why keep the three layers so strictly apart?</summary>
+  <p>A system described all at once sounds finished. Naming what is built, what is only decided and what is only hoped for stops a plan from borrowing the credibility of working software.</p>
+  <p>It also tells you where to test. Layer A can be tried today. Layer B can be checked against its bench. Layer C can only be argued with.</p>
+</details>
+
+<h2>What "deterministic" honestly means here</h2>
+
+<p>You will hear "deterministic" often. It does not mean the AI writes identical text each time. It means the decisions that control the work can be reproduced from the same recorded input, state and rules.</p>
+
+<p>The test is blunt: switch off every AI provider. The control side keeps running and the workers simply wait.</p>
+
+<figure class="figure">
+  <svg viewBox="0 0 720 230" width="100%" role="img" preserveAspectRatio="xMidYMid meet"
+       aria-labelledby="ch07-plug-t ch07-plug-d">
+    <title id="ch07-plug-t">Switching off every AI provider</title>
+    <desc id="ch07-plug-d">Four control stations on top stay lit however the switch is set. Three worker stations below go grey when the switch is thrown, and a label says the work waits.</desc>
+    <g class="ctl">
+      <rect x="10" y="14" width="164" height="70" rx="8"/><text x="92" y="54" text-anchor="middle">Intake</text>
+      <rect x="186" y="14" width="164" height="70" rx="8"/><text x="268" y="54" text-anchor="middle">Rules</text>
+      <rect x="362" y="14" width="164" height="70" rx="8"/><text x="444" y="54" text-anchor="middle">Approvals</text>
+      <rect x="538" y="14" width="172" height="70" rx="8"/><text x="624" y="54" text-anchor="middle">Record</text>
+    </g>
+    <g class="wrk" id="ch07-wrk">
+      <rect x="60" y="134" width="170" height="70" rx="8"/><text x="145" y="174" text-anchor="middle">Worker one</text>
+      <rect x="275" y="134" width="170" height="70" rx="8"/><text x="360" y="174" text-anchor="middle">Worker two</text>
+      <rect x="490" y="134" width="170" height="70" rx="8"/><text x="575" y="174" text-anchor="middle">Worker three</text>
+    </g>
+  </svg>
+  <p><button type="button" class="snap-btn" id="ch07-plug" aria-pressed="false">Switch off every AI provider</button></p>
+  <p class="snap-msg" id="ch07-plugmsg" aria-live="polite">All stations running.</p>
+  <figcaption>The control stations never depend on a model. Only the workers do.</figcaption>
+</figure>
+
+<aside class="callout callout-open">
+  <p>The weak point is judging a worker's output. For code, a test can do it. For other kinds of work, no judge has been defined yet.</p>
+</aside>
+
+<h2>Loose threads we will pay off</h2>
+
+<p>The design contradicts itself in four places, each paid off later.</p>
+
+<ol>
+  <li><strong>Money versus tokens.</strong> One design sizes work in tokens, the chunks of text a model is billed by. The other caps money. Costs cannot be added up until one wins. <em>Returns in The Honest Ledger.</em></li>
+  <li><strong>Two trust ladders.</strong> A ladder is the steps by which a worker earns freedom. One design has four steps with numbers, the other six with none. <em>Returns in The Long Horizon and the Philosophy Underneath.</em></li>
+  <li><strong>A narrowed "deterministic".</strong> The first wish was no dependence on AI; the design retreated to reproducible control. <em>Returns in Proving Done.</em></li>
+  <li><strong>Soft safety guards.</strong> The built layer's guards are advice that an agent with a shell can bypass. <em>Returns in The Honest Ledger.</em></li>
+</ol>
+
+<h2>Where to go next</h2>
+
+<p>The opening chapter gave you three lamps: what exactly, how will we know, how big. They stay red until a machine can check each answer. What exactly waits on shared meaning, how will we know on a check that can fail, and how big on the smallest verifiable unit.</p>
+
+<figure class="figure">
+  <svg viewBox="0 0 720 170" width="100%" role="img" preserveAspectRatio="xMidYMid meet"
+       aria-labelledby="ch07-rib-t ch07-rib-d">
+    <title id="ch07-rib-t">Journey ribbon, eighteen stations</title>
+    <desc id="ch07-rib-d">Two rows of nine numbered stations. Stations one to six are behind you, station seven is your position, and eleven lie ahead. The chapter names are listed as text below.</desc>
+    <g id="ch07-stations"></g>
+  </svg>
+  <p class="snap-msg" id="ch07-stmsg" aria-live="polite">Select a station to see its chapter.</p>
+  <figcaption>Stations 1 to 6 are behind you. Station 7 is here. Eleven remain, listed below.</figcaption>
+</figure>
+
+<ol class="ahead" start="8">
+  <li>Anatomy of a Work Contract</li>
+  <li>Proving Done: One Meaning Per Word</li>
+  <li>Where Work Sits, and Why Effort Is Not Progress</li>
+  <li>Everything Is Priority One</li>
+  <li>The Delegation Line</li>
+  <li>Formulate Before You Solve</li>
+  <li>The Lab: How the Project Distrusts Itself</li>
+  <li>Many Hands, One Truth</li>
+  <li>The Long Horizon and the Philosophy Underneath</li>
+  <li>The Honest Ledger</li>
+  <li>Glossary, and Check Your Understanding</li>
+</ol>
+
+<details class="deep-dive">
+  <summary>Which chapter deepens which principle</summary>
+  <table class="recap-table">
+  <caption>Which chapter deepens which principle</caption>
+  <thead><tr><th>Principle</th><th>Deepened in</th></tr></thead>
+  <tbody>
+    <tr><td>Shared meaning</td><td>Anatomy of a Work Contract; Proving Done: One Meaning Per Word</td></tr>
+    <tr><td>Understand before solving</td><td>Formulate Before You Solve</td></tr>
+    <tr><td>A check that can fail</td><td>Proving Done: One Meaning Per Word</td></tr>
+    <tr><td>The smallest verifiable unit</td><td>Where Work Sits, and Why Effort Is Not Progress</td></tr>
+    <tr><td>Honest numbers</td><td>The Lab: How the Project Distrusts Itself</td></tr>
+    <tr><td>Scarcity and ownership</td><td>Everything Is Priority One; Many Hands, One Truth; The Delegation Line</td></tr>
+  </tbody>
+</table>
+</details>
+
+<p>Two threads run through them: the household one you know, and a worked software example. Every later claim wears one of these chips.</p>
+
+<p class="chip-legend">
+  <span class="chip status-built">built and in use</span>
+  <span class="chip status-decided">decided, not built</span>
+  <span class="chip status-experimental">experimental, awaiting a fair test</span>
+  <span class="chip status-aspirational">aspiration</span>
+  <span class="chip status-open">open question</span>
+</p>
+
+<details class="deep-dive">
+  <summary>Why the chips matter more than the prose</summary>
+  <p>Prose can describe a plan in the present tense without meaning to. A chip is a promise about status that a reader can check against the later Honest Ledger chapter, where each claim is listed once.</p>
+</details>
+
+<p class="one-line"><strong>In one line.</strong> The factory makes the machinery, not the AI, own state, permission and truth; its delegation-and-gate slice already works for one person, the coordination shell is in daily use, and the contract, the team and the organisation are still plans.</p>
+<p class="source-note">Sources: .scratch/explainer/work/knowledge-orchestration-vision.md, .scratch/explainer/work/knowledge-taskspec-systems.md, .scratch/explainer/work/knowledge-taskspec-experiments.md, .scratch/explainer/work/knowledge-dpse-theory.md</p>
+
+</section>
+
+<style>
+#ch-07 .recap-table td, #ch-07 .recap-table th { vertical-align: top; }
+#ch-07 .snap-cards { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin-bottom: var(--sp-3); }
+#ch-07 .snap-card, #ch-07 .snap-btn {
+  font-family: var(--font-sans); font-size: var(--fs-sm); color: var(--c-text);
+  background: var(--c-surface); border: 1px solid var(--c-border);
+  border-radius: var(--r-md); padding: var(--sp-2) var(--sp-3); cursor: pointer;
+}
+#ch-07 .snap-card { cursor: grab; }
+#ch-07 .snap-card:hover, #ch-07 .snap-btn:hover { border-color: var(--c-accent); }
+#ch-07 .snap-card:focus-visible, #ch-07 .snap-btn:focus-visible, #ch-07 .zone:focus-visible,
+#ch-07 .brick:focus-visible, #ch-07 .station:focus-visible { outline: 2px solid var(--c-accent); outline-offset: 2px; }
+#ch-07 .snap-card[aria-pressed="true"] { background: var(--c-accent-soft); border-color: var(--c-accent); }
+#ch-07 .snap-card.placed { background: var(--c-ok-soft); border-color: var(--c-ok); cursor: default; }
+#ch-07 .snap-msg, #ch-07 .snap-why { color: var(--c-text-dim); font-size: var(--fs-sm); min-height: 1.5em; }
+#ch-07 svg text { font-family: var(--font-sans); font-size: calc(var(--fs-sm) * 1.5); fill: var(--c-text); }
+#ch-07 svg text.sub { font-size: calc(var(--fs-sm) * 1.25); fill: var(--c-text-dim); }
+#ch-07 .zone { cursor: pointer; }
+#ch-07 .zone rect { fill: var(--c-surface-2); stroke-width: 2; stroke-dasharray: 6 4; }
+#ch-07 .zone.z-built rect { stroke: var(--c-ok); }
+#ch-07 .zone.z-decided rect { stroke: var(--c-info); }
+#ch-07 .zone.z-exp rect { stroke: var(--c-accent); }
+#ch-07 .zone.z-asp rect { stroke: var(--c-muted); }
+#ch-07 .zone .zone-state { font-size: calc(var(--fs-sm) * 1.25); fill: var(--c-text-dim); }
+#ch-07 .zone .zone-lit { display: none; font-size: calc(var(--fs-sm) * 1.25); font-weight: 700; }
+#ch-07 .zone.lit .zone-lit { display: block; }
+#ch-07 .zone.lit rect { stroke-dasharray: none; stroke-width: 4; }
+#ch-07 .zone.z-built.lit rect { fill: var(--c-ok-soft); }
+#ch-07 .zone.z-decided.lit rect { fill: var(--c-info-soft); }
+#ch-07 .zone.z-exp.lit rect { fill: var(--c-accent-soft); }
+#ch-07 .zone.nope rect { stroke: var(--c-warn); fill: var(--c-warn-soft); }
+#ch-07 .floor-key { list-style: none; padding: 0; margin: var(--sp-3) 0; font-size: var(--fs-sm); }
+#ch-07 .floor-key li { margin-bottom: var(--sp-2); }
+#ch-07 .snap-nav { background: var(--c-surface); border: 1px solid var(--c-accent); border-radius: var(--r-md); padding: var(--sp-3); margin-top: var(--sp-3); }
+#ch-07 .snap-nav[hidden] { display: none; }
+#ch-07 .brick { cursor: pointer; }
+#ch-07 .brick rect { stroke-width: 2; }
+#ch-07 .brick-a rect { fill: var(--c-ok-soft); stroke: var(--c-ok); }
+#ch-07 .brick-b rect { fill: var(--c-info-soft); stroke: var(--c-info); }
+#ch-07 .brick-c rect { fill: var(--c-surface-2); stroke: var(--c-muted); stroke-dasharray: 6 4; }
+#ch-07 .brick[aria-pressed="true"] rect { stroke-width: 4; }
+#ch-07 .layer-card { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-3); margin-top: var(--sp-3); }
+#ch-07 .layer-card > div { background: var(--c-surface); border: 1px solid var(--c-border); border-radius: var(--r-md); padding: var(--sp-3); }
+#ch-07 .layer-card h4 { margin: 0 0 var(--sp-2); font-size: var(--fs-base); }
+#ch-07 .layer-card ul { margin: 0; padding-left: var(--sp-4); font-size: var(--fs-sm); }
+#ch-07 .ctl rect { fill: var(--c-ok-soft); stroke: var(--c-ok); stroke-width: 2; }
+#ch-07 .wrk rect { fill: var(--c-accent-soft); stroke: var(--c-accent); stroke-width: 2; }
+#ch-07 .wrk.off rect { fill: var(--c-surface-2); stroke: var(--c-muted); stroke-dasharray: 6 4; }
+#ch-07 .wrk.off text { fill: var(--c-text-dim); }
+#ch-07 .station { cursor: pointer; }
+#ch-07 .station circle { fill: var(--c-surface-2); stroke: var(--c-border); stroke-width: 2; }
+#ch-07 .station.past circle { fill: var(--c-ok-soft); stroke: var(--c-ok); }
+#ch-07 .station.here circle { fill: var(--c-accent); stroke: var(--c-accent); stroke-width: 4; }
+#ch-07 .station.here text { fill: var(--c-bg); font-weight: 700; }
+#ch-07 .station.sel circle { stroke: var(--c-info); stroke-width: 5; }
+#ch-07 .chip-legend { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+@media (max-width: 700px) {
+  #ch-07 .layer-card { grid-template-columns: 1fr; }
+}
+</style>
+
+<script>
+(function () {
+  var root = document.getElementById('ch-07');
+  if (!root || root.getAttribute('data-ch07-init')) return;
+  root.setAttribute('data-ch07-init', '1');
+  var NS = 'http://www.w3.org/2000/svg';
+  var hasFX = (typeof FX !== 'undefined');
+  function load(k, d) { try { return hasFX ? FX.get(k, d) : d; } catch (e) { return d; } }
+  function save(k, v) { try { if (hasFX) FX.set(k, v); } catch (e) { } }
+  function $(s) { return root.querySelector(s); }
+  function $$(s) { return Array.prototype.slice.call(root.querySelectorAll(s)); }
+
+  /* ---------- 1. snap board ---------- */
+  try {
+    var zoneNames = { humans: 'People', upstream: 'Upstream check', contract: 'Work contract', workers: 'Cheap workers', checks: 'Mechanical checks', experiments: 'Experiment method' };
+    var pairs = {
+      meaning: { main: 'contract', alt: ['upstream'],
+        why: 'A strict contract fixes one meaning for every word, so three helpers cannot return three houses.',
+        altWhy: 'Asking the right question first also pins down what everyone means. The contract is where that meaning is written down.',
+        hint: 'Which part writes the meaning down so everyone reads it the same way?' },
+      understand: { main: 'upstream', alt: [],
+        why: 'An upstream step questions the ask first, so the drip is found before anyone buys paint.',
+        altWhy: '', hint: 'Which part asks whether this is the right problem before anyone starts?' },
+      check: { main: 'checks', alt: ['contract'],
+        why: 'A mechanical check, written by someone other than the worker, decides done, and it must be able to fail.',
+        altWhy: 'The contract names the check. The checks part is what actually runs it.',
+        hint: 'Which part judges the result, and is not the worker?' },
+      unit: { main: 'contract', alt: ['workers'],
+        why: 'The contract defines one unit of work, small enough that a check can say whether it landed.',
+        altWhy: 'Small, verifiable jobs are the ones cheap workers can be trusted with. The contract is where one unit is defined.',
+        hint: 'Which part says what one unit of work is?' },
+      numbers: { main: 'experiments', alt: [],
+        why: 'An experiment method writes down the test and the pass mark before looking at results, so a flattering number cannot fool the project.',
+        altWhy: '', hint: 'Which part tests the project\'s own claims?' },
+      scarcity: { main: 'humans', alt: ['workers'],
+        why: 'People decide what and why because their attention is the scarcest thing, and each fact has one owner.',
+        altWhy: 'Cheap hands exist because brains are scarce. The ownership itself sits with people.',
+        hint: 'Whose attention is scarce, and who owns each decision?' }
+    };
+    var stored = load('placed', {}), placed = {};
+    if (stored && typeof stored === 'object') {
+      Object.keys(stored).forEach(function (p) {
+        var z = stored[p];
+        if (pairs[p] && typeof z === 'string' && (z === pairs[p].main || pairs[p].alt.indexOf(z) >= 0)) placed[p] = z;
+      });
+    }
+    var selected = null;
+    var cards = $$('.snap-card'), zones = $$('.zone');
+    var msg = $('#ch07-msg'), why = $('#ch07-why'), nav = $('#ch07-nav');
+    var IDLE = 'Click a principle card, then click a part of the floor.';
+    function render() {
+      var n = 0;
+      cards.forEach(function (c) {
+        var p = c.getAttribute('data-p');
+        var done = !!placed[p];
+        c.classList.toggle('placed', done);
+        c.setAttribute('aria-pressed', selected === p ? 'true' : 'false');
+        if (done) n++;
+      });
+      zones.forEach(function (z) {
+        var id = z.getAttribute('data-z'), lit = false;
+        Object.keys(placed).forEach(function (p) { if (placed[p] === id) lit = true; });
+        z.classList.toggle('lit', lit);
+        z.classList.remove('nope');
+        z.setAttribute('aria-pressed', lit ? 'true' : 'false');
+        z.setAttribute('aria-label', (z.getAttribute('data-label') || '') + (lit ? ' Lit.' : ' Not yet lit.'));
+      });
+      nav.hidden = n < 6;
+    }
+    function tryPlace(p, zid, zEl) {
+      if (!p || !pairs[p]) { msg.textContent = 'Choose a principle card first.'; return; }
+      if (placed[p]) return;
+      var d = pairs[p];
+      if (zid === d.main) {
+        placed[p] = zid; save('placed', placed); selected = null;
+        why.textContent = d.why;
+        msg.textContent = 'That is the closest home. The part lights.';
+        render();
+      } else if (d.alt.indexOf(zid) >= 0) {
+        placed[p] = zid; save('placed', placed); selected = null;
+        why.textContent = d.altWhy;
+        msg.textContent = 'A good fit. Its closest home is ' + zoneNames[d.main] + ', and this part lights too.';
+        render();
+      } else {
+        msg.textContent = 'Not a close fit. Hint: ' + d.hint;
+        if (zEl) { zEl.classList.add('nope'); setTimeout(function () { zEl.classList.remove('nope'); }, 700); }
+      }
+    }
+    cards.forEach(function (c) {
+      c.addEventListener('click', function () {
+        var p = c.getAttribute('data-p');
+        if (placed[p]) return;
+        selected = (selected === p) ? null : p;
+        msg.textContent = selected ? 'Now choose the part of the floor.' : IDLE;
+        render();
+      });
+      c.addEventListener('dragstart', function (e) {
+        var p = c.getAttribute('data-p');
+        if (placed[p]) { e.preventDefault(); return; }
+        selected = p;
+        try { e.dataTransfer.setData('text/plain', p); } catch (x) { }
+      });
+    });
+    zones.forEach(function (z) {
+      var id = z.getAttribute('data-z');
+      z.addEventListener('click', function () { tryPlace(selected, id, z); });
+      z.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tryPlace(selected, id, z); }
+      });
+      z.addEventListener('dragover', function (e) { e.preventDefault(); });
+      z.addEventListener('drop', function (e) {
+        e.preventDefault();
+        var p = selected;
+        try { p = e.dataTransfer.getData('text/plain') || selected; } catch (x) { }
+        if (!p || !pairs[p]) return;
+        tryPlace(p, id, z);
+      });
+    });
+    $('#ch07-showall').addEventListener('click', function () {
+      Object.keys(pairs).forEach(function (p) { placed[p] = pairs[p].main; });
+      save('placed', placed); selected = null; why.textContent = '';
+      msg.textContent = 'All six parts shown.'; render();
+    });
+    $('#ch07-reset').addEventListener('click', function () {
+      placed = {}; save('placed', placed); selected = null; why.textContent = '';
+      msg.textContent = IDLE; render();
+    });
+    render();
+  } catch (e) { }
+
+  /* ---------- 2. three-layer stack ---------- */
+  try {
+    var layers = {
+      a: {
+        today: ['A coordinator that never does the work', 'One worker per job, each with its own private copy of the files', 'Briefs in and reports out as plain files', 'A ticker every fifteen seconds that sorts jobs by who must act', 'Repeating jobs, named worker presets, and tidy-up of finished jobs', 'A written routing policy, in force'],
+        plan: ['It never merges or publishes by itself; a worker merges only when a person asks', 'Its safety guards are soft, not walls', 'This guide\'s reading: enforcing a work contract is not its job, but layer B\'s']
+      },
+      b: {
+        today: ['About two dozen ratified decisions, written down', 'A draft build plan', 'A measuring bench that records model runs against hand-written tasks', 'Gates: checks that run today in the bench, inside the locked room', 'A command that hands one small job to a worker in a locked room and returns a list of what changed', 'Most work-contract design tickets resolved'],
+        plan: ['Not built: the single voice, the approval step, the shared memory', 'Not specified: the contract checker that would police orders (gates are separate and run)', 'Not set: the pass marks for that checker', 'Open: which of two design generations governs']
+      },
+      c: {
+        today: ['One long design conversation', 'A partly drafted multi-volume plan, only some of its first volume written', 'Its author later called the draft thin'],
+        plan: ['No software for the organisation-wide engine', 'Graduated trust for every kind of worker: a hope', 'Measured business value and self-improvement: a hope', 'Every claim here is aspirational']
+      }
+    };
+    var cardEl = $('#ch07-card');
+    var bricks = $$('.brick');
+    function li(arr) { return '<ul>' + arr.map(function (t) { return '<li>' + t + '</li>'; }).join('') + '</ul>'; }
+    function pick(k) {
+      var L = layers[k];
+      if (!L) return;
+      cardEl.innerHTML = '<div><h4>What exists today</h4>' + li(L.today) + '</div><div><h4>What it does not do or promise</h4>' + li(L.plan) + '</div>';
+      bricks.forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-l') === k ? 'true' : 'false'); });
+    }
+    bricks.forEach(function (b) {
+      var k = b.getAttribute('data-l');
+      b.addEventListener('click', function () { pick(k); });
+      b.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(k); } });
+    });
+    pick('a');
+  } catch (e) { }
+
+  /* ---------- 3. switch off the AI ---------- */
+  try {
+    var plug = $('#ch07-plug'), wrk = $('#ch07-wrk'), pm = $('#ch07-plugmsg');
+    plug.addEventListener('click', function () {
+      var off = plug.getAttribute('aria-pressed') !== 'true';
+      plug.setAttribute('aria-pressed', off ? 'true' : 'false');
+      wrk.setAttribute('class', off ? 'wrk off' : 'wrk');
+      plug.textContent = off ? 'Switch every AI provider back on' : 'Switch off every AI provider';
+      pm.textContent = off ? 'Workers are grey and the work waits. Intake, rules, approvals and record keep running.' : 'All stations running.';
+    });
+  } catch (e) { }
+
+  /* ---------- 4. journey ribbon ---------- */
+  try {
+    var titles = ['Make It Nice for Friday', 'Buy the Bigger Hammer', 'Who Says It Is Done?', 'Renovate the Whole House', 'The Problem Day', 'Cheap Hands, Scarce Brains, One Owner', 'The Reveal: Meet the Factory', 'Anatomy of a Work Contract', 'Proving Done: One Meaning Per Word', 'Where Work Sits, and Why Effort Is Not Progress', 'Everything Is Priority One', 'The Delegation Line', 'Formulate Before You Solve', 'The Lab: How the Project Distrusts Itself', 'Many Hands, One Truth', 'The Long Horizon and the Philosophy Underneath', 'The Honest Ledger', 'Glossary, and Check Your Understanding'];
+    var g = $('#ch07-stations'), sm = $('#ch07-stmsg');
+    function pickSt(i) {
+      $$('.station').forEach(function (s, j) { s.classList.toggle('sel', j === i); s.setAttribute('aria-pressed', j === i ? 'true' : 'false'); });
+      sm.textContent = 'Chapter ' + (i + 1) + ': ' + titles[i] + (i === 6 ? ' (you are here)' : i < 6 ? ' (behind you)' : ' (ahead)');
+    }
+    titles.forEach(function (t, i) {
+      var row = i < 9 ? 0 : 1, col = i % 9;
+      var cx = 44 + col * 79, cy = 44 + row * 80;
+      var s = document.createElementNS(NS, 'g');
+      s.setAttribute('class', 'station' + (i < 6 ? ' past' : i === 6 ? ' here' : ''));
+      s.setAttribute('tabindex', '0'); s.setAttribute('role', 'button'); s.setAttribute('aria-pressed', 'false');
+      s.setAttribute('aria-label', 'Chapter ' + (i + 1) + ': ' + t);
+      var c = document.createElementNS(NS, 'circle');
+      c.setAttribute('cx', cx); c.setAttribute('cy', cy); c.setAttribute('r', 24);
+      var tx = document.createElementNS(NS, 'text');
+      tx.setAttribute('x', cx); tx.setAttribute('y', cy + 7); tx.setAttribute('text-anchor', 'middle');
+      tx.textContent = String(i + 1);
+      s.appendChild(c); s.appendChild(tx);
+      s.addEventListener('click', function () { pickSt(i); });
+      s.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pickSt(i); } });
+      g.appendChild(s);
+    });
+  } catch (e) { }
+}());
+</script>

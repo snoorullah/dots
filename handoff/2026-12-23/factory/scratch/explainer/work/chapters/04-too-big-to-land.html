@@ -1,0 +1,383 @@
+<section class="chapter" id="ch-04" data-title="Renovate the Whole House">
+
+<p>You hand one helper two jobs on the same morning, with the same budget. The first says "replace the guest basin tap". The second says "fix the whole bathroom, notes below". The first lands for a fraction of a cent. The second burns its whole budget reading and thinking, and the bathroom looks exactly as it did.</p>
+
+<p>The helper is no different in the second case. In one day of failed runs, the size of the order predicted failure better than anything else. This chapter is about what "big" means, and how to turn a mood into a rule.</p>
+
+<h2>1. The same helper, two orders</h2>
+
+<p>Before the theory, look at the evidence. The project wrote up one day of failed handoffs. On that same day it also ran a small order as a separate contrast run, outside the failed set, on the same cheap worker. One order was small, one was large. Only the small one finished.</p>
+
+<figure class="figure">
+  <div class="ch04-pair" role="group" aria-label="Two orders given to the same worker on the same day">
+    <div class="ch04-card ch04-card-ok">
+      <span class="chip status-built">landed</span>
+      <h3>The small order</h3>
+      <p class="ch04-bath">Bathroom version: replace one tap.</p>
+      <ul>
+        <li>2 pieces of work</li>
+        <li>1 extra option</li>
+        <li>checks spread over 3 files</li>
+      </ul>
+      <p class="ch04-result">Passed on the first try, for under one cent.</p>
+    </div>
+    <div class="ch04-card ch04-card-bad">
+      <span class="chip status-open">failed</span>
+      <h3>The large order</h3>
+      <p class="ch04-bath">Bathroom version: fix the whole bathroom.</p>
+      <ul>
+        <li>10 pieces of work</li>
+        <li>1 extra command</li>
+        <li>checks spread over 3 files</li>
+      </ul>
+      <p class="ch04-result">Failed. Same worker, same day.</p>
+    </div>
+  </div>
+  <figcaption>A small order and a ten-part order, handed to the same cheap worker on the same day. The household wording is ours; the counts are from the record.</figcaption>
+</figure>
+
+<aside class="callout callout-open">
+  <strong>One day, one author.</strong> This is a strong signal, not a law. In that day of runs, size was the single strongest predictor of failure. But it is one day, written up by one person, and the failed orders had other flaws too. Seven orders, nine attempts, because one order was retried.
+</aside>
+
+<h2>2. Two kinds of size</h2>
+
+<p>Ask "how big is this job?" and most people picture the result: how many rooms get touched, how many files change, how many lines move. Call that <strong>output size</strong>.</p>
+
+<p>There is a second size, and it is easy to miss. It is how much the <em>order itself</em> weighs: how many separate behaviours it asks for, how many rules it imposes, how many exact values it spells out, how many terms it defines. The project calls the formal version <span class="key-term" data-term="specification-weight">specification weight</span>, and it counts those four things and adds them up. <span class="chip status-open">open</span> The four-way count is the current working definition. Whether it predicts failure is still to be tested.</p>
+
+<p>One failed order touched only two files, small by any output limit. But it carried about twenty-five rules, counted by hand by the analyst. It would have passed any limit on the result, and it still failed. A ceiling on output alone could never have caught it.</p>
+
+<p class="analogy"><span class="analogy-label">Like this</span> A one-line change to a cupboard door is small output. A seven-page brief on exactly how that door must swing, close, sound and age is heavy input. The helper has to hold all seven pages in its head while it works.</p>
+
+<h3>Count one order, line by line</h3>
+
+<p>Four words need a plain meaning before anything can be counted.</p>
+
+<ol>
+  <li>A <strong>behaviour</strong> is one thing the finished work must be able to do. "Show the name" is one. "Show a trend arrow" is another.</li>
+  <li>A <strong>rule</strong> is a condition or a limit on a behaviour. "Never show this when there is too little data" is a rule.</li>
+  <li>An <strong>exact value</strong> is a literal the worker must copy letter for letter or digit for digit. A label, a cut-off number, a text format.</li>
+  <li>A <strong>definition</strong> is a term the worker could not guess, spelled out. What exactly counts as "the score"?</li>
+</ol>
+
+<p>Below is a short, invented order for a school score card, written to be the same kind of thing as the failed one. Pick a kind to light it up. The tally in the margin is the weight.</p>
+
+<figure class="figure">
+  <div class="ch04-order" id="ch04-order">
+    <div class="ch04-filters" role="group" aria-label="Which kind to highlight">
+      <button type="button" data-show="all" aria-pressed="true">All kinds</button>
+      <button type="button" data-show="b" aria-pressed="false">Behaviours</button>
+      <button type="button" data-show="r" aria-pressed="false">Rules</button>
+      <button type="button" data-show="v" aria-pressed="false">Exact values</button>
+      <button type="button" data-show="d" aria-pressed="false">Definitions</button>
+    </div>
+    <ol class="ch04-lines">
+      <li data-k="b"><span class="ch04-tag">B</span><span class="ch04-txt">Show the student's name at the top of the card.</span></li>
+      <li data-k="b"><span class="ch04-tag">B</span><span class="ch04-txt">Show the score under the name.</span></li>
+      <li data-k="d"><span class="ch04-tag">D</span><span class="ch04-txt">"Score" means correct answers divided by questions asked, as a whole-number percentage, rounded half up.</span></li>
+      <li data-k="r"><span class="ch04-tag">R</span><span class="ch04-txt">If fewer than five questions were asked, show a dash instead of a score.</span></li>
+      <li data-k="v"><span class="ch04-tag">V</span><span class="ch04-txt">The dash is the exact text "n/a".</span></li>
+      <li data-k="b"><span class="ch04-tag">B</span><span class="ch04-txt">Colour the card by band.</span></li>
+      <li data-k="v"><span class="ch04-tag">V</span><span class="ch04-txt">90 and above is green, 60 to 89 is amber, below 60 is red.</span></li>
+      <li data-k="r"><span class="ch04-tag">R</span><span class="ch04-txt">A word label must always appear with the colour, never the colour alone.</span></li>
+      <li data-k="v"><span class="ch04-tag">V</span><span class="ch04-txt">The labels are exactly "Strong", "Steady" and "Needs help".</span></li>
+      <li data-k="b"><span class="ch04-tag">B</span><span class="ch04-txt">Show an arrow for the change since last week.</span></li>
+      <li data-k="d"><span class="ch04-tag">D</span><span class="ch04-txt">"Last week" means the seven full days that end yesterday.</span></li>
+      <li data-k="r"><span class="ch04-tag">R</span><span class="ch04-txt">With no data for last week, show no arrow.</span></li>
+      <li data-k="r"><span class="ch04-tag">R</span><span class="ch04-txt">Names longer than 24 characters are cut short with an ellipsis.</span></li>
+      <li data-k="b"><span class="ch04-tag">B</span><span class="ch04-txt">Offer a "copy summary" button.</span></li>
+      <li data-k="v"><span class="ch04-tag">V</span><span class="ch04-txt">The copied text has exactly the shape: name, colon, score and a percent sign, then the label in brackets.</span></li>
+    </ol>
+    <table class="ch04-tally" aria-label="Tally by kind">
+      <tr><th>Behaviours</th><th>Rules</th><th>Exact values</th><th>Definitions</th><th>Weight</th></tr>
+      <tr><td id="ch04-n-b">5</td><td id="ch04-n-r">4</td><td id="ch04-n-v">4</td><td id="ch04-n-d">2</td><td id="ch04-n-t"><strong>15</strong></td></tr>
+    </table>
+    <p class="ch04-chips">Output of this order: one file. Weight of this order: fifteen, and every line is something the worker can get wrong.</p>
+  </div>
+  <figcaption>An invented order, counted by hand the way the project's analyst counted the real ones. Tap a kind and the matching lines light up. Fifteen is a toy: the order that failed had about 25 rules and some 60 exact strings, across two files.</figcaption>
+</figure>
+
+<p>Look at what the tally cannot see. The output is one small file, so any ceiling on output would wave this order through. Yet nobody can say how much of the fifteen the worker will hold in its head and still get right. Nor is it clear whether ten a day is safe or fifteen is the cliff. That is the honest state of play.</p>
+
+<aside class="callout callout-open">
+  <strong>Numbers not set.</strong> There is a way to count the weight, but no limit on it has been chosen, and nobody has shown that the count predicts failure. It is also unresolved whether the limit should differ for a cheap helper and a strong one.
+</aside>
+
+<details class="deep-dive">
+  <summary>How the weight is counted, and what it costs</summary>
+  <p>The weight is countable today, because the vocabulary of an order is closed: a behaviour, an obligation clause, a group of literal values, a definition. Add them. Countable is not the same as validated: the unit definition is itself a hypothesis, and the planned experiment will test it. The expected cost is then that weight times a per-worker rate, learned from past runs. With no past runs, the rate defaults to one, and the estimate says so rather than pretending.</p>
+  <p>The record the project learned from is small: it cannot support extrapolating to the size of the failed orders. So the design treats "insufficient data" as a normal answer.</p>
+</details>
+
+<h2>3. Why helpers read more than they write</h2>
+
+<p>Back in the bathroom. "Fix the whole bathroom" points at nothing in particular. So the helper first has to find out what is there: open every cupboard, check every pipe, read the manual for each fitting.</p>
+
+<p>In the runs that went exploring, that is exactly what happened. With no <strong>pointer</strong> in the order (a pointer is the order naming the exact file and spot to look at), the amount of text the worker took in ran roughly seven to twelve times the amount it produced. Most of the budget went on finding things, not on changing them. The planned remedy is the same idea: have the order name where the worker may read.</p>
+
+<figure class="figure">
+  <svg viewBox="0 0 640 190" width="100%" role="img" preserveAspectRatio="xMidYMid meet" aria-labelledby="ch04-disc-t ch04-disc-d">
+    <title id="ch04-disc-t">Reading versus writing</title>
+    <desc id="ch04-disc-d">Two bars per case. Without pointers, the reading bar is seven to twelve times the writing bar. With a pointer, reading shrinks, drawn for shape only.</desc>
+    <text class="ch04-st" x="10" y="30">Written</text>
+    <rect class="ch04-fill-ok" x="110" y="14" width="40" height="24" rx="4"/>
+    <text class="ch04-st" x="10" y="80">Read</text>
+    <rect id="ch04-disc-read" class="ch04-fill-warn" x="110" y="64" width="400" height="24" rx="4"/>
+    <rect id="ch04-disc-range" class="ch04-range" x="390" y="58" width="200" height="36" rx="4"/>
+    <text class="ch04-st ch04-dim" x="390" y="108">7x</text>
+    <text class="ch04-st ch04-dim" x="570" y="108">12x</text>
+    <text id="ch04-disc-label" class="ch04-st ch04-dim" x="110" y="136">No pointers: reading about 7 to 12 times writing (range boxed)</text>
+    <text class="ch04-st ch04-dim" x="110" y="164">Writing bar is one unit wide in both cases.</text>
+  </svg>
+  <button type="button" id="ch04-disc-btn" class="ch04-btn" aria-pressed="false">Give the order a pointer to the exact spot</button>
+  <figcaption>The seven-to-twelve range comes from the runs that went exploring. The dashed bar with a pointer is only the shape of the idea; it has no scale and no figure is claimed.</figcaption>
+</figure>
+
+<h2>4. Thinking that never becomes work</h2>
+
+<p>Text is measured in small chunks called tokens, and each reply has a fixed ceiling on how many it may use. The worst case was quieter than a timeout. The worker spent nearly all of one reply on hidden reasoning, hit the ceiling and stopped. Nothing had been written.</p>
+
+<p>That happened in four of the nine attempts. The reasoning limit the run asked for was ignored by the service running the helper. No field in the order could have said "think less".</p>
+
+<figure class="figure">
+  <svg viewBox="0 0 640 150" width="100%" role="img" preserveAspectRatio="xMidYMid meet" aria-labelledby="ch04-burn-t ch04-burn-d">
+    <title id="ch04-burn-t">One capped reply, almost all thinking</title>
+    <desc id="ch04-burn-d">A long bar for one reply with a quarter-mark showing the reasoning limit that was asked for. The bar of hidden thinking runs past it and fills nearly all of the reply, leaving only a sliver at the end.</desc>
+    <rect class="ch04-track" x="20" y="40" width="600" height="36" rx="6"/>
+    <rect id="ch04-burn-think" class="ch04-fill-warn" x="20" y="40" width="596" height="36" rx="6"/>
+    <rect id="ch04-burn-out" class="ch04-fill-ok" x="616" y="40" width="4" height="36"/>
+    <line class="ch04-limit" x1="170" y1="30" x2="170" y2="86"/>
+    <text class="ch04-st ch04-dim" x="176" y="106">limit asked for: a quarter (ignored)</text>
+    <text class="ch04-st" x="20" y="24">Hidden thinking</text>
+    <text class="ch04-st" x="610" y="130" text-anchor="end">written output: nothing usable (sliver widened to be visible)</text>
+  </svg>
+  <button type="button" id="ch04-burn-btn" class="ch04-btn">Spend the reply</button>
+  <figcaption>One reply with a ceiling of 8192 tokens, all but a few of them hidden reasoning. It stopped because the reply hit its ceiling. Nothing was written.</figcaption>
+</figure>
+
+<aside class="callout callout-warn">
+  <strong>A trap.</strong> A big order does not fail by being refused. It fails by being quietly thought about until the budget is gone.
+</aside>
+
+<details class="deep-dive">
+  <summary>The shape of the other failures</summary>
+  <p>Among the nine attempts, other endings were a time limit running out on a local machine, a dollar cap, and two orders that were wrong in other ways: one asked the worker to write its own tests, and the final check ran those tests; the worker never wrote them, so the check had nothing to run. The other said a thing already existed that lived only in the author's unsaved work. Size was not the only cause. It was the biggest one in this data.</p>
+  <p>The later chapter "The Problem Day" walks all of them side by side.</p>
+</details>
+
+<h2>5. The splitting rule</h2>
+
+<p>So when is an order "too big"? Work it out from what went wrong. A big order hides several outcomes under one title. The worker cannot tell which to finish, and a failure cannot be pinned to a part. So size the order by outcomes. Each outcome should be checkable without the others, or a failure stays unpinned. Each should also be worth keeping, or it is busywork. An order that splits into two such halves is really two orders. The project turns that into three questions, asked in turn.</p>
+
+<ol class="step-reveal">
+  <li class="step">Can the outcome be cut into two outcomes?</li>
+  <li class="step">Can each half be <strong>checked on its own</strong>, passing or failing without the other?</li>
+  <li class="step">Does each half <strong>carry its own value, or does a parent need it</strong>? An outcome nothing uses yet still counts if a larger job claims it.</li>
+</ol>
+
+<p>If all three answers are yes, it is two jobs, and the rule fails the order. This is the <span class="key-term" data-term="smallest-verifiable-outcome">smallest verifiable outcome</span> rule: one job is the smallest piece of work that gives one complete, checkable result worth keeping.</p>
+
+<p>Apply it to the large order from section 1. Ten pieces of work hide several outcomes, each checkable alone, so it is several jobs. Now judge these four. Answer before you reveal.</p>
+
+<div class="ch04-cases">
+  <div class="ch04-case" data-answer="one">
+    <p>"Replace the guest basin tap, and show it holds water when closed."</p>
+    <div class="ch04-btns"><button type="button" data-guess="one">One job</button><button type="button" data-guess="two">Two or more</button></div>
+    <p class="ch04-fb" hidden>One job. Replacing it and proving it are not separate prizes: a new tap nobody has checked carries no value yet.</p>
+  </div>
+  <div class="ch04-case" data-answer="two">
+    <p>"Replace the tap, and repaint the hallway."</p>
+    <div class="ch04-btns"><button type="button" data-guess="one">One job</button><button type="button" data-guess="two">Two or more</button></div>
+    <p class="ch04-fb" hidden>Two or more jobs. Each is checkable alone and each carries its own value. They only share a Friday.</p>
+  </div>
+  <div class="ch04-case" data-answer="one">
+    <p>"Fit the washer, then screw the tap on."</p>
+    <div class="ch04-btns"><button type="button" data-guess="one">One job</button><button type="button" data-guess="two">Two or more</button></div>
+    <p class="ch04-fb" hidden>One job. A washer can only be checked once the tap is on the basin, because a leak shows only then. The first half fails the "checked on its own" test.</p>
+  </div>
+  <div class="ch04-case" data-answer="two">
+    <p>"Fix the whole bathroom, notes below."</p>
+    <div class="ch04-btns"><button type="button" data-guess="one">One job</button><button type="button" data-guess="two">Two or more</button></div>
+    <p class="ch04-fb" hidden>Two or more jobs. It hides several outcomes under one title, and "notes below" adds loose rules that can contradict the title.</p>
+  </div>
+</div>
+
+<aside class="callout callout-key">
+  <strong>"Too big" stops being a mood.</strong> It becomes a check that can fail, with the same standing as any other check on the order. Chapter "Anatomy of a Work Contract" shows where the limits live inside it.
+</aside>
+
+<h2>6. The "how big" lamp</h2>
+
+<p>The honest part comes last. The rule is chosen. The two kinds of size are chosen. Both limits are decided to exist. The numbers they would compare against are not.</p>
+
+<figure class="figure">
+  <svg viewBox="0 0 640 130" width="100%" role="img" preserveAspectRatio="xMidYMid meet" aria-labelledby="ch04-lamp-t ch04-lamp-d">
+    <title id="ch04-lamp-t">The how-big lamp</title>
+    <desc id="ch04-lamp-d">A three-light lamp. The middle, amber light is on: the rule exists, the limit numbers are not set.</desc>
+    <rect class="ch04-track" x="40" y="14" width="120" height="104" rx="10"/>
+    <circle class="ch04-lamp-off" cx="100" cy="36" r="14"/>
+    <circle class="ch04-lamp-on" cx="100" cy="66" r="14"/>
+    <circle class="ch04-lamp-off" cx="100" cy="96" r="14"/>
+    <text class="ch04-st" x="200" y="46">Red: an order is over a set limit</text>
+    <text class="ch04-st ch04-bold" x="200" y="72">Amber: the rule exists, the numbers do not</text>
+    <text class="ch04-st" x="200" y="98">Green: the order is within set limits</text>
+  </svg>
+  <figcaption>The lamp sits at amber on purpose. Showing green with invented numbers would be worse than showing amber.</figcaption>
+</figure>
+
+<aside class="callout callout-open">
+  <span class="chip status-open">open</span>
+  <strong>Limits not chosen.</strong> The output ceiling, the weight ceiling and whether they differ for a cheap helper and a strong one are unsettled. Two local time limits hit work a cloud helper could do, which hints that the kind of helper may matter. The record cannot yet say.
+</aside>
+
+<p>Next, "The Problem Day" lays out all seven failed handoffs side by side. This chapter gave you one of the axes they fall along.</p>
+
+<p class="one-line"><strong>In one line.</strong> In one day of failed runs, size predicted failure better than anything else, so an order is one job only if its outcome cannot be split into two outcomes that can each be checked alone and are each worth having, or needed by a parent.</p>
+<p class="source-note">Sources: knowledge-taskspec-core.md, knowledge-taskspec-value.md, knowledge-delegation.md</p>
+
+</section>
+
+<style>
+#ch-04 .ch04-pair { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-3); }
+#ch-04 .ch04-card { background: var(--c-surface); border: 1px solid var(--c-border); border-radius: var(--r-md); padding: var(--sp-3); }
+#ch-04 .ch04-card-ok { border-color: var(--c-ok); }
+#ch-04 .ch04-card-bad { border-color: var(--c-warn); }
+#ch-04 .ch04-card h3 { margin: var(--sp-2) 0 var(--sp-1); }
+#ch-04 .ch04-card ul { margin: var(--sp-2) 0; padding-left: var(--sp-3); }
+#ch-04 .ch04-bath { color: var(--c-text-dim); font-size: var(--fs-sm); }
+#ch-04 .ch04-result { font-weight: 600; }
+#ch-04 .ch04-filters { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin-bottom: var(--sp-3); }
+#ch-04 .ch04-filters button[aria-pressed="true"] { border-color: var(--c-accent); background: var(--c-surface-2); }
+#ch-04 .ch04-lines { list-style: none; margin: 0; padding: 0; counter-reset: ln; }
+#ch-04 .ch04-lines li { display: grid; grid-template-columns: 2em 1fr; gap: var(--sp-2); align-items: start; padding: var(--sp-1) var(--sp-2); border-left: 3px solid var(--c-border); background: var(--c-surface); margin-bottom: 2px; transition: opacity 0.2s; }
+#ch-04 .ch04-lines li.ch04-faint { opacity: 0.25; }
+#ch-04 .ch04-tag { font-family: var(--font-mono); font-weight: 700; text-align: center; color: var(--c-accent); }
+#ch-04 .ch04-lines li[data-k="r"] { border-left-color: var(--c-warn); }
+#ch-04 .ch04-lines li[data-k="v"] { border-left-color: var(--c-ok); }
+#ch-04 .ch04-lines li[data-k="b"] { border-left-color: var(--c-accent); }
+#ch-04 .ch04-tally { width: 100%; margin-top: var(--sp-3); text-align: center; border-collapse: collapse; }
+#ch-04 .ch04-tally th, #ch-04 .ch04-tally td { border: 1px solid var(--c-border); padding: var(--sp-1) var(--sp-2); }
+#ch-04 .ch04-steppers { display: grid; gap: var(--sp-2); margin-bottom: var(--sp-3); }
+#ch-04 .ch04-step { display: grid; grid-template-columns: 1fr auto 2.5em auto; align-items: center; gap: var(--sp-2); }
+#ch-04 .ch04-step output { text-align: center; font-family: var(--font-mono); font-size: var(--fs-lg); }
+#ch-04 button { font: inherit; font-size: var(--fs-sm); color: var(--c-text); background: var(--c-surface-2); border: 1px solid var(--c-border); border-radius: var(--r-sm); padding: var(--sp-1) var(--sp-2); cursor: pointer; }
+#ch-04 button:hover, #ch-04 button:focus-visible { border-color: var(--c-accent); outline: none; }
+#ch-04 .ch04-minus, #ch-04 .ch04-plus { min-width: 2.2em; font-size: var(--fs-base); }
+#ch-04 .ch04-presets { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin-bottom: var(--sp-3); }
+#ch-04 .ch04-btn { margin-top: var(--sp-2); }
+#ch-04 .ch04-st { font-family: var(--font-sans); font-size: var(--fs-sm); fill: var(--c-text); }
+#ch-04 .ch04-dim { fill: var(--c-text-dim); }
+#ch-04 .ch04-bold { font-weight: 700; }
+#ch-04 .ch04-track { fill: var(--c-surface-2); stroke: var(--c-border); }
+#ch-04 .ch04-fill { fill: var(--c-accent); transition: width 0.25s; }
+#ch-04 .ch04-fill.ch04-over { fill: var(--c-warn); }
+#ch-04 .ch04-fill-ok { fill: var(--c-ok); }
+#ch-04 .ch04-fill-warn { fill: var(--c-warn); }
+#ch-04 .ch04-range { fill: none; stroke: var(--c-text-dim); stroke-dasharray: 4 3; }
+#ch-04 .ch04-limit { stroke: var(--c-text); stroke-width: 2; stroke-dasharray: 5 4; }
+#ch-04 .ch04-lamp-off { fill: var(--c-surface); stroke: var(--c-border); }
+#ch-04 .ch04-lamp-on { fill: var(--c-warn); stroke: var(--c-warn); fill-opacity: 0.65; }
+#ch-04 .ch04-verdict { font-weight: 600; margin-top: var(--sp-2); }
+#ch-04 .ch04-case { background: var(--c-surface); border: 1px solid var(--c-border); border-radius: var(--r-md); padding: var(--sp-3); margin-bottom: var(--sp-2); }
+#ch-04 .ch04-btns { display: flex; gap: var(--sp-2); }
+#ch-04 .ch04-btns button[data-state="right"] { border-color: var(--c-ok); background: var(--c-ok-soft); }
+#ch-04 .ch04-btns button[data-state="wrong"] { border-color: var(--c-warn); background: var(--c-warn-soft); }
+#ch-04 .ch04-schem { fill: none; stroke: var(--c-warn); stroke-dasharray: 5 4; stroke-width: 2; }
+#ch-04 .ch04-chips { font-size: var(--fs-sm); color: var(--c-text-dim); margin-top: var(--sp-2); }
+#ch-04 .ch04-fb { margin-top: var(--sp-2); }
+@media (max-width: 700px) {
+  #ch-04 .ch04-pair { grid-template-columns: 1fr; }
+}
+</style>
+
+<script>
+(function () {
+  var root = document.getElementById('ch-04');
+  if (!root) return;
+  if (root.getAttribute('data-ch04-init')) return;
+  root.setAttribute('data-ch04-init', '1');
+  var reduced = false;
+  try { reduced = (typeof FX !== 'undefined') && FX.reducedMotion(); } catch (e) {}
+
+  /* annotated order */
+  try {
+    var ord = root.querySelector('#ch04-order');
+    var lines = ord.querySelectorAll('.ch04-lines li');
+    var cnt = { b: 0, r: 0, v: 0, d: 0 };
+    lines.forEach(function (li) { var k = li.getAttribute('data-k'); if (cnt[k] !== undefined) cnt[k]++; });
+    ['b', 'r', 'v', 'd'].forEach(function (k) { var o = root.querySelector('#ch04-n-' + k); if (o) o.textContent = String(cnt[k]); });
+    var tot = root.querySelector('#ch04-n-t');
+    if (tot) tot.textContent = String(cnt.b + cnt.r + cnt.v + cnt.d);
+    var fbtns = ord.querySelectorAll('[data-show]');
+    fbtns.forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var want = btn.getAttribute('data-show');
+        fbtns.forEach(function (x) { x.setAttribute('aria-pressed', x === btn ? 'true' : 'false'); });
+        lines.forEach(function (li) {
+          var on = want === 'all' || li.getAttribute('data-k') === want;
+          li.className = on ? '' : 'ch04-faint';
+        });
+      });
+    });
+  } catch (e) {}
+
+  /* discovery toggle */
+  try {
+    var dBtn = root.querySelector('#ch04-disc-btn');
+    var dRead = root.querySelector('#ch04-disc-read');
+    var dRange = root.querySelector('#ch04-disc-range');
+    var dLab = root.querySelector('#ch04-disc-label');
+    var pointed = false;
+    dBtn.addEventListener('click', function () {
+      pointed = !pointed;
+      dBtn.setAttribute('aria-pressed', pointed ? 'true' : 'false');
+      dRead.setAttribute('width', pointed ? '120' : '400');
+      dRead.setAttribute('class', pointed ? 'ch04-schem' : 'ch04-fill-warn');
+      dRange.setAttribute('width', pointed ? '0' : '80');
+      dLab.textContent = pointed
+        ? 'With a pointer: far less to find (dashed: shape only, no scale or figure claimed)'
+        : 'No pointers: reading about 7 to 12 times writing (range boxed)';
+      dBtn.textContent = pointed ? 'Take the pointer away' : 'Give the order a pointer to the exact spot';
+    });
+  } catch (e) {}
+
+  /* reasoning burn */
+  try {
+    var bBtn = root.querySelector('#ch04-burn-btn');
+    var bThink = root.querySelector('#ch04-burn-think');
+    var timer = null;
+    var stop = function () { if (timer) { clearInterval(timer); timer = null; } };
+    bBtn.addEventListener('click', function () {
+      stop();
+      if (reduced) { bThink.setAttribute('width', '596'); return; }
+      var w = 0;
+      bThink.setAttribute('width', '0');
+      timer = setInterval(function () {
+        w += 12;
+        if (w >= 596) { w = 596; stop(); }
+        bThink.setAttribute('width', String(w));
+      }, 30);
+    });
+    if (typeof FX !== 'undefined') FX.onLeave('ch-04', stop);
+  } catch (e) {}
+
+  /* splitting cases */
+  try {
+    root.querySelectorAll('.ch04-case').forEach(function (c) {
+      var ans = c.getAttribute('data-answer');
+      var fb = c.querySelector('.ch04-fb');
+      var fbText = fb.textContent;
+      c.querySelectorAll('button[data-guess]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          var ok = b.getAttribute('data-guess') === ans;
+          c.querySelectorAll('button').forEach(function (x) { x.removeAttribute('data-state'); });
+          b.setAttribute('data-state', ok ? 'right' : 'wrong');
+          fb.textContent = (ok ? 'Right. ' : 'Not quite. ') + fbText;
+          fb.hidden = false;
+        });
+      });
+    });
+  } catch (e) {}
+}());
+</script>

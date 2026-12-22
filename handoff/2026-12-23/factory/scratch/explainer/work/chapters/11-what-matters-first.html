@@ -1,0 +1,810 @@
+<section class="chapter" id="ch-11" data-title="Everything Is Priority One">
+
+<p>Write down six chores. Score each for importance and urgency, one to five, multiply, and sort. Sleep badly, score again, and a different list falls out.</p>
+
+<p>The chores did not change. You did. Every chore here has a fact you could point at, or none. We explain that next. Set your scores, then drag the mood slider.</p>
+
+<aside class="callout callout-key">
+  <p><strong>Two ideas hold whatever numbers get chosen.</strong> First, a claim of importance must cite a fact you can point at: a bill, an incident, a date someone else set. Second, risk buys more effort, never a better place in line. The rest of the chapter is machinery for keeping those two promises.</p>
+</aside>
+
+<figure class="figure ch11-widget" id="ch11-mood">
+  <div class="ch11-controls">
+    <div class="ch11-modes" role="group" aria-label="How to order the chores">
+      <button type="button" class="ch11-btn" data-mode="feel" aria-pressed="true">Score by feeling</button>
+      <button type="button" class="ch11-btn" data-mode="cite" aria-pressed="false">Cite a fact</button>
+    </div>
+    <label class="ch11-mood">Round two mood
+      <input type="range" id="ch11-mood-slider" min="0" max="100" value="70" aria-label="Mood for round two, calm to frazzled">
+      <span class="ch11-dim">calm &larr; &rarr; frazzled</span>
+    </label>
+  </div>
+  <div class="ch11-rows" id="ch11-mood-rows"></div>
+  <div class="ch11-slope ch11-slope-hd" aria-hidden="true"><h4 class="ch11-h">Round one</h4><span></span><h4 class="ch11-h">Round two</h4></div>
+  <div class="ch11-slope">
+    <ol class="l" id="ch11-left"></ol>
+    <div class="ch11-slope-mid" id="ch11-slope-mid">
+      <svg id="ch11-slope-svg" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet" role="img" aria-labelledby="ch11-slope-t ch11-slope-d">
+        <title id="ch11-slope-t">Order of six chores, round one against round two</title>
+        <desc id="ch11-slope-d">Each line joins a chore's place in round one to its place in round two. Slanted lines mean the order moved.</desc>
+        <g id="ch11-slope-lines"></g>
+      </svg>
+    </div>
+    <ol class="r" id="ch11-right"></ol>
+  </div>
+  <p class="ch11-readout" id="ch11-mood-out" role="status"></p>
+  <div id="ch11-shelf" class="ch11-shelf" hidden></div>
+  <figcaption>Left: your own scores. Right: the same scores nudged by mood. The nudge is simulated, a fixed shake, not data. In "cite a fact" mode the order reads only each chore's ground, at illustrative levels, so mood cannot move it. Chores with nothing to cite wait on a shelf.</figcaption>
+</figure>
+
+<p>Switch to <em>cite a fact</em>. The order stops moving because nothing in it reads your mood. Chores with nothing to cite sit on an unscored shelf, not in a fair-looking middle.</p>
+
+<hr>
+
+<h3>Multiplying ratings hides what you multiplied</h3>
+
+<p>A one-to-ten rating is a label with an order. Ten is not ten times as much as one. Multiply labels anyway and very different things collide on the same number.</p>
+
+<figure class="figure ch11-widget" id="ch11-trap">
+  <div class="ch11-cards">
+    <div class="ch11-card" data-card="A"><h4 class="ch11-h">Problem A</h4></div>
+    <div class="ch11-card" data-card="B"><h4 class="ch11-h">Problem B</h4></div>
+  </div>
+  <button type="button" class="ch11-btn" id="ch11-trap-toggle" aria-pressed="false">Replace the product with a declared table</button>
+  <table class="ch11-mini" id="ch11-trap-table">
+    <caption>A made-up table, not the factory's: severity band down, how hard to spot across.</caption>
+    <thead><tr><th scope="col">Severity</th><th scope="col">Easy to spot</th><th scope="col">Hard to spot</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">High (7+)</th><td data-k="H-good">Fix this cycle</td><td data-k="H-poor">Stop and fix now</td></tr>
+      <tr><th scope="row">Middle (4-6)</th><td data-k="M-good">Watch</td><td data-k="M-poor">Fix this cycle</td></tr>
+      <tr><th scope="row">Low (1-3)</th><td data-k="L-good">Leave alone</td><td data-k="L-poor">Watch</td></tr>
+    </tbody>
+  </table>
+  <p class="ch11-readout" id="ch11-trap-out" role="status"></p>
+  <figcaption>Problem A is severe but easy to catch. Problem B is mild but invisible. The product calls them equal. The table keeps them apart. It ignores "How often" on purpose; only the product uses it.</figcaption>
+</figure>
+
+<p>A classic failure-analysis method multiplies three such ratings into one risk number. Two different problems can both score 120, and the number cannot say which to act on. Later versions swapped it for a lookup table. The factory does the same: no arithmetic on ratings.</p>
+
+<aside class="callout callout-open">
+  <p><strong>Contested.</strong> The design's own research admits critics find this ban too rigid. It rests on practical harm, not a theorem.</p>
+</aside>
+
+<hr>
+
+<h3>Worth has to cite something you can look at</h3>
+
+<p>The factory scores <em>worth</em> (it calls it <span class="key-term" data-term="impact">impact</span>) only from something observable. There are six places a worth can come from: recurring spend, time recovered, exposure, a past incident, an outside expiry date, and work it unblocks.</p>
+
+<details class="deep-dive">
+  <summary>Reference: the six grounds and where each number lives</summary>
+  <table class="ch11-tbl">
+  <caption>The six grounds a worth may cite.</caption>
+  <thead><tr><th scope="col">Ground</th><th scope="col">Points at</th><th scope="col">The number lives in</th></tr></thead>
+  <tbody>
+    <tr><td>Recurring spend</td><td>money leaving on a schedule</td><td>invoices, contract lines</td></tr>
+    <tr><td>Time recovered</td><td>times it happens, minutes saved</td><td>scheduler and build logs, one timed run</td></tr>
+    <tr><td>Exposure</td><td>how many things stop if it fails</td><td>the inventory and the dependency graph</td></tr>
+    <tr><td>Incident</td><td>something that already went wrong</td><td>the incident log</td></tr>
+    <tr><td>Outside expiry</td><td>a date someone else set</td><td>the linked document</td></tr>
+    <tr><td>Derived unblocking</td><td>waiting work held up</td><td>computed from the graph, never typed</td></tr>
+  </tbody>
+</table>
+</details>
+
+<p>The worth is the <strong>highest</strong> ground you can cite, never a sum.</p>
+
+<figure class="figure ch11-widget" id="ch11-ground">
+  <fieldset class="ch11-fs"><legend>Tick the facts you can cite for one chore</legend>
+    <div class="ch11-checks" id="ch11-ground-checks"></div>
+  </fieldset>
+  <p class="ch11-readout" id="ch11-ground-out" role="status"></p>
+  <figcaption>Illustrative levels; the real thresholds are not set. A sum runs off the scale.</figcaption>
+</figure>
+
+<p>There are four worth levels. Every score records the metric, the citation, who rated it and when. Miss one and the score is rejected.</p>
+
+<p>No citation means one of two things. With nothing to cite and no declaration, a chore is <em>unscored</em> and listed apart. If declared ungrounded, it gets a fixed <span class="key-term" data-term="appetite">appetite</span>: ship inside a set amount of effort or drop it, like a hobby budget. Declared-ungrounded chores, and children their parent does not need, sit at the floor, level one. The share of ungrounded effort is reported, as a warning light.</p>
+
+<h4>Who may write the worth</h4>
+
+<figure class="figure">
+  <svg viewBox="0 0 280 260" width="100%" role="img" aria-labelledby="ch11-flow-t ch11-flow-d" preserveAspectRatio="xMidYMid meet" style="max-width:24rem">
+    <title id="ch11-flow-t">Fetch, cite, look up</title>
+    <desc id="ch11-flow-d">Three boxes top to bottom. An assistant may do the first. A recorded citation is the second. A person's threshold table does the third.</desc>
+    <defs><marker id="ch11-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="currentColor"/></marker></defs>
+    <g class="ch11-fbox"><rect x="5" y="5" width="270" height="62" rx="8"/><text x="16" y="32">1. Fetch the evidence</text><text class="ch11-ftag ch11-ok" x="16" y="54">an assistant may</text></g>
+    <g class="ch11-fbox"><rect x="5" y="99" width="270" height="62" rx="8"/><text x="16" y="126">2. Cite it, with rater and date</text><text class="ch11-ftag" x="16" y="148">a record</text></g>
+    <g class="ch11-fbox ch11-fbox-key"><rect x="5" y="193" width="270" height="62" rx="8"/><text x="16" y="220">3. Look the level up in the table</text><text class="ch11-ftag ch11-no" x="16" y="242">never the assistant</text></g>
+    <path d="M140 67 V97" stroke="currentColor" stroke-width="2" marker-end="url(#ch11-arr)" fill="none"/>
+    <path d="M140 161 V191" stroke="currentColor" stroke-width="2" marker-end="url(#ch11-arr)" fill="none"/>
+  </svg>
+  <figcaption>An assistant can do the legwork of step one. The level comes from a table a person owns.</figcaption>
+</figure>
+
+<p>An assistant may fetch evidence, never author the worth. Otherwise a machine's hunch would look exactly like a measurement.</p>
+
+<hr>
+
+<h3>Worth flows down only as a ceiling</h3>
+
+<p>Goals have children. If every child inherited its parent's worth, everything under an important goal would be important, and the score would sort nothing. So worth flows down only as a <span class="key-term" data-term="ceiling">ceiling</span>, and only to children the parent truly needs.</p>
+
+<figure class="figure ch11-widget" id="ch11-cascade">
+  <label class="ch11-mood">Weight of the root goal, "the home is ready for guests on Friday"
+    <input type="range" id="ch11-root" min="2" max="4" step="1" value="4" aria-label="Root goal weight, two to four">
+    <output id="ch11-root-out"></output>
+  </label>
+  <div id="ch11-kids" class="ch11-kids"></div>
+  <figcaption>Lower the root and every needed child's ceiling drops with it. A child that is not needed falls to the floor, unless it cites its own fact, such as a bill; that is not clamped. An authored level above the ceiling is refused, naming the parent.</figcaption>
+</figure>
+
+<p>"Needed" has a test: the parent's checks cannot pass without the child's output. The tap is needed; the hallway repaint is not.</p>
+
+<p class="analogy"><span class="analogy-label">Like this</span> A headline sets the biggest a story can be. A footnote does not reach the front page by sharing a newspaper.</p>
+
+<hr>
+
+<h3>Danger is looked up, stays local, and never raises rank</h3>
+
+<p>Worth asks what you gain. <span class="key-term" data-term="risk">Danger</span> (the factory's own word is risk) asks how bad it is if this change goes wrong. Nobody types it. It is a lookup over two things you can observe: how reversible the change is, and how far it reaches.</p>
+
+<figure class="figure ch11-widget" id="ch11-danger">
+  <table class="ch11-grid" id="ch11-danger-grid">
+    <caption>Danger by reversibility (rows) and reach (columns). Select a cell.</caption>
+    <thead><tr><th scope="col"></th><th scope="col">Contained</th><th scope="col">Local</th><th scope="col">Wide</th></tr></thead>
+    <tbody></tbody>
+  </table>
+  <p class="ch11-readout" id="ch11-danger-out" role="status"></p>
+  <figcaption>A tested restore caps even a wide reach one notch down, at medium. The allowance is measured in tokens.</figcaption>
+</figure>
+
+<p>Danger buys two things only: a bigger allowance of effort, and a hard cap of two high-danger jobs in flight at once. It does not buy rank, and it does not travel up or down the tree. A dangerous job can sit in a safe project and the reverse.</p>
+
+<p class="analogy"><span class="analogy-label">Like this</span> The surgeon is not first in the queue because the operation is risky. The risk earns more time and resources, not a better place in line.</p>
+
+<details class="deep-dive">
+  <summary>How danger turns into an allowance</summary>
+  <p>The allowance is a class (small, medium, large, extra large) looked up from worth, danger and deadline class. All 36 cells are declared. A rule like "high danger moves it up one class" would be arithmetic on ordered labels, so it is forbidden.</p>
+  <p>Classes are multiples of a reference estimate drawn from similar past runs: 1, 1.5, 2.5 and 4 times. With no estimate, each class maps to a fixed ceiling in tokens instead, and the output says which path it took. Price never enters the table, only effort. The allowance reads the chore's own worth, not what it inherited upward, so one wrong blocking link cannot draw a huge budget. Ungrounded work skips the table and takes its fixed appetite.</p>
+</details>
+
+<hr>
+
+<h3>Order is a tier, then plain sort keys</h3>
+
+<p>The <span class="key-term" data-term="tier">tier</span> comes from a table: worth down the side, deadline across. Four worth levels against three deadline classes gives five tiers. P0 is the emergency tier, P4 the least urgent.</p>
+
+<figure class="figure ch11-widget" id="ch11-board">
+  <div class="ch11-tray" id="ch11-tray" role="group" aria-label="Chores not placed yet"></div>
+  <div class="ch11-board" id="ch11-boardgrid"></div>
+  <button type="button" class="ch11-btn" id="ch11-tie" aria-pressed="false">Tie the freezer with the pipe</button>
+  <p class="ch11-readout" id="ch11-board-msg" role="status">Select a chore, then press a cell's Place button. Or drag it.</p>
+  <ol class="ch11-queue" id="ch11-queue" aria-label="Queue order"></ol>
+  <figcaption>The emergency tier has three seats. A fourth is refused, not warned about. Floor-level chores here are declared ungrounded; one with nothing to cite and no declaration would stay on the tray, unscored. The shelf-mover blocks the tap, so it takes the tap's place in line while keeping its own low worth.</figcaption>
+</figure>
+
+<p>Inside a tier the order is plain: earliest deadline first, then the chore that unblocks the most, then the smallest, then a stable identifier. When two chores tie on everything real, the list says so and marks the last step as a tiebreak by identifier. Press the button above to force one.</p>
+
+<p>A small chore blocking an important one is ordered as important, which fixes the classic inversion where the urgent job waits behind a trivial one it needs. The list prints the reason. Order is inherited; worth is not.</p>
+
+<aside class="callout callout-open">
+  <p><strong>A weak key.</strong> "Smallest first" assumes small means fast. The design's own research found that link weak, so it is placed last and flagged.</p>
+</aside>
+
+<hr>
+
+<h3>Obligations get their own lane</h3>
+
+<p>A permit is not more important than dinner. It is <em>non-negotiable</em>, a different property. Fold it into the tiers and it either crowds the emergency lane or becomes something a formula can trade away.</p>
+
+<p>So work owed to an outside party sits in an <span class="key-term" data-term="obligation lane">obligation lane</span>: its own queue, drained ahead of everything that is not an obligation, even emergencies, and ordered inside by its own tier. It is never clamped by a ceiling, never dropped by the appetite rule, and uses no emergency seat.</p>
+
+<figure class="figure ch11-widget" id="ch11-lanes">
+  <div class="ch11-btnrow">
+    <button type="button" class="ch11-btn" data-act="exp">Send an emergency</button>
+    <button type="button" class="ch11-btn" data-act="obl">Add an obligation</button>
+    <button type="button" class="ch11-btn" data-act="hi">Start a high-danger job</button>
+    <button type="button" class="ch11-btn" data-act="norm">Add ordinary work</button>
+    <button type="button" class="ch11-btn" data-act="close">Close one in every lane</button>
+  </div>
+  <div class="ch11-lane"><span class="ch11-lane-l">1st: Obligation lane, counted, not capped</span><svg viewBox="0 0 240 30" role="img" aria-label="Obligation items, unlimited" preserveAspectRatio="xMinYMid meet" id="ch11-svg-obl"></svg><span class="ch11-count" id="ch11-n-obl"></span><span class="ch11-dim" id="ch11-more-obl"></span></div>
+  <div class="ch11-lane"><span class="ch11-lane-l">2nd: Emergency lane, 3 seats</span><svg viewBox="0 0 120 30" role="img" aria-label="Three emergency seats" preserveAspectRatio="xMinYMid meet" id="ch11-svg-exp"></svg><span class="ch11-count" id="ch11-n-exp"></span></div>
+  <div class="ch11-lane"><span class="ch11-lane-l">High-danger in flight, 2 seats</span><svg viewBox="0 0 120 30" role="img" aria-label="Two high-danger seats" preserveAspectRatio="xMinYMid meet" id="ch11-svg-hi"></svg><span class="ch11-count" id="ch11-n-hi"></span></div>
+  <div class="ch11-lane"><span class="ch11-lane-l">Last: ordinary road</span><span class="ch11-count" id="ch11-n-norm"></span></div>
+  <p class="ch11-readout" id="ch11-lane-msg" role="status">Press a button.</p>
+  <figcaption>Drain order runs top to bottom. Seats limit emergencies and dangerous work. Obligations never take a seat, so their counter keeps climbing, visibly.</figcaption>
+</figure>
+
+<aside class="callout callout-open">
+  <p><strong>An honest gap.</strong> The obligation lane is reported but not capped, so its load could grow without bound. The design names this and leaves it open. A related risk is starvation: low tiers can wait forever, and a deadline class is the only way a low-tier chore gets promoted. The design counters it by reporting the age of the oldest waiting item.</p>
+</aside>
+
+<hr>
+
+<h3>Refusals, lapsing overrides, and the honest part</h3>
+
+<p>When the function cannot answer, it refuses rather than guessing a default. A guessed middle value is a lie about what is unknown. A fourth emergency, a score with no rater or date, an authored level above the ceiling and a loop in the blocking links are all refused.</p>
+
+
+
+<p>The owner may override a tier, never by editing worth or danger. An override carries a reason and a date, and the computed tier stays visible beside it. It lapses after 30 days onto a review list. Nothing reverts silently.</p>
+
+<p>All the judgement that cannot be computed is fenced into three small places: a coarse weight per root goal, a few named constants, and the threshold table. None grows with the number of chores.</p>
+
+
+
+<aside class="callout callout-key">
+  <p><strong>What you can rely on now.</strong> The rules are fixed: cite a fact, danger sets effort not rank, obligations get their own lane, and gaps are refused rather than guessed. Those need no tuned numbers to be true.</p>
+</aside>
+
+<aside class="callout callout-open">
+  <p><strong>What waits for the owner.</strong> The cutoffs that turn a metric into a worth level are not chosen yet, so real chores cannot be scored. The scheme is a hypothesis: no controlled study shows any prioritisation method improves outcomes, so tier, allowance and result are logged to test it. See <em>The Honest Ledger</em>.</p>
+</aside>
+
+<p><span class="chip status-decided">decided, not built</span> The scheme is settled on paper. For blocking links, see <em>Where Work Sits, and Why Effort Is Not Progress</em>. For what the allowance buys, see <em>The Delegation Line</em>.</p>
+
+<details class="deep-dive">
+  <summary>The refusals in full</summary>
+  <table class="ch11-tbl">
+  <caption>What the function does instead of filling a gap.</caption>
+  <thead><tr><th scope="col">Situation</th><th scope="col">Result</th></tr></thead>
+  <tbody>
+    <tr><td>Nothing to cite for worth</td><td>unscored, listed apart, never a middle value</td></tr>
+    <tr><td>Danger inputs missing</td><td>no allowance; danger cannot be borrowed from a parent</td></tr>
+    <tr><td>Score without a rater and date</td><td>rejected</td></tr>
+    <tr><td>Authored level above the ceiling</td><td>refused, names the parent</td></tr>
+    <tr><td>A loop in the blocking links</td><td>fails validation</td></tr>
+    <tr><td>A fourth emergency</td><td>refused until one closes</td></tr>
+  </tbody>
+</table>
+</details>
+
+<details class="deep-dive">
+  <summary>The threshold table, every cell unset</summary>
+  <table class="ch11-tbl ch11-thr">
+  <caption>The threshold table: what metric value earns which worth level.</caption>
+  <thead><tr><th scope="col">Ground</th><th scope="col">Level 2</th><th scope="col">Level 3</th><th scope="col">Level 4</th></tr></thead>
+  <tbody>
+    <tr><td>Recurring spend</td><td><span class="chip status-open">not set</span></td><td><span class="chip status-open">not set</span></td><td><span class="chip status-open">not set</span></td></tr>
+    <tr><td>Time recovered</td><td><span class="chip status-open">not set</span></td><td><span class="chip status-open">not set</span></td><td><span class="chip status-open">not set</span></td></tr>
+    <tr><td>Exposure</td><td><span class="chip status-open">not set</span></td><td><span class="chip status-open">not set</span></td><td><span class="chip status-open">not set</span></td></tr>
+    <tr><td>Incident</td><td><span class="chip status-open">not set</span></td><td><span class="chip status-open">not set</span></td><td><span class="chip status-open">not set</span></td></tr>
+    <tr><td>Outside expiry</td><td><span class="chip status-open">not set</span></td><td><span class="chip status-open">not set</span></td><td><span class="chip status-open">not set</span></td></tr>
+  </tbody>
+</table>
+</details>
+
+<details class="deep-dive">
+  <summary>Why a missing citation is not the same as low worth</summary>
+  <p>A tidy-up or a learning project may matter a great deal to you, yet nothing observable backs it. The design lets you say so openly. The work is ungrounded, takes a fixed appetite, and leaves that state the moment a real fact appears, such as a bill or an incident.</p>
+  <p>Much infrastructure turns out to ground after all: as exposure, past incidents or an expiry date, rather than as value gained.</p>
+</details>
+
+<details class="deep-dive">
+  <summary>Checks that watch the scheme itself</summary>
+  <p>Seven drift checks are proposed. The main one is a monthly blind test: rank ten random chores by hand, hide the computed order, and compare. If they disagree often, the threshold table is reviewed. Override count per quarter is another. None of these has run yet.</p>
+</details>
+
+<p class="one-line"><strong>In one line.</strong> Worth must cite a fact, danger is looked up and buys effort but never rank, order comes from a table, and an obligation gets its own lane, so no formula can trade it away.</p>
+<p class="source-note">Sources: knowledge-taskspec-value.md, knowledge-taskspec-core.md</p>
+
+</section>
+
+<style>
+#ch-11 .ch11-widget { border: 1px solid var(--c-border); background: var(--c-surface); border-radius: var(--r-md); padding: var(--sp-3); margin: var(--sp-3) 0; }
+#ch-11 .ch11-h { margin: 0 0 var(--sp-1); font-size: var(--fs-sm); color: var(--c-text-dim); font-weight: 600; }
+#ch-11 .ch11-dim { color: var(--c-text-dim); font-size: var(--fs-xs); }
+#ch-11 .ch11-controls { display: flex; flex-wrap: wrap; gap: var(--sp-3); align-items: center; margin-bottom: var(--sp-2); }
+#ch-11 .ch11-modes, #ch-11 .ch11-btnrow { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+#ch-11 .ch11-btn { font: inherit; font-size: var(--fs-sm); padding: var(--sp-1) var(--sp-2); border: 1px solid var(--c-border); border-radius: var(--r-sm); background: var(--c-surface-2); color: var(--c-text); cursor: pointer; }
+#ch-11 .ch11-btn[aria-pressed="true"] { background: var(--c-accent-soft); border-color: var(--c-accent); }
+#ch-11 .ch11-btn:focus-visible, #ch-11 .ch11-cell:focus-visible, #ch-11 .ch11-chip:focus-visible { outline: 2px solid var(--c-accent); outline-offset: 2px; }
+#ch-11 .ch11-mood { display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: center; font-size: var(--fs-sm); }
+#ch-11 .ch11-mood input[type=range] { min-width: 8rem; }
+#ch-11 .ch11-rows { display: grid; gap: var(--sp-1); margin-bottom: var(--sp-3); }
+#ch-11 .ch11-row { display: grid; grid-template-columns: minmax(0,1.6fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1.2fr); gap: var(--sp-2); align-items: center; font-size: var(--fs-sm); padding: var(--sp-1) 0; border-top: 1px solid var(--c-border); }
+#ch-11 .ch11-row label { display: flex; flex-direction: column; font-size: var(--fs-xs); color: var(--c-text-dim); }
+#ch-11 .ch11-row select { font: inherit; font-size: var(--fs-sm); background: var(--c-surface-2); color: var(--c-text); border: 1px solid var(--c-border); border-radius: var(--r-sm); padding: 2px var(--sp-1); }
+@media (max-width: 700px) { #ch-11 .ch11-row { grid-template-columns: 1fr 1fr; } }
+#ch-11 .ch11-slope { display: grid; grid-template-columns: minmax(0,1fr) 16% minmax(0,1fr); align-items: stretch; }
+#ch-11 .ch11-slope-hd .ch11-h { margin-bottom: var(--sp-1); }
+#ch-11 .ch11-slope-hd .ch11-h:first-child { text-align: right; }
+#ch-11 .ch11-slope-mid { position: relative; min-height: 0; }
+#ch-11 .ch11-slope-mid svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+#ch-11 .ch11-slope ol { list-style: none; margin: 0; padding: 0; }
+#ch-11 .ch11-slope li { height: 2.5rem; display: flex; align-items: center; gap: var(--sp-1); font-size: var(--fs-sm); line-height: 1.2; }
+#ch-11 .ch11-slope ol.l li { justify-content: flex-end; text-align: right; }
+#ch-11 .ch11-slope line { stroke-width: 3; vector-effect: non-scaling-stroke; stroke: var(--c-ok); }
+#ch-11 .ch11-slope line.moved { stroke: var(--c-warn); }
+#ch-11 .ch11-slope .sc { color: var(--c-text-dim); font-size: var(--fs-xs); }
+#ch-11 .ch11-readout { font-size: var(--fs-sm); margin: var(--sp-2) 0 0; }
+#ch-11 .ch11-shelf { margin-top: var(--sp-2); padding: var(--sp-2); border: 1px dashed var(--c-muted); border-radius: var(--r-sm); font-size: var(--fs-sm); }
+#ch-11 .ch11-shelf b { display: block; margin-bottom: var(--sp-1); }
+#ch-11 .ch11-pill { display: inline-block; padding: 0 var(--sp-2); margin: 2px; border-radius: var(--r-lg); background: var(--c-surface-2); border: 1px solid var(--c-border); }
+#ch-11 .ch11-cards { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-2); margin-bottom: var(--sp-2); }
+@media (max-width: 600px) { #ch-11 .ch11-cards { grid-template-columns: 1fr; } }
+#ch-11 .ch11-card { border: 1px solid var(--c-border); border-radius: var(--r-sm); padding: var(--sp-2); background: var(--c-surface-2); font-size: var(--fs-sm); }
+#ch-11 .ch11-card label { display: grid; grid-template-columns: 1fr auto; gap: var(--sp-1); align-items: center; }
+#ch-11 .ch11-card label span { grid-column: 1 / -1; font-size: var(--fs-xs); color: var(--c-text-dim); }
+#ch-11 .ch11-card input[type=range] { width: 100%; grid-column: 1; }
+#ch-11 .ch11-big { font-size: var(--fs-xl); font-weight: 700; margin-top: var(--sp-1); }
+#ch-11 .ch11-mini, #ch-11 .ch11-tbl, #ch-11 .ch11-grid { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); margin: var(--sp-2) 0; }
+#ch-11 .ch11-mini th, #ch-11 .ch11-mini td, #ch-11 .ch11-tbl th, #ch-11 .ch11-tbl td, #ch-11 .ch11-grid th, #ch-11 .ch11-grid td { border: 1px solid var(--c-border); padding: var(--sp-1) var(--sp-2); text-align: left; }
+#ch-11 .ch11-mini[hidden] { display: none; }
+#ch-11 .ch11-mini td.hitA, #ch-11 .ch11-mini td.hitB { background: var(--c-accent-soft); }
+#ch-11 .ch11-mini caption, #ch-11 .ch11-tbl caption, #ch-11 .ch11-grid caption { text-align: left; color: var(--c-text-dim); font-size: var(--fs-xs); padding-bottom: var(--sp-1); }
+#ch-11 .ch11-fs { border: 1px solid var(--c-border); border-radius: var(--r-sm); }
+#ch-11 .ch11-checks { display: grid; gap: var(--sp-1); font-size: var(--fs-sm); }
+#ch-11 .ch11-checks label { display: flex; gap: var(--sp-2); align-items: center; }
+#ch-11 .ch11-fbox rect { fill: var(--c-surface-2); stroke: var(--c-border); stroke-width: 1.5; }
+#ch-11 .ch11-fbox-key rect { stroke: var(--c-accent); fill: var(--c-accent-soft); }
+#ch-11 .ch11-fbox text, #ch-11 .ch11-ftag { font-size: var(--fs-sm); fill: var(--c-text); font-family: var(--font-sans); }
+#ch-11 .ch11-ftag { fill: var(--c-text-dim); }
+#ch-11 .ch11-ftag.ch11-ok { fill: var(--c-ok); }
+#ch-11 .ch11-ftag.ch11-no { fill: var(--c-warn); }
+#ch-11 svg { color: var(--c-text-dim); }
+#ch-11 .ch11-kids { display: grid; gap: var(--sp-2); margin-top: var(--sp-2); }
+#ch-11 .ch11-kid { display: grid; grid-template-columns: minmax(0,1.5fr) minmax(0,1fr) minmax(0,1.2fr); gap: var(--sp-2); align-items: center; font-size: var(--fs-sm); border-top: 1px solid var(--c-border); padding-top: var(--sp-1); }
+#ch-11 .ch11-kid small { display: block; color: var(--c-text-dim); font-size: var(--fs-xs); }
+#ch-11 .ch11-kid svg { width: 100%; height: 1.4rem; }
+#ch-11 .ch11-kid .seg { fill: var(--c-surface-2); stroke: var(--c-border); }
+#ch-11 .ch11-kid .seg.on { fill: var(--c-accent); }
+#ch-11 .ch11-kid .seg.bad { fill: var(--c-warn-soft); }
+#ch-11 .ch11-kid .cap { stroke: var(--c-warn); stroke-width: 3; }
+#ch-11 .ch11-kid .res.bad { color: var(--c-warn); }
+@media (max-width: 600px) { #ch-11 .ch11-kid { grid-template-columns: 1fr; } }
+#ch-11 .ch11-cell { font: inherit; font-size: var(--fs-sm); width: 100%; padding: var(--sp-2); border: 1px solid var(--c-border); background: var(--c-surface-2); color: var(--c-text); cursor: pointer; border-radius: var(--r-sm); }
+#ch-11 .ch11-cell[aria-pressed="true"], #ch-11 .ch11-cell.sel { outline: 2px solid var(--c-accent); }
+#ch-11 .ch11-cell.low { background: var(--c-ok-soft); }
+#ch-11 .ch11-cell.medium { background: var(--c-info-soft); }
+#ch-11 .ch11-cell.high { background: var(--c-warn-soft); }
+#ch-11 .ch11-tray { display: flex; flex-wrap: wrap; gap: var(--sp-1); min-height: 2.4rem; padding: var(--sp-1); border: 1px dashed var(--c-border); border-radius: var(--r-sm); margin-bottom: var(--sp-2); }
+#ch-11 .ch11-chip { font: inherit; font-size: var(--fs-xs); padding: 2px var(--sp-2); border-radius: var(--r-lg); border: 1px solid var(--c-border); background: var(--c-surface-2); color: var(--c-text); cursor: grab; margin: 2px; }
+#ch-11 .ch11-chip[aria-pressed="true"] { border-color: var(--c-accent); background: var(--c-accent-soft); }
+#ch-11 .ch11-board { display: grid; grid-template-columns: auto repeat(3, minmax(0,1fr)); gap: 2px; font-size: var(--fs-xs); }
+#ch-11 .ch11-board .hd { color: var(--c-text-dim); padding: var(--sp-1); display: flex; align-items: center; }
+#ch-11 .ch11-board .bcell { min-height: 4rem; padding: var(--sp-1); border: 1px solid var(--c-border); border-radius: var(--r-sm); background: var(--c-surface-2); cursor: pointer; }
+#ch-11 .ch11-board .bcell b { display: block; color: var(--c-text-dim); }
+#ch-11 .ch11-board .bcell.p0 { background: var(--c-warn-soft); }
+#ch-11 .ch11-board .bcell.p1 { background: var(--c-info-soft); }
+#ch-11 .ch11-place { font: inherit; font-size: var(--fs-xs); margin-top: var(--sp-1); padding: 0 var(--sp-2); border: 1px solid var(--c-border); border-radius: var(--r-sm); background: var(--c-surface); color: var(--c-text); cursor: pointer; }
+#ch-11 .ch11-place:focus-visible { outline: 2px solid var(--c-accent); outline-offset: 2px; }
+#ch-11 .ch11-board .bcell.over { outline: 2px dashed var(--c-accent); }
+#ch-11 .ch11-queue { font-size: var(--fs-sm); margin: var(--sp-2) 0 0; padding-left: var(--sp-4); }
+#ch-11 .ch11-queue small { color: var(--c-text-dim); }
+#ch-11 .ch11-lane { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); padding: var(--sp-1) 0; border-top: 1px solid var(--c-border); font-size: var(--fs-sm); }
+#ch-11 .ch11-lane-l { flex: 0 0 11rem; }
+#ch-11 .ch11-lane svg { flex: 1 1 8rem; max-width: 14rem; height: 1.8rem; }
+#ch-11 .ch11-count { font-weight: 700; min-width: 4rem; }
+#ch-11 .seat { fill: var(--c-surface-2); stroke: var(--c-border); stroke-width: 2; }
+#ch-11 .seat.on { fill: var(--c-warn); stroke: var(--c-warn); }
+#ch-11 .oseat { fill: var(--c-info); }
+#ch-11 .ch11-thr .chip { white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { #ch-11 * { transition: none !important; animation: none !important; } }
+</style>
+
+<script>
+(function () {
+  var root = document.getElementById('ch-11');
+  if (!root || root.getAttribute('data-ch11-init')) return;
+  root.setAttribute('data-ch11-init', '1');
+  var NS = root.querySelector('#ch11-slope-svg').namespaceURI;
+  function $(s) { return root.querySelector(s); }
+  function h(tag, attrs, text) {
+    var e = document.createElement(tag), k;
+    if (attrs) for (k in attrs) e.setAttribute(k, attrs[k]);
+    if (text != null) e.textContent = text;
+    return e;
+  }
+  function sv(tag, attrs) {
+    var e = document.createElementNS(NS, tag), k;
+    if (attrs) for (k in attrs) e.setAttribute(k, attrs[k]);
+    return e;
+  }
+  function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+  function clear(n) { while (n.firstChild) n.removeChild(n.firstChild); }
+
+  var GROUND = {
+    none:     { label: 'nothing to cite', lvl: 0 },
+    bill:     { label: 'a recurring bill', lvl: 3 },
+    time:     { label: 'time recovered', lvl: 2 },
+    deps:     { label: 'things depend on it', lvl: 3 },
+    incident: { label: 'an incident happened', lvl: 4 },
+    expiry:   { label: 'an outside expiry', lvl: 4 }
+  };
+
+  /* ---------- 1. mood experiment ---------- */
+  function mood() {
+    var chores = [
+      { n: 'Fix the guest basin tap', i: 3, u: 3, loud: 1.0, g: 'incident' },
+      { n: 'Move the shelf', i: 3, u: 2, loud: 0.3, g: 'none' },
+      { n: 'Repaint the hallway', i: 2, u: 3, loud: 0.8, g: 'none' },
+      { n: 'Switch the energy tariff', i: 3, u: 3, loud: -0.5, g: 'bill' },
+      { n: 'Renew the permit', i: 4, u: 2, loud: -0.8, g: 'expiry' },
+      { n: 'Tidy the spice rack', i: 2, u: 2, loud: 0.6, g: 'none' }
+    ];
+    var seed = 11;
+    function rnd() { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }
+    var nz = chores.map(function () { return [rnd() * 2 - 1, rnd() * 2 - 1]; });
+    var mode = 'feel';
+    var rows = $('#ch11-mood-rows'), slider = $('#ch11-mood-slider');
+    var slopeSpecs = [], slopeN = 0, mid = $('#ch11-slope-mid'), sg = $('#ch11-slope-svg');
+    function drawSlope() {
+      var G = $('#ch11-slope-lines'), w = mid.clientWidth || 100, hh = mid.clientHeight || 100;
+      clear(G);
+      sg.setAttribute('viewBox', '0 0 ' + w + ' ' + hh);
+      if (!slopeN) return;
+      var rh = hh / slopeN;
+      slopeSpecs.forEach(function (s) {
+        G.appendChild(sv('line', { x1: 0, x2: w, y1: (s.a + 0.5) * rh, y2: (s.b + 0.5) * rh, 'class': s.moved ? 'moved' : '' }));
+      });
+    }
+    try { if (typeof ResizeObserver !== 'undefined') new ResizeObserver(drawSlope).observe(mid); } catch (e) { }
+
+    chores.forEach(function (c, k) {
+      var r = h('div', { 'class': 'ch11-row' });
+      r.appendChild(h('span', null, c.n));
+      ['i', 'u'].forEach(function (dim) {
+        var l = h('label', null, dim === 'i' ? 'Importance' : 'Urgency');
+        var inp = h('input', { type: 'range', min: 1, max: 5, step: 1, value: c[dim], 'aria-label': c.n + ', round one ' + (dim === 'i' ? 'importance' : 'urgency') });
+        inp.addEventListener('input', function () { c[dim] = +inp.value; render(); });
+        l.appendChild(inp); r.appendChild(l);
+      });
+      var gl = h('label', null, 'Cited ground');
+      var sel = h('select', { 'aria-label': c.n + ', cited ground' });
+      Object.keys(GROUND).forEach(function (key) {
+        var o = h('option', { value: key }, GROUND[key].label);
+        if (key === c.g) o.selected = true;
+        sel.appendChild(o);
+      });
+      sel.addEventListener('change', function () { c.g = sel.value; render(); });
+      gl.appendChild(sel); r.appendChild(gl);
+      rows.appendChild(r);
+    });
+
+    function order(vals) {
+      var idx = vals.map(function (_, k) { return k; });
+      idx.sort(function (a, b) { return vals[b] - vals[a] || a - b; });
+      return idx;
+    }
+    function rankLabel(vals, k) {
+      var better = 0, tie = false;
+      vals.forEach(function (v, j) { if (v > vals[k]) better++; else if (v === vals[k] && j !== k) tie = true; });
+      return (better + 1) + (tie ? '=' : '');
+    }
+    function render() {
+      var m = slider.value / 100, A, B, labA, labB, scored = chores.map(function (_, k) { return k; });
+      if (mode === 'feel') {
+        A = chores.map(function (c) { return c.i * c.u; });
+        B = chores.map(function (c, k) {
+          var i = clamp(Math.round(c.i + m * 2.4 * nz[k][0]), 1, 5);
+          var u = clamp(Math.round(c.u + m * (2.4 * nz[k][1] + 1.8 * c.loud)), 1, 5);
+          return i * u;
+        });
+        labA = function (k) { return chores[k].i + '\u00d7' + chores[k].u + '=' + A[k]; };
+        labB = function (k) { return 'score ' + B[k]; };
+      } else {
+        scored = scored.filter(function (k) { return GROUND[chores[k].g].lvl > 0; });
+        A = chores.map(function (c) { return GROUND[c.g].lvl; });
+        B = A;
+        labA = labB = function (k) { return GROUND[chores[k].g].label; };
+      }
+      var oA = order(A).filter(function (k) { return scored.indexOf(k) >= 0; });
+      var oB = order(B).filter(function (k) { return scored.indexOf(k) >= 0; });
+      var L = $('#ch11-left'), R = $('#ch11-right');
+      clear(L); clear(R);
+      var posB = {};
+      oB.forEach(function (k, p) { posB[k] = p; });
+      var moved = 0, places = 0, specs = [];
+      oA.forEach(function (k, p) {
+        var li = h('li'); li.appendChild(h('span', null, rankLabel(A, k) + '. ' + chores[k].n));
+        li.appendChild(h('span', { 'class': 'sc' }, labA(k))); L.appendChild(li);
+        var d = Math.abs(p - posB[k]);
+        if (d) { moved++; places += d; }
+        specs.push({ a: p, b: posB[k], moved: d > 0 });
+      });
+      oB.forEach(function (k) {
+        var li = h('li'); li.appendChild(h('span', null, rankLabel(B, k) + '. ' + chores[k].n));
+        li.appendChild(h('span', { 'class': 'sc' }, labB(k))); R.appendChild(li);
+      });
+      slopeSpecs = specs; slopeN = oA.length; drawSlope();
+      var out = $('#ch11-mood-out'), shelf = $('#ch11-shelf');
+      if (mode === 'feel') {
+        out.textContent = moved + ' of 6 chores changed place; ' + places + ' places moved in total. Same chores, same you, different mood.';
+        shelf.hidden = true;
+      } else {
+        out.textContent = moved + ' chores changed place. The mood slider is ignored because nothing here reads it. Equal levels show as ties.';
+        var un = chores.filter(function (c) { return GROUND[c.g].lvl === 0; });
+        clear(shelf);
+        shelf.hidden = false;
+        shelf.appendChild(h('b', null, 'Unscored shelf: nothing observable to cite'));
+        if (!un.length) shelf.appendChild(h('span', null, 'Empty. Every chore cites something.'));
+        un.forEach(function (c) { shelf.appendChild(h('span', { 'class': 'ch11-pill' }, c.n)); });
+      }
+    }
+    slider.addEventListener('input', render);
+    [].forEach.call(root.querySelectorAll('#ch11-mood [data-mode]'), function (b) {
+      b.addEventListener('click', function () {
+        mode = b.getAttribute('data-mode');
+        [].forEach.call(root.querySelectorAll('#ch11-mood [data-mode]'), function (x) {
+          x.setAttribute('aria-pressed', x === b ? 'true' : 'false');
+        });
+        render();
+      });
+    });
+    render();
+  }
+
+  /* ---------- 2. ordinal trap ---------- */
+  function trap() {
+    var cards = { A: { s: 10, o: 6, d: 2 }, B: { s: 2, o: 6, d: 10 } };
+    var useTable = false;
+    var DIMS = [['s', 'Severity'], ['o', 'How often'], ['d', 'How hard to spot']];
+    var ACT = { 'H-poor': 'Stop and fix now', 'H-good': 'Fix this cycle', 'M-poor': 'Fix this cycle', 'M-good': 'Watch', 'L-poor': 'Watch', 'L-good': 'Leave alone' };
+    var outs = {};
+    function key(c) { return (c.s >= 7 ? 'H' : c.s >= 4 ? 'M' : 'L') + '-' + (c.d >= 7 ? 'poor' : 'good'); }
+    ['A', 'B'].forEach(function (id) {
+      var card = $('#ch11-trap .ch11-card[data-card="' + id + '"]');
+      DIMS.forEach(function (d) {
+        var l = h('label'), nm = h('span', null, d[1]);
+        var val = h('b', null, String(cards[id][d[0]]));
+        var inp = h('input', { type: 'range', min: 1, max: 10, step: 1, value: cards[id][d[0]], 'aria-label': 'Problem ' + id + ', ' + d[1] });
+        inp.addEventListener('input', function () { cards[id][d[0]] = +inp.value; val.textContent = inp.value; render(); });
+        l.appendChild(nm); l.appendChild(inp); l.appendChild(val); card.appendChild(l);
+      });
+      outs[id] = h('div', { 'class': 'ch11-big' }); card.appendChild(outs[id]);
+    });
+    function render() {
+      var pA = cards.A.s * cards.A.o * cards.A.d, pB = cards.B.s * cards.B.o * cards.B.d;
+      var tbl = $('#ch11-trap-table'), out = $('#ch11-trap-out');
+      [].forEach.call(tbl.querySelectorAll('td'), function (td) { td.className = ''; });
+      if (!useTable) {
+        outs.A.textContent = 'Product: ' + pA; outs.B.textContent = 'Product: ' + pB;
+        out.textContent = pA === pB ? 'Identical number. Nothing here says which problem to act on.' : 'Different numbers, but still only an order of labels multiplied together.';
+        tbl.style.opacity = '0.5';
+      } else {
+        outs.A.textContent = ACT[key(cards.A)]; outs.B.textContent = ACT[key(cards.B)];
+        tbl.querySelector('[data-k="' + key(cards.A) + '"]').classList.add('hitA');
+        tbl.querySelector('[data-k="' + key(cards.B) + '"]').classList.add('hitB');
+        out.textContent = key(cards.A) === key(cards.B) ? 'Both land in the same cell: now the table says so, openly.' : 'Different cells, different actions. Highlighted cells show where each problem landed.';
+        tbl.style.opacity = '1';
+      }
+    }
+    $('#ch11-trap-toggle').addEventListener('click', function () {
+      useTable = !useTable;
+      this.setAttribute('aria-pressed', useTable ? 'true' : 'false');
+      render();
+    });
+    render();
+  }
+
+  /* ---------- 3. max, not sum ---------- */
+  function ground() {
+    var box = $('#ch11-ground-checks'), out = $('#ch11-ground-out');
+    var keys = ['bill', 'time', 'deps', 'incident', 'expiry'], inputs = [];
+    keys.forEach(function (k) {
+      var l = h('label'), c = h('input', { type: 'checkbox' });
+      c.addEventListener('change', render);
+      l.appendChild(c); l.appendChild(h('span', null, GROUND[k].label + ' (illustrative level ' + GROUND[k].lvl + ')'));
+      box.appendChild(l); inputs.push(c);
+    });
+    function render() {
+      var best = 0, bk = '', sum = 0;
+      keys.forEach(function (k, j) { if (inputs[j].checked) { sum += GROUND[k].lvl; if (GROUND[k].lvl > best) { best = GROUND[k].lvl; bk = GROUND[k].label; } } });
+      out.textContent = best ? 'Worth: level ' + best + ', from ' + bk + '. A sum would say ' + sum + (sum > 4 ? ', which is off the four-level scale.' : '.') : 'Nothing ticked: unscored. Not level two, not "medium". Unscored.';
+    }
+    render();
+  }
+
+  /* ---------- 4. danger lookup ---------- */
+  function danger() {
+    var REV = ['one-way door', 'restorable, untested', 'restorable, tested'];
+    var BL = ['contained', 'local', 'wide'];
+    var T = [['medium', 'high', 'high'], ['low', 'medium', 'high'], ['low', 'low', 'medium']];
+    var BUYS = {
+      low: 'A small effort allowance. Rank: unchanged.',
+      medium: 'A middling effort allowance. Rank: unchanged.',
+      high: 'A larger effort allowance, and one of two in-flight seats. Rank: unchanged.'
+    };
+    var tb = $('#ch11-danger-grid tbody'), cells = [], out = $('#ch11-danger-out');
+    T.forEach(function (row, r) {
+      var tr = h('tr'); tr.appendChild(h('th', { scope: 'row' }, REV[r]));
+      row.forEach(function (v, c) {
+        var td = h('td'), b = h('button', { type: 'button', 'class': 'ch11-cell ' + v, 'aria-pressed': 'false' }, v);
+        b.setAttribute('aria-label', REV[r] + ', ' + BL[c] + ': ' + v);
+        b.addEventListener('click', function () {
+          cells.forEach(function (x) { x.setAttribute('aria-pressed', 'false'); });
+          b.setAttribute('aria-pressed', 'true');
+          out.textContent = REV[r] + ' with ' + BL[c] + ' reach is ' + v + ' danger. ' + BUYS[v];
+        });
+        cells.push(b); td.appendChild(b); tr.appendChild(td);
+      });
+      tb.appendChild(tr);
+    });
+    out.textContent = 'Select a cell to see what that danger buys.';
+  }
+
+  /* ---------- 5. triage board ---------- */
+  function board() {
+    var TIER = [['P1', 'P1', 'P0'], ['P2', 'P1', 'P0'], ['P3', 'P2', 'P1'], ['P4', 'P3', 'P2']];
+    var WROWS = ['4 must-have', '3 want', '2 nice-to-have', '1 floor'];
+    var COLS = ['later or none', 'near (14 days)', 'imminent (3 days)'];
+    var items = [
+      { id: 'a-pipe', n: 'Burst pipe under the sink', days: 0, unb: 0, size: 2, r: 0, c: 2 },
+      { id: 'b-freezer', n: 'Dead freezer full of food', days: 1, unb: 0, size: 2, r: 0, c: 2 },
+      { id: 'c-tap', n: 'Fix the guest basin tap', days: 6, unb: 0, size: 2, r: 0, c: 1 },
+      { id: 'd-shelf', n: 'Move the shelf (blocks the tap)', days: 9, unb: 1, size: 1, r: 3, c: 0, blocks: 'c-tap' },
+      { id: 'e-tariff', n: 'Switch the energy tariff', days: 12, unb: 0, size: 1, r: 1, c: 0 },
+      { id: 'f-paint', n: 'Repaint the hallway', days: null, unb: 0, size: 3, r: 3, c: 0 },
+      { id: 'g-gas', n: 'Gas smell in the hall', days: 0, unb: 0, size: 3, r: null, c: null },
+      { id: 'h-cellar', n: 'Flooded cellar', days: 0, unb: 0, size: 3, r: null, c: null }
+    ];
+    var selected = null, focusKey = null, tray = $('#ch11-tray'), grid = $('#ch11-boardgrid'), msg = $('#ch11-board-msg'), qEl = $('#ch11-queue');
+    function byId(id) { return items.filter(function (x) { return x.id === id; })[0]; }
+    function p0count(except) { return items.filter(function (x) { return x !== except && x.r !== null && TIER[x.r][x.c] === 'P0'; }).length; }
+    function place(it, r, c) {
+      if (r === null) { it.r = null; it.c = null; selected = null; focusKey = 'chip-' + it.id; msg.textContent = it.n + ' returned to the tray.'; render(); return; }
+      if (TIER[r][c] === 'P0' && p0count(it) >= 3) {
+        msg.textContent = 'Refused: the emergency tier has 3 seats and all are taken. Still selected: close one, or choose a lower cell.';
+        return;
+      }
+      it.r = r; it.c = c; selected = null; focusKey = 'cell-' + r + '-' + c;
+      msg.textContent = it.n + ' placed: worth ' + WROWS[r].charAt(0) + ', ' + COLS[c] + ', tier ' + TIER[r][c] + '.';
+      render();
+    }
+    function chip(it) {
+      var b = h('button', { type: 'button', 'class': 'ch11-chip', draggable: 'true', 'data-fk': 'chip-' + it.id, 'aria-pressed': selected === it ? 'true' : 'false' }, it.n);
+      b.addEventListener('click', function (e) { e.stopPropagation(); selected = (selected === it ? null : it); focusKey = 'chip-' + it.id; if (selected) msg.textContent = 'Selected: ' + it.n + '. Now press a Place button, or the tray to unplace.'; render(); });
+      b.addEventListener('dragstart', function (e) { try { e.dataTransfer.setData('text/plain', it.id); } catch (x) { } selected = it; });
+      return b;
+    }
+    function tierOf(it) { return it.r === null ? null : TIER[it.r][it.c]; }
+    function effTier(it) {
+      var t = tierOf(it);
+      if (it.blocks) { var b = byId(it.blocks), bt = tierOf(b); if (bt && (!t || bt < t)) return { t: bt, from: b }; }
+      return { t: t, from: null };
+    }
+    function render() {
+      clear(tray); clear(grid); clear(qEl);
+      items.forEach(function (it) { if (it.r === null) tray.appendChild(chip(it)); });
+      if (!tray.firstChild) tray.appendChild(h('span', { 'class': 'ch11-dim' }, 'Tray empty.'));
+      var un = h('button', { type: 'button', 'class': 'ch11-place', 'data-fk': 'tray' }, 'Unplace here');
+      un.addEventListener('click', function (e) { e.stopPropagation(); if (selected) place(selected, null, null); });
+      tray.appendChild(un);
+      tray.onclick = function () { if (selected) place(selected, null, null); };
+      tray.ondragover = function (e) { e.preventDefault(); };
+      tray.ondrop = function (e) { e.preventDefault(); if (selected) place(selected, null, null); };
+      grid.appendChild(h('div', { 'class': 'hd' }, 'Worth'));
+      COLS.forEach(function (c) { grid.appendChild(h('div', { 'class': 'hd' }, c)); });
+      WROWS.forEach(function (w, r) {
+        grid.appendChild(h('div', { 'class': 'hd' }, w));
+        COLS.forEach(function (cn, c) {
+          var t = TIER[r][c];
+          var cell = h('div', { 'class': 'bcell' + (t === 'P0' ? ' p0' : t === 'P1' ? ' p1' : ''), role: 'group', 'aria-label': 'Worth ' + w + ', ' + cn + ', tier ' + t });
+          cell.appendChild(h('b', null, t + (t === 'P0' ? ' (' + p0count(null) + ' of 3 seats)' : '')));
+          items.forEach(function (it) { if (it.r === r && it.c === c) cell.appendChild(chip(it)); });
+          function act() { if (selected) place(selected, r, c); }
+          var pb = h('button', { type: 'button', 'class': 'ch11-place', 'data-fk': 'cell-' + r + '-' + c }, 'Place here');
+          pb.setAttribute('aria-label', 'Place the selected chore: worth ' + w + ', ' + cn + ', tier ' + t);
+          pb.addEventListener('click', function (e) { e.stopPropagation(); act(); });
+          cell.appendChild(pb);
+          cell.addEventListener('click', act);
+          cell.addEventListener('dragover', function (e) { e.preventDefault(); cell.classList.add('over'); });
+          cell.addEventListener('dragleave', function () { cell.classList.remove('over'); });
+          cell.addEventListener('drop', function (e) { e.preventDefault(); cell.classList.remove('over'); act(); });
+          grid.appendChild(cell);
+        });
+      });
+      var placed = items.filter(function (it) { return it.r !== null; }).map(function (it) {
+        var e = effTier(it), dl = it.days;
+        if (it.blocks) { var bt = byId(it.blocks); if (bt.r !== null && bt.days !== null && (dl === null || bt.days < dl)) dl = bt.days; }
+        return { it: it, tier: e.t, from: e.from, dl: dl };
+      });
+      placed.sort(function (a, b) {
+        if (a.tier !== b.tier) return a.tier < b.tier ? -1 : 1;
+        var da = a.dl === null ? 1e9 : a.dl, db = b.dl === null ? 1e9 : b.dl;
+        if (da !== db) return da - db;
+        if (a.it.unb !== b.it.unb) return b.it.unb - a.it.unb;
+        if (a.it.size !== b.it.size) return a.it.size - b.it.size;
+        return a.it.id < b.it.id ? -1 : 1;
+      });
+      placed.forEach(function (p, k) {
+        var li = h('li'), txt = p.tier + '  ' + p.it.n;
+        var note = '';
+        if (p.from) note = ' (own tier ' + tierOf(p.it) + ', worth stays level ' + WROWS[p.it.r].charAt(0) + '; order inherited from "' + p.from.n + '", which it blocks)';
+        var nx = placed[k + 1];
+        if (nx && nx.tier === p.tier && nx.dl === p.dl && nx.it.unb === p.it.unb && nx.it.size === p.it.size) note += ' (tied with the next, broken by identifier)';
+        li.appendChild(document.createTextNode(txt)); if (note) li.appendChild(h('small', null, note));
+        qEl.appendChild(li);
+      });
+      if (focusKey) {
+        var f = root.querySelector('#ch11-board [data-fk="' + focusKey + '"]');
+        focusKey = null;
+        if (f) f.focus();
+      }
+    }
+    var tieBtn = $('#ch11-tie');
+    tieBtn.addEventListener('click', function () {
+      var on = tieBtn.getAttribute('aria-pressed') !== 'true';
+      tieBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      byId('b-freezer').days = on ? 0 : 1;
+      msg.textContent = on ? 'The freezer now has the same deadline, unblocking and size as the pipe. Look for the tie note in the queue.' : 'The freezer is due a day later again.';
+      render();
+    });
+    render();
+  }
+
+  /* ---------- 6. ceiling cascade ---------- */
+  function cascade() {
+    var kids = [
+      { n: 'Fix the guest basin tap', tag: 'needed by the parent', req: true, auth: 4 },
+      { n: 'Make up the guest bed', tag: 'needed by the parent', req: true, auth: 3 },
+      { n: 'Repaint the hallway', tag: 'not needed, nothing to cite', req: false, auth: null },
+      { n: 'Switch the energy tariff', tag: 'not needed, cites a recurring bill', req: false, cite: 3 }
+    ];
+    var slider = $('#ch11-root'), wrap = $('#ch11-kids'), ro = $('#ch11-root-out');
+    var NAMES = { 2: 'nice-to-have', 3: 'want', 4: 'must-have' };
+    var els = kids.map(function (k) {
+      var row = h('div', { 'class': 'ch11-kid' });
+      var a = h('div'); a.appendChild(h('span', null, k.n)); a.appendChild(h('small', null, k.tag + (k.auth ? '; authored level ' + k.auth : '')));
+      var svg = sv('svg', { viewBox: '0 0 160 16', role: 'img', preserveAspectRatio: 'xMidYMid meet' });
+      var segs = [1, 2, 3, 4].map(function (i) { var r = sv('rect', { x: (i - 1) * 40 + 1, y: 2, width: 38, height: 12, rx: 3, 'class': 'seg' }); svg.appendChild(r); return r; });
+      var cap = sv('line', { y1: 0, y2: 16, 'class': 'cap' }); svg.appendChild(cap);
+      var res = h('div', { 'class': 'res' });
+      row.appendChild(a); row.appendChild(svg); row.appendChild(res); wrap.appendChild(row);
+      return { k: k, svg: svg, segs: segs, cap: cap, res: res };
+    });
+    function render() {
+      var r = +slider.value;
+      ro.textContent = ' level ' + r + ' (' + NAMES[r] + ')';
+      els.forEach(function (e) {
+        var k = e.k, eff, bad = false, txt;
+        if (k.cite) { eff = k.cite; txt = 'level ' + eff + ', from its own fact; not clamped'; e.cap.setAttribute('x1', -10); e.cap.setAttribute('x2', -10); }
+        else if (!k.req) { eff = 1; txt = 'level 1, the floor'; e.cap.setAttribute('x1', 40); e.cap.setAttribute('x2', 40); }
+        else if (k.auth > r) { eff = 0; bad = true; txt = 'refused: authored ' + k.auth + ' is above the ceiling of ' + r + ' set by the root goal'; e.cap.setAttribute('x1', r * 40); e.cap.setAttribute('x2', r * 40); }
+        else { eff = k.auth; txt = 'level ' + eff + ', ceiling ' + r; e.cap.setAttribute('x1', r * 40); e.cap.setAttribute('x2', r * 40); }
+        e.segs.forEach(function (s, i) { s.setAttribute('class', 'seg' + (i < eff ? ' on' : '') + (bad && i < k.auth ? ' bad' : '')); });
+        e.res.textContent = txt; e.res.className = 'res' + (bad ? ' bad' : '');
+        e.svg.setAttribute('aria-label', k.n + ': ' + txt);
+      });
+    }
+    slider.addEventListener('input', render);
+    render();
+  }
+
+  /* ---------- 7. lanes ---------- */
+  function lanes() {
+    var st = { exp: 0, obl: 0, hi: 0, norm: 0 }, msg = $('#ch11-lane-msg');
+    function seats(id, n, filled) {
+      var s = $('#' + id); clear(s);
+      for (var i = 0; i < n; i++) s.appendChild(sv('circle', { cx: 15 + i * 30, cy: 15, r: 11, 'class': 'seat' + (i < filled ? ' on' : '') }));
+    }
+    function render() {
+      seats('ch11-svg-exp', 3, st.exp); seats('ch11-svg-hi', 2, st.hi);
+      var o = $('#ch11-svg-obl'); clear(o);
+      for (var i = 0; i < Math.min(st.obl, 14); i++) o.appendChild(sv('rect', { x: 2 + i * 17, y: 6, width: 14, height: 18, rx: 3, 'class': 'oseat' }));
+      $('#ch11-more-obl').textContent = st.obl > 14 ? '+' + (st.obl - 14) + ' more' : '';
+      $('#ch11-n-exp').textContent = st.exp + ' of 3';
+      $('#ch11-n-hi').textContent = st.hi + ' of 2';
+      $('#ch11-n-obl').textContent = st.obl + ' counted';
+      $('#ch11-n-norm').textContent = st.norm + ' waiting' + (st.norm > 0 && st.obl > 0 ? ', behind the obligation lane' : '');
+    }
+    [].forEach.call(root.querySelectorAll('#ch11-lanes [data-act]'), function (b) {
+      b.addEventListener('click', function () {
+        var a = b.getAttribute('data-act');
+        if (a === 'exp') { if (st.exp >= 3) msg.textContent = 'Refused: a fourth emergency. All 3 seats are taken, so close one first.'; else { st.exp++; msg.textContent = 'Emergency seated.'; } }
+        else if (a === 'hi') { if (st.hi >= 2) msg.textContent = 'Refused: a third high-danger job. Two are already in flight.'; else { st.hi++; msg.textContent = 'High-danger job started. It took a seat, not a better place in line.'; } }
+        else if (a === 'obl') { st.obl++; msg.textContent = 'Obligation added to its own lane. No seat used, nothing refused, and the count is reported.'; }
+        else if (a === 'norm') { st.norm++; msg.textContent = st.obl > 0 ? 'Ordinary work queued; it waits behind the obligation lane.' : 'Ordinary work queued.'; }
+        else { st.exp = Math.max(0, st.exp - 1); st.hi = Math.max(0, st.hi - 1); st.obl = Math.max(0, st.obl - 1); st.norm = Math.max(0, st.norm - 1); msg.textContent = 'One closed in every lane, ordinary work included.'; }
+        render();
+      });
+    });
+    render();
+  }
+
+  [mood, trap, ground, danger, board, cascade, lanes].forEach(function (f) { try { f(); } catch (e) { } });
+  if (typeof FX !== 'undefined' && FX.onLeave) { try { FX.onLeave('ch-11', function () { }); } catch (e) { } }
+}());
+</script>

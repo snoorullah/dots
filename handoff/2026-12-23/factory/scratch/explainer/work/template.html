@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>The Factory: getting work done through many hands without being lied to</title>
+<script>
+(function () {
+  var t = null;
+  try { t = localStorage.getItem('fx.shell.theme'); } catch (e) { }
+  if (t !== 'light' && t !== 'dark') {
+    try { t = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; } catch (e) { t = 'light'; }
+  }
+  document.documentElement.setAttribute('data-theme', t);
+}());
+</script>
+<style>
+__CSS__
+</style>
+</head>
+<body>
+<a class="fx-skip" href="#fx-main">Skip to content</a>
+
+<header id="fx-bar" class="fx-ui">
+  <button type="button" class="fx-btn fx-btn-icon" id="fx-menu" aria-controls="fx-toc" aria-expanded="false" title="Chapters (c)"><span aria-hidden="true">&#9776;</span><span class="fx-sr">Chapters</span></button>
+  <div class="fx-title" id="fx-title"><strong>The Factory</strong></div>
+  <button type="button" class="fx-btn fx-btn-icon" id="fx-prev" title="Previous chapter (k)"><span aria-hidden="true">&#8593;</span><span class="fx-sr">Previous chapter</span></button>
+  <button type="button" class="fx-btn fx-btn-icon" id="fx-next" title="Next chapter (j)"><span aria-hidden="true">&#8595;</span><span class="fx-sr">Next chapter</span></button>
+  <button type="button" class="fx-btn fx-btn-icon" id="fx-theme" aria-pressed="false" title="Toggle dark mode (t)"><span aria-hidden="true" id="fx-theme-ic">&#9790;</span><span class="fx-sr">Dark mode</span></button>
+  <div id="fx-progress" role="progressbar" aria-label="Reading progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div>
+</header>
+
+<div class="fx-layout">
+  <nav id="fx-toc" class="fx-ui" aria-label="Chapters">
+    <h2>Chapters</h2>
+    <ol>
+      <li><a href="#fx-cover" data-ch="cover"><span class="n">&middot;</span><span class="t">Start here</span><span class="ck"></span></a></li>
+__NAV__
+    </ol>
+    <div class="fx-toc-foot">
+      <p><kbd>j</kbd> / <kbd>&rarr;</kbd> next<br><kbd>k</kbd> / <kbd>&larr;</kbd> previous<br><kbd>m</kbd> mark understood<br><kbd>t</kbd> theme &nbsp; <kbd>c</kbd> contents</p>
+      <p><span id="fx-done-count">0</span> of __COUNT__ marked understood.</p>
+    </div>
+  </nav>
+  <div id="fx-scrim" aria-hidden="true"></div>
+
+  <main id="fx-main" tabindex="-1">
+    <section class="cover" id="fx-cover">
+      <p class="kicker">A visual learning journey</p>
+      <h1>The Factory</h1>
+      <p class="sub">Getting work done through many hands without being lied to.</p>
+      <p class="lede">You hand a vague job to several helpers. Three come back with three different answers, and every one says it is done. This guide starts from that moment and builds, one picture at a time, the ideas that make the problem go away.</p>
+      <p class="lede">You need no background. Each of the __COUNT__ chapters opens with something going wrong, gives you the plain-words version of the fix, and only then names the precise term.</p>
+
+      <div class="cover-actions">
+        <a class="fx-btn fx-btn-main" id="fx-start" href="#__FIRST_ID__" data-ch="__FIRST_ID__">Start chapter 1</a>
+        <a class="fx-btn" id="fx-resume" href="#__FIRST_ID__" hidden>Continue where you left off</a>
+      </div>
+
+      <div class="cover-how">
+        <div><b>Read in order</b>The chapters build on each other. The early ones are the problem; the later ones are the answer, and where it is still unsettled.</div>
+        <div><b>Try the pictures</b>Most figures respond to clicks, sliders or the keyboard. The prose carries the idea even with the pictures off.</div>
+        <div><b>Trust the chips</b>Coloured chips say whether something is built, decided, being tested, hoped for, or still open. Open items are marked, never hidden.</div>
+        <div><b>Mark what you know</b>Tick a chapter as understood when you could explain it to someone else. Ticks stay in this browser.</div>
+      </div>
+
+      <h2>The chapters</h2>
+      <p class="cover-meter"><span><span id="fx-cover-count">0</span> of __COUNT__ understood</span><span class="bar"><i id="fx-cover-bar"></i></span></p>
+      <ol class="cover-grid">
+__COVERGRID__
+      </ol>
+      <p class="cover-foot">Works offline from a single file. Keys: <kbd>j</kbd> and <kbd>k</kbd> move between chapters. <button type="button" id="fx-reset">Reset my ticks and theme</button></p>
+    </section>
+
+<script>
+__JS__
+</script>
+
+__CHAPTERS__
+
+    <div class="the-end">
+      <p>That is the whole journey.</p>
+      <p><button type="button" class="fx-btn" id="fx-top">Back to the start</button></p>
+    </div>
+  </main>
+</div>
+</body>
+</html>

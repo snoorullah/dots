@@ -1,0 +1,2 @@
+- [No ERP in Factory](no-erp-in-factory.md) — skip ERP tracking and closing ERP lines in this herdr project
+- [Factory threads as worktree panes](factory-threads-as-worktree-panes.md) — always `--kind worktree`, never tab

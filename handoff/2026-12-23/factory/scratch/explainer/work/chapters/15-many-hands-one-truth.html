@@ -1,0 +1,674 @@
+<section class="chapter" id="ch-15" data-title="Many Hands, One Truth">
+<h2>Many Hands, One Truth</h2>
+
+<p>You ask one assistant to add the interval to the weekly report. Two hours in, it has forgotten what you agreed, edited the same file from two different plans, and cannot answer your question because it is busy. A day later, somewhere else, you promote your own note into the shared record, mistype one character, and tomorrow two of your own notes stand for one job.</p>
+
+<p>Both failures have the same root: too many hands, no rule about whose word counts. This chapter shows the layer that already fixes the first, then the rule that is meant to fix the second.</p>
+
+<p class="analogy"><span class="analogy-label">Like this</span> One plumber working through a ten-item list who stops answering the door, versus a foreman who never touches a pipe and hands each job to someone with a bench of their own.</p>
+
+<h3>The built layer, in motion</h3>
+
+<p>The first layer is built and used daily (<span class="chip status-built">built and in use</span>). It is a folder of plain files, one coordinator, and one worker per job. A branch is a private copy of the project's files that a worker can change without touching anyone else's, and a workspace is the folder where that copy lives.</p>
+
+<p>Step through one job's life. The green circle is the background clock, and the accent outline marks the coordinator.</p>
+
+<figure class="figure">
+<svg viewBox="0 0 720 380" width="100%" role="img" aria-labelledby="ch15-la-t ch15-la-d" preserveAspectRatio="xMidYMid meet">
+<title id="ch15-la-t">The orchestration layer in motion</title>
+<desc id="ch15-la-d">You talk to a coordinator. Each job gets a thread on its own branch and workspace. Briefs go in and reports come out through a folder of plain files. A ticker every fifteen seconds re-sorts everything, follows pull requests and hands out standing orders called routines. Sweep later tidies leftovers.</desc>
+<defs>
+<marker id="ch15-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="currentColor"/></marker>
+</defs>
+<g class="ch15-part" data-steps="1">
+<circle cx="52" cy="70" r="20" class="ch15-box"/>
+<text x="52" y="75" text-anchor="middle" class="ch15-t">you</text>
+</g>
+<g class="ch15-part" data-steps="1 2">
+<line x1="76" y1="70" x2="128" y2="70" stroke="currentColor" marker-end="url(#ch15-arr)"/>
+<rect x="132" y="38" width="180" height="64" rx="8" class="ch15-box ch15-acc"/>
+<text x="222" y="64" text-anchor="middle" class="ch15-t">coordinator</text>
+<text x="222" y="86" text-anchor="middle" class="ch15-ts">never does the work</text>
+</g>
+<g class="ch15-part" data-steps="2 3">
+<rect x="132" y="116" width="180" height="30" rx="15" class="ch15-box"/>
+<text x="222" y="136" text-anchor="middle" class="ch15-ts">picks a profile by name</text>
+</g>
+<g class="ch15-part" data-steps="3 4">
+<line x1="312" y1="60" x2="388" y2="44" stroke="currentColor" marker-end="url(#ch15-arr)"/>
+<line x1="312" y1="70" x2="388" y2="110" stroke="currentColor" marker-end="url(#ch15-arr)"/>
+<line x1="312" y1="84" x2="388" y2="176" stroke="currentColor" marker-end="url(#ch15-arr)"/>
+<rect x="392" y="22" width="190" height="52" rx="8" class="ch15-box"/>
+<text x="487" y="44" text-anchor="middle" class="ch15-t">thread A</text>
+<text x="487" y="64" text-anchor="middle" class="ch15-ts">own branch, own workspace</text>
+<rect x="392" y="88" width="190" height="52" rx="8" class="ch15-box"/>
+<text x="487" y="110" text-anchor="middle" class="ch15-t">thread B</text>
+<text x="487" y="130" text-anchor="middle" class="ch15-ts">own branch, own workspace</text>
+<rect x="392" y="154" width="190" height="52" rx="8" class="ch15-box"/>
+<text x="487" y="176" text-anchor="middle" class="ch15-t">thread C</text>
+<text x="487" y="196" text-anchor="middle" class="ch15-ts">own branch, own workspace</text>
+</g>
+<g class="ch15-part" data-steps="5">
+<circle cx="660" cy="70" r="28" class="ch15-box ch15-ok"/>
+<text x="660" y="75" text-anchor="middle" class="ch15-t">15 s</text>
+<text x="660" y="116" text-anchor="middle" class="ch15-ts">ticker</text>
+<path d="M630 100 L630 248" fill="none" stroke="currentColor" stroke-dasharray="4 4" marker-end="url(#ch15-arr)"/>
+</g>
+<g class="ch15-part" data-steps="5">
+<rect x="640" y="128" width="76" height="28" rx="14" class="ch15-chip"/>
+<text x="678" y="147" text-anchor="middle" class="ch15-ts">routines</text>
+</g>
+<g class="ch15-part" data-steps="3 4 5 6">
+<rect x="40" y="252" width="640" height="108" rx="10" class="ch15-box"/>
+<text x="60" y="276" class="ch15-ts">a folder of plain files: the only record</text>
+<rect x="60" y="292" width="88" height="30" rx="6" class="ch15-chip"/><text x="104" y="312" text-anchor="middle" class="ch15-ts">brief</text>
+<rect x="158" y="292" width="88" height="30" rx="6" class="ch15-chip"/><text x="202" y="312" text-anchor="middle" class="ch15-ts">report</text>
+<rect x="256" y="292" width="88" height="30" rx="6" class="ch15-chip"/><text x="300" y="312" text-anchor="middle" class="ch15-ts">inbox</text>
+<rect x="354" y="292" width="88" height="30" rx="6" class="ch15-chip"/><text x="398" y="312" text-anchor="middle" class="ch15-ts">memory</text>
+<rect x="452" y="292" width="88" height="30" rx="6" class="ch15-chip"/><text x="496" y="312" text-anchor="middle" class="ch15-ts">task list</text>
+<rect x="550" y="292" width="110" height="30" rx="6" class="ch15-chip"/><text x="605" y="312" text-anchor="middle" class="ch15-ts">settings*</text>
+<text x="60" y="346" class="ch15-ts">*settings live outside every worker's own folder</text>
+</g>
+<g class="ch15-part" data-steps="3 4">
+<path d="M582 48 H592 M582 114 H592 M582 180 H592 M592 48 V248" fill="none" stroke="currentColor" stroke-dasharray="2 4" marker-end="url(#ch15-arr)"/>
+<text x="392" y="232" class="ch15-ts">brief in, report out</text>
+</g>
+<g class="ch15-part" data-steps="6">
+<rect x="40" y="214" width="160" height="28" rx="14" class="ch15-box ch15-ok"/>
+<text x="120" y="233" text-anchor="middle" class="ch15-ts">you read, then resolve</text>
+<rect x="212" y="214" width="170" height="28" rx="14" class="ch15-chip"/>
+<text x="297" y="233" text-anchor="middle" class="ch15-ts">sweep: tidy leftovers</text>
+</g>
+</svg>
+<figcaption>One job's life: ask, hand out, work on a private bench, write down, notice, tidy up. The dotted bracket carries each thread's brief in and report out. Everything between the boxes is a file.</figcaption>
+</figure>
+
+<div class="ch15-stepper" role="group" aria-label="Step through the layer">
+<button type="button" class="ch15-btn" id="ch15-la-prev">Back</button>
+<button type="button" class="ch15-btn" id="ch15-la-next">Next step</button>
+<p id="ch15-la-msg" class="ch15-msg" aria-live="polite"></p>
+</div>
+
+<noscript><ol>
+<li>You state a goal to the coordinator.</li>
+<li>It proposes threads and waits for a go-ahead that names them.</li>
+<li>Each thread gets its own branch and workspace and a written brief.</li>
+<li>Threads report progress and write a report file.</li>
+<li>The ticker re-sorts everything every fifteen seconds, follows pull requests and runs standing orders.</li>
+<li>You review; resolving copies the report home and clears the workspace. A later sweep removes leftovers.</li>
+</ol></noscript>
+
+<p>Two more parts complete the loop. A routine is a standing order, a saved prompt that runs on a schedule or when a pull request changes: the ticker hands it to the coordinator, or to the thread whose pull request needs a fix. Sweep removes leftover workspaces and branches that no open thread uses, and it asks before it deletes.</p>
+
+<p>The coordinator is free because it never does the work. The worker is safe to run in parallel because it has its own branch and workspace. Neither holds the truth: the folder does.</p>
+
+<p>The coordinator picks a launch setup only by name from a short list (<span class="key-term" data-term="profile">profile</span>). It cannot pass a raw flag, so it cannot loosen safety by asking nicely. The lists live in a settings file the coordinator does not write.</p>
+
+<h3>Attention is the scarce thing</h3>
+
+<p>Every fifteen seconds a background clock (<span class="key-term" data-term="ticker">ticker</span>) re-reads the files and the panes and sorts each thread by one question: who must act next? Not by age. Not by size. A thread blocked on a question for thirty seconds jumps to the top.</p>
+
+<p>Review means a finished report waits for you to read it. Landing means a pull request (a proposed change waiting to be accepted) is approved and ready to go in.</p>
+
+<figure class="figure">
+<svg viewBox="0 0 720 400" width="100%" role="img" aria-labelledby="ch15-tb-t ch15-tb-d" preserveAspectRatio="xMidYMid meet" id="ch15-tb">
+<title id="ch15-tb-t">Attention triage board</title>
+<desc id="ch15-tb-d">Five job cards sorted into needs you, review, landing and working. Pressing tick advances every job one step and the cards re-sort. Switching to age or size order scatters the cards, so the one that needs you is no longer at the top.</desc>
+<g id="ch15-tb-heads"></g>
+<g id="ch15-tb-cards"></g>
+</svg>
+<figcaption>Idle and resolved groups are left off. In the same five cards, the one that needs you is easy to find only when the sort is by who must act.</figcaption>
+</figure>
+
+<div class="ch15-controls">
+<button type="button" class="ch15-btn" id="ch15-tb-tick">Tick (15 s)</button>
+<button type="button" class="ch15-btn" id="ch15-tb-auto" aria-pressed="false">Auto-tick: off</button>
+<label class="ch15-lab">Sort by
+<select id="ch15-tb-mode"><option value="act">who must act</option><option value="age">age</option><option value="size">size</option></select></label>
+</div>
+<p id="ch15-tb-msg" class="ch15-msg" aria-live="polite"></p>
+
+<p>A caretaker walks the corridors on a loop so no agent has to burn tokens watching. When something changes, the ticker writes a line to an inbox folder. It nudges the coordinator only when the coordinator has been idle for a minute and its input box looks empty, so it never clobbers what you are typing.</p>
+
+<h3>Files are the record; prompts are nudges</h3>
+
+<p>A nudge is a tap on the shoulder. If it is missed, nothing is lost, because the coordinator reads the folder at the start of every turn. The built layer has no background server and no database, only the small ticker, so there is nothing of that kind to corrupt.</p>
+
+<p>The layer's own code never merges and never publishes. When a job finishes, resolving copies the report home and removes the workspace, and it refuses to remove one with unsaved changes.</p>
+
+<aside class="callout callout-warn"><strong>These guards are soft, and the documentation says so.</strong> A worker has a shell. One that fakes a terminal or edits the settings file directly is stopped only by its own permission prompts, and a worker can pose as you to the coordinator. The strict checks arrive in the contract world, where each job is a written work order with its own checks (see <em>Anatomy of a Work Contract</em> and <em>Proving Done: One Meaning Per Word</em>): a closed form, a check written by someone else, a refusal that does not depend on goodwill.</aside>
+
+<details class="deep-dive">
+<summary>What each group means, exactly</summary>
+<p>Needs you: a failed start, a pane that vanished before a report, a launch stuck on a dialog, a worker blocked on a question for thirty seconds, or its own report saying it waits for you. Review: a report you have not acknowledged, or one with an open pull request while the worker rests. Landing: an open pull request that is approved. Working: the worker is active or reported progress under full in the last five minutes. After those come idle and resolved.</p>
+</details>
+
+<h3>One owner per job, read-only copies elsewhere</h3>
+
+<p>Now the second failure. Today a single job can live in three stores: a folder of session notes, the local task list, and the company record system. They are joined only by a free-text reference. The rule meant to replace that (<span class="chip status-decided">decided, not built</span>) is that every job has exactly one owner and everyone else holds a read-only copy.</p>
+
+<table>
+<caption>Who owns what once a job is shared</caption>
+<thead><tr><th>Slice</th><th>Owner</th><th>Everyone else</th></tr></thead>
+<tbody>
+<tr><td>Identity and lifecycle status</td><td>the company record</td><td>read-only mirror</td></tr>
+<tr><td>Outcome, checks, fence (what the worker may not touch), parent, relationships</td><td>the contract</td><td>nothing copied; the contract lives in one place</td></tr>
+<tr><td>A job that was never shared</td><td>the local task list</td><td>nothing yet</td></tr>
+</tbody>
+</table>
+
+<p>Shared jobs are reconciled by re-reading the owner and flagging any difference. Nothing merges two versions and nothing pushes in the background.</p>
+
+<p>Promotion is the one moment ownership moves. It is one ordered operation: state the intent, create the record, write the binding between local id and record, and only then rename the reference. Try it. The crash button stops the clock between steps.</p>
+
+<figure class="figure">
+<svg viewBox="0 0 720 420" width="100%" role="img" aria-labelledby="ch15-pr-t ch15-pr-d" preserveAspectRatio="xMidYMid meet" id="ch15-pr">
+<title id="ch15-pr-t">Three shelves, one deed</title>
+<desc id="ch15-pr-d">A local shelf of tasks, a shelf holding the company record, and the contract shelf. Below, a conveyor of four promotion steps. A crash button stops it between steps and a retry shows whether it was harmless.</desc>
+<rect x="16" y="14" width="212" height="170" rx="8" class="ch15-box"/>
+<text x="28" y="38" class="ch15-t">local task list</text>
+<g id="ch15-pr-loc"></g>
+<rect x="254" y="14" width="212" height="170" rx="8" class="ch15-box ch15-acc"/>
+<text x="266" y="38" class="ch15-t">company record (owner)</text>
+<g id="ch15-pr-rec"></g>
+<rect x="492" y="14" width="212" height="170" rx="8" class="ch15-box"/>
+<text x="504" y="38" class="ch15-t">contract (spec)</text>
+<text x="504" y="66" class="ch15-ts">outcome, checks, fence,</text>
+<text x="504" y="86" class="ch15-ts">parent, relationships</text>
+<text x="504" y="120" class="ch15-ts">never copied to the others</text>
+<g id="ch15-pr-stations"></g>
+<text x="16" y="344" class="ch15-ts" id="ch15-pr-modelab"></text>
+</svg>
+<figcaption>The deed is the reference string on each local item. A good promotion survives a crash at any step; the free-text rename of today does not.</figcaption>
+</figure>
+
+<div class="ch15-controls">
+<button type="button" class="ch15-btn" id="ch15-pr-m-ord" aria-pressed="true">Ordered promote</button>
+<button type="button" class="ch15-btn" id="ch15-pr-m-old" aria-pressed="false">Today's free-text rename</button>
+</div>
+<div class="ch15-controls">
+<button type="button" class="ch15-btn" id="ch15-pr-next">Next step</button>
+<button type="button" class="ch15-btn" id="ch15-pr-crash">Crash here</button>
+<button type="button" class="ch15-btn" id="ch15-pr-retry">Retry</button>
+<button type="button" class="ch15-btn" id="ch15-pr-pair">Try a different pairing</button>
+<button type="button" class="ch15-btn" id="ch15-pr-sync" hidden>Let the hourly sync run</button>
+<button type="button" class="ch15-btn" id="ch15-pr-typo" hidden>Rename with a typo</button>
+<button type="button" class="ch15-btn" id="ch15-pr-reset">Reset</button>
+</div>
+<p id="ch15-pr-msg" class="ch15-msg" aria-live="polite"></p>
+
+<p>Repeating a finished promotion changes nothing. Pairing the same note with a different record is an error, never a silent re-bind. No idempotency header was found on the company record system's interface and none is assumed, so the key is a stored field and a look-before-you-create. Whether that system rejects a stale write is also unverified.</p>
+
+<aside class="callout callout-open"><strong>Unverified:</strong> no idempotency header was found and none is assumed, and whether the company record system rejects a stale write is not confirmed. A short race window remains and is accepted for a single writer.</aside>
+
+<details class="deep-dive">
+<summary>The dozen gaps in today's flow</summary>
+<p>Found by reading the code, grouped here. Writers: two writers of the shared state and no reconciliation; no write-back of a local finish. Keys: binding is a free-text rename that never checks the record exists; creation order races into duplicates; the uniqueness of the reference is enforced in code, not in the store. Status: completion is inferred from an item vanishing from a list; three status vocabularies are flattened; the shared record's task and ticket can disagree. Freshness: titles are written once and go stale. Enforcement: the reminder hook checks that some write happened, not that it hit the right record. Deletion: a cancelled record closes locally as done; no hook reacts to a local change.</p>
+</details>
+
+<details class="deep-dive">
+<summary>What never syncs, and why</summary>
+<p>Session identifiers, pane names, secrets, contract bodies and run records. They are local runtime, or a second copy of a contract that can only drift. Deletions travel as a state, never as a delete call.</p>
+</details>
+
+<h3>Drift instead of merging</h3>
+
+<p>Say the cheap worker fails on the interval job and a stronger one passes. You mark the local job done. That is allowed (<span class="chip status-decided">decided, not built</span>), but the job stays amber until the owner agrees. Your word is a claim; the owner decides. This was a deliberate choice over blocking the local done, so work is never stopped and the owner still decides. The drift also shows up as a line in the next brief.</p>
+
+<figure class="figure">
+<svg viewBox="0 0 720 200" width="100%" role="img" aria-labelledby="ch15-dr-t ch15-dr-d" preserveAspectRatio="xMidYMid meet" id="ch15-dr">
+<title id="ch15-dr-t">Drift lamp</title>
+<desc id="ch15-dr-d">The local copy says done. Choose what the owning record says. Open shows an amber drift lamp. Done shows green agreement. Cancelled shows red, never done.</desc>
+<rect x="20" y="40" width="190" height="100" rx="8" class="ch15-box"/>
+<text x="115" y="80" text-anchor="middle" class="ch15-t">local copy</text>
+<text x="115" y="108" text-anchor="middle" class="ch15-ts">says: done</text>
+<circle cx="360" cy="90" r="34" id="ch15-dr-lamp" class="ch15-lamp ch15-lamp-amber"/>
+<text x="360" y="95" text-anchor="middle" class="ch15-t" id="ch15-dr-lt">drift</text>
+<rect x="510" y="40" width="190" height="100" rx="8" class="ch15-box ch15-acc"/>
+<text x="605" y="80" text-anchor="middle" class="ch15-t">owning record</text>
+<text x="605" y="108" text-anchor="middle" class="ch15-ts" id="ch15-dr-os">says: open</text>
+<line x1="210" y1="90" x2="324" y2="90" stroke="currentColor" stroke-dasharray="4 4"/>
+<line x1="396" y1="90" x2="510" y2="90" stroke="currentColor" stroke-dasharray="4 4"/>
+</svg>
+<figcaption>Disagreement is surfaced, not averaged away. Re-reading the owner is the only way the lamp changes.</figcaption>
+</figure>
+
+<div class="ch15-controls" role="group" aria-label="What the owning record says">
+<button type="button" class="ch15-btn" data-owner="open" aria-pressed="true">Owner says open</button>
+<button type="button" class="ch15-btn" data-owner="done" aria-pressed="false">Owner says done</button>
+<button type="button" class="ch15-btn" data-owner="cancelled" aria-pressed="false">Owner says cancelled</button>
+</div>
+<p id="ch15-dr-msg" class="ch15-msg" aria-live="polite"></p>
+
+<p>A cancelled job must never read as done. Today a cancelled record closes locally as done, because absence is read as completion. The designed fix is that a deletion becomes a cancelled marker, a state of its own.</p>
+
+<h3>Prior art in one picture</h3>
+
+<p>Before the contract world was designed, a sweep asked what already exists for a written work order between a person and an agent. It read 54 sources, six in full; the rest are search excerpts. Sort the tools yourself, or press the toggle.</p>
+
+<figure class="figure">
+<svg viewBox="0 0 720 480" width="100%" role="img" aria-labelledby="ch15-pa-t ch15-pa-d" preserveAspectRatio="xMidYMid meet" id="ch15-pa">
+<title id="ch15-pa-t">Prior-art triage board</title>
+<desc id="ch15-pa-d">Practices sorted into proven, unproven and missing. A toggle greys everything except the one that refuses an order for being too big or too vague.</desc>
+<g id="ch15-pa-cols"></g>
+</svg>
+<figcaption>Select a card to read it. The proven column is borrowed; most of the unproven column becomes arms in the lab (see <em>The Lab: How the Project Distrusts Itself</em>).</figcaption>
+</figure>
+
+<div class="ch15-controls">
+<button type="button" class="ch15-btn" id="ch15-pa-tog" aria-pressed="false">Who refuses an oversized order?</button>
+</div>
+<p id="ch15-pa-msg" class="ch15-msg" aria-live="polite">Select a card.</p>
+
+<aside class="callout callout-open"><strong>Thin evidence.</strong> "Nobody refuses" means none was found in this pass, not that none exists. Community reports came mostly from blogs and forums, and no controlled study shows that any spec format helps.</aside>
+
+<h3>Where it is heading</h3>
+
+<p>It is meant to become one fast app on desktop and phone (<span class="chip status-decided">direction decided, not built</span>); the toolkit is not chosen yet.</p>
+
+<p class="one-line"><strong>In one line.</strong> Let many hands work in parallel, but keep one owner per fact, and show disagreement instead of merging it.</p>
+<p class="source-note">Sources: work/knowledge-orchestration-vision.md, work/knowledge-taskspec-systems.md, work/knowledge-taskspec-core.md</p>
+</section>
+
+<style>
+#ch-15 .ch15-box { fill: var(--c-surface-2); stroke: var(--c-border); stroke-width: 1.5; }
+#ch-15 .ch15-acc { stroke: var(--c-accent); }
+#ch-15 .ch15-ok { stroke: var(--c-ok); }
+#ch-15 .ch15-chip { fill: var(--c-surface); stroke: var(--c-border); }
+#ch-15 .ch15-t { font-size: var(--fs-sm); fill: var(--c-text); font-family: var(--font-sans); font-weight: 600; }
+#ch-15 .ch15-ts { font-size: var(--fs-sm); fill: var(--c-text-dim); font-family: var(--font-sans); }
+#ch-15 .ch15-part { transition: opacity .3s; }
+#ch-15 .ch15-part.ch15-dim { opacity: .22; }
+#ch-15 .ch15-controls, #ch-15 .ch15-stepper { display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: center; margin: var(--sp-2) 0; }
+#ch-15 .ch15-btn { font: inherit; font-size: var(--fs-sm); padding: var(--sp-1) var(--sp-3); border: 1px solid var(--c-border); border-radius: var(--r-md); background: var(--c-surface); color: var(--c-text); cursor: pointer; }
+#ch-15 .ch15-btn:hover, #ch-15 .ch15-btn:focus-visible { border-color: var(--c-accent); outline: none; }
+#ch-15 .ch15-btn[aria-pressed="true"] { background: var(--c-accent-soft); border-color: var(--c-accent); }
+#ch-15 .ch15-btn[hidden] { display: none; }
+#ch-15 .ch15-lab { font-size: var(--fs-sm); color: var(--c-text-dim); }
+#ch-15 select { font: inherit; font-size: var(--fs-sm); background: var(--c-surface); color: var(--c-text); border: 1px solid var(--c-border); border-radius: var(--r-sm); padding: var(--sp-1); }
+#ch-15 .ch15-msg { font-size: var(--fs-sm); color: var(--c-text-dim); min-height: 3em; margin: var(--sp-2) 0; }
+#ch-15 .ch15-stepper .ch15-msg { flex-basis: 100%; }
+#ch-15 .ch15-card { transition: transform .5s ease, opacity .3s; cursor: default; }
+#ch-15 .ch15-card.ch15-still { transition: none; }
+#ch-15 .ch15-card rect { fill: var(--c-surface); stroke-width: 2; }
+#ch-15 .ch15-card:focus-visible rect { stroke-width: 3.5; }
+#ch-15 .ch15-s-N rect { stroke: var(--c-warn); fill: var(--c-warn-soft); }
+#ch-15 .ch15-s-R rect { stroke: var(--c-info); }
+#ch-15 .ch15-s-L rect { stroke: var(--c-ok); }
+#ch-15 .ch15-s-W rect { stroke: var(--c-muted); }
+#ch-15 .ch15-st rect { fill: var(--c-surface); stroke: var(--c-border); stroke-width: 1.5; }
+#ch-15 .ch15-st.ch15-done rect { stroke: var(--c-ok); fill: var(--c-ok-soft); }
+#ch-15 .ch15-st.ch15-cur rect { stroke: var(--c-accent); }
+#ch-15 .ch15-st.ch15-crash rect { stroke: var(--c-warn); fill: var(--c-warn-soft); }
+#ch-15 .ch15-item rect { fill: var(--c-surface); stroke: var(--c-border); }
+#ch-15 .ch15-item.ch15-bad rect { stroke: var(--c-warn); fill: var(--c-warn-soft); }
+#ch-15 .ch15-lamp { stroke: var(--c-border); stroke-width: 2; transition: fill .3s; }
+#ch-15 .ch15-lamp-amber { fill: var(--c-warn-soft); stroke: var(--c-warn); }
+#ch-15 .ch15-lamp-green { fill: var(--c-ok-soft); stroke: var(--c-ok); }
+#ch-15 .ch15-lamp-red { fill: var(--c-warn-soft); stroke: var(--c-warn); stroke-width: 6; }
+#ch-15 .ch15-pc rect { fill: var(--c-surface); stroke-width: 1.5; cursor: pointer; }
+#ch-15 .ch15-pc { transition: opacity .3s; cursor: pointer; }
+#ch-15 .ch15-pc:focus-visible rect { stroke-width: 3.5; }
+#ch-15 .ch15-pc.ch15-g-p rect { stroke: var(--c-ok); }
+#ch-15 .ch15-pc.ch15-g-u rect { stroke: var(--c-accent); }
+#ch-15 .ch15-pc.ch15-g-m rect { stroke: var(--c-warn); stroke-dasharray: 5 3; }
+#ch-15 .ch15-pc.ch15-grey { opacity: .2; }
+#ch-15 .ch15-pc.ch15-sel rect { stroke-width: 3.5; }
+@media (max-width: 700px) {
+#ch-15 .ch15-controls { gap: var(--sp-1); }
+#ch-15 .figure { overflow-x: auto; }
+#ch-15 .figure svg { min-width: 640px; }
+#ch-15 .figure::before { content: "Scroll the figure sideways to read it."; display: block; font-size: var(--fs-xs); color: var(--c-text-dim); margin-bottom: var(--sp-1); }
+}
+</style>
+
+<script>
+(function () {
+  var root = document.getElementById('ch-15');
+  if (!root) return;
+  if (root.getAttribute('data-ch15-init')) return;
+  root.setAttribute('data-ch15-init', '1');
+  try {
+    var NS = 'http:' + '//www.w3.org/2000/svg';
+    var reduced = (typeof FX !== 'undefined' && FX.reducedMotion) ? FX.reducedMotion() : false;
+    function $(id) { return root.querySelector('#' + id); }
+    function mk(tag, attrs, text) {
+      var e = document.createElementNS(NS, tag);
+      for (var k in attrs) e.setAttribute(k, attrs[k]);
+      if (text != null) e.textContent = text;
+      return e;
+    }
+    function clear(g) { while (g.firstChild) g.removeChild(g.firstChild); }
+    var timers = [];
+
+    /* ---------- Layer A stepper ---------- */
+    (function () {
+      var parts = root.querySelectorAll('.ch15-part');
+      var msgs = [
+        'Press Next step to begin. All parts are shown until you do.',
+        '1. You state a goal in a sentence. Only the coordinator hears it.',
+        '2. It proposes threads and waits. Your go-ahead must name them, and it picks each launch setup by name.',
+        '3. Each thread gets its own branch and workspace, started from a written brief: goal, standing rules, project memory, task.',
+        '4. Threads report their own progress and write a report file. Files hold everything.',
+        '5. Every fifteen seconds the ticker re-reads the files and re-sorts. A line lands in the inbox; the coordinator is nudged only when idle. It also checks pull requests every couple of minutes and sends failing checks and review comments back to the thread, and it hands due routines (standing orders) to the coordinator.',
+        '6. You read the report. Resolving copies it home and removes the workspace. A separate sweep tidies workspaces and branches no open thread uses. The layer never merges or publishes.'
+      ];
+      var step = 0;
+      var msg = $('ch15-la-msg');
+      function show() {
+        for (var i = 0; i < parts.length; i++) {
+          var on = step === 0 || (' ' + parts[i].getAttribute('data-steps') + ' ').indexOf(' ' + step + ' ') >= 0;
+          parts[i].classList.toggle('ch15-dim', !on);
+        }
+        msg.textContent = msgs[step];
+        $('ch15-la-prev').disabled = step === 0;
+        $('ch15-la-next').textContent = step === 6 ? 'Start over' : 'Next step';
+      }
+      $('ch15-la-next').addEventListener('click', function () { step = step === 6 ? 0 : step + 1; show(); });
+      $('ch15-la-prev').addEventListener('click', function () { if (step > 0) { step--; show(); } });
+      show();
+    }());
+
+    /* ---------- Attention triage board ---------- */
+    (function () {
+      var cards = [
+        { n: 'Interval function', age: 'oldest', ar: 0, sz: 'big', zr: 0, seq: 'WLWRL' },
+        { n: 'Flaky-test fix', age: '2nd oldest', ar: 1, sz: 'small', zr: 3, seq: 'RLWNW' },
+        { n: 'Report layout', age: 'middle', ar: 2, sz: 'big', zr: 1, seq: 'WWNWR' },
+        { n: 'Docs sweep', age: '2nd newest', ar: 3, sz: 'medium', zr: 2, seq: 'LWWWN' },
+        { n: 'Dependency bump', age: 'newest', ar: 4, sz: 'small', zr: 4, seq: 'NNRLW' }
+      ];
+      var G = { N: 'Needs you', R: 'Review', L: 'Landing', W: 'Working' };
+      var NOTE = { N: 'blocked, asking you', R: 'report unread', L: 'pull request approved', W: 'making progress' };
+      var order = ['N', 'R', 'L', 'W'];
+      var X = [12, 189, 366, 543], CW = 165, CH = 56;
+      var heads = $('ch15-tb-heads'), layer = $('ch15-tb-cards');
+      var tick = 0, mode = 'act', auto = null;
+      var els = [];
+      order.forEach(function (k, i) {
+        heads.appendChild(mk('text', { x: X[i] + 4, y: 28, 'class': 'ch15-t' }, G[k]));
+      });
+      cards.forEach(function (c) {
+        var g = mk('g', { 'class': 'ch15-card', tabindex: '0', role: 'group', 'aria-label': c.n });
+        g.appendChild(mk('rect', { width: CW, height: CH, rx: 8 }));
+        var t1 = mk('text', { x: 10, y: 24, 'class': 'ch15-t' }, c.n);
+        var t2 = mk('text', { x: 10, y: 44, 'class': 'ch15-ts' }, '');
+        g.appendChild(t1); g.appendChild(t2);
+        if (reduced) g.classList.add('ch15-still');
+        layer.appendChild(g);
+        els.push({ g: g, t2: t2 });
+      });
+      function render() {
+        var st = cards.map(function (c) { return c.seq.charAt(tick % 5); });
+        var pos = [];
+        if (mode === 'act') {
+          var cnt = { N: 0, R: 0, L: 0, W: 0 };
+          cards.forEach(function (c, i) {
+            var k = st[i], col = order.indexOf(k);
+            pos[i] = [X[col], 44 + cnt[k] * 70]; cnt[k]++;
+          });
+          heads.style.display = '';
+        } else {
+          heads.style.display = 'none';
+          var idx = cards.map(function (c, i) { return i; });
+          idx.sort(function (a, b) { return mode === 'age' ? cards[a].ar - cards[b].ar : cards[a].zr - cards[b].zr; });
+          idx.forEach(function (ci, r) { pos[ci] = [278, 14 + r * 76]; });
+        }
+        var rank = 0;
+        cards.forEach(function (c, i) {
+          var e = els[i], k = st[i];
+          e.g.setAttribute('transform', 'translate(' + pos[i][0] + ',' + pos[i][1] + ')');
+          e.g.setAttribute('class', 'ch15-card ch15-s-' + k + (reduced ? ' ch15-still' : ''));
+          var sub = mode === 'act' ? NOTE[k] : (mode === 'age' ? c.age + ' · ' : c.sz + ' · ') + G[k].toLowerCase();
+          e.t2.textContent = sub;
+          e.g.setAttribute('aria-label', c.n + ': ' + G[k] + ', ' + NOTE[k]);
+          if (k === 'N') rank = (pos[i][1] - 14) / 76 + 1;
+        });
+        var m = $('ch15-tb-msg');
+        if (mode === 'act') {
+          m.textContent = 'Tick ' + (tick + 1) + ' of 5. The card that needs you is at the top of the first column, whatever its age or size.';
+        } else {
+          m.textContent = 'Tick ' + (tick + 1) + ' of 5. Sorted by ' + mode + ', the card that needs you is number ' + rank + ' of 5 and nothing marks it but its red outline.';
+        }
+      }
+      $('ch15-tb-tick').addEventListener('click', function () { tick = (tick + 1) % 5; render(); });
+      $('ch15-tb-mode').addEventListener('change', function (e) { mode = e.target.value; render(); });
+      var ab = $('ch15-tb-auto');
+      function stopAuto() { if (auto) { clearInterval(auto); auto = null; } ab.setAttribute('aria-pressed', 'false'); ab.textContent = 'Auto-tick: off'; }
+      ab.addEventListener('click', function () {
+        if (auto) { stopAuto(); return; }
+        if (reduced) { $('ch15-tb-msg').textContent = 'Auto-tick is off because your system asks for reduced motion. Use the Tick button.'; return; }
+        ab.setAttribute('aria-pressed', 'true'); ab.textContent = 'Auto-tick: on';
+        auto = setInterval(function () { tick = (tick + 1) % 5; render(); }, 2500);
+      });
+      timers.push(stopAuto);
+      render();
+    }());
+
+    /* ---------- Promotion conveyor ---------- */
+    (function () {
+      var NAMES = ['state the intent', 'create the record', 'write the binding', 'rename the reference'];
+      var mode = 'ord', s = 0, crashed = false, today = { rec: 0, loc: [], renamed: false };
+      var ord = { loc: [] };
+      var loc = $('ch15-pr-loc'), rec = $('ch15-pr-rec'), stg = $('ch15-pr-stations');
+      var msg = $('ch15-pr-msg');
+      var stEls = [];
+      for (var i = 0; i < 4; i++) {
+        var g = mk('g', { 'class': 'ch15-st' });
+        g.appendChild(mk('rect', { x: 16 + i * 178, y: 212, width: 166, height: 64, rx: 8 }));
+        g.appendChild(mk('text', { x: 28 + i * 178, y: 238, 'class': 'ch15-t' }, (i + 1) + '.'));
+        g.appendChild(mk('text', { x: 28 + i * 178, y: 262, 'class': 'ch15-ts' }, ''));
+        stg.appendChild(g); stEls.push(g);
+      }
+      var lamp = mk('text', { x: 16, y: 312, 'class': 'ch15-t' }, '');
+      stg.appendChild(lamp);
+      function items(g, arr, x, y0) {
+        clear(g);
+        arr.forEach(function (it, i) {
+          var ig = mk('g', { 'class': 'ch15-item' + (it.bad ? ' ch15-bad' : '') });
+          ig.appendChild(mk('rect', { x: x, y: y0 + i * 40, width: 188, height: 32, rx: 6 }));
+          ig.appendChild(mk('text', { x: x + 10, y: y0 + i * 40 + 21, 'class': 'ch15-ts' }, it.t));
+          g.appendChild(ig);
+        });
+      }
+      function resetAll() {
+        s = 0; crashed = false;
+        ord.loc = [{ t: 'my note: local:7f3a' }];
+        today.rec = 0; today.renamed = false; today.loc = [{ t: 'my note: local:7f3a' }];
+        $('ch15-pr-modelab').textContent = '';
+        msg.textContent = mode === 'ord'
+          ? 'Press Next step to promote the note. Press Crash here between steps, then Retry.'
+          : 'Today: the agent files the record, then someone renames the reference by hand. Try letting the hourly sync run in between, or a typo.';
+        draw();
+      }
+      function draw() {
+        var tsteps = mode === 'ord' ? NAMES : ['file the record', 'hourly sync pulls', 'rename by hand', ''];
+        for (var i = 0; i < 4; i++) {
+          var g = stEls[i];
+          g.setAttribute('class', 'ch15-st');
+          g.lastChild.textContent = tsteps[i];
+          g.style.display = (mode === 'old' && i === 3) ? 'none' : '';
+          if (mode === 'ord') {
+            if (i < s) g.classList.add('ch15-done');
+            else if (i === s && !crashed) g.classList.add('ch15-cur');
+            if (crashed && i === s) g.classList.add('ch15-crash');
+          }
+        }
+        if (mode === 'ord') {
+          var l = s >= 4 ? [{ t: 'my note: REC-204' }] : ord.loc;
+          items(loc, l, 28, 52);
+          items(rec, s >= 3 ? [{ t: 'REC-204 (id bound to note)' }] : (s === 2 ? [{ t: 'REC-204 (unbound)' }] : []), 266, 52);
+          lamp.textContent = (crashed ? 'Crashed after step ' + s + '. ' : '') + 'Records: ' + (s >= 2 ? 1 : 0) + '.';
+          lamp.style.fill = crashed ? 'var(--c-warn)' : 'var(--c-text)';
+        } else {
+          items(loc, today.loc, 28, 52);
+          items(rec, today.rec ? [{ t: 'REC-204' }] : [], 266, 52);
+          var dup = today.loc.length > 1 || today.loc.some(function (x) { return x.bad; });
+          lamp.textContent = dup ? 'Two local items now stand for one job.' : 'One local item.';
+          lamp.style.fill = dup ? 'var(--c-warn)' : 'var(--c-text)';
+        }
+        $('ch15-pr-crash').disabled = !(mode === 'ord' && !crashed && s < 4);
+        $('ch15-pr-retry').disabled = !(mode === 'ord' && (crashed || s === 4));
+        $('ch15-pr-pair').disabled = !(mode === 'ord');
+        $('ch15-pr-next').disabled = crashed || (mode === 'ord' && s >= 4) || (mode === 'old' && today.renamed);
+        $('ch15-pr-modelab').textContent = mode === 'ord' ? 'Ordered promote: each step is safe to repeat.' : 'Free-text rename: nothing checks the record, the order, or the twin.';
+      }
+      $('ch15-pr-next').addEventListener('click', function () {
+        if (mode === 'ord') {
+          if (s >= 4 || crashed) return;
+          s++;
+          msg.textContent = 'Step ' + s + ' done: ' + NAMES[s - 1] + '.';
+        } else {
+          if (!today.rec) {
+            today.rec = 1; s = 1; msg.textContent = 'The agent filed REC-204. The local note still points nowhere. The hourly sync may now see an unmatched record.';
+          } else {
+            today.loc[0].t = 'my note: REC-204'; today.loc[0].bad = false; today.renamed = true;
+            msg.textContent = today.loc.length > 1
+              ? 'Renamed, but the sync already made a second item, so the twin stays.'
+              : 'Renamed by hand. Fine this time: right string, no sync ran in between.';
+          }
+        }
+        draw();
+      });
+      $('ch15-pr-crash').addEventListener('click', function () {
+        crashed = true;
+        var m = [
+          'Nothing was written yet. There is nothing to undo.',
+          'Only the intent is on the books. Nothing outside has changed.',
+          'The record exists but nothing binds it to the note yet. This is the step a naive retry would repeat.',
+          'The record and the binding exist. Only the rename is missing.'
+        ];
+        msg.textContent = 'Crash after step ' + s + '. ' + m[s] + ' Press Retry.';
+        draw();
+      });
+      $('ch15-pr-retry').addEventListener('click', function () {
+        var m;
+        if (s >= 4 && !crashed) {
+          m = 'Repeated a finished promotion: the same pair, so nothing changes. Still one record.';
+        } else {
+          m = [
+            'Nothing had happened, so the retry starts clean.',
+            'It finds the intent and carries on.',
+            'It first looks for a record carrying this note\'s own id (find before create), finds it, and does not make a second one.',
+            'It finds the same pair already bound, which changes nothing, and finishes the rename.'
+          ][s] + ' Harmless: still one record.';
+          s = 4; crashed = false;
+        }
+        msg.textContent = m;
+        draw();
+      });
+      $('ch15-pr-pair').addEventListener('click', function () {
+        msg.textContent = s >= 3 || (s === 4)
+          ? 'Refused. This note is already bound to REC-204; a different record would be an error, never a silent re-bind.'
+          : 'No binding exists yet, so there is nothing to conflict with. Advance to step 3 first.';
+      });
+      function sync() {
+        var matched = today.loc.some(function (x) { return x.t.indexOf('REC-204') >= 0 && !x.bad; });
+        if (!today.rec) { msg.textContent = 'The sync found no shared record yet; nothing to mirror.'; return; }
+        if (matched) { msg.textContent = 'The sync found the record already matched by reference; nothing to add.'; return; }
+        today.loc.push({ t: 'mirror: REC-204' });
+        msg.textContent = 'The sync saw a record with no local twin and made one. Now two local items stand for one job.';
+      }
+      $('ch15-pr-sync').addEventListener('click', function () { sync(); draw(); });
+      $('ch15-pr-typo').addEventListener('click', function () {
+        today.loc[0].t = 'my note: REC-2O4'; today.loc[0].bad = true;
+        msg.textContent = 'One letter off. The rename checks the new string is valid and free, not that a record exists, so the note is bound to nothing. The next sync mirrors the real record as a second task.';
+        draw();
+      });
+      $('ch15-pr-reset').addEventListener('click', resetAll);
+      function setMode(m) {
+        mode = m;
+        $('ch15-pr-m-ord').setAttribute('aria-pressed', m === 'ord' ? 'true' : 'false');
+        $('ch15-pr-m-old').setAttribute('aria-pressed', m === 'old' ? 'true' : 'false');
+        ['crash', 'retry', 'pair'].forEach(function (k) { $('ch15-pr-' + k).hidden = (m !== 'ord'); });
+        ['sync', 'typo'].forEach(function (k) { $('ch15-pr-' + k).hidden = (m !== 'old'); });
+        resetAll();
+      }
+      $('ch15-pr-m-ord').addEventListener('click', function () { setMode('ord'); });
+      $('ch15-pr-m-old').addEventListener('click', function () { setMode('old'); });
+      setMode('ord');
+    }());
+
+    /* ---------- Drift lamp ---------- */
+    (function () {
+      var lamp = $('ch15-dr-lamp'), lt = $('ch15-dr-lt'), os = $('ch15-dr-os'), msg = $('ch15-dr-msg');
+      var btns = root.querySelectorAll('[data-owner]');
+      var T = {
+        open: ['ch15-lamp ch15-lamp-amber', 'drift', 'says: open', 'Amber. The local done is a claim. It is surfaced in the next brief until a person or an agent asks the owner to agree.'],
+        done: ['ch15-lamp ch15-lamp-green', 'agreed', 'says: done', 'Green. The owner agrees, and the next re-read clears the flag.'],
+        cancelled: ['ch15-lamp ch15-lamp-red', 'not done', 'says: cancelled', 'Red. A cancelled job is not a finished job. The design adds a cancelled marker that keeps the two apart.']
+      };
+      function set(k) {
+        lamp.setAttribute('class', T[k][0]); lt.textContent = T[k][1]; os.textContent = T[k][2]; msg.textContent = T[k][3];
+        for (var i = 0; i < btns.length; i++) btns[i].setAttribute('aria-pressed', btns[i].getAttribute('data-owner') === k ? 'true' : 'false');
+      }
+      for (var i = 0; i < btns.length; i++) btns[i].addEventListener('click', function (e) { set(e.currentTarget.getAttribute('data-owner')); });
+      set('open');
+    }());
+
+    /* ---------- Prior-art board ---------- */
+    (function () {
+      var cols = [
+        { k: 'p', h: 'Proven: copy', cards: [
+          ['Pinned starting commit', 'Benchmarks already pin the base the work starts from.'],
+          ['Check red before, green after', 'The test must fail at the start and pass at the end.'],
+          ['Must-keep-passing set', 'Old behaviour is guarded while new behaviour is added.'],
+          ['Reference solution must pass', 'The check is proven passable by a known answer.'],
+          ['Shared definition of done', 'Older human contracts already name it.']
+        ] },
+        { k: 'u', h: 'Unproven: lab arms', cards: [
+          ['Held-out check, unseen', 'A gate the worker cannot see. New; to be tested.'],
+          ['Reject a check a stub passes', 'A constants-returning stub must stay red. New; to be tested.'],
+          ['Ceiling on spec weight', 'Cap how heavy a contract may be. New; to be tested.'],
+          ['Closed schema for agent work', 'A fixed set of fields; anything unknown is refused. New; to be tested.'],
+          ['Typed stop reasons', 'A worker must stop for a reason from a named list, not free text. New; to be tested.'],
+          ['Author writes the check', 'Never the worker whose work it judges. New; to be tested.']
+        ] },
+        { k: 'm', h: 'Missing', cards: [
+          ['Refuse too big or vague', 'No tool in the sweep rejects an order for size or vagueness. Designed here; the validator is not built.'],
+          ['Controlled study of spec formats', 'No controlled study shows any spec format helps.'],
+          ['A non-code unit of work', 'The sweep found no atom for work that is not software.'],
+          ['No outcome study of templates', 'Spec-tool templates are advice only; no study of their results was found.']
+        ] }
+      ];
+      var gEl = $('ch15-pa-cols'), msg = $('ch15-pa-msg'), tog = $('ch15-pa-tog');
+      var all = [], target = null, on = false, selected = null;
+      cols.forEach(function (c, ci) {
+        var x = 12 + ci * 238;
+        gEl.appendChild(mk('text', { x: x + 4, y: 26, 'class': 'ch15-t' }, c.h));
+        c.cards.forEach(function (cd, i) {
+          var g = mk('g', { 'class': 'ch15-pc ch15-g-' + c.k, tabindex: '0', role: 'button', 'aria-label': cd[0] + ' (' + c.h + ')', transform: 'translate(' + x + ',' + (42 + i * 72) + ')' });
+          g.appendChild(mk('rect', { width: 224, height: 60, rx: 8 }));
+          var words = cd[0].split(' '), l1 = '', l2 = '';
+          words.forEach(function (w) { if ((l1 + ' ' + w).length <= 25 && !l2) l1 = (l1 + ' ' + w).trim(); else l2 = (l2 + ' ' + w).trim(); });
+          g.appendChild(mk('text', { x: 10, y: l2 ? 26 : 36, 'class': 'ch15-t' }, l1));
+          if (l2) g.appendChild(mk('text', { x: 10, y: 46, 'class': 'ch15-t' }, l2));
+          gEl.appendChild(g);
+          var rec = { g: g, text: cd[1], name: cd[0], key: cd[0] === 'Refuse too big or vague' };
+          if (rec.key) target = rec;
+          all.push(rec);
+          function pick() { selected = rec; paint(); msg.textContent = rec.name + ': ' + rec.text; }
+          g.addEventListener('click', pick);
+          g.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); } });
+        });
+      });
+      function paint() {
+        all.forEach(function (r) {
+          r.g.classList.toggle('ch15-grey', on && r !== target);
+          r.g.classList.toggle('ch15-sel', r === selected);
+        });
+      }
+      tog.addEventListener('click', function () {
+        on = !on; tog.setAttribute('aria-pressed', on ? 'true' : 'false');
+        selected = on ? target : null; paint();
+        msg.textContent = on ? 'Nobody else, in this sweep. Only the contract design refuses an order for being too big or too vague, and its validator is not built yet.' : 'Select a card.';
+      });
+    }());
+
+
+    if (typeof FX !== 'undefined') {
+      FX.onLeave('ch-15', function () { timers.forEach(function (f) { try { f(); } catch (e) { } }); });
+    }
+  } catch (e) { }
+}());
+</script>
