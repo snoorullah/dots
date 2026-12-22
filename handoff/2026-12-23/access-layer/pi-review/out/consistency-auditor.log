@@ -1,0 +1,8 @@
+20261222T174203Z-56b25622  qwen3-coder-next/openrouter/pi  delegate-6e4940002507  infra_error  (budget: run cap 0.060000 USD: 0.046006 charged + 0.014327 reserved for the next request)
+delegate  20261222T174203Z-56b25622  qwen3-coder-next/openrouter/pi  lane company
+route     cloud: chosen: --cell qwen3-coder-next/openrouter/pi
+status    infra_error  (budget: run cap 0.060000 USD: 0.046006 charged + 0.014327 reserved for the next request)
+files     1: findings.json
+diff      95 lines
+usage     in 330769  out 10767  cost $0.033128  wall 178s
+diff.patch /home/snoorullah/.local/state/model-bench/runs/20261222T174203Z-56b25622/diff.patch

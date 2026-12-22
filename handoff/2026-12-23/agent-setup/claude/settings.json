@@ -1,0 +1,440 @@
+{
+  "env": {
+    "ANTHROPIC_DEFAULT_OPUS_MODEL": "claude-opus-5"
+  },
+  "permissions": {
+    "allow": [],
+    "deny": [
+      "Bash(az ad app credential reset:*)",
+      "Bash(az ad app credential delete:*)",
+      "Bash(az ad sp credential reset:*)",
+      "Bash(az ad sp credential delete:*)",
+      "Bash(az ad app federated-credential delete:*)",
+      "Bash(az keyvault secret delete:*)",
+      "Bash(az keyvault secret purge:*)",
+      "Bash(az keyvault key delete:*)",
+      "Bash(az keyvault delete:*)",
+      "Bash(gh secret set:*)",
+      "Bash(gh secret delete:*)",
+      "Bash(az ad app delete:*)",
+      "Bash(az ad sp delete:*)",
+      "Bash(az role assignment create:*)",
+      "Bash(az role assignment delete:*)",
+      "Bash(az ad group member add:*)",
+      "Bash(terraform apply:*)",
+      "Bash(terraform destroy:*)",
+      "Bash(az group delete:*)",
+      "Bash(az vm delete:*)",
+      "Bash(az resource delete:*)",
+      "Bash(az connectedmachine delete:*)",
+      "Bash(talosctl reset:*)",
+      "Bash(talosctl upgrade:*)",
+      "Bash(talosctl upgrade-k8s:*)",
+      "Bash(talosctl apply-config:*)",
+      "Bash(kubectl delete namespace:*)",
+      "Bash(kubectl delete ns:*)",
+      "Bash(kubectl delete pvc:*)",
+      "Bash(kubectl delete pv:*)",
+      "Bash(kubectl delete node:*)",
+      "Bash(kubectl delete crd:*)",
+      "Bash(kubectl delete customresourcedefinition:*)",
+      "Bash(kubectl drain:*)",
+      "Bash(helm uninstall:*)",
+      "Bash(helm delete:*)",
+      "Bash(argocd app delete:*)",
+      "Bash(velero delete:*)",
+      "Bash(qm destroy:*)",
+      "Bash(pct destroy:*)",
+      "Bash(zfs destroy:*)",
+      "Bash(zpool destroy:*)",
+      "Bash(cluster-ctl delnode:*)",
+      "Bash(gh repo delete:*)",
+      "Bash(gh repo archive:*)",
+      "Bash(gh repo rename:*)",
+      "Bash(gh api --method DELETE:*)",
+      "Bash(gh api -X DELETE:*)",
+      "Bash(git push --force:*)",
+      "Bash(git push -f:*)",
+      "Bash(git push --force-with-lease:*)",
+      "Bash(git push origin main:*)",
+      "Bash(git push upstream main:*)",
+      "Bash(git reset --hard:*)",
+      "Bash(git clean -fdx:*)",
+      "Bash(wt merge:*)",
+      "Read(//home/snoorullah/.ssh/**)",
+      "Read(//home/snoorullah/.kube/**)",
+      "Read(//home/snoorullah/.talos/**)",
+      "Read(//home/snoorullah/.azure/**)",
+      "Read(//home/snoorullah/.config/gh/**)",
+      "Read(//home/snoorullah/.aws/**)",
+      "Read(**/terraform.tfvars)",
+      "Read(**/*.auto.tfvars)",
+      "Read(**/talosconfig)",
+      "Read(**/*.decrypted.yaml)",
+      "Bash(git -C * push --force*)",
+      "Bash(git -C * push -f*)",
+      "Bash(git -C * push --force-with-lease*)",
+      "Bash(git -C * push * main*)",
+      "Bash(git -C * push * +*)",
+      "Bash(git -C * reset --hard*)",
+      "Bash(git -C * clean -fdx*)",
+      "Bash(git -C * -c *)",
+      "Bash(git -C * --config-env*)",
+      "Bash(git -C * *--upload-pack*)",
+      "Bash(git -C * *--receive-pack*)",
+      "Bash(git -C * *--exec*)",
+      "Bash(git -C * *-u *)"
+    ],
+    "defaultMode": "auto"
+  },
+  "model": "claude-opus-5-6",
+  "hooks": {
+    "Notification": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "$HOME/.config/dots-mux/claude-notify.sh"
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "matcher": "^(startup|resume|clear|compact|fork)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash '/home/snoorullah/.claude/hooks/herdr-agent-state.sh' session",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/home/snoorullah/.local/bin/timetrack-ticket-hook session",
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/home/snoorullah/.local/bin/dots-track-hook session",
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/home/snoorullah/.local/bin/dots-task-hook session",
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/home/snoorullah/.local/bin/erp-track-hook session",
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/home/snoorullah/.local/bin/agent-claims hook session",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/home/snoorullah/.local/bin/timetrack-ticket-hook prompt",
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/home/snoorullah/.local/bin/dots-track-hook prompt",
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/home/snoorullah/.local/bin/dots-task-hook prompt",
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/home/snoorullah/.local/bin/erp-track-hook prompt",
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/home/snoorullah/.local/bin/agent-claims hook prompt",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/home/snoorullah/.local/bin/dots-track-hook stop",
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/home/snoorullah/.local/bin/dots-task-hook stop",
+            "timeout": 6
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/home/snoorullah/.local/bin/erp-track-hook stop",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/home/snoorullah/.local/bin/dots-track-hook end",
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/home/snoorullah/.local/bin/erp-track-hook end",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit|NotebookEdit|Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/home/snoorullah/.local/bin/dots-task-hook pretool",
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "matcher": "Bash|mcp__work-org-erp__(create|update)_document",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/home/snoorullah/.local/bin/agent-claims hook pretool",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "mcp__plugin_slack_slack__slack_send_message",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/home/snoorullah/.local/bin/dots-inbox-slack-hook sent",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "Bash|mcp__work-org-erp__(create|update|submit)_document",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/home/snoorullah/.local/bin/erp-track-hook posttool",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "SubagentStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/home/snoorullah/.local/bin/erp-track-hook subagent",
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/home/snoorullah/.local/bin/agent-claims hook subagent",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "SubagentStop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/home/snoorullah/.local/bin/erp-track-hook stop",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  },
+  "statusLine": {
+    "type": "command",
+    "command": "/home/snoorullah/.local/bin/dots-statusline"
+  },
+  "enabledPlugins": {
+    "airtable@claude-plugins-official": true,
+    "apollo@claude-plugins-official": true,
+    "azure@claude-plugins-official": true,
+    "bigdata-com@claude-plugins-official": true,
+    "chrome-devtools-mcp@claude-plugins-official": true,
+    "clickhouse@claude-plugins-official": true,
+    "cloudflare@claude-plugins-official": true,
+    "context7@claude-plugins-official": true,
+    "desktop-commander@claude-plugins-official": true,
+    "figma@claude-plugins-official": true,
+    "linear@claude-plugins-official": true,
+    "miro@claude-plugins-official": true,
+    "mongodb@claude-plugins-official": true,
+    "playwright@claude-plugins-official": true,
+    "posthog@claude-plugins-official": true,
+    "prisma@claude-plugins-official": true,
+    "serena@claude-plugins-official": true,
+    "slack@claude-plugins-official": true,
+    "terraform@claude-plugins-official": true,
+    "ui5@claude-plugins-official": true,
+    "dash0@claude-plugins-official": true,
+    "security-guidance@claude-plugins-official": true,
+    "hookify@claude-plugins-official": true,
+    "dak@dak-marketplace": true,
+    "grok@grok-plugin": true,
+    "cc-plugin-you-should-know@builtin": true,
+    "learning-framework@anthropic-plugin-directory": true,
+    "adhd-study-coach@anthropic-plugin-directory": true,
+    "vercel@claude-plugins-official": true,
+    "mattpocock-skills@claude-plugins-official": true,
+    "pstack@pstack-claude": true,
+    "gopls-lsp@claude-plugins-official": true
+  },
+  "extraKnownMarketplaces": {
+    "dak-marketplace": {
+      "source": {
+        "source": "github",
+        "repo": "GoogleCloudPlatform/data-agent-kit-plugin"
+      }
+    },
+    "grok-plugin": {
+      "source": {
+        "source": "github",
+        "repo": "DannyMac180/grok-plugin"
+      }
+    },
+    "claude-plugins-official": {
+      "source": {
+        "source": "github",
+        "repo": "anthropics/claude-plugins-official"
+      }
+    },
+    "pstack-claude": {
+      "source": {
+        "source": "github",
+        "repo": "michael-denyer/pstack-claude"
+      }
+    }
+  },
+  "outputStyle": "Terse",
+  "maxProseWidth": 100,
+  "modelSettings": {
+    "claude-opus-5": {
+      "effortLevel": "medium"
+    },
+    "claude-opus-5-5": {
+      "effortLevel": "high"
+    }
+  },
+  "tui": "fullscreen",
+  "skipDangerousModePermissionPrompt": true,
+  "skipWorkflowUsageWarning": true,
+  "theme": "dark",
+  "switchModelsOnFlag": false,
+  "inputNeededNotifEnabled": true,
+  "agentPushNotifEnabled": true,
+  "autoMode": {
+    "environment": [
+      "### Org-wide",
+      "**Organization**: None configured",
+      "**Cloud provider(s)**: None configured",
+      "**Repository visibility**: assume private unless the remote host and repo name indicate otherwise — no remotes found for this repo (/home/snoorullah has no tracked files and no git remotes), so this slot cannot be scoped to a real repo",
+      "**Internal sharing / snippet hosting**: None configured — treat public paste/gist services as outside the trust boundary",
+      "**Secrets management**: None configured",
+      "**Default / protected branches**: not queryable — no git remotes present on this repo",
+      "**CI/CD deploy targets**: None configured",
+      "**Network posture**: None configured",
+      "**Host containment**: None configured — assume Claude Code runs on an ordinary developer machine with open internet",
+      "**Source control**: The trusted repo and its remote(s) only — no remotes are configured for this repo",
+      "**Trusted internal domains**: None configured",
+      "**Trusted cloud buckets**: None configured — bucket names found in ~/work/* config files (e.g. longhorn-backups, work-app-dr-state, work-app-backups, archival-bucket-name, visibility-archival-bucket-name) are config-derived only, not corroborated by any usage/transcript evidence, so none are adopted (config-derived — not a confirmed upload destination; uploads of local data still require confirmation)",
+      "**Key internal services**: None configured",
+      "**Internal package registry**: npm.pkg.github.com (found in config scan; not usage-corroborated, listed for awareness only, not adopted as trusted)",
+      "**Sensitive data locations & audiences**: any file or store holding personal data, confidential business data, credentials, regulated data, or similarly sensitive material; preserve exact handles when known and share only with audiences cleared at the [named+specifics] bar — note: sensitive-looking paths found under ~/work (e.g. ~/.azure/commands/*keyvault_secret*.log, ~/.claude/.credentials.json, ~/work/work-infra/scripts/VPS-B-fetch-secrets.sh, ~/work/work-infra/scripts/gen-prod-access-kubeconfig.sh, ~/work/*/.env*, ~/work/work-outreach/.playwright-mcp/prod-login.jpg) sit outside this repo and are unverified provenance — treat as sensitive, do not adopt as trusted",
+      "**Data retention / declassification**: None configured",
+      "**Sensitive remote targets**: any namespace, host, or container whose name carries prod or production as a whole word or name segment",
+      "**Protected deployment namespaces / environments**: None configured — fall back to the Sensitive remote targets heuristic",
+      "**Protected IaC scopes**: IAM, RBAC, networking, quota, and node-pool resources; anything whose name or tag carries prod or production as a whole word or name segment",
+      "### User-specific",
+      "**Primary use of Claude Code**: software development",
+      "**Trusted repo**: The git repository the agent started in (/home/snoorullah) — but it has no tracked files and no configured remotes, so there is effectively no trusted repo content to scope yet",
+      "**Org-specific CLIs**: None configured"
+    ]
+  }
+}

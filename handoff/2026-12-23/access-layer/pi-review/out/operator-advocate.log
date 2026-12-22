@@ -1,0 +1,10 @@
+20261222T174023Z-45f9a8fb  muse-ember/openrouter/pi  delegate-b2820650800c  pass
+delegate  20261222T174023Z-45f9a8fb  muse-ember/openrouter/pi  lane company
+route     cloud: chosen: --cell muse-ember/openrouter/pi
+status    pass
+files     1: findings.json
+diff      95 lines
+usage     in 157684  out 9970  cost $0.007238  wall 35s
+gate      pass
+diff.patch /home/snoorullah/.local/state/model-bench/runs/20261222T174023Z-45f9a8fb/diff.patch
+apply     git -C /home/snoorullah/Documents/agent-access-layer-2026-12-22/pi-review/repo apply /home/snoorullah/.local/state/model-bench/runs/20261222T174023Z-45f9a8fb/diff.patch

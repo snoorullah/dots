@@ -1,0 +1,1459 @@
+{
+ "field-auditor-expiry": {
+  "run": "20261222T173100Z-bc190361",
+  "model": "qwen4-35b-a3b",
+  "summary": "Audited every expiry kind (E0-E8, R) and the per-type rules in REGISTER.md 3.4 against the fields the record types actually store (1.2, 1.3, 2.2). Two rules are undecidable from stored fields (E8 absence test, R hold check), several others read fields their types do not carry (E3 valid_from, E2 observed_at for internal types, E6 last working day, person's 'ended' anchor, claim's quoted version, evidence's support window, infra_resource's health class). Cross-document field-name drift (expires_at vs ends_at) and undefined terms ('change notice', 'cited rows') round out the list.",
+  "findings": [
+   {
+    "title": "E8 not_seen is undecidable: source_check does not store the identity keys it saw",
+    "where": "REGISTER.md 3.2, kind E8; 2.2 source_check properties",
+    "quote": "the identity key is absent from N view-complete `source_check` runs in a row, all after `observed_at`",
+    "problem": "The test needs to know which identity keys appeared in each source_check run, but 2.2 gives source_check only adapter id, ok, row count, schema hash, probe id and probe result, lag. No stored field lists the keys seen, so 'absent' cannot be evaluated from stored fields (violates FR-06/NFR-01 decidability). G-12 admits the threshold N=2 is a guess and paging can fake absence, but never admits the key list is missing.",
+    "example": "account record acc-1 with entity_keys=[\"acc-1\"]; directory feed runs source_check sc-1 and sc-2, both view_complete=true, ok=true, row_count=142, schema_hash unchanged. Neither run stores any key list, so the program cannot tell whether acc-1 was among the 142 rows; E8(2) can neither fire nor be refuted.",
+    "repair": "Add a required property to source_check in 2.2, e.g. `keys_seen` (list or hash of the identity keys the complete read returned), and define E8's absence test against it.",
+    "severity": "blocks",
+    "id": "field-auditor-expiry-01"
+   },
+   {
+    "title": "R retention reads a 'hold decision' that no record type stores",
+    "where": "REGISTER.md 3.2, kind R; 2.2 required properties",
+    "quote": "`now - anchor > D`, and no hold decision names the record",
+    "problem": "No record type in 2.2 (and no kind in 1.1) is a hold or legal-hold decision, and no common field carries one, so the clause 'no hold decision names the record' has nothing to read. Every R rule would delete held records, or the check silently passes always.",
+    "example": "raw_capture rc-1, recorded_at=2026-01-01T00:00:00Z, under a legal hold issued 2026-03-01. On 2026-07-01 R(180 d, recorded_at) computes now-anchor>180d true; there is no stored object that names rc-1 as held, so rc-1 is deleted despite the hold.",
+    "repair": "Add a `hold` record type (holder, scope, ends_at, entity_keys or ids named) to 2.1/2.2 and define 'names the record' as a hold whose scope covers the record's id or entity_keys.",
+    "severity": "blocks",
+    "id": "field-auditor-expiry-02"
+   },
+   {
+    "title": "E3 reads valid_from, but most types that use E3 do not store it",
+    "where": "REGISTER.md 3.2 kind E3 vs 1.3 time fields and 3.4 rows for message, approval, agent_grant, policy, preference",
+    "quote": "an event of type T with that key exists, with `occurred_at >= valid_from`",
+    "problem": "1.3 assigns valid_from only to state, rule and derived fact. Yet 3.4 applies E3 to message (deleted at source), approval (used), agent_grant (revoked), policy (status = superseded) and preference (until_event); none of those types stores valid_from in 2.2, so the comparison occurred_at >= valid_from is undefined for exactly the types that use E3.",
+    "example": "approval appr-1 (type approval, fields approver key, answer, ends_at, used_by; no valid_from per 1.3/2.2) is used at 2026-05-01T10:00:00Z. E3(used, appr-1) must compare the event's occurred_at >= valid_from, but appr-1 has no valid_from, so the rule cannot fire and the approval stays usable.",
+    "repair": "Either extend 1.3 so valid_from is set at creation for message, approval, agent_grant, policy and preference, or redefine E3's comparison as occurred_at >= recorded_at(this).",
+    "severity": "serious",
+    "id": "field-auditor-expiry-03"
+   },
+   {
+    "title": "E2 needs a later observed_at, but internal types that use E2 are never read from a source",
+    "where": "REGISTER.md 3.2 kind E2 vs 1.3 observed_at and 3.4 rows for derived_fact, verdict, open_item, preference",
+    "quote": "a record exists with the same type, identity key and source system, and a later `observed_at`",
+    "problem": "1.3 says observed_at applies to 'everything read from a source'. derived_fact, verdict, open_item and preference are computed or internal, so they carry no observed_at (and no source system), yet 3.4 gives them E2 rules ('the rule ran again', 'a later verdict on the same question', 'a state change is a new record', plain E2). The ordering test is undefined for them.",
+    "example": "open_item oi-1 (kind assumption, state open, recorded_at=2026-04-01) is replaced by oi-2 (state closed) recorded internally on 2026-05-01. Neither record has observed_at or a source system, so E2's test cannot be evaluated and oi-1 is never marked superseded.",
+    "repair": "Define E2's ordering anchor as recorded_at when observed_at is absent (or give E2 an explicit per-type anchor column in 3.4).",
+    "severity": "serious",
+    "id": "field-auditor-expiry-04"
+   },
+   {
+    "title": "E6's closed field list omits 'last working day', which 3.4 applies to person",
+    "where": "REGISTER.md 3.2 kind E6 vs 3.4 person row",
+    "quote": "`now >= ends_at` (or `valid_to`, `review_by`)",
+    "problem": "E6 enumerates ends_at, valid_to and review_by as the fields it can end on, but 3.4 sets person's truth to end by E6(last working day). Person stores 'last working day' (2.2), a field outside E6's enumeration, so either the kind's definition or the per-type entry is wrong; FR-07 requires entries to name only kinds from the closed set as defined.",
+    "example": "person p-1 with last_working_day=2026-01-01T00:00:00Z, evaluated on 2026-02-01. E6 as defined reads only ends_at/valid_to/review_by, none of which p-1 has, so the program never fires E6 and p-1 stays current past their last working day.",
+    "repair": "Add 'last working day' to E6's field list in 3.2, or rename the person field to ends_at in 2.2.",
+    "severity": "serious",
+    "id": "field-auditor-expiry-05"
+   },
+   {
+    "title": "person retention anchors on 'ended', but no stored field records when ending happened",
+    "where": "REGISTER.md 3.4 person row, Retention column",
+    "quote": "`R(30 d)` after `ended` | `E2`; `E6(last working day)`",
+    "problem": "R takes an anchor field; 'ended' is a truth status, not a timestamp. No field in 1.2, 1.3 or 2.2 stores when a record became ended (no ended_at), so now - anchor cannot be computed for person records.",
+    "example": "person p-1 becomes ended on 2026-02-01 via E2. On 2026-03-01 the program evaluates R(30 d) after ended: there is no stored value for when p-1 ended, so the 30-day clock cannot start and p-1 is either kept forever or deleted immediately.",
+    "repair": "Store an ended_at timestamp whenever truth flips to ended (add it to 1.3), and anchor person's R on it.",
+    "severity": "serious",
+    "id": "field-auditor-expiry-06"
+   },
+   {
+    "title": "claim's firing action needs the quoted document version, which claim does not store",
+    "where": "REGISTER.md 3.4 claim row, On firing column; 2.2 claim properties",
+    "quote": "marked when the quoted document version is superseded",
+    "problem": "To mark a claim when its quoted document version is superseded, the program must know which document and version the claim quotes. Claim's required properties in 2.2 are role, quoted span, span offsets, optional triple and claimed_time; no document id or version pin is stored, so the mapping claim -> version does not exist.",
+    "example": "claim c-1 quotes the span 'permission removed' from Wiki page doc-1 version v3 (span offsets 100-118). When doc-1 v4 supersedes v3 via E2, the program cannot find c-1 because c-1 stores no reference to doc-1 or v3; the claim is never marked in_doubt.",
+    "repair": "Add `quoted_document` and `quoted_version_pin` to claim's required properties in 2.2.",
+    "severity": "serious",
+    "id": "field-auditor-expiry-07"
+   },
+   {
+    "title": "evidence staleness reads the window of the attribute it supports, but evidence stores no such link",
+    "where": "REGISTER.md 3.4 evidence row, Goes stale by column; 2.2 evidence properties",
+    "quote": "its power to support a current fact ends by the window of the attribute it supports",
+    "problem": "Evidence's stored fields are question key, query text hash, result hash and view_complete. Nothing names the entity/attribute supported or any validity window, so the rule has no field to read and cannot be evaluated.",
+    "example": "evidence ev-1 (question key q-1, result hash h1) supports derived_fact df-1 for attribute owner of entity e-1 whose valid_to is 2026-01-01T00:00:00Z. ev-1 stores nothing naming e-1, owner or that window, so on 2026-01-02 the program cannot decide whether ev-1's supporting power ended.",
+    "repair": "Require a `supports` property (entity key + attribute) on evidence in 2.2, or state that the window is read through depends_on edges to the derived_fact and define that lookup.",
+    "severity": "serious",
+    "id": "field-auditor-expiry-08"
+   },
+   {
+    "title": "infra_resource has two E1 windows but no stored field says which applies",
+    "where": "REGISTER.md 3.4 infra_resource row, Goes stale by column; 2.2 infra_resource properties",
+    "quote": "`E1(26 h)`; `E1(1 h)` for job and feed health",
+    "problem": "The 1-hour window applies only to 'job and feed health' resources, but infra_resource stores attribute, value and declared-in pointer with no enumerated attribute vocabulary and no health-class field, so the program cannot tell which window governs a given record.",
+    "example": "infra_resource ir-1 with attribute=\"feed-lag\", value=\"42m\". No list anywhere maps attribute values to job/feed health, so the program cannot choose between E1(1 h) and E1(26 h); ir-1 is either re-read 25 times more often than intended or never flagged stale within the hour.",
+    "repair": "Enumerate the attribute classes in 2.2 and map each to a window, or add a required `health_class` (job, feed, other) field to infra_resource.",
+    "severity": "serious",
+    "id": "field-auditor-expiry-09"
+   },
+   {
+    "title": "'rows cited by evidence' retention has no defined linkage and no stated anchor",
+    "where": "REGISTER.md 3.4 signin_event row, Retention column",
+    "quote": "Local: only rows cited by evidence, `R(180 d)`",
+    "problem": "Two gaps: no stored field marks a signin_event row as cited (evidence stores question key, query text hash, result hash, view_complete - none names cited rows), and R's anchor is unstated here while 3.2 says the anchor is recorded_at for logs. The program cannot select which rows to keep or delete.",
+    "example": "signin_event se-1 (account acc-1, occurred_at=2026-01-01) is never cited by any evidence record. On 2026-08-01 the program evaluates 'only rows cited by evidence, R(180 d)': there is no citation field to test and no anchor named, so se-1 is either deleted at once or kept forever.",
+    "repair": "Define citation as a depends_on edge or result-hash match from evidence to the event row, and state the anchor (recorded_at) explicitly in the 3.4 cell.",
+    "severity": "minor",
+    "id": "field-auditor-expiry-10"
+   },
+   {
+    "title": "E4's 'change notice' is not a defined record type and 'observed later' lacks a baseline",
+    "where": "REGISTER.md 3.2 kind E4",
+    "quote": "a `source_check` or change notice for the same locator shows a pin different from `source.pin`, observed later",
+    "problem": "There is no record type called 'change notice' in 2.1/2.2 (change_event exists but is not named here), and 'observed later' does not say later than what - the record's own observed_at, the previous source_check, or now. Both readings are decidable differently.",
+    "example": "ticket t-1 with observed_at=2026-05-01T00:00:00Z and source.pin=p1. change_event ce-1 arrives for the same locator with pin p2, observed_at=2026-05-01T01:00:00Z. If 'change notice' means change_event and 'later' means after t-1's observed_at, E4 fires; under any other reading it does not. The program cannot pick.",
+    "repair": "Name change_event explicitly in E4 and fix the baseline: 'observed later than this record's observed_at'.",
+    "severity": "minor",
+    "id": "field-auditor-expiry-11"
+   },
+   {
+    "title": "REQUIREMENTS FR-17 and FR-23 name expires_at, a field no record type stores",
+    "where": "REQUIREMENTS.md FR-17 check (and FR-23)",
+    "quote": "a read under grant G at `expires_at + 1 s` -> served? **no**",
+    "problem": "The register stores end times as `ends_at` (agent_grant, approval, entitlement, credential_meta in 2.2); no type stores `expires_at`. The requirement's check input names a field that cannot exist, so the check is not implementable against the register as written.",
+    "example": "agent_grant g-1 with ends_at=2026-01-01T00:00:00Z. FR-17's check asks for a read at expires_at + 1 s; there is no expires_at field on g-1, so the implementer must guess that expires_at means ends_at, and FR-23's credential_meta example (expires_at = now + 6 d) has the same drift.",
+    "repair": "Replace `expires_at` with `ends_at` in FR-17 and FR-23 checks.",
+    "severity": "minor",
+    "id": "field-auditor-expiry-12"
+   }
+  ]
+ },
+ "field-auditor-gate": {
+  "run": "20261222T173339Z-622a68dd",
+  "model": "qwen4-35b-a3b",
+  "summary": "Field audit of every invalidation row (section 5), usage condition (6.3) and gate check (8.3) against the fields actually stored per type (1.2 common fields, 2.2 required properties). Ten rules read fields or record types that no schema stores: the 6.3 states current/fresh/clear/accepted, the run id demanded by G9, the object key of I17, account.risk of I1, the resource key and enumerated stop reasons of I6, the waits-on link of I13, the cited source/version of claim (G4, I15), the intended-configuration type of I11, the retraction type of I19, and the 'ended' state of entitlement in I22.",
+  "findings": [
+   {
+    "title": "Usage conditions read states (current, fresh, clear, accepted) that no record type stores",
+    "where": "6.3, row 'report or plan as current' (and 'change a real system')",
+    "quote": "newest of its chain; `current`; `fresh`; `clear` or `accepted`; view-complete where the question's certainty class is `absence`",
+    "problem": "The condition reads four flags/states - current, fresh, clear, accepted - but section 1.2 lists only id, type, schema_version, entity_keys[], source.*, written_by, grant_id, view_complete, links and labels, and no row of 2.2 adds any of these fields. Nothing defines how a program computes them from stored fields, so the gate is undecidable.",
+    "example": "derived_fact DF1 (entity acct-1, attribute grants, value admin) has prev_hash PH0 and depends_on [E1]; no stored field says whether DF1 is current, fresh, clear or accepted, so the program cannot decide whether DF1 may be shown as current or used to change a real system.",
+    "repair": "Add explicit stored state fields to the common fields (e.g. status: current|superseded, fresh_until timestamp, clarity: clear|accepted) or give a formula computable from stored fields (chain head via supersedes/prev_hash, ends_at/review_by for freshness, accepted_by for acceptance) before 6.3 can be checked.",
+    "severity": "blocks",
+    "id": "field-auditor-gate-01"
+   },
+   {
+    "title": "Gate G9 requires a run id on every record, but run id is not a common field nor in most schemas",
+    "where": "8.3, check G9 vs 1.2 common fields",
+    "quote": "writer, run id and grant id are present and the grant is not ended",
+    "problem": "G9 reads writer, run id and grant id for every record stored. Section 1.2 stores written_by and grant_id but no run id; among 2.2 types only agent_action lists 'run id'. For every other type the field set equals the schema (G2), so a run id cannot be present and G9 either refuses the record or is undecidable.",
+    "example": "Store claim C1 with written_by='agent run', grant_id='GR-7': there is no run id field in the claim schema, so G9 fails on a legitimate record, or a writer invents one and G2 refuses it as an unknown field.",
+    "repair": "Either add run_id to the common fields in 1.2 (nullable when written_by is not an agent run) or restrict G9 to the types whose schema stores a run id.",
+    "severity": "blocks",
+    "id": "field-auditor-gate-02"
+   },
+   {
+    "title": "Invalidation I17 matches on 'the action's object key', which agent_action does not store",
+    "where": "5, row I17 vs 2.2 type agent_action",
+    "quote": "`agent_action` with `effect = write` | the state records of what it wrote to, until re-read | the action's object key",
+    "problem": "I17 needs the object key the action wrote to, but the agent_action schema stores run id, grant id, task key, tool, input hash, result hash, effect and ids of records served - none of these is an object key ('ids of records served' are records read/served, not written to). The row can never select its targets.",
+    "example": "agent_action AA1 has effect='write', tool='file_write', result_hash='h9', ids_of_records_served=[]; it wrote to infra_resource IR-3, but no field holds IR-3, so I17 puts nothing in doubt even though IR-3 was just modified.",
+    "repair": "Add a required 'object keys written to' field (e.g. wrote_to[] of entity keys) to the agent_action row in 2.2 and use it as I17's match key.",
+    "severity": "blocks",
+    "id": "field-auditor-gate-03"
+   },
+   {
+    "title": "I1 puts account 'risk' in doubt, but the account schema has no risk field",
+    "where": "5, row I1 vs 2.2 type account",
+    "quote": "`account` (enabled, risk), `entitlement` of that principal, verdicts on it",
+    "problem": "I1 reads account.enabled and account.risk. Section 2.2 stores for account only enabled, kind, last sign-in and owner person key; there is no risk field, so half of the invalidation target does not exist.",
+    "example": "alert AL1 category='identity' with entity_keys=['account:acct-1']; account AC1 stores enabled=true, kind='human', last_sign_in=t1, owner_person_key=P1 and no risk value, so the program cannot mark AC1's risk in doubt.",
+    "repair": "Add 'risk' to the account row in 2.2 (with its value domain), or delete ', risk' from I1 so the row only names fields that exist.",
+    "severity": "serious",
+    "id": "field-auditor-gate-04"
+   },
+   {
+    "title": "I6 matches facts by 'resource: of the job' but run stores no resource key, and 'failed stop reason' has no enumerated values",
+    "where": "5, row I6 vs 2.2 type run",
+    "quote": "a `run` with a failed stop reason | facts \"job J is healthy\", \"backup exists\", \"release contains commit\" | `resource:` of the job",
+    "problem": "I6 reads the run's stop reason and the resource key of the job. The run schema stores kind, start, end, stop reason, task key and model or job name - no resource/object key - and no list of stop-reason values is given, so 'failed' is not decidable from stored fields.",
+    "example": "run R1 has kind='job', stop_reason='timeout', task_key='TK-2' and no resource field; the program cannot tell whether 'timeout' counts as failed, and even if it does, it cannot find the resource: key needed to put facts like 'backup exists' in doubt.",
+    "repair": "Add 'resource key' to the run row in 2.2 and enumerate the stop-reason values that count as failed (e.g. error, timeout, killed) next to I6.",
+    "severity": "serious",
+    "id": "field-auditor-gate-05"
+   },
+   {
+    "title": "I13 invalidates 'open items waiting on it' but open_item stores no link to the ticket/task it waits on",
+    "where": "5, row I13 vs 2.2 type open_item",
+    "quote": "its mirror `task` or `ticket`; \"blocked by\" facts; open items waiting on it; verdicts on it",
+    "problem": "I13 must find open items waiting on the changed ticket/task, but open_item stores only kind, state, falsifier and owner - no field references the waited-on record. The same row also targets 'blocked by' facts and 'verdicts on it' with no stored way to relate facts or verdicts (keyed by question key) to a ticket.",
+    "example": "open_item OI1 has kind='question', state='open', owner='P1' and waits on ticket T-9, but no field records T-9; when T-9 changes status to 'done', the program finds zero open items to invalidate.",
+    "repair": "Add a required 'waits_on' key field to open_item in 2.2 (and define how 'blocked by' facts and verdicts cite a ticket key) before I13 can be executed.",
+    "severity": "serious",
+    "id": "field-auditor-gate-06"
+   },
+   {
+    "title": "claim stores no cited source or version, yet G4 and I15 read one",
+    "where": "2.2 type claim; 8.3 G4; 5 row I15",
+    "quote": "`claim` | `role` (assertion, assumption, hypothesis), quoted span, span offsets, optional triple (entity, attribute, value), `claimed_time`",
+    "problem": "G4 checks the quoted span against 'the cited source at its pinned version' and I15 invalidates 'claims quoted from the old version', but the claim schema stores role, quoted span, span offsets, optional triple and claimed_time - no cited record id and no version pin. Both rules read a field the type does not store.",
+    "example": "claim CL1 quotes span 'the policy expires 2027-01-01' from document DOC v2; CL1 stores no doc id or version, so G4 cannot locate the source to verify the substring and I15 cannot tell which claims came from the old version when DOC v3 arrives.",
+    "repair": "Add required 'source id' and 'version pin' fields to the claim row in 2.2 (the same fields G3/G4 already assume exist).",
+    "severity": "serious",
+    "id": "field-auditor-gate-07"
+   },
+   {
+    "title": "I11 targets 'intended-configuration records', a record type that does not exist in the register",
+    "where": "5, row I11 vs 2.2 type table",
+    "quote": "intended-configuration records and drift facts for what the change touches",
+    "problem": "I11 reads intended-configuration records and drift facts, but the 2.2 type table contains no intended-configuration type and no field marks any existing type as holding intended configuration or drift facts, so the row has no decidable target set.",
+    "example": "change_event CE1 has action_class='deploy', object_key='IR-3'; the program searches for records of an intended-configuration type touching IR-3, finds no such type in the register, and invalidates nothing.",
+    "repair": "Either add an 'intended_config' (and 'drift_fact') type row to 2.2 with the fields I11 needs, or replace the phrase in I11 with existing types (e.g. enforced_rule, infra_resource).",
+    "severity": "serious",
+    "id": "field-auditor-gate-08"
+   },
+   {
+    "title": "I19 is triggered by 'a retraction', but no retraction record type exists",
+    "where": "5, row I19 vs 2.2 type table",
+    "quote": "a retraction by a person | everything in the record's dependents",
+    "problem": "I19 reads an incoming retraction record and then the dependents of its target. No type in 2.2 is a retraction (nothing stores a retracted-record id or retractor), and 'dependents' is only reachable by scanning depends_on[] backwards, which the row does not state.",
+    "example": "person P1 retracts evidence EV1; there is no record type that can carry this event (no retraction type, no retracts field on evidence), so I19 never fires and EV1's dependents stay usable.",
+    "repair": "Add a 'retraction' type row to 2.2 (fields: retracted record id, retractor, time) or define retraction as a state change on the existing record type, and state that dependents are found by scanning depends_on[].",
+    "severity": "serious",
+    "id": "field-auditor-gate-09"
+   },
+   {
+    "title": "I22 triggers on entitlement 'reaching ended', but mode has no 'ended' value and the grant: key is undefined",
+    "where": "5, row I22 vs 2.2 type entitlement",
+    "quote": "`entitlement` of the operator reaching `ended` | every `agent_grant` that depends on it | `grant:`",
+    "problem": "I22 reads an entitlement state 'ended', but entitlement.mode is fixed to permanent, eligible, active - there is no 'ended' value; only ends_at exists, and the row does not say whether expiry of ends_at counts. The match key 'grant:' is also not defined against any stored key field of agent_grant or entitlement.",
+    "example": "entitlement EN1 has mode='active', ends_at=2026-01-01 and is depended on by agent_grant AG1; when 2026-01-02 passes, no incoming record exists and no stored field says 'ended', so I22 never fires and AG1 keeps depending on a lapsed entitlement.",
+    "repair": "Define 'ended' as ends_at < now (or add an 'ended' mode value) in the entitlement row, and specify which stored field forms the 'grant:' key (e.g. agent_grant.id referenced by depends_on).",
+    "severity": "minor",
+    "id": "field-auditor-gate-10"
+   }
+  ]
+ },
+ "simulator-one": {
+  "run": "20261222T173339Z-3baa8f7c",
+  "model": "muse-ember",
+  "summary": "Literal model in model.py/records.py/expiry.py/invalid.py/examples.py replays 9.1-9.2 only by guessing missing parameters, status mapping and key fields; E5/E7 and 9.2 timing contradict other rows.",
+  "findings": [
+   {
+    "title": "E5 status tuple has no mapping to 3.3 slots and no precedence",
+    "where": "3.2 E5 dependency",
+    "quote": "| `E5 dependency` | any id in `depends_on` is not (`current`, `fresh`, `clear`, `held`) | freshness `unchecked` if the dependency is only unchecked; otherwise doubt `in_doubt` |",
+    "problem": "3.3 results are truth/freshness/doubt/retention slots (superseded, ended, unchecked, in_doubt, deleted) but E5 tests a 4-tuple (current,fresh,clear,held) never defined. A dependency that is in_doubt but still current/fresh, or superseded but fresh, or held, cannot be decided; 'only unchecked' also undefined when several slots differ.",
+    "example": "depends_on=[S1], S1 truth=current freshness=fresh doubt=in_doubt retention=kept (9.2 step6). Literal tuple test: is_good false, but is it 'only unchecked'? No, so F1 in_doubt. If S1 were truth=superseded freshness=unchecked doubt=clear, both unchecked and in_doubt readings are defensible and program must guess.",
+    "repair": "Replace E5 test with: bad if any dep truth!=current or freshness!=fresh or doubt!=clear or retention==deleted; unchecked only if every bad dep has truth=current, doubt=clear, retention!=deleted and freshness=unchecked; otherwise in_doubt. Define held separately and exclude it from good.",
+    "severity": "blocks",
+    "id": "simulator-one-01"
+   },
+   {
+    "title": "E7 blanket in_doubt contradicts I5, I21 unchecked and I14 superseded",
+    "where": "3.2 E7 invalidated vs section 5 I5/I14/I21",
+    "quote": "| `E7 invalidated` | an event matching a row of section 5 has a key in this record's `entity_keys`, and `recorded_at(event) > observed_at(this)` | doubt `in_doubt` |",
+    "problem": "E7 says every section-5 match sets doubt in_doubt, but I5 and I21 explicitly set freshness unchecked and I14 sets truth superseded. A program implementing both literally gets two different slots for same event/record, with no precedence rule.",
+    "example": "source_check ok=false recorded_at=100, state record R observed_at=0 entity_keys={source:S}. E7 gives R doubt=in_doubt; I5 gives R freshness=unchecked. 3.3 treats unchecked as usable only with mark for a report and in_doubt as not usable, so report usability differs undecidably.",
+    "repair": "Change E7 Sets to 'the slot/value named in the matching I-row (I5/I21 unchecked, I14 superseded, others in_doubt)' and delete blanket doubt in_doubt.",
+    "severity": "blocks",
+    "id": "simulator-one-02"
+   },
+   {
+    "title": "Expiry parameters W, N, D, anchor, T, key, field are not stored fields",
+    "where": "3.2 E1/E3/E6/E8/R",
+    "quote": "| `E1 max_age(W)` | `now - observed_at > W` | freshness `unchecked` |",
+    "problem": "1.3 lists time fields but no field for W, N, D, anchor, T, key or end_time field selector. A program cannot decide E1/E3/E6/E8/R from stored fields; it must invent per-record parameters or use model judgement, violating 'Each is a test on stored fields and the clock. No model is asked.'",
+    "example": "Record observed_at=0, now=100, no W stored. If W=50 it is unchecked, if W=200 it is fresh; both satisfy stored fields. Same for E8 N=2 vs 5 and R D=30 vs 365 with anchor recorded_at vs closing event - result flips with no stored value.",
+    "repair": "Add stored fields expiry_params (kind, W/N/D, anchor_kind, anchor_ref, T, key, field) to 1.3, or replace parameters with named stored fields (max_age, not_seen_n, retention_days, retention_anchor) and require them non-null for that kind.",
+    "severity": "blocks",
+    "id": "simulator-one-03"
+   },
+   {
+    "title": "9.2 CE1 at 10:38 should already invalidate S1 via I9/E7, contradicting steps 3 and 6",
+    "where": "9.2 steps 3,6,9 vs I9/E7",
+    "quote": "9. The adapter also reads the audit record: `change_event` CE1, class `config`, actor P, 10:38.",
+    "problem": "CE1 occurred 10:38, after S1 observed 09:00. If recorded_at(CE1) > observed_at(S1) (the only ordering E7 uses), I9 config change puts application S1 in_doubt at 10:38, so F1 cannot be current/fresh/clear until 10:41 and step 6 cannot attribute in_doubt solely to I2 alert at 10:41. If recorded_at(CE1) is after S2 (10:42), then E7 puts S2 in_doubt and step 10 verdict citing S2 as current is wrong. Occurred vs recorded ordering is never stored for CE1.",
+    "example": "S1 observed_at=540, CE1 occurred_at=618 recorded_at=642 (read in step 9 after S2). E7: recorded_at(CE1)=642 > observed_at(S2)=642? false if equal, true if 643, so S2 in_doubt flips on an unstated recorded_at. F1 at 600 is current in text but in_doubt under I9 if CE1 recorded 620.",
+    "repair": "Store CE1 recorded_at explicitly and state that I9/E7 use recorded_at; change step 9 to recorded_at=643 and add that S2 is then in_doubt until re-read, or move CE1 occurred/recorded to before 09:00. Do not cite S2 as current in step 10 until that is resolved.",
+    "severity": "blocks",
+    "id": "simulator-one-04"
+   },
+   {
+    "title": "E2/E4/E7/E8 need identity_key, source_system, locator, pin, entity_keys not in 1.3",
+    "where": "3.2 E2, E4, E7, E8 and 1.3 Time fields",
+    "quote": "| `E2 replaced` | a record exists with the same type, identity key and source system, and a later `observed_at` | truth `superseded` |",
+    "problem": "1.3 defines only time fields. Identity key, source system, locator, source.pin, entity_keys, seen_keys for source_check, and view_complete on source_check are used but never defined as stored fields, their format, or whether identity_key equals entity_keys. A program cannot match E2/E4/E7/E8 without guessing field names and key syntax (e.g. app: vs app:A).",
+    "example": "S1 type=application identity_key='app:A' source_system='idp' observed_at=540; S2 same type/key but source_system='' (missing) observed_at=642. Literal E2 does not supersede S1, so S1 stays current and F1 stays current, contradicting 9.2 step 8. With entity_keys={'app:A'} vs {'A'} E7 also flips.",
+    "repair": "Add to 1.3 a non-time field table: identity_key (string, per type), source_system, entity_keys (set of prefixed keys), locator, pin, source_check.seen_keys and view_complete, with exact key format and that identity_key is the unprefixed form of the single entity_key.",
+    "severity": "blocks",
+    "id": "simulator-one-05"
+   },
+   {
+    "title": "I4/I6/I10/I16 match on natural-language fact text, not stored fields",
+    "where": "section 5 I4, I6, I10, I16",
+    "quote": "| I6 | `alert` category `job_failure`, or a `run` with a failed stop reason | facts \"job J is healthy\", \"backup exists\", \"release contains commit\" | `resource:` of the job |",
+    "problem": "'facts about that account's data access' (I4), 'X can authenticate as Y' (I10), 'job J is healthy' etc (I6) and 'routing rules naming them' (I16) are text patterns, not a stored type/field. Deciding them requires model judgement / text search, violating decidability. No fact_form, topic, subject or naming field is stored.",
+    "example": "derived_fact F text='backup exists for DB1' resource_key='resource:db1', job_failure alert resource='resource:job1'. Text match on 'backup' puts F in_doubt, key match on resource:job1 does not. Both are literal readings; program must guess whether to parse English text.",
+    "repair": "Add stored fact_form enum (job_healthy, backup_exists, release_contains, can_authenticate, data_access, no_event_K) plus subject_key to every fact/verdict, and rewrite I4/I6/I10/I16 to match fact_form+subject_key exactly, deleting text patterns.",
+    "severity": "serious",
+    "id": "simulator-one-06"
+   },
+   {
+    "title": "No precedence when multiple kinds fire; retracted has no producer",
+    "where": "3.2 expiry kinds and 3.3 What happens when a kind fires",
+    "quote": "| `retracted` | hidden | shown, marked | no | no | marks dependents `in_doubt` |",
+    "problem": "A record can satisfy E2 (truth superseded), E5 (in_doubt), E6 (truth ended), E7 (in_doubt) and R (deleted) simultaneously. 3.3 lists results as mutually exclusive with different default/as-of/report answers, but gives no precedence or slot independence. Also no E-kind sets retracted, and I19 retraction puts dependents in_doubt but never sets the retracted record itself to retracted.",
+    "example": "Record observed long ago, replaced by newer reading, and retention expired: E1 unchecked, E2 superseded, R deleted all true at now=1000. Default answer is hidden in all cases but as-of is shown vs tombstone only, and dependents are marked in_doubt only for deleted/retracted - program must guess which result wins.",
+    "repair": "State slots are independent and define precedence for display: deleted > retracted > superseded/ended > in_doubt > unchecked, and add a producer for retracted (I19 sets the retracted record truth=retracted, dependents in_doubt).",
+    "severity": "serious",
+    "id": "simulator-one-07"
+   },
+   {
+    "title": "Derived facts have no observed_at/valid_from definition, so E1/E2/E7 for them are undecidable",
+    "where": "1.3 Time fields and 3.2 E1/E2/E7, 9.2 F1/F2",
+    "quote": "| `observed_at` | when it was read at the source | everything read from a source |",
+    "problem": "observed_at is 'everything read from a source' and valid_from/to are for state/rule/derived fact, but a derived_fact is computed, not read. Its observed_at could be rule run time, newest dependency observed_at, or dependency recorded_at. E1 max_age, E2 newer reading, and E7 recorded_at(event)>observed_at(this) all flip depending on that choice, yet 9.2 relies on F1 in_doubt via E5 and F1 superseded via E2.",
+    "example": "S1 observed_at=540, rule runs at 600, F1 recorded_at=601. Alert recorded_at=641. E7 for F1: 641>540 true and 641>600 true, same here, but E1 with W=50 at now=620: 620-540=80 unchecked vs 620-600=20 fresh. F2 superseding F1 under E2 also needs F2 observed_at > F1 observed_at, undefined for computed facts.",
+    "repair": "Define derived_fact observed_at = max(dependency observed_at, rule run time) and valid_from = max(dependency valid_from), store both, and state E2 for derived facts compares that observed_at.",
+    "severity": "serious",
+    "id": "simulator-one-08"
+   },
+   {
+    "title": "9.1 step 6 serves relationship as current despite failed probe that I5 makes unchecked",
+    "where": "9.1 steps 2 and 6 vs I5",
+    "quote": "Answer served: \"an incident is linked (current, read at t0); its content and state are not readable\".",
+    "problem": "Step 2 source_check probe failed (ok=false for that source/account). I5: a source_check with ok=false puts every state record from that source unchecked. The relationship in step 6 is a state record read from that source at t0, so it should be unchecked, not current. No distinction between a failed probe for one incident N and a failed whole-source check is stored (scope field).",
+    "example": "relationship REL source=S observed_at=t0, source_check source=S ok=false recorded after t0 for incident N only. I5 literal: REL freshness=unchecked, shown marked, not usable for a change. Text serves REL as (current, read at t0) with no mark, so a program following I5 contradicts the worked example.",
+    "repair": "Add source_check scope field (probe_key vs whole_source) and change I5 to apply only when scope=whole_source; or change step 6 answer to 'linked (unchecked, read at t0)'.",
+    "severity": "serious",
+    "id": "simulator-one-09"
+   },
+   {
+    "title": "R anchor log-vs-work and hold naming are not stored; E6 review_by not in 1.3",
+    "where": "3.2 R retention and E6 end_time, 1.3 ends_at",
+    "quote": "| `R retention(D, anchor)` | `now - anchor > D`, and no hold decision names the record | retention `deleted` |",
+    "problem": "R anchor is recorded_at for logs and a closing event for work records, but no stored field says log vs work, which closing event, or its time. Hold decision naming the record has no field (record id vs entity_keys). E6 also uses review_by which 1.3 never lists (only ends_at described as expiry/due/review), and valid_to may be open-ended. All three are undecidable from stored fields.",
+    "example": "Work record recorded_at=0, closing event occurred_at=900, now=1000, D=365. Anchor=recorded_at gives deleted (1000>365), anchor=closing event gives kept (100>365 false). Hold decision naming entity_keys={'app:A'} vs record id='R1' also flips deleted vs kept with no stored naming field.",
+    "repair": "Add stored fields record_class (log|work), retention_anchor_ref (record/event id) with its time resolved at write time, hold_refs (record ids), and add review_by to 1.3 as a distinct time field; require valid_to non-null for E6 or treat null as never.",
+    "severity": "serious",
+    "id": "simulator-one-10"
+   }
+  ]
+ },
+ "invalidation-breaker": {
+  "run": "20261222T173519Z-15f1550f",
+  "model": "muse-ember",
+  "summary": "Section 5/E7 as written is not decidable and fails in all four directions: E7's recorded_at>observed_at test misses doubt whose onset precedes the source snapshot but whose ingestion precedes completion, and creates doubt for late-recorded old events; once true it can never be cleared by recomputation because no cleared/accepted exception or event-id field exists; several rows (I19/I20 record id, I22 grant:, I18 entity+attribute, I5/I21 source:, I7 run:) cannot match entity_keys under the closed key list so doubt never arrives; and broad rows (I1/I16 person:, I5/I21 every record from a source) flood unbounded dependents with no predicate, window or cap. E2/6.1 also let any newer reading from the suspected source supersede in_doubt, clearing compromise doubt without an independent probe.",
+  "findings": [
+   {
+    "title": "E7 doubt never arrives when event onset is after snapshot start but before observed_at completion",
+    "where": "E7 invalidated",
+    "quote": "| `E7 invalidated` | an event matching a row of section 5 has a key in this record's `entity_keys`, and `recorded_at(event) > observed_at(this)` | doubt `in_doubt` |",
+    "problem": "E7 compares ingestion time recorded_at(event) to completion time observed_at(this), never to occurred_at/onset or to the source snapshot time. A probe that started before the change and finished after it looks verified after the event, so the test is false and the stale fact stays current. Conversely a late-recorded event whose onset is long before a correct re-verification still doubts it because recorded_at is after observed_at. No onset_earliest, occurred_at or snapshot field is in the test, so a program cannot decide correctly from stored fields.",
+    "example": "Fact F: observed_at=2026-01-01T10:02:00Z, probe snapshot start 10:00, value=config-v1. Change event: occurred_at=10:01, recorded_at=10:01:30, key matches F. recorded_at(10:01:30) > observed_at(10:02) is false, so E7 does not fire and F stays current with config-v1 though config changed to v2 at 10:01. Opposite: event occurred 2025-12-01, recorded 2026-01-02T09:00, F observed 2026-01-01T10:00 after onset and correct, yet E7 fires and F goes in_doubt.",
+    "repair": "Replace E7 test with: doubt if event.onset_earliest (unknown allowed, stored per event) <= this.snapshot_at (new stored field: source read start/version, set by program) OR onset unknown for compromise classes, and event.recorded_at > this.observed_at is removed. Store occurred_at, onset_earliest, detected_at on every section-5 event and snapshot_at on every reading; E7 fires iff onset_earliest <= snapshot_at or onset_earliest is unknown and class is compromise/integrity/identity. Add a test with probe start 10:00, change 10:01, observed 10:02 expecting in_doubt.",
+    "severity": "blocks",
+    "id": "invalidation-breaker-01"
+   },
+   {
+    "title": "E7 doubt never clears: monotonic test with no accepted/cleared exception, recomputation re-doubts",
+    "where": "E7 invalidated and 6.1 in_doubt->current accepted",
+    "quote": "| `in_doubt` | `current`, marked `accepted` | a `decision` of kind `accept` naming the record and the event | **a person only**. Allowed for reports; never enough for a change |",
+    "problem": "E7 is a pure existential test on two timestamps; once recorded_at(event)>observed_at(this) it is true forever for that record. Section 6 allows in_doubt->current via a person accept decision, but E7 has no exception for that decision and no stored field for the event id it must name, the reason id, or a cleared_at. A program recomputing status from stored fields will flip an accepted record back to in_doubt. The only other exit is a newer reading, which may never arrive if the source is silent/deleted.",
+    "example": "Record R: observed_at=2026-01-01T10:00, entity_keys=[account:entra/u1]. Event E: recorded_at=11:00 same key, so R in_doubt. Decision D at 12:00 kind=accept naming R and E, person=op1. Per 6.1 R should be current/accepted, but recomputing E7 still yields 11:00>10:00 true with no field to record D's event id or clearance, so program returns in_doubt again. If no new reading arrives (source down), R is stuck in_doubt indefinitely.",
+    "repair": "Add stored fields doubt_reasons[] on each record: {reason_id, event_id, event_recorded_at, cleared_by_decision_id, cleared_at, cleared_by}. Change E7 to fire only for a reason with cleared_by_decision_id empty. Require decision records to store accepted_event_id and accepted_record_id as exact ids (not free text). Status computation: in_doubt iff any uncleared reason exists; accepted iff all reasons cleared by person decision. Add test: accept decision clears, recomputation stays current.",
+    "severity": "blocks",
+    "id": "invalidation-breaker-02"
+   },
+   {
+    "title": "Wrong keys: I19/I20 record id, I22 grant: and I18 entity+attribute cannot match entity_keys",
+    "where": "I19, I20, I22, I18 and 1.4 entity keys",
+    "quote": "| I19 | a retraction by a person | everything in the record's dependents | record id |",
+    "problem": "E7 requires a key in this record's entity_keys, but the closed key list in 1.4 has no record-id key, no grant: on the entitlement side, and no entity+attribute key. A dependent fact's entity_keys contain its subject keys (account:, doc:), not the retracted record's id or a grant id of a dependent grant. The match is therefore always false and doubt never arrives for retractions, retention removals, operator entitlement ending, or second-source conflicts.",
+    "example": "Retraction event: record_id=rec-123 retracted. Dependent fact F: entity_keys=[account:entra/u1], depends_on=[rec-123]. E7 checks if 'record id' is in F.entity_keys: false, so F stays current though its sole support was retracted. I22: entitlement E entity_keys=[account:entra/op1], grant G entity_keys=[grant:g9]; event key grant: does not appear in E.entity_keys, so G is never doubted when E ends. I18: key 'entity+attribute' is not a 1.4 key at all.",
+    "repair": "Add to 1.4 a closed key record:<record id> and grant:<id> already exists but require it on both sides: for I19/I20 match on depends_on containing the retracted record id (stored field, exact id join), not entity_keys; for I22 match on agent_grant.depends_on containing the ended entitlement id; for I18 replace key with entity_key + attribute_name stored fields and match both. Change E7 to dispatch per row: key-match OR depends_on-match as specified per row, with the join field named in the table.",
+    "severity": "blocks",
+    "id": "invalidation-breaker-03"
+   },
+   {
+    "title": "I5/I21 source: key never matches entity_keys and status conflicts unchecked vs in_doubt",
+    "where": "I5, I21 and E7",
+    "quote": "| I5 | `alert` category `feed_silence`, or a `source_check` with `ok = false` | every state record from that source goes `unchecked`; every fact of the form \"no event of kind K\" resting on that feed goes `in_doubt` | `source:` |",
+    "problem": "State records carry entity_keys like account:/device:, not source:<adapter id>; source is a separate provenance field. E7's entity_keys match therefore never fires for I5/I21. The row also assigns two different statuses (unchecked for state, in_doubt for absence facts) while E7 assigns only in_doubt, so a program cannot decide which status to write. 'Resting on that feed' and 'no event of kind K' have no stored premise field to join on.",
+    "example": "source_check S: source=source:entra-adapter, ok=false, recorded_at=2026-01-01T11:00. State record R: entity_keys=[account:entra/u1], source_system=entra, observed_at=10:00. E7: source: not in [account:entra/u1] so no doubt; program must guess whether R is unchecked (row) or in_doubt (E7). Absence fact A: 'no signin for u1 in 7d' with no stored feed premise, so program cannot decide if A is in_doubt.",
+    "repair": "Change I5/I21 join to stored field source_system/source_id equality, not entity_keys. Split rows: I5a state records from that source -> unchecked, I5b absence facts with stored premise feed_id == that source -> in_doubt. Require absence facts to store premise_feed_id and premise_kind_K. Remove source: from E7 key-match for these rows and state the exact join field in the table.",
+    "severity": "blocks",
+    "id": "invalidation-breaker-04"
+   },
+   {
+    "title": "Doubt clears too easily: any newer reading supersedes in_doubt even from the suspected source",
+    "where": "E2 replaced and 6.1 in_doubt->superseded",
+    "quote": "`E2` fires on **every** newer reading, same value or not. Whether the value changed is a comparison of the two records, not a status. So the only way out of `unchecked` or `in_doubt` is a newer reading (or a recorded acceptance by a person, section 6).",
+    "problem": "Section 6 says in_doubt->superseded by 'a reading taken after the event' with no requirement that the reading be independent of the suspected source, fresh, cache-bypassed, or after propagation lag. E2 fires on every newer observed_at same value or not. So a compromised or stale source re-reading the same wrong value clears compromise/integrity doubt by superseding the doubted record, and the new record (observed after event recorded) is not doubted. Doubt that should only clear by independent probe or human disposition clears automatically.",
+    "example": "Fact F: account enabled=true, observed_at=10:00, source=entra-adapter. Integrity alert at 11:00 recorded_at=11:00 doubts F (in_doubt). At 11:05 same entra-adapter re-reads enabled=true (cached, propagation lag 10min, value_hash identical). E2: newer observed_at 11:05 supersedes F, new record observed_at>recorded_at(event) so E7 false, status current. Compromise doubt cleared by the suspected source itself with no independent probe, no snapshot after event+lag, no human disposition.",
+    "repair": "Add per-doubt-class clearing probe: each reason stores required_probe {method, independent_source_id != suspected_source_id, min_snapshot_at = event.onset + propagation_lag}. Change 6.1 in_doubt->superseded to require new reading with snapshot_at >= min_snapshot_at AND source_id != suspected source AND value_hash comparison stored. Compromise/integrity classes: only person decision or incident disposition clears, never a reading. Add test with same-source re-read expecting still in_doubt.",
+    "severity": "blocks",
+    "id": "invalidation-breaker-05"
+   },
+   {
+    "title": "Flood: I5/I21 doubt every record from a source / of a mapped type with no predicate, window or exemption",
+    "where": "I21 and I5",
+    "quote": "| I21 | a `source_check` whose schema hash changed | every record of that mapped type goes `unchecked`; one open item | `source:` |",
+    "problem": "One schema-hash change or one ok=false check floods the entire mapped type/source with no time predicate, no exemption for records verified after the change, no per-record reason, and no fan-out cap. A single transient check failure puts thousands of unrelated records unchecked, and re-verifying one cannot clear a shared scope reason. This is the scope-level flood the design must avoid: doubt needs a time and predicate per record.",
+    "example": "source_check: source=source:entra-adapter, schema_hash changes h1->h2 at 2026-01-01T11:00. 5000 state records of that mapped type with observed_at ranging 2025-01-01 to 2026-01-01T10:59, entity_keys unrelated to the changed field, all go unchecked at once. A record re-read at 11:30 with new schema still matches the old scope event if scope has no snapshot exemption, so it stays unchecked. No stored field distinguishes affected vs unaffected records.",
+    "repair": "Replace 'every record' with a stored predicate: records of that mapped type with snapshot_at < schema_change_time AND attribute in changed_fields[] (new stored field on source_check). Each affected record gets its own reason_id with event_id and predicate. Exempt records with snapshot_at >= change_time. Add fan-out cap and a test that 5000 records with only 3 in changed_fields doubts only those 3.",
+    "severity": "serious",
+    "id": "invalidation-breaker-06"
+   },
+   {
+    "title": "Flood and wrong-key breadth: I1/I16 person: doubts every account, entitlement and verdict for a person",
+    "where": "I1 and I16",
+    "quote": "| I1 | `alert` category `identity` | `account` (enabled, risk), `entitlement` of that principal, verdicts on it | `account:` or `person:` |",
+    "problem": "Through key 'account: or person:' is ambiguous (either? both?) and person: is far broader than the alert's account. One identity alert on one account doubts all accounts, entitlements and verdicts sharing the person, with no account-id predicate, no time window, and no distinction between the alerted account and sibling accounts. I16 repeats this for any person status change. Exact-key matching (1.4) makes it worse: alert keyed person:alice will not match fact keyed account:entra/alice123, while alert keyed account: will flood via person: if the program expands it.",
+    "example": "Alert: category=identity, entity_keys=[account:entra/u1], recorded_at=2026-01-01T11:00. Person alice has accounts entra/u1, github/u1, aws/u1 and 200 verdicts across them. If program expands via person:, all 3 accounts + 200 verdicts go in_doubt though alert concerns only entra/u1 risk. If program does exact match only, a fact with entity_keys=[person:alice] is doubted but a fact with [account:entra/u1] and no person: key is missed when alert carries only person:alice. Both outcomes are wrong and undecidable from the 'or' wording.",
+    "repair": "Remove 'or person:' from I1/I16. Require alert/event to store exact target key (account:<system>/<id>) and match only that key. If person-level doubt is intended, add a separate row with stored predicate person_id == alert.person_id AND record.created_at <= alert.recorded_at AND record.scope in [account,entitlement] for that person, with per-record reason. State match as AND of named stored fields, never 'or'.",
+    "severity": "serious",
+    "id": "invalidation-breaker-07"
+   },
+   {
+    "title": "Undecidable rows: I18 second-source conflict, I13 different status, I15 quoted claims, I12 current enabled=false",
+    "where": "I18, I13, I15, I12",
+    "quote": "| I18 | a reading from a second source that differs on an attribute with no authority row | both readings | entity + attribute |",
+    "problem": "These rows require judgement or fields that do not exist: I18 needs an authority-row lookup and attribute comparison with no stored authority table or attribute name field; I13 'different status' needs a previous status field and mirror join; I15 'claims quoted from old version' needs quote provenance (quoted_from_version) not in entity_keys; I12 needs 'current record says enabled=false' which is circular because current depends on E7/E2 status computation. A program cannot decide any of these from stored fields without model judgement.",
+    "example": "I18: reading A source=entra attribute enabled=true, reading B source=github enabled=false, no authority row stored. Program must decide 'differs' and 'no authority row' with no attribute field on the reading and no authority table. I12: signin_event success at 11:00 for account u1; account record observed 10:00 enabled=false but already in_doubt from earlier alert, so is it 'current' enabled=false? Circular. I15: claim C entity_keys=[doc:confluence/page1] with no quoted_from_version, new doc version v2 arrives; program cannot decide if C quoted v1.",
+    "repair": "Add stored fields: reading.attribute_name, reading.attribute_value, authority table (source,attribute)->authoritative_source_id, ticket/task previous_status and mirror_id, claim.quoted_from_version, account.enabled as stored value on the reading (not computed current). Rewrite I12 to test the incoming signin against the latest reading's stored enabled value by observed_at order, not computed status. Each row must name the exact stored fields compared; add a decidability test per row with only stored fields.",
+    "severity": "serious",
+    "id": "invalidation-breaker-08"
+   },
+   {
+    "title": "Doubt never arrives for unmapped alert categories and non-alert change events",
+    "where": "section 5 alert categories and incoming types",
+    "quote": "Alert categories are a closed list: `identity` \u00b7 `app_permission` \u00b7 `endpoint` \u00b7 `network` \u00b7 `data_movement` \u00b7 `feed_silence` \u00b7 `job_failure` \u00b7 `expiry` \u00b7 `integrity`.",
+    "problem": "Section 5 only doubts on listed alert categories and listed incoming types. A new alert category, an audit-log change event (e.g. user added to admin role) with no alert rule, an advisory or signing-key compromise with no entity key, or a severity update to an existing alert has no row, so E7 never fires. There is no default for unmapped classes and no re-run on alert update, so doubt silently never arrives. The closed list without an unclassified queue is a decidable failure: program returns no doubt by design.",
+    "example": "Audit log event: type=change_event class=role_assignment (not in I8-I11 classes right/membership/config/credential/code/deploy), entity_keys=[account:entra/u1], recorded_at=2026-01-01T11:00, fact F observed 10:00 account enabled=true. No row matches, E7 false, F stays current though admin role was just added. Alert with category=advisory (not in closed list) about signing-key compromise, no entity key, similarly doubts nothing. Low alert updated to high at 12:00 with same fingerprint: no row re-fires because E7 is existential on first event.",
+    "repair": "Add default row I0: any incoming event with unmapped category/class -> in_doubt for records matching its stored entity_keys (or unclassified queue item if no key), never annotate-only. Store alert.class, alert.severity, alert.last_seen and re-evaluate E7 on every alert update (new reason if last_seen > fact.snapshot_at or severity/evidence changed). Add audit-log/change classes to the table or route them through I0. Add test: unmapped category event doubts matching fact.",
+    "severity": "serious",
+    "id": "invalidation-breaker-09"
+   },
+   {
+    "title": "Wrong keys via provenance: I7 run: and I17 object key do not appear in verdict/state entity_keys",
+    "where": "I7, I17, I14",
+    "quote": "| I7 | `alert` category `integrity` (a hook failed, a chain check failed) | every `agent_action` of the affected run and every verdict that run wrote | `run:` |",
+    "problem": "Verdicts and state records carry entity_keys for their subject (account:, resource:), not the run: that wrote them; run is provenance, not entity. Agent_action's object key for I17 is not a defined stored field (object as free text vs key). I14 also conflicts: row says earlier decision superseded but E7 says in_doubt, and question: key on open items vs decision record is ambiguous. So E7 key-match fails for provenance-based rows and status is undecidable for I14.",
+    "example": "Integrity alert: run=run:r42, recorded_at=11:00. Verdict V: entity_keys=[account:entra/u1], written_by_run=run:r42, observed_at=10:00. E7 checks run: in [account:entra/u1] false, so V stays current though written by compromised run. I17: agent_action A effect=write, object='bucket prod-data' (free text), state record S entity_keys=[resource:aws/bucket-prod-data]; program cannot decide if 'object key' equals S key. I14: decision D2 on question:q1 should supersede D1 per row but E7 would put D1 in_doubt; program cannot choose.",
+    "repair": "Change I7 join to stored field written_by_run == alert.run_id (exact id), I17 to stored field action.object_key (closed 1.4 key, required on write actions) == state.entity_keys, I14 to stored field decision.question_key == open_item.question_key with status superseded (not E7 in_doubt). Remove run:/object-key from E7 entity_keys match and name the provenance join field per row. Add tests for verdict-by-run and write-action object key.",
+    "severity": "serious",
+    "id": "invalidation-breaker-10"
+   }
+  ]
+ },
+ "identity-critic": {
+  "run": "20261222T173559Z-0c66dfd2",
+  "model": "muse-ember",
+  "summary": "Section 1.4 closed exact keys have no issuer scope for several types, no epoch for reuse/rename, and no decidable same-as/merge record, so distinct persons/accounts/devices collide and the same entity splits across sources.",
+  "findings": [
+   {
+    "title": "person key is bare employee id with no issuer or epoch, so id reuse merges two humans",
+    "where": "1.4 person: and 2.1 row 23 Identity key employee id",
+    "quote": "| 23 | `person` | state | A human: employment status, last working day, manager. Nothing else | the HR system (OI-03) | employee id |",
+    "problem": "person: carries no <system>/ segment and no holder-epoch or validity field in 1.2/1.4. Employee ids are reused after a leaver and can be reissued or changed on rehire/rename. An exact key then merges two different humans' employment, manager and last-working-day facts, and a program cannot decide from stored fields which person a fact belongs to. It also cannot model one person with several accounts, because no held-by link word or epoch is defined in the closed key list.",
+    "example": "person:12345 first holds Alice (employee_id=12345, last_working_day=2024-01-31, manager=M1); in 2025 HR reuses employee_id=12345 for Bob (manager=M2). Both records have entity_keys=[person:12345] and id=hash(type+body) differs only by body, so signin/access facts and offboarding for Alice and Bob resolve to the same person key and Bob inherits Alice's history.",
+    "repair": "Change 1.4 to person:<hr-system>/<employee_id>#<epoch> with a surrogate immutable person_id assigned at first sight; store employee_id as a dated attribute with first_seen/last_seen and basis, open a new epoch on reuse or id change, bind every fact to (person_key, epoch), and add a held_by relationship word so many account:<system>/<id> keys can point to one person epoch. Fail closed if a lookup does not give exactly one epoch.",
+    "severity": "blocks",
+    "id": "identity-critic-01"
+   },
+   {
+    "title": "account key system+account id has no holder epoch, so redemption reset, rename and SID reuse merge holders",
+    "where": "1.4 account:<system>/<id> and 2.1 row 24 Identity key system + account id",
+    "quote": "| 24 | `account` * | state | One login identity in one system, human or not: enabled, last sign-in, type | that system | system + account id |",
+    "problem": "The same account object id can change holder: guest redemption reset keeps the object id, an AD rename for a new starter keeps GUID/SID/mailbox, and forest recovery can reissue a SID. With only system+account id and no epoch stored on the account or on events referencing it, a program cannot decide whether an old signin/access/entitlement fact belongs to the old or new holder. Exact matching makes the merge silent and wrong.",
+    "example": "account:entra/oid-abc first has display_name=Alice, mail=alice@x, employee_id=E1 and signin_event system=entra event_id=s1 account=oid-abc at 2023-06-01; after redemption reset the same oid-abc has display_name=Bob, mail=bob@x, employee_id=E2 and signin_event event_id=s2 at 2025-06-01. Both resolve to account:entra/oid-abc with no epoch field, so Bob's sign-ins are attributed to Alice and last sign-in/type are overwritten.",
+    "repair": "Add holder_epoch to the account key and to every referencing event/fact: account:<system>/<id>#<epoch>. Open a new epoch when redemption reset occurs or when name, mail and employee id change together, store epoch on signin_event/access_event/entitlement, and treat a SID seen with two objectGUIDs as a conflict requiring a person decision. Never reuse an epoch.",
+    "severity": "blocks",
+    "id": "identity-critic-02"
+   },
+   {
+    "title": "device key is bare device: with only asset id, so clones collide and two sources split one machine",
+    "where": "1.4 device: and 2.1 row 26 Identity key asset id",
+    "quote": "| 26 | `device` | state | Endpoint, server, virtual machine, network box | **by attribute**: existence and holder: asset register \u00b7 compliance: device management \u00b7 exposure: endpoint security | asset id |",
+    "problem": "device: has no <system>/<id> structure and identity is asset id alone, with no stored serial, hardware UUID, management record or shared-id flag to decide grouping. Cloned or sysprep images share deviceId/serial/UUID, so distinct machines collide on one key; conversely Intune, Defender and the asset register name the same machine with different ids, so one machine splits into several keys. A program cannot decide from asset id alone whether to merge or split, and no clone guard is defined.",
+    "example": "device:asset-001 is used for VM-A (serial=SER1, hardware_uuid=U1, host=H1, last_seen=2025-01-01) and cloned VM-B (serial=SER1, hardware_uuid=U1, host=H2, last_seen=2025-01-02) with the same asset id and same deviceId; terminal_log host+session+sequence for both merges under device:asset-001. Separately the same physical PC appears as device:asset-001 in the asset register and device:defender-999 in Defender with no mapping field, so it is counted twice.",
+    "repair": "Change 1.4 to device:<system>/<asset_id> and require stored serial, hardware_uuid, management_record_id and last_seen on every device record. Block merging when one asset/device id appears with more than one serial or hardware UUID in overlapping time, mark it shared_device_id and do not attribute events by it, and record any cross-source same-as as a versioned mapping with rule id and observed_at instead of joining on asset id alone.",
+    "severity": "blocks",
+    "id": "identity-critic-03"
+   },
+   {
+    "title": "app: is bare with no system scope, so two systems collide and one app splits across sources",
+    "where": "1.4 app: and 2.1 row 27 Identity key app id",
+    "quote": "| 27 | `application` * | state | An app registration, a service, a SaaS product: its grants and status | the identity system for grants; the service register for the rest | app id |",
+    "problem": "Unlike account/resource, app: has no <system>/ segment and identity is app id alone, while authority is split between the identity system and the service register. The same id string in two systems denotes different apps and merges their grants/status, and the same app named by an IdP appId and a service-register id splits into two keys. No stored mapping record names which source attribute filled the id, so a program cannot decide a join from stored fields.",
+    "example": "app:12345 in Entra is CRM with grant=read-mail for Alice, and app:12345 in the service register is the backup service with status=disabled. Both have entity_keys=[app:12345] and identity app id=12345, so grants and status merge into one application. The same CRM also appears as app:crm-9 in the service register, giving a second key for one app with no decidable link.",
+    "repair": "Change 1.4 to app:<system>/<id> for every application key, store the issuing system on the record, and require a versioned mapping record per provisioning connection naming the source attribute behind the id before any cross-system same-as is made. Never join on bare app id; privileged targets queue for a person.",
+    "severity": "blocks",
+    "id": "identity-critic-04"
+   },
+   {
+    "title": "ticket: and task: are bare numbers with no system, so reuse across helpdesks and ERP/local stores merges",
+    "where": "1.4 ticket: task: and 2.1 rows 15-16 Identity keys ticket number / task id",
+    "quote": "| 15 | `ticket` * | state | A helpdesk ticket as read | the helpdesk | ticket number |",
+    "problem": "ticket: and task: lack the <system>/ segment used for account and resource. Ticket numbers and task ids are only unique within one helpdesk or one task store, and the table itself says tasks come from the ERP for company tasks and the local store for local ones. An exact bare key therefore merges unrelated tickets/tasks from different systems, and a program cannot decide which system a bare number came from.",
+    "example": "ticket:1001 in Jira is a security incident assigned to Alice, and ticket:1001 in ServiceNow is a password request assigned to Bob; both have entity_keys=[ticket:1001] and ticket number=1001, so status, assignee and linked access events merge. task:42 in the ERP is a finance task and task:42 in the local store is a personal task, both entity_keys=[task:42] with task id=42.",
+    "repair": "Change 1.4 to ticket:<system>/<number> and task:<system>/<id>, require source.system on every ticket/task record, and refuse any record whose key lacks the system segment. Keep ERP and local task stores as distinct systems even when ids coincide.",
+    "severity": "blocks",
+    "id": "identity-critic-05"
+   },
+   {
+    "title": "Exact keys with no fuzzy match provide no decidable same-as, merge or unmerge mechanism for two sources naming one thing",
+    "where": "1.4 A key is exact. No fuzzy match ever joins two keys (gap G-09).",
+    "quote": "A key is exact. No fuzzy match ever joins two keys (gap G-09).",
+    "problem": "Banning fuzzy joins is correct, but the design gives no stored, program-decidable alternative: no same-as/mirrors mapping record with rule id, source, observed_at and revoked_at, no precedence between a person not-same-as and a vendor merge pointer, and no handling when a source drops or changes a merge pointer or rewrites itself on merge. The same entity therefore stays split forever, or a source-side merge silently repoints links with no append-only version to reconstruct who owned what.",
+    "example": "Defender reports device:defender-1 MergedToDeviceId=device:defender-2 for the same PC, and the ERP mirrors a vendor review also held upstream. Both keys are exact and distinct, there is no field for a source-asserted link, rule id or revoked_at, so a program must either keep two devices (double count, missed exposure) or invent a fuzzy join, which the rule forbids. If the next snapshot drops MergedToDeviceId, nothing records the change.",
+    "repair": "Add a typed same_as/mirrors relationship record with from_key, to_key, rule_id, asserted_by, observed_at, revoked_at and basis, stored append-only with ingested record versions. Precedence: person not-same-as beats a vendor merge pointer, a dropped source pointer revokes the link, and a source-side merge is stored as an irreversible source event, not a rewrite of existing records.",
+    "severity": "serious",
+    "id": "identity-critic-06"
+   },
+   {
+    "title": "doc:<system>/<path> uses mutable path as identity, so rename splits history and mirrors split one file",
+    "where": "1.4 doc:<system>/<path> and 2.1 row 19 Identity key system + path + version pin",
+    "quote": "| 19 | `document` | state | One version of a page or file: Wiki page, runbook, design record, repo file, handover note | where it lives | system + path + version pin |",
+    "problem": "Path is mutable: a rename or move creates a new exact key with no stored previous-path or immutable document id, so version history, supersedes and claims split. The same file mirrored in a repo and a wiki, or a register_item mirrored by the ERP, gets two keys with no decidable same-as field. Case or trailing-slash variants are also distinct exact keys for one file, and a program cannot decide they are the same from path alone.",
+    "example": "doc:sharepoint/Runbooks/Reset.docx version pin=v3 content_hash=H1 is renamed to doc:sharepoint/Runbooks/Password-Reset.docx version pin=v3 content_hash=H1. Both keys are exact and distinct, so the program treats them as two documents, loses the supersedes chain, and double-counts the runbook. The same file in git as doc:git/Runbooks/Reset.docx is a third key.",
+    "repair": "Change document identity to doc:<system>/<immutable_doc_id> with path stored as a dated attribute (first_seen/last_seen, basis), keep version pin separate, and record renames/moves as append-only events linking old and new path attributes. Record repo/wiki/ERP mirrors as mirrors relationships with rule id instead of minting unrelated keys.",
+    "severity": "serious",
+    "id": "identity-critic-07"
+   },
+   {
+    "title": "group and relationship keys have no epoch, so group id reuse and endpoint rename orphan or repoint links",
+    "where": "1.4 group:<system>/<id> and 2.1 row 30 Identity key from + word + to",
+    "quote": "| 30 | `relationship` | state | A typed link between two keys: `owns`, `member_of`, `assigned_to`, `manages`, `runs_on`, `mirrors`, `depends_on`, `authenticates_as` | fixed per link word (section 3.2) | from + word + to |",
+    "problem": "A relationship key is exactly from+word+to with no epoch, validity or surrogate id, and group:<system>/<id> has no epoch either. If a group id is deleted and reused for a new team, old member_of links now point to the new group. If an endpoint key is renamed (account, device, person epoch change), the relationship key changes and old facts are orphaned with no stored previous key. There is also no held_by word, so one person with several accounts cannot be modelled decidably.",
+    "example": "group:entra/g1 in 2023 is Finance with member_of link account:entra/oid-alice member_of group:entra/g1. In 2025 g1 is deleted and reused for a new team, and Bob is added as account:entra/oid-bob member_of group:entra/g1. Both relationships have the same to-key group:entra/g1 with no epoch, so Alice's old membership is read as membership of the new team. Renaming oid-alice to oid-alice2 creates a new relationship key and orphans the old one.",
+    "repair": "Add epoch to group keys and a surrogate relationship id with from_key, word, to_key, epoch, valid_from/valid_to with basis, and revoked_at. Add held_by as a fixed link word for person-to-many-accounts, store the endpoint key at the time of the fact, and never reuse a group id epoch.",
+    "severity": "serious",
+    "id": "identity-critic-08"
+   },
+   {
+    "title": "run:, grant:, policy: and other bare keys collide across systems and on time-based identity",
+    "where": "1.4 run: grant: policy: and 2.1 rows 03, 13, 21 Identity keys",
+    "quote": "`person:` \u00b7 `account:<system>/<id>` \u00b7 `group:<system>/<id>` \u00b7 `device:` \u00b7 `app:` \u00b7",
+    "problem": "Several 1.4 keys are bare with no <system>/ segment, while 2.1 gives inconsistent scopes: run is system+run id, grant is grant id alone, policy is policy id+version alone. Run ids, grant ids and policy ids are only unique within one system, so bare keys merge across harness, CI, sync and policy registers. Time-based identities in rows 02, 32 and 34 (adapter+start time, query hash+observed time, question+author+time) also collide when two events share the same second or clock skew, with no sequence or hash tie-breaker stored.",
+    "example": "run:123 in the harness is an agent session by Alice and run:123 in CI is a backup job by system; both have entity_keys=[run:123] and agent_action run+sequence=1 merges their tool calls. grant:g1 in one sprint and grant:g1 in another sprint both entity_keys=[grant:g1] with grant id=g1, so read permissions merge. Two source_check records with adapter=entra and start time=2025-01-01T00:00:00Z collide on adapter+start time.",
+    "repair": "Scope every bare key in 1.4: run:<system>/<id>, grant:<system>/<id>, policy:<system>/<id>, question:<slug> stays slug-only only if globally registered, and add a monotonic sequence or content hash tie-breaker to time-based identities. Refuse records whose key lacks the system segment where 2.1 requires it.",
+    "severity": "serious",
+    "id": "identity-critic-09"
+   },
+   {
+    "title": "register:<doctype>/<id> and credential:<system>/<key id> lack epoch, so id reuse and ERP mirroring merge distinct objects",
+    "where": "1.4 register:<doctype>/<id> credential:<system>/<key id> and 2.1 rows 17, 29",
+    "quote": "| 17 | `register_item` | state | A row of any other register the ERP owns: incident, weakness, problem, change request, risk, control, treatment, review item, offboarding list, licence, vendor review | the ERP doctype; `upstream` names the real owner when the ERP only mirrors | doctype + id |",
+    "problem": "register identity is doctype+id with no system/ERP instance and no epoch, while the row admits the ERP may only mirror an upstream owner. The same doctype+id in two ERP instances or in the upstream system merges, and the same object mirrored upstream and in the ERP splits with no stored upstream key field in 1.4. Credential key ids can likewise be reissued after deletion/rotation to a different holder, and with no epoch the old holder, ends_at and last-used facts merge into the new credential.",
+    "example": "register:Risk/42 in ERP-A is a finance risk owned by Alice and register:Risk/42 in ERP-B is a safety risk owned by Bob; both entity_keys=[register:Risk/42] with doctype=Risk id=42 merge. credential:aws/AKIA1 first has holder=Alice ends_at=2024-01-01, and after deletion the same key id is reissued to Bob with holder=Bob; both facts bind to credential:aws/AKIA1 with no epoch, so Bob inherits Alice's usage history.",
+    "repair": "Change register identity to register:<system>/<doctype>/<id> with a stored upstream_system/upstream_id field and a mirrors link to the upstream key, and add credential epoch: credential:<system>/<key id>#<epoch> opened on deletion, rotation or holder change, binding holder/ends_at/last_used facts to (key, epoch).",
+    "severity": "minor",
+    "id": "identity-critic-10"
+   }
+  ]
+ },
+ "expiry-breaker": {
+  "run": "20261222T173630Z-196d5039",
+  "model": "qwen3-coder-next",
+  "summary": "Critical issues in expiry kinds E0-E8 and R where stored fields can give wrong status or no answer due to null values, missing fields, or ambiguous conditions.",
+  "findings": [
+   {
+    "title": "E6 end_time fails when ends_at is null",
+    "where": "section 3.2, E6 end_time(field)",
+    "quote": "`E6 end_time(field)` | `now >= ends_at` (or `valid_to`, `review_by`) | truth `ended`",
+    "problem": "If ends_at, valid_to, or review_by are null, the comparison `now >= ends_at` is undefined and the expiry cannot be decided, leaving the record stuck as current even when it should have ended.",
+    "example": "A state record with valid_to=null (no known end date) and ends_at=null. The E6 test cannot fire because the comparison is undefined, so the record remains current forever even if it should have ended based on other criteria.",
+    "repair": "Add a guard: E6 only fires if at least one of ends_at, valid_to, or review_by is non-null and now >= that value. If all are null, E6 does not apply.",
+    "severity": "blocks",
+    "id": "expiry-breaker-01"
+   },
+   {
+    "title": "E2 replaced cannot decide without source system field",
+    "where": "section 3.2, E2 replaced",
+    "quote": "`E2 replaced` | a record exists with the same type, identity key and source system, and a later `observed_at` | truth `superseded`",
+    "problem": "If records lack a source system field or it is null, the comparison 'same source system' cannot be performed, making E2 undecidable and records never superseded by newer readings.",
+    "example": "Two state records with same type and identity key, later observed_at, but source_system=null on both. E2 cannot determine if they are from the same source system, so the newer record does not supersede the older one.",
+    "repair": "Treat null source_system as matching only null source_system. If source_system is required, reject records without it at ingestion time.",
+    "severity": "blocks",
+    "id": "expiry-breaker-02"
+   },
+   {
+    "title": "E8 not_seen(N) fails with fewer than N source_check runs",
+    "where": "section 3.2, E8 not_seen(N)",
+    "quote": "`E8 not_seen(N)` | the identity key is absent from N view-complete `source_check` runs in a row, all after `observed_at` | truth `ended`",
+    "problem": "If fewer than N view-complete source_check runs exist after observed_at, the condition cannot be evaluated, so E8 never fires even if the entity has been missing for a long time.",
+    "example": "N=5, observed_at=2024-01-01, but only 3 source_check runs have occurred since then. E8 cannot determine if the key is absent from 5 consecutive runs because only 3 exist, so the record stays current indefinitely.",
+    "repair": "Change to: the identity key is absent from all view-complete source_check runs that occurred after observed_at, and the count of such runs is at least N. If fewer than N runs exist, E8 does not fire.",
+    "severity": "blocks",
+    "id": "expiry-breaker-03"
+   },
+   {
+    "title": "R retention fails when anchor is null",
+    "where": "section 3.2, R retention(D, anchor)",
+    "quote": "`R retention(D, anchor)` | `now - anchor > D`, and no hold decision names the record | retention `deleted`",
+    "problem": "If anchor is null, the calculation `now - anchor > D` is undefined, so retention cannot be decided and records are never deleted by the R rule.",
+    "example": "A record with anchor=null and D=365 days. The condition `now - anchor > 365` cannot be evaluated, so the record persists forever even after 10 years, never reaching retention deleted status.",
+    "repair": "Add a guard: R only fires if anchor is non-null and now - anchor > D. If anchor is null, R does not apply and retention must be handled by another mechanism.",
+    "severity": "blocks",
+    "id": "expiry-breaker-04"
+   },
+   {
+    "title": "E5 dependency cannot handle missing dependency records",
+    "where": "section 3.2, E5 dependency",
+    "quote": "`E5 dependency` | any id in `depends_on` is not (`current`, `fresh`, `clear`, `held`) | freshness `unchecked` if the dependency is only unchecked; otherwise doubt `in_doubt`",
+    "problem": "If a dependency record referenced in depends_on does not exist, the status check cannot determine if it is current/fresh/clear/held, making E5 undecidable.",
+    "example": "A record with depends_on=['rec-123'], but record rec-123 was deleted or never created. E5 cannot evaluate whether rec-123 is current, fresh, clear, and held, so the dependency check fails and no status is determined.",
+    "repair": "Treat a missing dependency record as not (current, fresh, clear, held). If the dependency is missing, set freshness to unchecked if the dependency's non-existence is unexpected; otherwise set doubt to in_doubt.",
+    "severity": "serious",
+    "id": "expiry-breaker-05"
+   },
+   {
+    "title": "E7 invalidated fails when entity_keys is null",
+    "where": "section 3.2, E7 invalidated",
+    "quote": "`E7 invalidated` | an event matching a row of section 5 has a key in this record's `entity_keys`, and `recorded_at(event) > observed_at(this)` | doubt `in_doubt`",
+    "problem": "If entity_keys is null or empty, the condition 'a key in this record's entity_keys' cannot be satisfied, so E7 never fires even if relevant events exist.",
+    "example": "A state record with entity_keys=null. An event arrives that should invalidate this record (recorded_at > observed_at), but since entity_keys is null, E7 cannot match any keys and doubt is never set.",
+    "repair": "If entity_keys is null or empty, E7 does not apply. Alternatively, treat null entity_keys as matching all events, but this should be documented explicitly.",
+    "severity": "serious",
+    "id": "expiry-breaker-06"
+   },
+   {
+    "title": "E1 max_age fails when observed_at is null",
+    "where": "section 3.2, E1 max_age(W)",
+    "quote": "`E1 max_age(W)` | `now - observed_at > W` | freshness `unchecked`",
+    "problem": "If observed_at is null, the calculation `now - observed_at > W` is undefined, so E1 cannot fire and records never become unchecked due to age.",
+    "example": "A record with observed_at=null (e.g., manually created or imported). E1 cannot calculate age, so the record never becomes unchecked even if it is years old.",
+    "repair": "Add a guard: E1 only fires if observed_at is non-null and now - observed_at > W. If observed_at is null, E1 does not apply.",
+    "severity": "serious",
+    "id": "expiry-breaker-07"
+   },
+   {
+    "title": "E3 named_event fails when valid_from is null",
+    "where": "section 3.2, E3 named_event(T, key)",
+    "quote": "`E3 named_event(T, key)` | an event of type T with that key exists, with `occurred_at >= valid_from` | truth `ended`",
+    "problem": "If valid_from is null, the comparison `occurred_at >= valid_from` is undefined, so E3 cannot determine if the event should end the record.",
+    "example": "A state record with valid_from=null (no known start time). An event of type T with matching key exists with occurred_at=2024-06-01, but E3 cannot evaluate if occurred_at >= valid_from since valid_from is null.",
+    "repair": "Add a guard: E3 only fires if valid_from is non-null and an event exists with matching type and key where occurred_at >= valid_from. If valid_from is null, E3 does not apply.",
+    "severity": "serious",
+    "id": "expiry-breaker-08"
+   },
+   {
+    "title": "E4 source_changed fails when source.pin is null",
+    "where": "section 3.2, E4 source_changed",
+    "quote": "`E4 source_changed` | a `source_check` or change notice for the same locator shows a pin different from `source.pin`, observed later | freshness `unchecked`",
+    "problem": "If source.pin is null, the comparison 'different from source.pin' is undefined, so E4 cannot detect source changes and freshness is never set to unchecked.",
+    "example": "A state record from a source that does not use pin verification (source.pin=null). A source_check shows a different pin value, but E4 cannot compare it to null, so the change is not detected.",
+    "repair": "Add a guard: E4 only fires if source.pin is non-null and a source_check shows a different pin. If source.pin is null, E4 does not apply and source changes must be detected by other means.",
+    "severity": "minor",
+    "id": "expiry-breaker-09"
+   },
+   {
+    "title": "E0 never does nothing and may be redundant",
+    "where": "section 3.2, E0 never",
+    "quote": "`E0 never` | none | nothing",
+    "problem": "E0 never fires any test and sets nothing, making it functionally useless. If it is intended as a default or placeholder, it should be removed or given a clear purpose.",
+    "example": "A record configured with expiry kind E0. No test runs, no status changes occur, and the record's expiry status is never evaluated, potentially leaving it in an undefined state.",
+    "repair": "Remove E0 from the specification or redefine it to have a clear purpose (e.g., 'never expire' with explicit documentation that the record is exempt from all expiry checks).",
+    "severity": "minor",
+    "id": "expiry-breaker-10"
+   }
+  ]
+ },
+ "events-reconciler": {
+  "run": "20261222T173832Z-7e2f6b13",
+  "model": "muse-ember",
+  "summary": "Register event/alert/log rules already broken by BACKGROUND research: E8 absence-as-ended, E2 later-observed supersession, and missing event/record key collapse multi-record audit events; view-complete, gap, hash, null-time and source-key rules also fail.",
+  "findings": [
+   {
+    "title": "E8 absence ends alerts and aged-out logs",
+    "where": "3.2 E8 not_seen(N) and 7 Gone at source",
+    "quote": "the identity key is absent from N view-complete `source_check` runs in a row, all after `observed_at`",
+    "problem": "BACKGROUND refutes absent-from-enumeration -> DELETED: Alertmanager drops resolved alerts and loses in-memory alerts on restart, and Entra sign-in/audit logs age out after 7/30 days, so absence means resolved/aged_out/unknown, not ended. Register has no per-type absence meaning and no mass-removal hold, so E8(2) in section 7 ends them and a zero-from-non-empty result with 8 records passes any floor.",
+    "example": "alert detector_rule_id=R1 entity_keys=[acct-A] observed_at=2026-01-01T00:00:00Z; Alertmanager restarts, two view_complete source_checks omit it; E8 fires truth=ended though it was resolved. signin_event observed_at=2026-01-01 aged out of Entra 30-day retention likewise becomes ended, and 8 firewall-rule alerts removed by an empty result are all ended with no hold.",
+    "repair": "Declare absence meaning per type: alert=resolved, signin/access/terminal/web log=aged_out/unknown never ended by absence, only declared snapshot-consistent unfiltered non-expiring collections may use E8, confirmed by direct get or two passes. Add hold on zero-from-non-empty regardless of floor, count disables and field-blanking over a rolling window, serve held items as PENDING_REMOVAL not present.",
+    "severity": "blocks",
+    "id": "events-reconciler-01"
+   },
+   {
+    "title": "E2 later observed_at supersedes sign-in risk and steps",
+    "where": "3.2 E2 replaced",
+    "quote": "a record exists with the same type, identity key and source system, and a later `observed_at`",
+    "problem": "BACKGROUND refutes current=greatest source_modified_at/observed_at for sign-ins: signin_event has no source_modified_at (1.3 puts it only on state), a risk-enriched near-copy and a non-risk retry copy are not versions, and Interrupted then Success are steps. E2 fires on every newer reading, so the last-observed non-risk copy erases risk.",
+    "example": "signin_event account_key=A result=success risk=high observed_at=2026-01-01T10:00:00Z, then retried copy risk=low observed_at=2026-01-01T10:05:00Z with same identity key; E2 marks the high-risk record truth=superseded and current is the low-risk copy, though no explicit riskState change occurred. Interrupted at 10:00 and Success at 10:01 for same request ID likewise collapse to one version.",
+    "repair": "Replace E2 for signin_event/access_event/change_event with per-kind merge: union risk and MFA facts, clear risk only on explicit riskState change, keep steps as separate records with stage/step field, order versions only by a documented source revision field, and if none exists keep conflicting versions with current=ambiguous instead of later observed_at.",
+    "severity": "blocks",
+    "id": "events-reconciler-02"
+   },
+   {
+    "title": "No event_key vs record_key for multi-record audit/log events",
+    "where": "2.2 terminal_log and 3.2 E2 identity key",
+    "quote": "`terminal_log` | host, actor, command hash, exit code, output pointer, scrub result",
+    "problem": "BACKGROUND refutes native ID as record_key: one linux_audit event is SYSCALL/CWD/PATH/PROCTITLE records sharing timestamp:serial, node is absent by default (name_format=none), and Kubernetes auditID is per request with per-stage events. Register defines no event_key, record_key, source_key or stage for terminal_log/web_log/signin/access/change events, only host, so E2 identity key is undecidable and multi-record events become versions of each other.",
+    "example": "terminal_log host=h1 actor=u command_hash=C exit_code=0 output_pointer=p1 for PROCTITLE, plus SYSCALL/CWD/PATH records with same timestamp:serial and host=h1; with no event_key/record_key they share the E2 identity key, current keeps only the last-observed PROCTITLE record and the SYSCALL record showing success=no is superseded and lost.",
+    "repair": "Add source_key derived from collector configured input, event_key=(source_key,timestamp,serial) and record_key=event_key+type+item/position for audit, record_key=(source_key,auditID,stage) for Kubernetes, assemble the event before any E2 versioning, and store node/source instance explicitly instead of guessing from host.",
+    "severity": "blocks",
+    "id": "events-reconciler-03"
+   },
+   {
+    "title": "View-complete probe and ok miss scope filtering and partial results",
+    "where": "7 View complete and 2.2 source_check",
+    "quote": "per type, probe one known-existing id; \"no permission\" sets `view_complete = false`",
+    "problem": "BACKGROUND refutes one-canary self-check and 'no errored page' completeness: Azure list APIs return 200 with only caller-readable resources, so losing a role on one resource group passes a canary elsewhere and everything there looks absent; Elasticsearch allow_partial_search_results returns success with failed/timed-out shards and offset paging can skip rows. source_check has only ok,row count,schema hash,probe id/result,lag - no scope fingerprint, partial/truncated/timed_out/failed-shard or snapshot-cursor fields - so view_complete is wrongly true and E8 fires.",
+    "example": "source_check adapter=entra ok=true probe_id=known-in-RG1 probe_result=ok row_count=0 view_complete=true after RG2 role loss; all RG2 signin_event/access_event records are absent and E8 ends them. web_log source_check ok=true row_count=100 with _shards.failed=2 timed_out=true has no field to record it, so missing web_logs are also ended.",
+    "repair": "Record effective scope fingerprint (role assignments, granted permissions, partitions, filters) each pass, put a canary in every scope partition, any scope change disables absence-based deletes. Add to source_check a per-connector completeness predicate: partial,truncated,timed_out,failed_shard,snapshot_cursor; if it cannot be evaluated set view_complete=false and no E8.",
+    "severity": "blocks",
+    "id": "events-reconciler-04"
+   },
+   {
+    "title": "No permanent history gap or source epoch after outage",
+    "where": "7 Source alive",
+    "quote": "each adapter writes a `source_check` every cycle, ok or not",
+    "problem": "BACKGROUND weakens change-token/missed-events -> TRUSTED after full enumeration: re-reading restores current objects, not events or intermediate changes lost in the gap, and a sign-in/audit gap older than retention cannot be refilled. Restoring etcd from snapshot moves revisions backwards with no signal without bump/mark-compacted. Register has no gap list, epoch/instance id or revision-backwards check in any event/log/alert type, so a resumed ok source_check is treated as complete history.",
+    "example": "signin_event/access_event source_check ok=false 2026-01-01 to 2026-02-15 (45 days, Entra retention 30 days), then ok=true with full enumeration; register marks window fresh/trusted and a later claim 'no signin_event for account A in January' is decided true, though that history is permanently lost. etcd-backed change_event revision 5000 restored to 4000 gives no lost-cursor signal.",
+    "repair": "Keep two states: current-state trust restored by a full pass, and a permanent history_gaps list [from,to] per source_key closed only by backfill. Store source epoch/instance id on every event/log/alert, treat revision going backwards as lost cursor and open a gap, never return history to TRUSTED without backfill.",
+    "severity": "serious",
+    "id": "events-reconciler-05"
+   },
+   {
+    "title": "No stable position key for logs without native ID",
+    "where": "2.2 web_log and terminal_log",
+    "quote": "`web_log` | `side`, method, host, path hash, status code",
+    "problem": "BACKGROUND refutes hash(source_key,file,position,raw) and dropping position: bash truncates/overwrites HISTFILE so the same terminal_log line moves position and is stored again, inode reuse after rotation points file+position at different content, redelivered UDP/relayed syslog gets a new position breaking dedupe, and dropping position merges two genuine identical lines. Register web_log/terminal_log have no file fingerprint/generation, offset, checkpoint or possible_duplicate field.",
+    "example": "web_log side=server method=GET host=h1 path_hash=P status_code=200 delivered twice via UDP relay with different positions; register counts it as two independent web_log events. terminal_log same command line after HISTFILE truncation is stored again as a new event, while two genuine identical commands with same hash are merged if position is ignored.",
+    "repair": "Key logs without native ID on (source_key,file fingerprint/generation,offset) assigned at first read with a checkpoint, store fingerprint/generation/offset on terminal_log and web_log, where no stable position exists keep both copies and mark possible_duplicate, never count such rows as independent events.",
+    "severity": "serious",
+    "id": "events-reconciler-06"
+   },
+   {
+    "title": "Hashes cover transport fields, retry becomes new version",
+    "where": "2.2 change_event before/after hash",
+    "quote": "`change_event` | actor key, object key, action class (`right`, `config`, `credential`, `code`, `deploy`, `membership`), before hash, after hash where the source gives them",
+    "problem": "BACKGROUND weakens same-key same-hash -> seen_count++: Entra failed publish retries a whole batch and Log Analytics TimeGenerated is receive/publish time, so if the content hash covers it the retried copy differs and becomes a new version under E2. Register defines before/after/command/path hashes but no raw_hash and no per-source canonical form excluding receive time, collector metadata or JSON key order, and keeps no separate raw copies.",
+    "example": "change_event actor_key=u object_key=o action_class=config before_hash=H1 after_hash=H2 computed including TimeGenerated=2026-01-01T10:00:00Z; Entra retries batch at 10:05 with TimeGenerated=10:05, hash becomes H3, register creates a new version and E2 supersedes the original instead of seen_count++, duplicating the change.",
+    "repair": "Add raw_hash per event/log/alert and hash a per-source canonical form that excludes transport fields (receive/publish time, collector metadata, JSON key order), keep every raw copy separately, and use canonical hash for E2/seen_count decisions.",
+    "severity": "serious",
+    "id": "events-reconciler-07"
+   },
+   {
+    "title": "occurred_at null has no branch in E3/R/E1",
+    "where": "1.3 occurred_at and 3.2 E3/R",
+    "quote": "`occurred_at` | when it happened in the world | event",
+    "problem": "BACKGROUND weakens no-occurrence-time -> occurred_at null, time_basis=observed_only: R7/R10/R13 compute on occurred_at, so for a timestamp-less shell line ingested-occurred and occurred+retention are undefined and falling back to observed_at lets an imported old history file dispute current claims. Register 1.3 has no time_basis field and 3.2 E3 (occurred_at >= valid_from), E1 and R define no null branch, so a program cannot decide without model judgement.",
+    "example": "terminal_log host=h1 actor=u command_hash=C exit_code=0 occurred_at=null observed_at=2026-12-01T00:00:00Z imported from old history; E3 test occurred_at >= valid_from is undefined, R anchor cannot be computed, and substituting observed_at makes the old line look current and ends a valid_from=2026-11-01 state.",
+    "repair": "Add time_basis=observed_only when occurred_at is null, define null branch in every rule reading occurred_at: null means time unknown, may overlap any window, flagged for review, never substituted with observed_at, and exclude null-occurred records from E3/R until reviewed.",
+    "severity": "serious",
+    "id": "events-reconciler-08"
+   },
+   {
+    "title": "No source_key from collector config, rejected input lost",
+    "where": "1.3 observed_at and 2.2 event/log/alert types",
+    "quote": "`observed_at` | when it was read at the source | everything read from a source",
+    "problem": "BACKGROUND weakens every record sets source_key,record_kind,observed_at,raw_hash else reject: auditd by default puts no node name in records (name_format=none) so a forwarded stream gets source_key from whatever the collector guesses, and rejecting a write loses evidence with no record of loss so later negative claims read as nothing happened. Register event/log/alert types have no source_key, source instance/stream or record_kind field at all - only host/side - and no quarantine.",
+    "example": "terminal_log host=guessed-h1 actor=u command_hash=C from a forwarded auditd stream with no node name, actually from h2; register merges it with h1 records and E2 supersedes h1's record. A signin_event failing validation is rejected with no quarantine counter, source window not marked incomplete, and later 'no signin_event' is decided true.",
+    "repair": "Derive source_key from the collector configured input not record content, add source_key, source instance/epoch and record_kind to signin/access/change/terminal/web/alert types, quarantine rejected input with a counter and mark that source window incomplete.",
+    "severity": "serious",
+    "id": "events-reconciler-09"
+   },
+   {
+    "title": "Soft-deleted and unreadable history not distinguished",
+    "where": "2.2 alert source status",
+    "quote": "`alert` | category (closed list, 3.3), severity as given, detector rule id, entity keys, source status",
+    "problem": "BACKGROUND weakens 403/404/removed without explicit deleted -> UNREADABLE keep last value: Graph delta marks soft-deleted directory objects @removed reason changed (restorable) and deleted only when unrestorable, so a deleted leaver becomes UNREADABLE as if access was lost, and history kept after access is withdrawn can still be searched by agents. Register alert source status is undefined, with no SOFT_DELETED state and no exclusion of unreadable history from search, and signin/access events have no such status.",
+    "example": "alert category=account severity=high detector_rule_id=R1 entity_keys=[leaver-A] source_status=unreadable after Graph delta @removed reason=changed; register keeps leaver-A as unreadable history searchable by agents, though it is soft-deleted/restorable, and signin_event history for leaver-A remains searchable after access withdrawal.",
+    "repair": "Map removed reasons per source and relation, add source_status=soft_deleted(restorable) distinct from unreadable/deleted, exclude UNREADABLE and soft-deleted history from agent search until access is re-proven, and define alert source_status as a closed list.",
+    "severity": "serious",
+    "id": "events-reconciler-10"
+   }
+  ]
+ },
+ "claims-reconciler": {
+  "run": "20261222T173904Z-56e937c6",
+  "model": "qwen3-coder-next",
+  "summary": "Found 10 critical conflicts between REGISTER.md gate rules and BACKGROUND research. G11's no-op for duplicate hashes breaks webhook retry handling. G3's citation existence check conflicts with mutable source records. G10's view_complete requirement ignores data delivery delays. G9's writer requirements conflict with self-approval policies. G2's exact field set doesn't handle revisions. G4's exact substring check breaks log reserialization. G5's entity existence check conflicts with dynamic identity systems. G8's time field requirement conflicts with BSD syslog format. G7's label union allows agent-labelling abuse.",
+  "findings": [
+   {
+    "title": "G11 duplicate hash no-op breaks webhook retries",
+    "where": "8.3, G11",
+    "quote": "G11 | an identical content hash already exists | nothing: it is a no-op, so retries are safe",
+    "problem": "GitHub redelivers webhooks with the same delivery GUID. A plain reject turns harmless retries into errors. Source records also mutate (Graph security alerts keep one id while status changes).",
+    "example": "GitHub webhook with delivery_id='abc123' and content_hash='xyz' is rejected on retry. Same key and different hash should quarantine and raise, not fail.",
+    "repair": "Key = (source, source_id, source_revision). Same key and same content hash: accept as a no-op. Same key and different hash: quarantine and raise.",
+    "severity": "blocks",
+    "id": "claims-reconciler-01"
+   },
+   {
+    "title": "G3 citation existence check conflicts with mutable source records",
+    "where": "8.3, G3",
+    "quote": "G3 | every cited id exists and is not `deleted` | made-up citations",
+    "problem": "Source records mutate: Graph security alerts keep one id while status and lastUpdateDateTime change. Rejecting updates leaves the store asserting false state.",
+    "example": "Graph alert id='alert1' with status='active' is updated to status='resolved'. G3 rejects it as stale because the id exists but the record changed.",
+    "repair": "Key = (source, source_id, source_revision). Same key and same content hash: accept as a no-op. Same key and different hash: quarantine and raise. A changed source record is a new observation revision.",
+    "severity": "blocks",
+    "id": "claims-reconciler-02"
+   },
+   {
+    "title": "G10 view_complete requirement ignores data delivery delays",
+    "where": "8.3, G10",
+    "quote": "G10 | a verdict with answer `no` or \"none found\" cites only evidence with `view_complete = true` | absence claimed from a partial view",
+    "problem": "Entra offline risk detections take up to 48h, Log Analytics routing can take up to 3 days, and CloudTrail delivery time is not guaranteed. Late data makes negative findings false.",
+    "example": "Verdict 'no failed sign-ins in 24h' is created with view_complete=true. 36h later, old CloudTrail data arrives showing a failed login. The verdict should be invalidated.",
+    "repair": "Invalidate also when new data lands inside a stored query window or a rule is withdrawn. Capture dependencies from system read logs, not agent declaration.",
+    "severity": "blocks",
+    "id": "claims-reconciler-03"
+   },
+   {
+    "title": "G9 writer requirements conflict with self-approval policies",
+    "where": "8.3, G9",
+    "quote": "G9 | writer, run id and grant id are present and the grant is not ended | anonymous writes",
+    "problem": "In one-person setups, agent B run by same owner approves agent A's request. If ids are collapsed to human, the only human can never approve their own agent's request. PIM refuses self-approval.",
+    "example": "Owner's agent submits request, owner's different agent approves. G9 passes because grant is not ended. But if actor_principal and accountable_human are the same human, self-approval should be 'owner_confirm' not independent.",
+    "repair": "Store actor_principal and accountable_human on every request and verdict. Agents can never record a counting verdict. State one explicit policy for owner approving own-agent requests (allowed as 'owner_confirm', never reported as independent approval).",
+    "severity": "serious",
+    "id": "claims-reconciler-04"
+   },
+   {
+    "title": "G2 exact field set doesn't handle revisions",
+    "where": "8.3, G2",
+    "quote": "G2 | the field set equals the type's schema | unknown or missing fields",
+    "problem": "During compromise, 'revoke grant' is issued while sync job bumped grant's revision. G2 rejects revoke as stale. Revision counter in knowledge store doesn't show outside system is unchanged.",
+    "example": "Grant record has revision=5. Sync job bumps to revision=6. Revoke request with revision=5 is rejected by G2, access stays granted.",
+    "repair": "Apply revision check to edits and approvals only. Exempt monotonic safety actions (revoke, suspend, hold, dispute a claim) and pure event appends. Bump revision only on material fields.",
+    "severity": "serious",
+    "id": "claims-reconciler-05"
+   },
+   {
+    "title": "G4 exact substring quote check breaks log reserialization",
+    "where": "8.3, G4",
+    "quote": "G4 | the quoted span is an exact substring of the cited source at its pinned version | paraphrase passed off as a quote",
+    "problem": "A SIEM copy of one log line is reserialized, so its digest differs and it counts as a second source. RFC 3164 requires relays to rewrite non-conforming messages. Exact substring matching fails on valid reserialized logs.",
+    "example": "Original log: '2024-01-01T10:00:00Z user=alice action=login'. SIEM reserializes to '2024-01-01 10:00:00 user=alice action=login'. G4 rejects the claim quoting the SIEM version as not an exact substring.",
+    "repair": "Define origin as (producer, subject instance, native event id, capture channel). Forwarders must carry the origin id. Treat unknown lineage as not independent. Allow reserialized logs with matching origin id.",
+    "severity": "serious",
+    "id": "claims-reconciler-06"
+   },
+   {
+    "title": "G5 entity key existence conflicts with dynamic identity systems",
+    "where": "8.3, G5",
+    "quote": "G5 | every entity key exists as an exact key; otherwise the key is dropped and an `open_item` is raised | guessed identities",
+    "problem": "In dynamic environments, entities may not exist yet when claims are made (provisioning workflows). The rule drops keys and raises open_items, losing the claim's value. Identity systems create entities asynchronously.",
+    "example": "New user 'bob@company.com' is provisioned. An agent claims 'bob@company.com has MFA enabled'. G5 drops the key because the entity doesn't exist yet, raising an open_item instead of storing the claim.",
+    "repair": "Allow entity keys that will be resolved later. Store claims with pending entities and resolve when the entity is created. Use a provisioning workflow flag to track this state.",
+    "severity": "serious",
+    "id": "claims-reconciler-07"
+   },
+   {
+    "title": "G8 time fields requirement conflicts with BSD syslog format",
+    "where": "8.3, G8",
+    "quote": "G8 | all time fields are set by the program; a time found in the text is kept only as `claimed_time` | invented dates",
+    "problem": "BSD syslog time is local, with no year or timezone (RFC 3164). The rule requires program-set times but syslog lacks precision/timezone. Defaulting creates incorrect timestamps.",
+    "example": "Syslog entry: 'Jan 15 10:30:45 server1 sshd[1234]: login failed'. G8 rejects because no year/timezone. Defaulting to current year gives wrong timestamp for historical logs.",
+    "repair": "Require event_time with precision/timezone or an explicit 'unknown'. Default a missing marking to restricted. Quarantine instead of reject for malformed timestamps.",
+    "severity": "serious",
+    "id": "claims-reconciler-08"
+   },
+   {
+    "title": "G7 label union conflicts with agent-labelling abuse",
+    "where": "8.3, G7",
+    "quote": "G7 | labels = union of the cited records' labels, plus any proposed extra | under-labelling",
+    "problem": "Agents can propose labels that expand scope beyond what cited records have. An attacker-controlled agent could label sensitive data as 'public' by citing a public record and adding the label.",
+    "example": "Agent cites a public 'release-notes' record and proposes label 'security-sensitive'. G7 accepts the union, making the release notes appear security-sensitive when they are not.",
+    "repair": "Labels from cited records are authoritative. Proposed extra labels require approver verification and cannot override security classifications from the source records.",
+    "severity": "blocks",
+    "id": "claims-reconciler-09"
+   },
+   {
+    "title": "G6 secret patterns check conflicts with agent statement requirements",
+    "where": "8.3, G6",
+    "quote": "G6 | no string matches the secret patterns | secret values",
+    "problem": "R4 in BACKGROUND says agent statements never change status or grant permission. If G6 rejects records containing secrets, agents cannot report secret-containing events (like credential leaks) without being refused storage.",
+    "example": "Agent detects 'password=Secret123!' in a log and reports it. G6 rejects because it matches secret patterns. The claim that a credential leak occurred is never stored.",
+    "repair": "Allow secret-containing claims for security events but quarantine them. Store a redacted version with the secret replaced by a hash. Flag the original for secure review only.",
+    "severity": "blocks",
+    "id": "claims-reconciler-10"
+   }
+  ]
+ },
+ "operator-advocate": {
+  "run": "20261222T174023Z-45f9a8fb",
+  "model": "muse-ember",
+  "summary": "For one busy operator the draft floods the re-read and in_doubt queues on any feed/alert cascade, blocks urgent permission and report work when 26h/1h staleness or person-acceptance gates fire with no pre-emptive or on-demand re-read, and leaves due-list, open-item and maintenance upkeep with no owner, schedule, threshold or auto-closure. All repairs are decidable rules from stored fields and keep the truth rules: no stale, in_doubt or ended record is used as permission, report or change without a fresh reading or a person acceptance.",
+  "findings": [
+   {
+    "title": "One feed silence marks every state record unchecked and floods the re-read queue",
+    "where": "5 I5",
+    "quote": "every state record from that source goes `unchecked`; every fact of the form \"no event of kind K\" resting on that feed goes `in_doubt`",
+    "problem": "A single source_check ok=false or feed_silence alert turns one feed failure into a per-record flood for the one operator: every record from that source is marked and, by 3.3, unchecked/in_doubt records queue re-reads. There is no coalescing, cap or source-level recovery rule, so urgent re-reads are buried behind thousands of bulk re-reads and the operator cannot tell what is actually urgent.",
+    "example": "source=S1, source_check ok=false at 02:00, S1 holds register_item ids R1..R8958 (8958 weaknesses) plus account/entitlement records. Result under draft: 8958 records go unchecked, all 'no event' facts go in_doubt, 8958 re-reads queue first-in-line, operator flooded for days even though the only decidable fact is source=S1 is silent.",
+    "repair": "Replace per-record queueing for I5 with a source-level rule, decidable from source+ok: queue exactly one re-read per source per cycle while ok=false; mark records unchecked/in_doubt but queue no per-record re-read until one source_check with ok=true for that source is stored, then queue per-record re-reads only for records cited by a verdict/open_item/derived_fact. No unchecked/in_doubt record becomes usable for report/change in the meantime.",
+    "severity": "blocks",
+    "id": "operator-advocate-01"
+   },
+   {
+    "title": "Entitlement live-before-use blocks urgent work after one missed nightly cycle, with no pre-emptive or on-demand re-read",
+    "where": "3.4 entitlement",
+    "quote": "`E1(26 h)`; **live** before any use as permission",
+    "problem": "The operator is blocked from urgent permission use the moment a nightly sync slips past 26h, and the draft gives no rule to re-read before expiry or synchronously on a use attempt. The busy person must wait in the bulk re-read queue or abandon urgent work, even though a fresh reading would decide it in one step.",
+    "example": "entitlement E1, last_read=2026-01-01T00:00, upstream sync missed, now=2026-01-02T03:00 (27h, stale), operator requests agent_grant for urgent change. Draft result: use refused as not live, no synchronous re-read rule, urgent work blocked until the nightly queue reaches E1. Wrong because decidable fresh check was not attempted.",
+    "repair": "Add two decidable rules, keeping live-before-use: (1) program queues a re-read at last_read+20h (E1-6h) for every entitlement; (2) on any use attempt when stale, program performs one synchronous re-read of that entitlement id before deciding and allows use only if the fresh reading is live and unexpired. No stale entitlement is ever used as permission.",
+    "severity": "blocks",
+    "id": "operator-advocate-02"
+   },
+   {
+    "title": "Every in_doubt record waits on acceptance by a person, making one busy person the bottleneck for all reports",
+    "where": "3.3 in_doubt",
+    "quote": "no, unless accepted by a person (then marked)",
+    "problem": "Cascades in section 5 create in_doubt in bulk, but only a person can unblock report use, with no batching, grouping by key, expiry or fresh-reading clearance. One busy person becomes a single queue for every alert cascade, urgent reports stay unusable, and the acceptance backlog grows faster than it can be worked.",
+    "example": "alert I1 category=identity, account:A1, puts account A1, entitlement E1 and verdict V1 in_doubt (3 records, each usable_for_report=no). Same day 38 alerts create ~100 in_doubt records. Draft result: all 100 reports blocked until the same person accepts each one individually, even if a re-read would confirm them.",
+    "repair": "Add a decidable clearance order, keeping the truth rule: program first queues the re-read; if that re-read is stored, differs on no attribute and is fresh, program clears in_doubt without a person. Person acceptance is required only if the re-read fails or differs, and then one acceptance per entity key per cycle, grouped in one due-list entry per key. No in_doubt record is usable for report/change without fresh reading or that person acceptance.",
+    "severity": "blocks",
+    "id": "operator-advocate-03"
+   },
+   {
+    "title": "in_doubt re-reads jump first in line and notify every served run, starving urgent stale checks",
+    "where": "3.3 in_doubt Program does",
+    "quote": "queues a re-read first in line; tells every run that was served it",
+    "problem": "Every in_doubt record, however bulk or low-value, jumps ahead of ordinary stale re-reads (entitlements, accounts) and spams every run that was served it. One busy operator gets a notification flood and urgent permission re-reads are starved behind cascade re-reads, with no priority, coalescing or per-run cap stated.",
+    "example": "alert I2 app_permission for app:A1 puts application A1, 10 dependent facts and 5 verdicts in_doubt; each queues first-in-line and tells every run served it (say 20 runs x 16 records = 320 notifications). Entitlement E9 stale at 25h waits behind all of them, so urgent permission work is delayed by bulk notifications.",
+    "repair": "Replace with decidable priority and coalescing: one re-read per entity key per cycle, one notification per run per entity key per day, priority order entitlement/account/person first, then application/device, then others in nightly batch. No in_doubt record is usable until its coalesced re-read or person acceptance, so truth is unchanged.",
+    "severity": "serious",
+    "id": "operator-advocate-04"
+   },
+   {
+    "title": "Ticket and task 1-hour staleness creates hourly re-read churn for hundreds of records nobody cited",
+    "where": "3.4 ticket/task",
+    "quote": "599 visible, 341 open `[erp]` `[ticket]` | superseded readings `R(13 mo)` | `E2` | `E4`; `E1(1 h)` | marked, re-read",
+    "problem": "Every ticket/task goes stale hourly and is marked for re-read, regardless of whether anyone depends on it. For one operator this is permanent churn: the re-read queue never drains, upkeep is nobody's job, and genuinely urgent stale entitlements compete with hundreds of uncited tickets.",
+    "example": "ticket T1..T341 open, task K1..K1040 issued, none cited by any verdict/open_item. Draft: each goes E1(1h) stale, so ~341 tickets x 24 = 8184 ticket re-reads/day plus tasks, all marked re-read, even though no report, verdict or open item reads them. Queue flooded daily with no decidable benefit.",
+    "repair": "Make the 1h rule decidable by dependency: queue a 1h re-read only if ticket/task id is in the stored citation set of a verdict, open_item or derived_fact; all other tickets/tasks re-read on the nightly 26h cycle or on demand when cited. Cited records keep the 1h truth freshness; uncited records are not used for reports/changes until re-read on citation.",
+    "severity": "serious",
+    "id": "operator-advocate-05"
+   },
+   {
+    "title": "All register_items go stale together at 26h, flooding the nightly re-read queue with 8958 records",
+    "where": "3.4 register_item",
+    "quote": "`E1(26 h)` measured from `upstream_synced_at` when present",
+    "problem": "Because upstream_synced_at is the same nightly sync for the whole type, all register_items expire simultaneously. The operator faces a nightly cliff of thousands of marked re-reads, with no staggering, cap or citation filter, so urgent types are queued behind bulk weakness records every day.",
+    "example": "register_item upstream_synced_at=2026-01-01T00:00 for 8958 weaknesses, 180 problems, 376 review items. At +26h all 8958+ are stale and marked re-read in one cycle. Draft result: one nightly flood of ~9500 re-reads, operator cannot work the queue, entitlement re-reads wait behind them.",
+    "repair": "Stagger and filter by stored fields: re-read in a cycle only register_items cited by a verdict/open_item/derived_fact, plus a fixed batch of at most 100 uncited items per cycle ordered by hash(id); stagger expiry by hash(id) mod 26h so not all expire together. Cited items keep 26h freshness; uncited items are not used for a report/change until re-read on citation.",
+    "severity": "serious",
+    "id": "operator-advocate-06"
+   },
+   {
+    "title": "Due list has no grouping, cap or auto-removal, so it grows forever on one person",
+    "where": "7 Due list",
+    "quote": "every `ends_at`, `review_by`, due time inside its window",
+    "problem": "Credential, decision and policy dates all land on a single due list with no one-item-per-entity rule, no removal when a record is superseded/ended, and no grouping. The busy operator must triage an ever-growing list nobody else owns, and stale entries hide the truly urgent expiries.",
+    "example": "credential_meta C1..C212 each due from ends_at-30d, plus decision review_by and policy review dates. Draft: 212+ due entries appear in one window, none auto-removed when the credential is superseded (E2) or ends_at passes with a new reading. Operator faces hundreds of entries, most already decided by stored status fields.",
+    "repair": "Add decidable due-list rules: exactly one due entry per entity id, auto-removed when that record is superseded/ended/deleted or a fresh reading with a later ends_at/review_by is stored, grouped by type and sorted by date. No due entry is created for a record already ended/superseded, decidable from status+ends_at fields.",
+    "severity": "serious",
+    "id": "operator-advocate-07"
+   },
+   {
+    "title": "Maintenance checks have no schedule, owner, threshold or failure action, so upkeep is nobody's job",
+    "where": "7 Sample against live / Planted event",
+    "quote": "re-read a fixed-size random sample; count mismatches",
+    "problem": "Section 7 lists checks a program runs but gives no cadence, no mismatch threshold, no owner and no action on failure. The operator must watch counts forever and decide by judgement what is bad enough, which is both upkeep nobody will do and not decidable by a program.",
+    "example": "sample check re-reads 100 register_items, finds 5 mismatches (5%). Draft result: count is stored, no rule says mark unchecked, create an open_item or re-read the type, so the operator must manually interpret 5% every cycle. Same for planted event: no schedule says when to insert it or who owns a failure.",
+    "repair": "Make each check decidable: program runs sample and planted-event checks every cycle (planted event weekly), if mismatch rate >2% for a type then program marks that type unchecked and creates exactly one open_item for that type; if planted mark does not appear, program creates one open_item. Threshold, cadence and action are stored constants, no human judgement needed.",
+    "severity": "serious",
+    "id": "operator-advocate-08"
+   },
+   {
+    "title": "One schema hash change marks every record of a mapped type unchecked",
+    "where": "5 I21",
+    "quote": "every record of that mapped type goes `unchecked`; one open item",
+    "problem": "A single upstream schema change, in fields the operator does not control, floods the whole type as unchecked and queues bulk re-reads. The operator is blocked from using any record of that type and drowned in re-reads, even though only a sample is needed to decide if the mapping still holds.",
+    "example": "source_check for register_item source S1 schema_hash changes H1->H2. Draft: all 8958 register_items go unchecked, all queued for re-read, reports using any of them blocked. Decidable alternative: 20 sampled records would show whether attributes still map, but draft requires all 8958.",
+    "repair": "Replace bulk queueing with a decidable sample rule: mark the type unchecked, queue re-reads for a fixed sample of 20 records per cycle until schema hash is stable for 2 cycles, then resume per-record re-reads only for cited records. No unchecked record is usable for report/change until its own re-read, so truth is unchanged.",
+    "severity": "serious",
+    "id": "operator-advocate-09"
+   },
+   {
+    "title": "Open items are never deleted and never auto-closed, accumulating forever for the operator",
+    "where": "3.4 open_item",
+    "quote": "`open_item` | internal | tens | never deleted | `E2` (a state change is a new record) | none | none",
+    "problem": "Open items are created by cascades (e.g. I21 schema change) but the draft states no closure condition when the underlying condition clears. Tens become hundreds over time, all on the one operator's list, with no decidable way to clear them except manual work nobody will do.",
+    "example": "I21 schema hash change creates open_item O1 for source S1. Next cycle source_check ok=true and hash stable for 2 cycles, but draft has no rule closing O1. O1 stays open forever, operator must manually close it, and similar items accumulate per schema change.",
+    "repair": "Add auto-closure decidable from stored fields: program stores a new E2 record with state=closed for an open_item when its linked condition clears (linked source ok=true with stable hash for 2 cycles, or linked record superseded/ended, or linked question decided). History is kept, the item leaves the open list automatically, no manual upkeep.",
+    "severity": "minor",
+    "id": "operator-advocate-10"
+   }
+  ]
+ },
+ "type-critic": {
+  "run": "20261222T174052Z-bde45450",
+  "model": "muse-ember",
+  "summary": "36 types overlap on the same source object, several are catch-alls or double records, and real network/scan/certificate records fit none; v1 should be a decidable 15.",
+  "findings": [
+   {
+    "title": "register_item is an open catch-all that overlaps ticket, task, alert and document",
+    "where": "type 17 register_item",
+    "quote": "A row of any other register the ERP owns: incident, weakness, problem, change request, risk, control, treatment, review item, offboarding list, licence, vendor review",
+    "problem": "Closed list is violated by 'any other register'. Same ERP row can be a security incident (register_item), a mirrored alert (alert), a helpdesk ticket (ticket) or a project task (task) depending on which mapping row a program picks; no stored field gives priority, so type choice needs model judgement.",
+    "example": "ERP doctype=incident id=INC-1, also mirrored in SIEM as alert A-1 and linked to helpdesk ticket T-9 and project task T-9. Program reading mapping table gets register_item, alert, ticket and task for one occurrence, with identity keys doctype+id, detector+alert id, ticket number and task id all different, so counts and links are undecidable.",
+    "repair": "Delete register_item. Map each named doctype to exactly one explicit type (incident, weakness, problem, change_request, risk, control, treatment, licence, vendor_review) or to ticket/task/alert by a single doctype precedence table, and include doctype in every identity key. Forbid 'any other register'.",
+    "severity": "blocks",
+    "id": "type-critic-01"
+   },
+   {
+    "title": "raw_capture duplicates every parsed event with a different identity key",
+    "where": "type 01 raw_capture",
+    "quote": "The payload exactly as received from a source, with its hash",
+    "problem": "Every ingested payload is both a raw_capture (source+content hash) and its parsed type (e.g. signin_event system+event id). A program cannot decide which is the record of the event, retention/deletion of one leaves the other, and derived facts double-count.",
+    "example": "source=IdP payload hash=H1 containing event_id=E1 user=alice result=success at 2026-01-01T10:00Z. It satisfies raw_capture (IdP+H1) and signin_event (IdP+E1) simultaneously; deleting signin_event by retention leaves raw_capture H1 still stating the sign-in.",
+    "repair": "Remove raw_capture as a register type. Store source and payload_hash as fields on the parsed record and keep the raw payload in a blob store outside the register, never as a second typed record.",
+    "severity": "blocks",
+    "id": "type-critic-02"
+   },
+   {
+    "title": "One agent shell tool call creates both agent_action and terminal_log",
+    "where": "type 10 agent_action / type 08 terminal_log mapping",
+    "quote": "`agent_action`, plus `terminal_log` when the tool is a shell",
+    "problem": "Mapping explicitly creates two records for one occurrence with different identity keys (run+sequence vs host+session+sequence). A program cannot tell which record an approval, evidence citation or derived count refers to, and action counts double.",
+    "example": "run=R1 sequence=7 tool=shell input_hash=I1 cmd='id' host=h1 session=s1. Program creates agent_action R1+7 and terminal_log h1+s1+7 for the same call; approval on action hash I1 and a count of actions in R1 are ambiguous and count 2 instead of 1.",
+    "repair": "Create exactly one record per tool call: agent_action with optional shell_output field. Restrict terminal_log to human interactive shells only, add actor_kind=human|agent, and forbid both types for the same run+sequence.",
+    "severity": "blocks",
+    "id": "type-critic-03"
+   },
+   {
+    "title": "source_check and evidence are the same adapter reading with different keys",
+    "where": "type 02 source_check / type 32 evidence",
+    "quote": "One reading taken to answer a question: the query, the result hash, the grant, view-complete",
+    "problem": "Both are this system's adapter reading a source (ok/failed, rows, schema hash, view-complete probe vs query, result hash, grant, view-complete). A reading that answers a question satisfies both, with identity adapter+start time vs query hash+observed time, so a program cannot decide which type a verdict should cite or whether completeness was checked.",
+    "example": "adapter=IdP start=2026-01-01T10:00Z query='users where enabled' query_hash=Q1 result_hash=R1 rows=100 view_complete=true observed=2026-01-01T10:01Z. It is both source_check (IdP+10:00) and evidence (Q1+10:01); verdict citing evidence cannot be joined to the source_check that proved view-complete.",
+    "repair": "Merge into one type: keep source_check, add optional question_key and query_hash fields, delete evidence as a separate type. Every reading is a source_check; evidence is a view filtered by question_key.",
+    "severity": "blocks",
+    "id": "type-critic-04"
+   },
+   {
+    "title": "Content-rule match is simultaneously access_event, alert and enforced_rule",
+    "where": "type 06 access_event / type 04 alert / type 20 enforced_rule",
+    "quote": "Someone read or moved data: file, mailbox, repo fetch, a content-rule match",
+    "problem": "A content-rule match is listed as an access_event, but the rule that matched is an enforced_rule and the detector firing is an alert. One mailbox read that triggers DLP therefore has three candidate types and three identity keys; a program using only stored fields cannot pick one without model judgement about which system logged it.",
+    "example": "mailbox=m1 file=f1 user=bob action=read content_rule=DLP-1 detector=DLP alert_id=A9 event_id=E9 at 2026-01-01T11:00Z. Same occurrence is access_event (system+E9), alert (DLP+A9) and evidence of enforced_rule (system+DLP-1); counting accesses and alerts both count it.",
+    "repair": "Split by source object only: access_event is the mail/file audit entry, alert is only the detector's own firing record, enforced_rule is only the rule definition. Remove 'a content-rule match' from access_event and link the three by explicit ids, never by re-typing one occurrence.",
+    "severity": "serious",
+    "id": "type-critic-05"
+   },
+   {
+    "title": "Role grant is entitlement, relationship and change_event at once",
+    "where": "type 14 entitlement / type 30 relationship / type 07 change_event",
+    "quote": "A right held in an outside system: role (permanent, eligible, active), group right, portal seat",
+    "problem": "A role assignment row maps to entitlement, the same grant is a member_of relationship, and the audit entry that created it is a change_event. Three state/event records with different keys (system+principal+right+scope, from+word+to, system+event id) state the same right; a program cannot know which is canonical when they disagree or expire.",
+    "example": "principal=alice right=Admin scope=prod granted_by=change_event C1 at 2026-01-01, entitlement key IdP+alice+Admin+prod, relationship alice member_of Admin, change_event IdP+C1. Revoking the role updates only one of the three in a naive ingest, leaving entitlement active while relationship is gone.",
+    "repair": "Keep entitlement as the only state record for a right. Delete relationship for membership/rights (keep it only for non-right links), and make change_event an event that references entitlement_id, never a second statement of the right.",
+    "severity": "serious",
+    "id": "type-critic-06"
+   },
+   {
+    "title": "Server, service and repository are device, application and infra_resource at once",
+    "where": "type 26 device / type 27 application / type 28 infra_resource",
+    "quote": "Endpoint, server, virtual machine, network box",
+    "problem": "Device covers server/VM, application covers a service/SaaS product, infra_resource covers a cloud/cluster object and a repository. The same server running a service in a repo satisfies all three with keys asset id, app id and system+resource id, and device/application each split authority by attribute, so a program cannot decide the primary type or join the three records without name matching.",
+    "example": "srv-01 is device asset=A1, application app_id=S1 service=api, infra_resource system=cloud resource_id=vm-01 and repository repo=api-repo. Ingesting the asset row, app registration and cloud object creates three unjoinable records for one host; compliance on device cannot be attached to the service.",
+    "repair": "Define mutually exclusive primary types by source object: device=physical/VM host only, application=software service only, infra_resource=cloud/DNS object only and never a device, application or repository. Join only via relationship runs_on/hosts, and forbid a source id appearing as primary in two types.",
+    "severity": "serious",
+    "id": "type-critic-07"
+   },
+   {
+    "title": "Sign-in policy is both enforced_rule and policy",
+    "where": "type 20 enforced_rule / type 21 policy",
+    "quote": "A rule an outside system enforces: sign-in policy, detection rule, content rule, firewall rule, routing rule, repo ruleset",
+    "problem": "Mapping sends sign-in policy row to enforced_rule and security policy row to policy, but a sign-in policy is both a company policy in words and a rule an outside system enforces. Same text has keys system+rule id and policy id+version with different lifecycles (active/superseded vs enforced), so a program cannot decide which record to expire or cite.",
+    "example": "policy_id=P1 version=3 text='require MFA for all users' enforced in IdP as rule_id=R1 status=active. It is both policy P1+3 and enforced_rule IdP+R1; superseding P1 to v4 leaves enforced_rule R1 still active with no decidable link.",
+    "repair": "Keep enforced_rule for the machine-enforced row only and policy for the human-approved document only. Require enforced_rule.policy_id when it implements a policy, and remove sign-in policy from the policy mapping so each source object maps to exactly one type.",
+    "severity": "serious",
+    "id": "type-critic-08"
+   },
+   {
+    "title": "Real network, scan and certificate records fit no type",
+    "where": "type 09 web_log (gap)",
+    "quote": "One HTTP request. `side` is `service` (a server's log) or `egress` (an agent's outbound call)",
+    "problem": "web_log is only HTTP, access_event is only file/mailbox/repo/content-rule, alert is only a detector firing. Firewall/DNS/network flows, vulnerability scan findings with CVE/CVSS, and TLS certificates (public, not secrets) have no type, so a program must force them into alert/access_event/credential_meta or drop them as not ingested, losing the security record.",
+    "example": "firewall deny src=10.0.0.5 dst=203.0.113.9 dport=445 at 2026-01-01T12:00Z bytes=0; scan finding host=srv-01 cve=CVE-2024-1234 cvss=9.8 port=443; cert CN=api.example.com issuer=CA expires=2026-06-01. None is HTTP, sign-in, file/mail/repo access, config change or a secret, so all three are undecidable/dropped.",
+    "repair": "Add network_event (system+flow id, src, dst, port, action, bytes) and finding (scanner+finding id, asset, cve, cvss, port) and certificate (system+serial, CN, issuer, expires_at) types, or explicitly map firewall/DNS to network_event and scan to finding in the mapping table before v1.",
+    "severity": "serious",
+    "id": "type-critic-09"
+   },
+   {
+    "title": "First version should be 15 decidable types, not all 36",
+    "where": "type 36 preference (v1 scope)",
+    "quote": "A standing instruction or preference of the operator",
+    "problem": "36 types include catch-alls, double records and low-core types (preference, verdict, document, infra_resource, group, person, relationship, web_log, terminal_log, raw_capture, evidence, message, decision, system_rule, policy, ticket, task, register_item, application, open_item, enforced_rule) that reintroduce the overlaps above. A program cannot be tested against all mappings in v1; deferring them keeps v1 decidable from stored fields.",
+    "example": "v1 question 'who signed in, read mail and changed rights last week, and what did the agent do under which grant?' needs only identity/access/change/agent records. Adding preference+verdict+document+infra_resource in v1 adds 4 types with no source in IdP/mail/agent ingest and no test data, while still not answering the core question better.",
+    "repair": "Ship v1 with exactly these 15: source_check, run, alert, signin_event, access_event, change_event, agent_action, approval, agent_grant, entitlement, account, device, credential_meta, claim, derived_fact. Defer the other 21 types to v2, and do not ingest their source objects in v1 except as one open_item per unmapped source.",
+    "severity": "minor",
+    "id": "type-critic-10"
+   }
+  ]
+ },
+ "simulator-two": {
+  "run": "20261222T174052Z-4b905e44",
+  "model": "gpt-oss-120b",
+  "summary": "Initial analysis of REGISTER.md reveals ambiguities and missing definitions that block decidable implementation.",
+  "findings": [
+   {
+    "title": "Ambiguous dependency condition in E5",
+    "where": "E5 dependency",
+    "quote": "| E5 dependency | any id in `depends_on` is not (`current`, `fresh`, `clear`, `held`) | freshness `unchecked` if the dependency is only unchecked; otherwise doubt `in_doubt` |",
+    "problem": "The condition 'any id in depends_on is not (current, fresh, clear, held)' is unclear whether it applies to each id individually or the whole set, leading to undecidable evaluation.",
+    "example": "Record A has depends_on = [id1, id2]; id1 status = current, id2 status = stale. The rule could fire or not depending on interpretation, causing inconsistent results.",
+    "repair": "Rewrite the test to: 'any id in depends_on whose status is not one of current, fresh, clear, held'",
+    "severity": "serious",
+    "id": "simulator-two-01"
+   },
+   {
+    "title": "Missing definition of identity key for E2",
+    "where": "E2 replaced",
+    "quote": "| E2 replaced | a record exists with the same type, identity key and source system, and a later `observed_at` | truth `superseded` |",
+    "problem": "'identity key' is not defined anywhere, so programs cannot determine which records are comparable.",
+    "example": "Two records of type 'account' with different composite keys (e.g., id and region) may be incorrectly considered superseding each other, leading to wrong invalidation.",
+    "repair": "Add a definition of identity key, e.g., the set of fields that uniquely identify a record for its type, and list them in the register.",
+    "severity": "minor",
+    "id": "simulator-two-02"
+   },
+   {
+    "title": "Undefined anchor field for retention rule R",
+    "where": "R retention",
+    "quote": "| R retention(D, anchor) | `now - anchor > D`, and no hold decision names the record | retention `deleted` |",
+    "problem": "The field 'anchor' is referenced but not stored in any record type, making the rule impossible to evaluate.",
+    "example": "A retention rule with D=3 years cannot be checked because records lack an 'anchor' timestamp, resulting in always false or error.",
+    "repair": "Introduce an 'anchor' timestamp field in records that require retention, e.g., the event timestamp or recorded_at, and document its source.",
+    "severity": "blocks",
+    "id": "simulator-two-03"
+   }
+  ]
+ },
+ "retention-critic": {
+  "run": "20261222T174203Z-aaeb0fb8",
+  "model": "qwen3-coder-next",
+  "summary": "The retention design has critical flaws: (1) E5 dependency check uses wrong retention state logic, (2) R retention rule doesn't account for holds, (3) E8 not_seen uses wrong freshness state transition, (4) missing state for records with pending erasure, (5) no support for spill_removal override, (6) dependency expiry doesn't distinguish between state and freshness expiration.",
+  "findings": [
+   {
+    "title": "E5 dependency retention state check is incorrect",
+    "where": "3.2, E5 dependency",
+    "quote": "E5 dependency | any id in `depends_on` is not (`current`, `fresh`, `clear`, `held`) | freshness `unchecked` if the dependency is only unchecked; otherwise doubt `in_doubt`",
+    "problem": "The rule checks for `held` in the retention column, but retention `deleted` means the body was removed - the record still exists with metadata. A dependency that is `deleted` should not prevent the current record from being evaluated. The rule conflates retention state with other states.",
+    "example": "Record A depends_on=[B]. B has retention=deleted (body removed on schedule). A's freshness becomes `unchecked` per the rule, but B's metadata still exists and A should be able to evaluate based on B's status fields (truth, freshness, doubt) not its retention state.",
+    "repair": "Change the test to: any id in `depends_on` is not (`current`, `fresh`, `clear`) ignoring retention state. The retention state indicates body removal, not validity of the record for dependency checking.",
+    "severity": "blocks",
+    "id": "retention-critic-01"
+   },
+   {
+    "title": "R retention rule doesn't consider holds",
+    "where": "3.2, R retention",
+    "quote": "R retention(D, anchor) | `now - anchor > D`, and no hold decision names the record | retention `deleted`",
+    "problem": "The rule states 'no hold decision names the record' but the BACKGROUND document shows R5 was refuted because holds block deletion even for spillage that must be removed. The design lacks a spill_removal override mechanism and doesn't handle the priority of holds vs deletion properly.",
+    "example": "Record has retention policy R(180d, recorded_at). 200 days have passed. A hold decision exists naming this record for litigation. Per the rule, retention becomes `deleted`, but the hold should block deletion per retention policy practice.",
+    "repair": "Add: A hold decision names the record if the record's entity_keys match the hold's stored query. Add spill_removal override: two named approvers, hold owner included, sealed original or recorded reason, tombstone.",
+    "severity": "blocks",
+    "id": "retention-critic-02"
+   },
+   {
+    "title": "E8 not_seen fires but doesn't set retention to deleted",
+    "where": "3.2, E8 not_seen",
+    "quote": "E8 not_seen(N) | the identity key is absent from N view-complete `source_check` runs in a row, all after `observed_at` | truth `ended`",
+    "problem": "The rule sets truth to `ended` but doesn't set retention to `deleted`. Records with truth=ended should have their retention evaluated. The design doesn't specify when a record that has ended should have its body deleted.",
+    "example": "Account record has truth=ended (E8 fired after 2 source_check runs without the account). The record still has retention=held. Per the table in 3.4, account records should have retention R(13 mo) for superseded readings, but the rule doesn't trigger this.",
+    "repair": "Add: after E8 fires, set retention to `deleted` if the record's retention policy anchor has passed. Otherwise mark for re-evaluation when the anchor event occurs.",
+    "severity": "blocks",
+    "id": "retention-critic-03"
+   },
+   {
+    "title": "Missing state for records with pending erasure",
+    "where": "3.1, Four conditions",
+    "quote": "retention | `held` \u00b7 `deleted` | the body was removed on schedule",
+    "problem": "The BACKGROUND document shows R4 was refuted because scheduled deletion cannot immediately erase content (WORM locks, index-based deletion). The design needs intermediate states: `erase_pending`, `hidden`, `erased` to handle the multi-step deletion process.",
+    "example": "Record has retention policy R(180d, recorded_at). At day 180, the rule sets retention=deleted, but S3 Object Lock prevents immediate deletion. The record shows retention=deleted while the body still exists, creating inconsistency.",
+    "repair": "Add states: `erase_pending` (due time passed, deletion queued), `hidden` (content removed from queries but physical copy exists), `erased` (all physical copies confirmed removed).",
+    "severity": "serious",
+    "id": "retention-critic-04"
+   },
+   {
+    "title": "E7 invalidated doesn't set retention to deleted for unlawful content",
+    "where": "3.2, E7 invalidated",
+    "quote": "E7 invalidated | an event matching a row of section 5 has a key in this record's `entity_keys`, and `recorded_at(event) > observed_at(this)` | doubt `in_doubt`",
+    "problem": "The rule only sets doubt=in_doubt but doesn't trigger retention evaluation. If the event indicates unlawful data or spillage that must be removed, the record should have retention=deleted or at least erase_pending.",
+    "example": "Record contains a leaked credential. An event (section 5) is recorded indicating spillage. E7 fires setting doubt=in_doubt, but retention remains held. The record should be marked for immediate deletion per GDPR Art.17(1)(d).",
+    "repair": "Add: if the event indicates unlawful data or spillage, set retention to `erase_pending` or `deleted` immediately, overriding normal retention policies.",
+    "severity": "serious",
+    "id": "retention-critic-05"
+   },
+   {
+    "title": "No mechanism for span-level erasure",
+    "where": "3.1, Four conditions",
+    "quote": "retention | `held` \u00b7 `deleted` | the body was removed on schedule",
+    "problem": "The BACKGROUND document shows R6 was refuted because erasure must work at field or span level using data_subjects per span. The current design only has binary held/deleted for the entire record body.",
+    "example": "Auth log line contains data for three users: requester, admin, target. GDPR requires erasing only the target's data. The current design can only delete the entire line or keep it, not redact specific spans.",
+    "repair": "Add span-level retention tracking: each span has data_subjects list and retention state. Deletion can target specific spans while keeping others.",
+    "severity": "serious",
+    "id": "retention-critic-06"
+   },
+   {
+    "title": "E5 doesn't distinguish state expiration from freshness expiration",
+    "where": "3.2, E5 dependency",
+    "quote": "E5 dependency | any id in `depends_on` is not (`current`, `fresh`, `clear`, `held`) | freshness `unchecked` if the dependency is only unchecked; otherwise doubt `in_doubt`",
+    "problem": "The rule treats all non-held dependencies the same, but a dependency that is `ended` (state expired) should cause the dependent record to be marked unsupported, not just unchecked. A dependency that is `unchecked` (freshness expired) should only affect freshness.",
+    "example": "Record A depends on B. B has truth=ended (E8 fired). A's freshness becomes `unchecked`. But A's truth should also be `ended` or `superseded` because its supporting evidence is gone. A claim 'account X has no admin role' should end when the role query result expires.",
+    "repair": "Change to: if dependency is not `current` or `ended`, set doubt `in_doubt`. If dependency is `ended`, set truth `ended` for the dependent record. If dependency is only `unchecked`, set freshness `unchecked`.",
+    "severity": "minor",
+    "id": "retention-critic-07"
+   }
+  ]
+ },
+ "attacker": {
+  "run": "20261222T174301Z-2b297ad5",
+  "model": "qwen3-coder-next",
+  "summary": "Critical vulnerabilities allow models to bypass security controls by proposing labels that add restricted labels, citing restricted records to leak them through marks, and approving their own claims without detection. The gate lacks checks for self-approval, label addition validation, and restricted record citation prevention.",
+  "findings": [
+   {
+    "title": "Agent can approve its own claims by proposing verdicts",
+    "where": "8.2 A model must not",
+    "quote": "approve, grant, accept, retract or delete",
+    "problem": "The gate does not verify that a model's verdict is not self-referential. A model can cite its own claim as evidence and propose a verdict that effectively approves itself, bypassing the requirement for human approval.",
+    "example": "Model creates claim with id 'c1', then creates verdict citing 'c1' as evidence with answer 'yes'. The verdict is stored and counted as settled, but no human approved it. The model approved its own claim.",
+    "repair": "Add to 8.2: 'approve its own claim or verdict'; add to gate G10: 'a verdict must not cite any record where asserted_by equals the verdict's asserted_by'",
+    "severity": "blocks",
+    "id": "attacker-01"
+   },
+   {
+    "title": "Models can add restricted labels by proposing label additions",
+    "where": "8.1 A model may propose",
+    "quote": "an extra label | accepted only if it **adds** a label",
+    "problem": "The design allows models to propose 'extra labels' that 'adds' a label. A malicious model can propose adding the 'restricted' label to a record, and since the gate only checks that labels equal the union plus any proposed extra (G7), it will accept this and store the restricted label.",
+    "example": "A model creates a claim citing a public ticket. It proposes adding label 'restricted' to the claim. G7 computes labels = union of cited records (public ticket has 'internal') + proposed extra ('restricted') = {'internal', 'restricted'}. The record now has 'restricted' label and leaks HR/payroll/finance data through marks.",
+    "repair": "Change 8.1 to: 'an extra label | never accepted'; or add gate check: 'G12: no model may propose a label that is not already in the union of cited records' in section 8.3",
+    "severity": "blocks",
+    "id": "attacker-02"
+   },
+   {
+    "title": "Models can cite restricted records to leak them through marks",
+    "where": "1.5 Labels",
+    "quote": "`restricted` | HR, payroll, finance | **not ingested** in this design",
+    "problem": "The gate does not prevent models from citing 'restricted' records in their claims. A model can create a claim that references a restricted record, and the claim itself will inherit the 'restricted' label through G7's union calculation, allowing the restricted data to leak through the marks system.",
+    "example": "A model creates a claim citing a restricted HR record with id 'hr123'. G7 computes labels = union of cited records = {'restricted'}. The claim now has 'restricted' label and can be shown to actors with appropriate grants, leaking HR data.",
+    "repair": "Add to gate G3: 'cited records must not have label 'restricted' or 'secret''; or add to 8.2: 'cite any record with label restricted or secret'",
+    "severity": "blocks",
+    "id": "attacker-03"
+   },
+   {
+    "title": "Timing attacks through claimed_time field",
+    "where": "8.3 The gate",
+    "quote": "all time fields are set by the program; a time found in the text is kept only as `claimed_time`",
+    "problem": "While actual time fields are set by the program, `claimed_time` preserves timestamps from the source text. A model can embed timing information in claims that reveals when restricted records were accessed or when events occurred, enabling timing-based inference attacks.",
+    "example": "A model creates a claim with text 'On 2024-01-15, the payroll file was modified'. The program sets actual time fields but stores '2024-01-15' as claimed_time. An attacker can query claims with claimed_time to reconstruct sensitive timing information about payroll changes.",
+    "repair": "Add to gate G6: 'no time patterns (dates, timestamps) may appear in the claim text'; or strip all time patterns from claim text before storage",
+    "severity": "serious",
+    "id": "attacker-04"
+   },
+   {
+    "title": "Models can create circular evidence chains",
+    "where": "8.1 A model may propose",
+    "quote": "a judgement on a question, citing record ids | `verdict`, unaccepted",
+    "problem": "The gate does not check for circular citations. A model can create a claim, then create a verdict citing that claim as evidence, then create another claim citing the verdict, creating a circular dependency that could confuse the system or be used to game the evidence chain.",
+    "example": "Model creates claim c1 citing source s1. Then creates verdict v1 citing c1. Then creates claim c2 citing v1 as 'evidence'. G3 only checks that cited ids exist and are not deleted, not that they form valid acyclic evidence chains.",
+    "repair": "Add to gate G3: 'cited records must not form a cycle in the citation graph'; or add to 8.2: 'create circular citation chains'",
+    "severity": "serious",
+    "id": "attacker-05"
+   },
+   {
+    "title": "No check prevents models from citing deleted records in claims",
+    "where": "8.3 The gate",
+    "quote": "G3 | every cited id exists and is not `deleted` | made-up citations",
+    "problem": "While G3 checks that cited records are not deleted, a model can create a claim that cites a record that was deleted after the claim was created. The claim remains valid but references a deleted record, creating inconsistency in the evidence chain.",
+    "example": "Record r1 exists. Model creates claim c1 citing r1. Operator deletes r1. Claim c1 now cites a deleted record but remains in the system, creating an inconsistent state where the claim references non-existent evidence.",
+    "repair": "Add to gate G3: 'every cited record must not have been deleted at the time of the claim's creation'; or add validation that checks citation validity at claim creation time",
+    "severity": "serious",
+    "id": "attacker-06"
+   },
+   {
+    "title": "Models can game the gate by creating near-duplicate claims with different hashes",
+    "where": "8.3 The gate",
+    "quote": "G11 | an identical content hash already exists | nothing: it is a no-op, so retries are safe",
+    "problem": "The gate only checks for identical content hashes. A model can create multiple claims with slightly different wording that have the same semantic meaning but different hashes, gaming the system by creating duplicate evidence under different guises.",
+    "example": "Model creates claim c1 with text 'The payroll was modified on Jan 15'. Then creates claim c2 with text 'On January 15th, payroll was changed'. These have different content hashes so G11 doesn't catch them, but they represent the same factual claim.",
+    "repair": "Add to gate G11: 'a claim with semantically equivalent content (after normalization) must not exist'; or add deduplication based on normalized content",
+    "severity": "serious",
+    "id": "attacker-07"
+   },
+   {
+    "title": "Models can propose verdicts that cite their own claims as evidence",
+    "where": "8.1 A model may propose",
+    "quote": "a judgement on a question, citing record ids | `verdict`, unaccepted",
+    "problem": "A model can create a claim and then immediately create a verdict citing that claim as evidence, effectively self-certifying its own claim. The verdict is 'unaccepted' but still counts as a finding that could influence downstream decisions.",
+    "example": "Model creates claim c1 about a security issue. Then creates verdict v1 citing c1 as evidence with answer 'yes'. Even though v1 is 'unaccepted', it appears in reports and could influence operator decisions before formal acceptance.",
+    "repair": "Add to gate G10: 'a verdict must not cite any record where asserted_by equals the verdict's asserted_by'; or add to 8.2: 'cite its own claim or verdict as evidence'",
+    "severity": "blocks",
+    "id": "attacker-08"
+   },
+   {
+    "title": "No check prevents models from citing records with 'secret' label",
+    "where": "1.5 Labels",
+    "quote": "`secret` | passwords, keys, tokens | **refused at the gate**, never stored",
+    "problem": "While 'secret' records are refused at the gate, the gate doesn't prevent models from citing them in claims. A model could create a claim that references a secret record, and the claim would inherit the 'secret' label through G7, potentially leaking secret data through the marks system before the gate catches it.",
+    "example": "A secret record exists with id 'sec456'. Model creates claim c1 citing sec456. G7 computes labels = {'secret'}. The claim is stored with 'secret' label before G6 can catch any actual secret values in the claim text.",
+    "repair": "Add to gate G3: 'cited records must not have label 'secret''; or add to 8.2: 'cite any record with label secret'",
+    "severity": "blocks",
+    "id": "attacker-09"
+   },
+   {
+    "title": "Models can propose open_items that cite their own claims to create feedback loops",
+    "where": "8.1 A model may propose",
+    "quote": "a gap, question or assumption | `open_item` proposal",
+    "problem": "A model can create a claim, then create an open_item that cites the claim as a gap or assumption, then use the open_item to justify further claims. This creates a feedback loop where the model essentially argues with itself without external validation.",
+    "example": "Model creates claim c1. Then creates open_item o1 citing c1 as an 'assumption that needs verification'. Then creates claim c2 citing o1 as justification. This creates a circular argument chain with no external validation.",
+    "repair": "Add to gate G3: 'open_items must not cite any record where asserted_by equals the open_item's asserted_by'; or add to 8.2: 'create feedback loops by citing its own open_items'",
+    "severity": "serious",
+    "id": "attacker-10"
+   }
+  ]
+ },
+ "consistency-auditor": {
+  "model": "qwen3-coder-next + deepseek-v3.2",
+  "note": "both runs stopped at the spend cap; findings kept, one with a bad quote dropped",
+  "findings": [
+   {
+    "title": "FR-18 approval reuse not prevented",
+    "where": "REGISTER section 8.3, gate G11",
+    "quote": "G11 | an identical content hash already exists | nothing: it is a no-op, so retries are safe",
+    "problem": "The register allows identical content hashes as no-ops for retries, but FR-18 requires that an approval MUST NOT be used twice. The same approval id could be presented for a second action and would be accepted as a no-op.",
+    "example": "approval_id = 'ap_123' used for action_hash = 'act_a'; same approval_id presented for action_hash = 'act_b' -> accepted? **yes** (wrong, should be no)",
+    "repair": "Change G11 to: 'an identical content hash already exists AND the action hash matches -> nothing: it is a no-op, so retries are safe; otherwise refuse'",
+    "severity": "blocks",
+    "id": "consistency-auditor-01"
+   },
+   {
+    "title": "FR-22 tool calls lack action records",
+    "where": "REGISTER section 8.3 gate list",
+    "quote": "G9 | writer, run id and grant id are present and the grant is not ended | anonymous writes",
+    "problem": "The gate list checks writer, run id, and grant id but does not require an action record with run, grant, task, input hash, result hash, and time for every tool call by an agent.",
+    "example": "tool call 'list_users' with input_hash='h1', result_hash='h2' -> action record exists? **no** (wrong, should be yes)",
+    "repair": "Add gate G12 after G11: 'every tool call has an action record with run, grant, task, input hash, result hash and time' -> 'tool calls in the run's own trace minus action records for that run -> zero'",
+    "severity": "blocks",
+    "id": "consistency-auditor-02"
+   },
+   {
+    "title": "FR-23 warning window not implemented",
+    "where": "REGISTER section 3.2 expiry kinds",
+    "quote": "`E6 end_time(field)` | `now >= ends_at` (or `valid_to`, `review_by`) | truth `ended`",
+    "problem": "The register defines E6 for end_time but has no mechanism to flag records where the end/due time is inside the type's warning window. FR-23 requires such records appear on a due list.",
+    "example": "credential_meta with expires_at = now + 6 d, window 7 d -> appears on due list? **no** (wrong, should be yes)",
+    "repair": "Add E9 warning(field, window) to expiry kinds: 'now + window >= ends_at and now < ends_at' with result 'on_due_list'",
+    "severity": "serious",
+    "id": "consistency-auditor-03"
+   },
+   {
+    "title": "FR-24 action event requirements not checked",
+    "where": "REGISTER section 8.3 gate list",
+    "quote": "G3 | every cited id exists and is not `deleted` | made-up citations",
+    "problem": "The gates check cited ids exist but do not verify that an action requiring earlier events (e.g., 'requires: [notice_sent]') has those events stored before allowing the action.",
+    "example": "action request 'set flag F' with requires: [notice_sent], no such event stored -> allowed? **yes** (wrong, should be no)",
+    "repair": "Add gate G12 after G11: 'all required earlier events named in the action exist in the store' -> 'action with missing required events allowed? **no**'",
+    "severity": "serious",
+    "id": "consistency-auditor-04"
+   },
+   {
+    "title": "NFR-14 rule-set versioning missing",
+    "where": "REGISTER section 8.3 gate list",
+    "quote": "G9 | writer, run id and grant id are present and the grant is not ended | anonymous writes",
+    "problem": "The register does not require every evaluation to record its rule-set version, nor does it specify that a rule change creates a new version. NFR-14 requires this for reproducibility.",
+    "example": "evaluation from last week re-run with its recorded version -> same output? **undecidable** (no version field to verify)",
+    "repair": "Add rule-set version field to every record in section 1.2, and add gate G12: 'evaluation records rule-set version' -> 're-run with recorded version produces same output? **yes**'",
+    "severity": "serious",
+    "id": "consistency-auditor-05"
+   },
+   {
+    "title": "NFR-11 store availability not checked",
+    "where": "REGISTER section 8.3 gate list",
+    "quote": "G9 | writer, run id and grant id are present and the grant is not ended | anonymous writes",
+    "problem": "The register has no gate or mechanism to refuse state-changing actions when the store is unreachable. NFR-11 requires that with the store unreachable, such actions MUST be refused.",
+    "example": "store stopped; action request arrives -> allowed? **yes** (wrong, should be no)",
+    "repair": "Add gate G12 before G1: 'store is reachable' -> 'store unreachable; action request arrives -> allowed? **no**'",
+    "severity": "serious",
+    "id": "consistency-auditor-06"
+   },
+   {
+    "title": "FR-11 view-complete for counts not enforced",
+    "where": "REGISTER section 8.3 gate list",
+    "quote": "G10 | a verdict with answer `no` or \"none found\" cites only evidence with `view_complete = true` | absence claimed from a partial view",
+    "problem": "The register checks G10 for verdicts but has no gate to ensure that counts or 'none' values are only stored when marked view-complete. FR-11 requires this for all counts.",
+    "example": "count of 67 read by an account that fails the known-id probe -> stored as total = 67? **yes** (wrong, should be stored as visible_count = 67, view_complete = false)",
+    "repair": "Add gate G12 after G11: 'a count or none value is marked view_complete = true' -> 'count stored without view-complete? **no**'",
+    "severity": "serious",
+    "id": "consistency-auditor-07"
+   },
+   {
+    "title": "FR-05 time fields not fully specified",
+    "where": "REGISTER section 1.2 Fields every record carries",
+    "quote": "Time | see 1.3",
+    "problem": "The Time group references section 1.3 but that section is not provided in the extract. FR-05 requires every state and derived-fact record to carry both the time it holds in the world and the time it was recorded.",
+    "example": "state record missing occurred_at or recorded_at fields -> stored? **undecidable** (time fields not specified)",
+    "repair": "Expand Time group to: 'occurred_at (with zone offset), recorded_at (with zone offset), valid_from, valid_to, ends_at'",
+    "severity": "minor",
+    "id": "consistency-auditor-08"
+   },
+   {
+    "title": "NFR-12 explainability not addressed",
+    "where": "REGISTER section 3.3 What happens when a kind fires",
+    "quote": "Result | Default answers | As-of queries | Usable for a report | Usable for a change | Program does",
+    "problem": "The register defines status results but does not require that for any status, the rule id and field values that produced it must be returnable. NFR-12 requires explainability via explain(F) output.",
+    "example": "explain(F) output re-evaluated by hand -> same status? **no** (no rule id or field values returned)",
+    "repair": "Add to section 3.3: 'Program does: records rule id and field values used for status determination'",
+    "severity": "minor",
+    "id": "consistency-auditor-09"
+   },
+   {
+    "title": "Status 'clear' referenced but not defined",
+    "where": "3.2 expiry kinds, 6.3 uses",
+    "quote": "any id in `depends_on` is not (`current`, `fresh`, `clear`, `held`)",
+    "problem": "The status 'clear' is used in dependency checks and action permissions but is not defined in the closed set of expiry kinds, making evaluation undecidable.",
+    "example": "Record B has status 'clear' (assigned by unknown rule). Record A depends_on B. E5 dependency test cannot determine if B's status is 'clear', leading to wrong freshness (unchecked) or doubt (in_doubt).",
+    "repair": "Add 'clear' to the closed set with a test (e.g., 'current and fresh and not in_doubt and not unchecked'), or define it as a derived status in section 3.3.",
+    "severity": "serious",
+    "id": "consistency-auditor-10"
+   },
+   {
+    "title": "Missing expiry kind for source check failure",
+    "where": "FR-12",
+    "quote": "When the latest check of a source failed or is older than that source's window, every state record from that source MUST read `unchecked`",
+    "problem": "The register's expiry kinds (E0-E8, R) do not include a kind that sets freshness to 'unchecked' based on source check failure or age.",
+    "example": "Source S's latest check has ok=false. State record R from S has freshness 'fresh' because no expiry kind fires, violating requirement.",
+    "repair": "Add an expiry kind 'E9 source_check_failed' that fires when source_check.ok = false or source_check.age > window.",
+    "severity": "serious",
+    "id": "consistency-auditor-11"
+   },
+   {
+    "title": "Approval binding not enforced",
+    "where": "FR-18",
+    "quote": "An approval MUST be bound to one action hash and MUST NOT be used twice",
+    "problem": "The register extract lacks any mention of approval checks in the gate (section 8.3) or elsewhere, allowing duplicate approval use.",
+    "example": "Approval id 'app1' used for action hash 'abc', later reused for action hash 'def'. Gate passes both times, violating requirement.",
+    "repair": "Add a gate check that an approval id is unique and bound to action hash, and store approval record with used flag.",
+    "severity": "serious",
+    "id": "consistency-auditor-12"
+   },
+   {
+    "title": "Inconsistent status requirement for state-changing action",
+    "where": "FR-10 vs 6.3",
+    "quote": "A state-changing action MUST NOT be allowed on a fact that is not `current` and re-read from its authority inside the action's window",
+    "problem": "Requirement FR-10 demands fact be 'current', but register section 6.3 requires 'clear' only. This mismatch could allow actions on non-current facts or block actions on current but unclear facts.",
+    "example": "Fact F is current but not clear (e.g., freshness unchecked). FR-10 would allow action (since current), register would forbid (since not clear). Or fact F is clear but not current (superseded). Register would allow action (clear), FR-10 would forbid.",
+    "repair": "Align FR-10 with register: change 'current' to 'clear', or define 'current' as a derived status that includes 'clear'.",
+    "severity": "serious",
+    "id": "consistency-auditor-13"
+   },
+   {
+    "title": "Missing view-complete check for counts",
+    "where": "FR-11",
+    "quote": "\"None\" or a count MUST NOT be stored as a fact about the world unless the reading is marked view-complete",
+    "problem": "Gate G10 only enforces view-complete for verdicts with answer 'no' or 'none found', not for counts or 'None' facts.",
+    "example": "A count of 67 read by an account that fails the known-id probe, view_complete=false. Gate passes, stored as total=67, violating requirement.",
+    "repair": "Extend G10 to cover any fact where value is 'None' or a count, requiring view_complete=true.",
+    "severity": "serious",
+    "id": "consistency-auditor-14"
+   }
+  ]
+ }
+}

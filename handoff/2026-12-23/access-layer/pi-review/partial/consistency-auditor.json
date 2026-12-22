@@ -1,0 +1,50 @@
+{
+  "summary": "5 findings: undefined status 'clear', missing expiry kind for source check failure, missing approval binding, inconsistent action status, missing view-complete check for counts.",
+  "findings": [
+    {
+      "title": "Status 'clear' referenced but not defined",
+      "where": "3.2 expiry kinds, 6.3 uses",
+      "quote": "any id in `depends_on` is not (`current`, `fresh`, `clear`, `held`)",
+      "problem": "The status 'clear' is used in dependency checks and action permissions but is not defined in the closed set of expiry kinds, making evaluation undecidable.",
+      "example": "Record B has status 'clear' (assigned by unknown rule). Record A depends_on B. E5 dependency test cannot determine if B's status is 'clear', leading to wrong freshness (unchecked) or doubt (in_doubt).",
+      "repair": "Add 'clear' to the closed set with a test (e.g., 'current and fresh and not in_doubt and not unchecked'), or define it as a derived status in section 3.3.",
+      "severity": "serious"
+    },
+    {
+      "title": "Missing expiry kind for source check failure",
+      "where": "FR-12",
+      "quote": "When the latest check of a source failed or is older than that source's window, every state record from that source MUST read `unchecked`",
+      "problem": "The register's expiry kinds (E0-E8, R) do not include a kind that sets freshness to 'unchecked' based on source check failure or age.",
+      "example": "Source S's latest check has ok=false. State record R from S has freshness 'fresh' because no expiry kind fires, violating requirement.",
+      "repair": "Add an expiry kind 'E9 source_check_failed' that fires when source_check.ok = false or source_check.age > window.",
+      "severity": "serious"
+    },
+    {
+      "title": "Approval binding not enforced",
+      "where": "FR-18",
+      "quote": "An approval MUST be bound to one action hash and MUST NOT be used twice",
+      "problem": "The register extract lacks any mention of approval checks in the gate (section 8.3) or elsewhere, allowing duplicate approval use.",
+      "example": "Approval id 'app1' used for action hash 'abc', later reused for action hash 'def'. Gate passes both times, violating requirement.",
+      "repair": "Add a gate check that an approval id is unique and bound to action hash, and store approval record with used flag.",
+      "severity": "serious"
+    },
+    {
+      "title": "Inconsistent status requirement for state-changing action",
+      "where": "FR-10 vs 6.3",
+      "quote": "A state-changing action MUST NOT be allowed on a fact that is not `current` and re-read from its authority inside the action's window",
+      "problem": "Requirement FR-10 demands fact be 'current', but register section 6.3 requires 'clear' only. This mismatch could allow actions on non-current facts or block actions on current but unclear facts.",
+      "example": "Fact F is current but not clear (e.g., freshness unchecked). FR-10 would allow action (since current), register would forbid (since not clear). Or fact F is clear but not current (superseded). Register would allow action (clear), FR-10 would forbid.",
+      "repair": "Align FR-10 with register: change 'current' to 'clear', or define 'current' as a derived status that includes 'clear'.",
+      "severity": "serious"
+    },
+    {
+      "title": "Missing view-complete check for counts",
+      "where": "FR-11",
+      "quote": "\"None\" or a count MUST NOT be stored as a fact about the world unless the reading is marked view-complete",
+      "problem": "Gate G10 only enforces view-complete for verdicts with answer 'no' or 'none found', not for counts or 'None' facts.",
+      "example": "A count of 67 read by an account that fails the known-id probe, view_complete=false. Gate passes, stored as total=67, violating requirement.",
+      "repair": "Extend G10 to cover any fact where value is 'None' or a count, requiring view_complete=true.",
+      "severity": "serious"
+    }
+  ]
+}

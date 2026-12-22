@@ -1,0 +1,32 @@
+{
+  "summary": "The design lacks definitions for hold decisions, ambiguous dependency condition, and missing retention anchor for personal data.",
+  "findings": [
+    {
+      "title": "Hold decision undefined",
+      "where": "section 3.2, rule R retention",
+      "quote": "`now - anchor > D`, and no hold decision names the record",
+      "problem": "Program cannot decide whether a hold decision names the record because hold decision is not defined as a record type or query.",
+      "example": "Record with anchor observed_at=2025-01-01, D=30 days, now=2025-02-01, but there is a hold decision with unknown fields referencing record id? The program cannot evaluate 'no hold decision names the record'.",
+      "repair": "Define hold decision as a record type with fields: target_record_id or query pattern; add a condition to R retention that checks existence of such a decision with matching target.",
+      "severity": "blocks"
+    },
+    {
+      "title": "Ambiguous 'only unchecked' in dependency condition",
+      "where": "section 3.2, rule E5 dependency",
+      "quote": "| `E5 dependency` | any id in `depends_on` is not (`current`, `fresh`, `clear`, `held`) | freshness `unchecked` if the dependency is only unchecked; otherwise doubt `in_doubt` |",
+      "problem": "Phrase 'only unchecked' is ambiguous; program cannot decide which axes to consider.",
+      "example": "Dependency with freshness=unchecked, truth=current, doubt=clear, retention=held vs dependency with freshness=unchecked, truth=superseded, doubt=in_doubt, retention=deleted. Which is 'only unchecked'?",
+      "repair": "Replace with 'if the dependency's freshness is unchecked and its truth is current and its doubt is clear and its retention is held; otherwise doubt in_doubt'.",
+      "severity": "serious"
+    },
+    {
+      "title": "Missing retention anchor for personal data",
+      "where": "section 3.4, type person retention column",
+      "quote": "`R(30 d)` after `ended`",
+      "problem": "Anchor not specified; program cannot compute retention due date.",
+      "example": "Person record with truth ended (maybe via E6), but anchor could be observed_at, ended_at, etc. Without anchor, retention rule R cannot compute when to delete.",
+      "repair": "Specify anchor, e.g., 'R(30 d, ended_at)' where ended_at is field from the record (like last_working_day).",
+      "severity": "serious"
+    }
+  ]
+}
