@@ -10,13 +10,13 @@ set -euo pipefail
 
 cfg="${XDG_CONFIG_HOME:-$HOME/.config}/pi-fleet/config.sh"
 if [[ ! -r "$cfg" ]]; then
-  echo "pnats-agent-browser: $cfg not found; it sets AB_PROJECT_DIR (hand-copied, see docs/install.md)" >&2
+  echo "project-agent-browser: $cfg not found; it sets AB_PROJECT_DIR (hand-copied, see docs/install.md)" >&2
   exit 1
 fi
 AB_PROJECT_DIR=""; AB_SESSION=""; AB_ARGS=""
 # shellcheck source=/dev/null
 . "$cfg"
-[[ -n "$AB_PROJECT_DIR" ]] || { echo "pnats-agent-browser: $cfg must set AB_PROJECT_DIR" >&2; exit 1; }
+[[ -n "$AB_PROJECT_DIR" ]] || { echo "project-agent-browser: $cfg must set AB_PROJECT_DIR" >&2; exit 1; }
 
 # --no-sandbox only when the config (AB_ARGS) or the caller (AGENT_BROWSER_ARGS) asks for it
 if [[ -n "${AGENT_BROWSER_ARGS:-$AB_ARGS}" ]]; then export AGENT_BROWSER_ARGS="${AGENT_BROWSER_ARGS:-$AB_ARGS}"; fi

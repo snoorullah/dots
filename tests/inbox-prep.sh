@@ -88,8 +88,8 @@ assert "--strict-mcp-config" in argv, "no inherited MCP servers or plugins"
 assert argv[argv.index("--permission-mode") + 1] == "dontAsk", "no classifier"
 assert "--mcp-config" not in argv, "no config unless one was written"
 for t in ("Bash", "Edit", "Write", "NotebookEdit", "WebFetch", "mcp__plugin_slack_slack__slack_send_message",
-          "mcp__pnow-erp__create_document", "mcp__pnow-erp__update_document", "mcp__pnow-erp__delete_document",
-          "mcp__pnow-erp__submit_document", "mcp__pnow-erp__cancel_document"):
+          "mcp__work-erp__create_document", "mcp__work-erp__update_document", "mcp__work-erp__delete_document",
+          "mcp__work-erp__submit_document", "mcp__work-erp__cancel_document"):
     check(f"denies {t}", t in dis, True)
 for t in ("Read(~/.ssh/**)", "Read(~/.config/**)", "Read(~/Mail/**)", "WebSearch"):
     check(f"denies {t}", t in dis, True)
@@ -98,7 +98,7 @@ from dots_inbox import slack as _slack
 _sa = _slack.claude_argv()
 check("slack checker: no classifier", _sa[_sa.index("--permission-mode") + 1], "dontAsk")
 check("slack checker: no built-ins", _sa[_sa.index("--tools") + 1], "")
-for t in _slack.DENY_TOOLS + ["Grep", "Glob", "mcp__plugin_slack_slack", "mcp__pnow-erp"]:
+for t in _slack.DENY_TOOLS + ["Grep", "Glob", "mcp__plugin_slack_slack", "mcp__work-erp"]:
     check(f"denies {t} (shared with the slack checker)", t in dis, True)
 check("no unscoped search tool is allowed", any(x in ("Grep", "Glob") for x in al), False)
 check("allows only reads", sorted(al), sorted(["Read(~/work/**)"] + [

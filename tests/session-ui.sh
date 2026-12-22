@@ -45,7 +45,7 @@ if grep -nE 'font\.family *: *"|"(JetBrains|Bricolage|dots Icons)' $shipped | gr
 if grep -rIlP '[\x{E000}-\x{F8FF}\x{F0000}-\x{FFFFD}]' "$mod" 2>/dev/null | grep .; then bad "3 a file carries a private-use codepoint (use Icon names)"; else ok "3 no PUA codepoints"; fi
 if grep -nE 'execDetached\(' $shipped | grep -vE 'execDetached\((S\.helperArgv|act\.argv)' | grep .; then bad "3 execDetached with something other than an argv array"; else ok "3 every exec is an argv array"; fi
 if grep -nE '"(sh|bash|zsh)"|"-c"|shell *= *True|os\.system|os\.popen|Popen\(.*shell' $shipped "$mod"/js/*.js "$mod"/py/*.py | grep .; then bad "3 a shell in the module"; else ok "3 no shell strings"; fi
-if grep -nEi 'slack|gmail|smtp|sendmail|curl|wget|XMLHttpRequest|urllib|requests\.|socket|pnow-erp|gh (pr|issue)' $shipped "$mod"/js/*.js "$mod"/py/*.py | grep .; then bad "3 a remote send path"; else ok "3 no send or remote-write path"; fi
+if grep -nEi 'slack|gmail|smtp|sendmail|curl|wget|XMLHttpRequest|urllib|requests\.|socket|work-org-erp|gh (pr|issue)' $shipped "$mod"/js/*.js "$mod"/py/*.py | grep .; then bad "3 a remote send path"; else ok "3 no send or remote-write path"; fi
 if grep -nE 'Nerd|nerd-font' $shipped | grep .; then bad "3 a Nerd Font reference"; else ok "3 no Nerd Font"; fi
 if grep -nEi 'green|#0f0|lime' $shipped | grep .; then bad "3 green in the module"; else ok "3 no green"; fi
 for f in "$mod"/js/*.js "$mod"/py/*.py "$tst"/test_session.py; do

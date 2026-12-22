@@ -133,42 +133,42 @@ in {
         "Review" = {
           id = space.review; position = 1000; icon = "🔍"; container = work;
           pins = {
-            "ovh-infra PRs"   = pin "9709be17-87b3-44e9-9809-6d3c5b48d68d" 101 "https://github.com/ProficientnowTech/ovh-infra/pulls";
-            "pnow-ats-v2 PRs" = pin "64aa87d4-ffba-4ecb-84b8-8850a1f867c9" 102 "https://github.com/ProficientnowTech/pnow-ats-v2/pulls";
-            "pnow-core PRs"   = pin "116705df-db59-4f82-bb9e-e9f24888f308" 103 "https://github.com/ProficientnowTech/pnow-core/pulls";
+            "work-infra PRs"   = pin "9709be17-87b3-44e9-9809-6d3c5b48d68d" 101 "https://github.com/WorkOrg/work-infra/pulls";
+            "work-app PRs" = pin "64aa87d4-ffba-4ecb-84b8-8850a1f867c9" 102 "https://github.com/WorkOrg/work-app/pulls";
+            "work-core PRs"   = pin "116705df-db59-4f82-bb9e-e9f24888f308" 103 "https://github.com/WorkOrg/work-core/pulls";
             "Review requests" = pin "2296db28-b063-4f24-bafe-47276f2ab7c3" 104 "https://github.com/pulls/review-requested";
             "SonarCloud"      = pin "7850818c-9278-430b-a114-0cc34fa6c5c8" 105 "https://sonarcloud.io/projects";
           };
-          routes."GitHub org".reference = "github.com/ProficientnowTech";
+          routes."GitHub org".reference = "github.com/WorkOrg";
           routes."SonarCloud".reference = "sonarcloud.io";
         };
         "Company" = {
           id = space.company; position = 2000; icon = "🏢"; container = work;
           pins = {
-            "Helpdesk"        = pin "65268bc9-7d11-4169-9c0b-a25ecee1cdef" 201 "https://erp.proficientnow.com/helpdesk/tickets";
-            "ERP projects"    = pin "69a81ad3-5fb8-4441-9e66-01abff7b6d34" 202 "https://erp.proficientnow.com/desk/project";
-            "ERP dev"         = pin "e5498899-bde1-437f-8f44-c16bcfb3fdfa" 203 "https://erp-dev.proficientnow.com/desk/engineering";
+            "Helpdesk"        = pin "65268bc9-7d11-4169-9c0b-a25ecee1cdef" 201 "https://erp.work.example/helpdesk/tickets";
+            "ERP projects"    = pin "69a81ad3-5fb8-4441-9e66-01abff7b6d34" 202 "https://erp.work.example/desk/project";
+            "ERP dev"         = pin "e5498899-bde1-437f-8f44-c16bcfb3fdfa" 203 "https://erp-dev.work.example/desk/engineering";
             "Azure PIM"       = pin "9f888e56-66ca-4336-b97e-a8bbf76c907e" 204 "https://portal.azure.com/#view/Microsoft_Azure_PIMCommon/ActivationMenuBlade/~/aadmigratedroles";
-            "Vercel"          = pin "5d7eddba-5d7c-4916-bd8e-abb86dd634fa" 205 "https://vercel.com/proficient-now-tech";
+            "Vercel"          = pin "5d7eddba-5d7c-4916-bd8e-abb86dd634fa" 205 "https://vercel.com/work-org";
             "Cloudflare"      = pin "c9286855-1a07-4c2d-8a0f-b6896a42289e" 206 "https://dash.cloudflare.com/";
           };
-          routes = lib.genAttrs [ "erp.proficientnow.com" "erp-dev.proficientnow.com" "portal.azure.com" "vercel.com"
+          routes = lib.genAttrs [ "erp.work.example" "erp-dev.work.example" "portal.azure.com" "vercel.com"
             "dash.cloudflare.com" "outlook.cloud.microsoft" "teams.cloud.microsoft" "slack.com" ] (r: { reference = r; });
         };
         "Platform" = {
           id = space.platform; position = 3000; icon = "🛠️"; container = work;
           pins = {
-            "Argo CD"         = pin "14b0718e-a43b-436e-847f-4d7882f18451" 301 "https://argocd.aps2.pnats.cloud/applications";
-            "Kargo"           = pin "b4ac7109-2692-4fb1-9af6-496cef1c0103" 302 "https://kargo.aps2.pnats.cloud/project/kargo-pnats";
-            "Argo Workflows"  = pin "a5229c9f-3a1b-4e85-b9e4-3f1864295b4f" 303 "https://workflows.aps2.pnats.cloud/workflows/";
-            "Forgejo"         = pin "22ce3d0a-9a84-4af3-8b67-54f92f4e568b" 304 "https://forgejo.aps2.pnats.cloud/pnats/-/packages";
-            "Vault"           = pin "86a9dd74-66fc-4c8b-9a71-f53591d0805f" 305 "https://vault.aps2.pnats.cloud/ui/";
-            "HyperDX"         = pin "01b5a0c6-b6a2-4f22-bd30-96ff63c30230" 306 "https://hyperdx.aps2.pnats.cloud/";
+            "Argo CD"         = pin "14b0718e-a43b-436e-847f-4d7882f18451" 301 "https://argocd.rgn1.work-cloud.example/applications";
+            "Kargo"           = pin "b4ac7109-2692-4fb1-9af6-496cef1c0103" 302 "https://kargo.rgn1.work-cloud.example/project/kargo-work-app";
+            "Argo Workflows"  = pin "a5229c9f-3a1b-4e85-b9e4-3f1864295b4f" 303 "https://workflows.rgn1.work-cloud.example/workflows/";
+            "Forgejo"         = pin "22ce3d0a-9a84-4af3-8b67-54f92f4e568b" 304 "https://forgejo.rgn1.work-cloud.example/work-app/-/packages";
+            "Vault"           = pin "86a9dd74-66fc-4c8b-9a71-f53591d0805f" 305 "https://vault.rgn1.work-cloud.example/ui/";
+            "HyperDX"         = pin "01b5a0c6-b6a2-4f22-bd30-96ff63c30230" 306 "https://hyperdx.rgn1.work-cloud.example/";
             "PVE xl02"        = pin "b12dd667-75df-43bb-90a1-b115c60ce87f" 307 "https://192.168.100.131:8006/";
           };
-          routes."aps2 consoles" = { reference = "https?://[^/]*\\.aps2(-dev)?\\.pnats\\.cloud"; matchType = "regex"; };
+          routes."rgn1 consoles" = { reference = "https?://[^/]*\\.rgn1(-dev)?\\.work-app\\.cloud"; matchType = "regex"; };
           routes."On-prem mgmt" = { reference = "https?://192\\.168\\.100\\."; matchType = "regex"; };
-          routes."RFCs".reference = "rfc.pnats.cloud";
+          routes."RFCs".reference = "rfc.work-cloud.example";
         };
         "AI & Learn" = {
           id = space.learn; position = 4000; icon = "📚";   # default container: your own Claude login
@@ -184,7 +184,7 @@ in {
       pins = {
         "Outlook" = { id = "c8e3349d-5665-4290-843a-dc8d86ac498f"; url = "https://outlook.cloud.microsoft/mail/"; position = 1; isEssential = true; container = work; };
         "Teams"   = { id = "b829cb2f-6489-4335-b67c-87e9b02bdb61"; url = "https://teams.cloud.microsoft/";        position = 2; isEssential = true; container = work; };
-        "Slack"   = { id = "7755a985-5f73-4641-b62b-7d07854c0e74"; url = "https://pnats.slack.com/";              position = 3; isEssential = true; container = work; };
+        "Slack"   = { id = "7755a985-5f73-4641-b62b-7d07854c0e74"; url = "https://work-org.slack.com/";              position = 3; isEssential = true; container = work; };
         "Claude"  = { id = "808ba9b7-c51b-471c-890c-eca4728fafcd"; url = "https://claude.ai/new";                 position = 4; isEssential = true; };
       };
       # Every pin not declared here becomes an ordinary tab (not deleted), so Tab Wrangler can retire it.
@@ -204,25 +204,25 @@ in {
         force = true;
         settings = [
           { name = "Review"; bookmarks = [
-            { name = "ovh-infra issues"; url = "https://github.com/ProficientnowTech/ovh-infra/issues"; }
-            { name = "pnats-deploy PRs"; url = "https://github.com/ProficientnowTech/pnats-deploy/pulls"; }
-            { name = "rfcs PRs"; url = "https://github.com/ProficientnowTech/rfcs/pulls"; }
-            { name = "Org security"; url = "https://github.com/organizations/ProficientnowTech/settings/security_products"; }
-            { name = "Org apps"; url = "https://github.com/organizations/ProficientnowTech/settings/installations"; }
+            { name = "work-infra issues"; url = "https://github.com/WorkOrg/work-infra/issues"; }
+            { name = "work-deploy PRs"; url = "https://github.com/WorkOrg/work-deploy/pulls"; }
+            { name = "rfcs PRs"; url = "https://github.com/WorkOrg/rfcs/pulls"; }
+            { name = "Org security"; url = "https://github.com/organizations/WorkOrg/settings/security_products"; }
+            { name = "Org apps"; url = "https://github.com/organizations/WorkOrg/settings/installations"; }
           ]; }
           { name = "Company"; bookmarks = [
-            { name = "ERP desk"; url = "https://erp.proficientnow.com/desk"; }
-            { name = "ERP dev /pn"; url = "https://erp-dev.proficientnow.com/pn"; }
-            { name = "Slack admin"; url = "https://pnats.slack.com/admin"; }
+            { name = "ERP desk"; url = "https://erp.work.example/desk"; }
+            { name = "ERP dev /pn"; url = "https://erp-dev.work.example/pn"; }
+            { name = "Slack admin"; url = "https://work-org.slack.com/admin"; }
             { name = "Slack apps"; url = "https://api.slack.com/apps"; }
-            { name = "Monitoring"; url = "https://monitoring.proficientnow.com/"; }
-            { name = "GLPI assets"; url = "https://glp.proficientnow.com/front/dashboard_assets.php"; }
+            { name = "Monitoring"; url = "https://monitoring.work.example/"; }
+            { name = "GLPI assets"; url = "https://assets.work.example/front/dashboard_assets.php"; }
             { name = "My sign-ins"; url = "https://mysignins.microsoft.com/"; }
           ]; }
           { name = "Platform"; bookmarks = [
-            { name = "MinIO"; url = "https://minio.aps2.pnats.cloud/"; }
-            { name = "dev app"; url = "https://app.aps2-dev.pnats.cloud/"; }
-            { name = "RFCs"; url = "https://rfc.pnats.cloud/"; }
+            { name = "MinIO"; url = "https://minio.rgn1.work-cloud.example/"; }
+            { name = "dev app"; url = "https://app.rgn1-dev.work-cloud.example/"; }
+            { name = "RFCs"; url = "https://rfc.work-cloud.example/"; }
             { name = "PVE l01"; url = "https://192.168.100.130:8006/"; }
             { name = "PVE xl01"; url = "https://192.168.100.132:8006/"; }
             { name = "BMC l01"; url = "https://192.168.100.140/"; }

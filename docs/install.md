@@ -54,7 +54,7 @@ The tunnel uses `StrictHostKeyChecking=yes`, so seed `~/.ssh/known_hosts` once b
 fingerprint: `ssh -i "$IDENTITY" "$REMOTE" true`. Then `systemctl --user restart reverse-tunnel`.
 
 Also personal-only and hand-copied: `${XDG_CONFIG_HOME:-~/.config}/pi-fleet/config.sh` for `pi-fleet-monitor`
-and `pnats-agent-browser` (project names, tmux panes, worktree paths; the scripts exit with a message without
+and `project-agent-browser` (project names, tmux panes, worktree paths; the scripts exit with a message without
 it). The variables each script reads are listed at the top of the script.
 
 ## 3. Init, review, apply

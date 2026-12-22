@@ -20,7 +20,7 @@
 - chezmoi owns files, Nix owns packages; no path managed by both (`tests/overlap.sh`).
 - PATH contract: `$HOME/.local/bin:$HOME/.nix-profile/bin` precede `/usr/bin` in `environment.d`, `hyprland.lua` and `.zshenv`.
 - Rendered files must not contain `/home/devsupreme`, `/home/linuxbrew`, `/snap/`, `.cargo/bin`, `/run/user/1001`, `/usr/bin/{task,timew,python3,kubectl,tmux,gh,kitty,swww}`, `kitty`, `rofi`, `oh-my-zsh`.
-- Git identity everywhere: `Shaik Noorullah <snoorullah@proficientnow.com>` (clone lives under `~/work/` so `~/.gitconfig-work` applies).
+- Git identity everywhere: `Shaik Noorullah <you@work.example>` (clone lives under `~/work/` so `~/.gitconfig-work` applies).
 - No plaintext secrets in git; owner runs secret-handling steps; never print secret contents.
 - `signoz-tunnel.service` is not managed.
 - System: `x86_64-linux`; HM `home.stateVersion = "25.11"`.
@@ -968,7 +968,7 @@ In `hyprland.lua` change the `Super+Shift+A` bind to `foot -a capture -c ~/.conf
 ```ini
 [user]
 	name = Shaik Noorullah
-	email = snoorullah@proficientnow.com
+	email = you@work.example
 [init]
 	defaultBranch = main
 [credential "https://github.com"]
@@ -984,7 +984,7 @@ In `hyprland.lua` change the `Super+Shift+A` bind to `foot -a capture -c ~/.conf
 ```ini
 [user]
 	name = Shaik Noorullah
-	email = snoorullah@proficientnow.com
+	email = you@work.example
 ```
 ```bash
 grep -rn 'shaiknooru247' home && echo FAIL || echo "no gmail"

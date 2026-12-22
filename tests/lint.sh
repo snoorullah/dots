@@ -10,18 +10,18 @@ for f in .config/environment.d/10-dots-path.conf .config/hypr/hyprland.lua; do
   grep -q '/usr/sbin' "$out/$f" || { echo "LINT: $f (nvidia render) PATH lacks /usr/sbin"; exit 1; }
 done
 # public repo: company/project identifiers live in the hand-copied ~/.config/pi-fleet/config.sh, not in the scripts (I2)
-for f in .local/bin/pi-fleet-monitor .local/bin/pnats-agent-browser .local/bin/pi-watch; do
+for f in .local/bin/pi-fleet-monitor .local/bin/project-agent-browser .local/bin/pi-watch; do
   [ -f "$out/$f" ] || { echo "LINT: $f not rendered"; exit 1; }
-  if grep -iE 'pnow|kaarbaaz|code42|proficient|websleak|contabo|qwen36|litellm/' "$out/$f"; then echo "LINT: $f names a company/project (move it to pi-fleet/config.sh)"; exit 1; fi
+  if grep -iE 'work-org|product-a|product-b|work-org|product-c|VPS-B|qwen36|litellm/' "$out/$f"; then echo "LINT: $f names a company/project (move it to pi-fleet/config.sh)"; exit 1; fi
   grep -q 'pi-fleet/config.sh' "$out/$f" || [ "$f" = .local/bin/pi-watch ] || { echo "LINT: $f does not read pi-fleet/config.sh"; exit 1; }
 done
-if grep -v '^[[:space:]]*#' "$out/.local/bin/pnats-agent-browser" | grep -q -- '--no-sandbox'; then echo "LINT: pnats-agent-browser defaults to --no-sandbox (must be opt-in via config)"; exit 1; fi
+if grep -v '^[[:space:]]*#' "$out/.local/bin/project-agent-browser" | grep -q -- '--no-sandbox'; then echo "LINT: project-agent-browser defaults to --no-sandbox (must be opt-in via config)"; exit 1; fi
 # public repo: the kube tunnel (conf, unit, helper) is copied by hand, never rendered (docs/install.md §2)
 if find "$out" \( -name '*kube-tunnel*' -o -name '*k8s-tunnel*' \) -print | grep -q .; then
   echo "LINT: a kube tunnel target is rendered; it must be copied by hand"; exit 1
 fi
 # the ssh key menu discovers keys from ~/.ssh (labels come from the hand-copied ssh-keys.conf), so it names nothing
-if grep -iE 'pnow|kaarbaaz|code42|proficient|websleak|contabo|hostinger|aws-hg' "$out/.config/dots-mux/ssh-menu.sh"; then
+if grep -iE 'work-org|product-a|product-b|work-org|product-c|VPS-B|hostinger|aws-hg' "$out/.config/dots-mux/ssh-menu.sh"; then
   echo "LINT: ssh-menu.sh names a company/host (it must discover keys from ~/.ssh)"; exit 1
 fi
 nixos="$(mktemp -d)"

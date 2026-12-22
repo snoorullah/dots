@@ -38,7 +38,7 @@ if LC_ALL=C.UTF-8 grep -nP '[\x{E000}-\x{F8FF}\x{F0000}-\x{FFFFD}]' $allsrc "$bi
 if grep -nE '\bProcess\b|execDetached|\bsh -c|bash -c|/bin/sh|command:\s*"' $srcs; then bad "2 exec outside Provider.run / shell string"; else ok "2 providers exec only through Provider.run (argv arrays)"; fi
 if grep -nE 'XMLHttpRequest|WebSocket|http://|https://|NetworkRequest' $srcs; then bad "2 network in a provider"; else ok "2 no network in providers"; fi
 if grep -nEi 'green|#0f0|lime' $allsrc; then bad "2 green"; else ok "2 no green"; fi
-if grep -rnEi 'pnow|proficient|kaarbaaz|websleak|snoorullah|\bovh\b|contabo' $srcs $tst "$bin"/executable_dots-launch-{files,dict,fonts,windows,snippets,emoji,hosts,kube} "$root/docs/shell/specs/launcher-modes.md" -l --exclude-dir=__pycache__ | grep -v test_helpers.py; then bad "2 private names in a public repo"; else ok "2 no company/person/host names"; fi
+if grep -rnEi 'work-org|work-org|product-a|product-c|snoorullah|\bovh\b|VPS-B' $srcs $tst "$bin"/executable_dots-launch-{files,dict,fonts,windows,snippets,emoji,hosts,kube} "$root/docs/shell/specs/launcher-modes.md" -l --exclude-dir=__pycache__ | grep -v test_helpers.py; then bad "2 private names in a public repo"; else ok "2 no company/person/host names"; fi
 if grep -nE '(^|[^0-9.])(10\.[0-9]{1,3}|192\.168|172\.(1[6-9]|2[0-9]|3[01]))\.[0-9]{1,3}\.[0-9]{1,3}' $srcs $tst/mkcases.py "$bin"/executable_dots-launch-{files,dict,fonts,windows,snippets,emoji,hosts,kube}; then bad "2 private address"; else ok "2 no private addresses"; fi
 for m in files dict fonts windows snippets emoji hosts kube; do
   [ -x "$bin/executable_dots-launch-$m" ] && python3 -I -c "import ast,sys; ast.parse(open(sys.argv[1]).read())" "$bin/executable_dots-launch-$m" || bad "2 helper $m is not an executable python file"
@@ -230,7 +230,7 @@ if m:
     need(keys(m)[:3] == ["0x01", "0x01#0", "0x01#1"] or "0x01#0" in keys(m), "windows-panes: pane rows %s" % keys(m))
     need(len(vis(m, "panePreview")) >= 1, "windows-panes: pane list in preview")
 m = case("windows-task")
-if m: need(m["meta"]["banner"] == "2 windows for HD 4412", "windows-task: banner %s" % m["meta"]["banner"])
+if m: need(m["meta"]["banner"] == "2 windows for HD 0014", "windows-task: banner %s" % m["meta"]["banner"])
 m = case("windows-empty")
 if m: need(m["meta"]["rows"] == 0 and "Enter opens apps" in m["meta"]["hint"], "windows-empty: hint")
 m = case("windows-single")
