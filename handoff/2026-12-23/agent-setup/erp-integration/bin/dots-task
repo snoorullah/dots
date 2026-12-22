@@ -1,0 +1,207 @@
+#!/usr/bin/env python3
+"""dots-task: local task declaration for agent sessions (standalone, JSON store).
+
+  dots-task declare <ref>                    bind this session to a task
+  dots-task new "<title>" [--project P] [--parent REF]   create a local task and declare it
+  dots-task switch <ref>                     move the session to another task
+  dots-task list [--grep W] [--project P]    tasks to pick from
+  dots-task current                          what this session declared (first word = ref)
+  dots-task none "<reason>"                  trivial non-work, logged
+  dots-task promote <local-ref> <ref>        give a local task a real ERP ref
+  dots-task sync                             pull open ERP tasks (needs ERP_URL + API key/secret)
+
+State: $DOTS_TASK_STATE_DIR or ~/.local/state/dots-task/{tasks.json,sessions.json,none.log}.
+Session key: $CLAUDE_SESSION_ID, else $HERDR_PANE_ID, else the tty/ppid.
+Refs: local:<n> for local tasks, <ERP_TASK_PREFIX>-YYYY-NNNNN for ERP tasks.
+"""
+import json
+import os
+import re
+import sys
+import time
+import urllib.parse
+import urllib.request
+
+
+def load_env():
+    path = os.environ.get("ERP_ENV_FILE") or os.path.expanduser("~/.config/erp/erp.env")
+    try:
+        for line in open(path, encoding="utf-8"):
+            line = line.strip()
+            if line and not line.startswith("#") and "=" in line:
+                k, v = line.split("=", 1)
+                k = k.strip()
+                k = k[7:].strip() if k.startswith("export ") else k
+                os.environ.setdefault(k, re.split(r"\s+#", v)[0].strip().strip("\"'"))
+    except OSError:
+        pass
+
+
+load_env()
+STATE = os.environ.get("DOTS_TASK_STATE_DIR") or os.path.join(
+    os.environ.get("XDG_STATE_HOME") or os.path.expanduser("~/.local/state"), "dots-task")
+TASK_PREFIX = os.environ.get("ERP_TASK_PREFIX") or "TASK"
+ERP_REF = re.compile(re.escape(TASK_PREFIX) + r"-\d{4}-\d+$")
+
+
+def rd(name, default):
+    try:
+        with open(os.path.join(STATE, name), encoding="utf-8") as fh:
+            return json.load(fh)
+    except (OSError, ValueError):
+        return default
+
+
+def wr(name, obj):
+    os.makedirs(STATE, mode=0o700, exist_ok=True)
+    tmp = os.path.join(STATE, name + ".tmp")
+    with open(tmp, "w", encoding="utf-8") as fh:
+        json.dump(obj, fh, indent=1)
+    os.replace(tmp, os.path.join(STATE, name))
+
+
+def session():
+    return (os.environ.get("CLAUDE_SESSION_ID") or os.environ.get("HERDR_PANE_ID")
+            or f"ppid{os.getppid()}")
+
+
+def die(msg, code=2):
+    print("dots-task: " + msg, file=sys.stderr)
+    sys.exit(code)
+
+
+def opt(args, flag):
+    if flag in args:
+        i = args.index(flag)
+        v = args[i + 1] if i + 1 < len(args) else ""
+        del args[i:i + 2]
+        return v
+    return ""
+
+
+def declare(ref, tasks):
+    if ref not in tasks:
+        if ERP_REF.match(ref):  # an ERP task not synced yet: accept it
+            tasks[ref] = {"title": ref, "project": "", "parent": "", "status": "open"}
+            wr("tasks.json", tasks)
+        else:
+            die(f"unknown task {ref!r} (try `dots-task list`)")
+    s = rd("sessions.json", {})
+    s[session()] = {"ref": ref, "ts": int(time.time())}
+    wr("sessions.json", s)
+    print(f"declared {ref}")
+
+
+def cmd_new(args):
+    project, parent = opt(args, "--project"), opt(args, "--parent")
+    if not args:
+        die('usage: dots-task new "<title>" [--project P] [--parent REF]')
+    tasks = rd("tasks.json", {})
+    n = 1 + max([int(r.split(":")[1]) for r in tasks if r.startswith("local:")] or [0])
+    ref = f"local:{n}"
+    tasks[ref] = {"title": " ".join(args), "project": project, "parent": parent, "status": "open"}
+    wr("tasks.json", tasks)
+    declare(ref, tasks)
+
+
+def cmd_list(args):
+    grep, project = opt(args, "--grep").lower(), opt(args, "--project")
+    for ref, t in sorted(rd("tasks.json", {}).items()):
+        if t.get("status") != "open":
+            continue
+        if grep and grep not in (ref + " " + t.get("title", "")).lower():
+            continue
+        if project and t.get("project") != project:
+            continue
+        print(f"{ref}\t{t.get('project', '')}\t{t.get('title', '')}")
+
+
+def cmd_current():
+    cur = rd("sessions.json", {}).get(session())
+    if not cur:
+        print("(none declared)")
+        return
+    t = rd("tasks.json", {}).get(cur["ref"], {})
+    print(f"{cur['ref']} {t.get('title', '')}".rstrip())
+
+
+def cmd_none(args):
+    reason = " ".join(args) or die('usage: dots-task none "<reason>"')
+    os.makedirs(STATE, mode=0o700, exist_ok=True)
+    with open(os.path.join(STATE, "none.log"), "a", encoding="utf-8") as fh:
+        fh.write(f"{time.strftime('%FT%T%z')}\t{session()}\t{reason}\n")
+    s = rd("sessions.json", {})
+    s[session()] = {"ref": "none", "reason": reason, "ts": int(time.time())}
+    wr("sessions.json", s)
+    print("no task needed (logged)")
+
+
+def cmd_promote(args):
+    if len(args) != 2:
+        die("usage: dots-task promote <local-ref> <ref>")
+    old, new = args
+    tasks = rd("tasks.json", {})
+    if old not in tasks:
+        die(f"unknown task {old!r}")
+    tasks[new] = tasks.pop(old)
+    for t in tasks.values():
+        if t.get("parent") == old:
+            t["parent"] = new
+    wr("tasks.json", tasks)
+    s = rd("sessions.json", {})
+    for v in s.values():
+        if v.get("ref") == old:
+            v["ref"] = new
+    wr("sessions.json", s)
+    print(f"{old} -> {new}")
+
+
+def cmd_sync():
+    url, key, secret = (os.environ.get(k, "") for k in ("ERP_URL", "ERP_API_KEY", "ERP_API_SECRET"))
+    if not (url and key and secret):
+        die("sync needs ERP_URL, ERP_API_KEY, ERP_API_SECRET (see erp.env)")
+    q = urllib.parse.urlencode({
+        "fields": json.dumps(["name", "subject", "project"]),
+        "filters": json.dumps([["status", "in", ["Open", "Working", "Pending Review"]]]),
+        "limit_page_length": 500})
+    req = urllib.request.Request(f"{url.rstrip('/')}/api/resource/Task?{q}",
+                                 headers={"Authorization": f"token {key}:{secret}"})
+    if os.environ.get("ERP_SITE"):
+        req.add_header("Host", os.environ["ERP_SITE"])
+    rows = json.load(urllib.request.urlopen(req, timeout=15)).get("data", [])
+    tasks = rd("tasks.json", {})
+    for r in rows:
+        tasks.setdefault(r["name"], {})
+        tasks[r["name"]].update(title=r.get("subject", ""), project=r.get("project") or "",
+                                parent=tasks[r["name"]].get("parent", ""), status="open")
+    wr("tasks.json", tasks)
+    print(f"synced {len(rows)} open ERP tasks")
+
+
+def main(argv):
+    if not argv or argv[0] in ("-h", "--help", "help"):
+        print(__doc__)
+        return
+    cmd, args = argv[0], list(argv[1:])
+    if cmd in ("declare", "switch"):
+        if not args:
+            die(f"usage: dots-task {cmd} <ref>")
+        declare(args[0], rd("tasks.json", {}))
+    elif cmd == "new":
+        cmd_new(args)
+    elif cmd == "list":
+        cmd_list(args)
+    elif cmd == "current":
+        cmd_current()
+    elif cmd == "none":
+        cmd_none(args)
+    elif cmd == "promote":
+        cmd_promote(args)
+    elif cmd == "sync":
+        cmd_sync()
+    else:
+        die(f"unknown command {cmd!r}")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

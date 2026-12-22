@@ -1,0 +1,300 @@
+#!/usr/bin/env python3
+"""erp-track-hook: keep every agent's work in your in-scope repos tracked in the ERP.
+
+Config: ~/.config/erp/erp.env (see erp.env.example). Installed as a Claude Code hook (see claude-hooks.json) on:
+
+  session   SessionStart  -- in an in-scope repo (ERP_SCOPE_REGEX), tell the agent the tracking rule
+  subagent  SubagentStart -- the same rule for every subagent and workflow agent
+  posttool  PostToolUse (Bash) -- after `gh pr create|merge` or `git push`, say what to record
+  stop      Stop / SubagentStop -- block ONCE if work was shipped after the last ERP write
+  prompt    UserPromptSubmit -- ledger only
+  end       SessionEnd -- ledger only
+
+Every action also appends one line to the activity ledger (~/.claude/ticket-desk/activity.jsonl,
+rotated at 2 MB): session/subagent start+stop, prompts, ERP writes (TASK/HD ids), PR create/merge,
+pushes. The ticket-desk mod reads it to show which agent works on which ticket. ERP_TRACK_LEDGER=0
+turns the ledger off.
+
+The rule and the how-to live in the `erp-tracking` skill; this hook only reminds and checks.
+Escape hatch: a final message containing "ERP: n/a" (with a reason) or "ERP-tracked:" passes
+the stop check; ERP_TRACK_DISABLE=1 turns the hook off. Never fails the hook: every path exits 0.
+"""
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+
+def _load_env():
+    """Load ~/.config/erp/erp.env (KEY=VALUE lines); real environment variables win."""
+    path = os.environ.get("ERP_ENV_FILE") or os.path.expanduser("~/.config/erp/erp.env")
+    try:
+        with open(path, encoding="utf-8") as fh:
+            for line in fh:
+                line = line.strip()
+                if not line or line.startswith("#") or "=" not in line:
+                    continue
+                k, v = line.split("=", 1)
+                k, v = k.strip(), re.split(r"\s+#", v)[0].strip().strip("\"'")
+                if k.startswith("export "):
+                    k = k[7:].strip()
+                os.environ.setdefault(k, v)
+    except OSError:
+        pass
+
+
+_load_env()
+MCP = os.environ.get("ERP_MCP_NAME") or "erp"
+TASK_PREFIX = os.environ.get("ERP_TASK_PREFIX") or "TASK"
+TICKET_PREFIX = os.environ.get("ERP_TICKET_PREFIX") or "HD"
+DEFAULT_PROJECT = os.environ.get("ERP_DEFAULT_PROJECT") or ""
+# Regex matched against `git remote -v`; a repo that matches is "in scope". Empty = nothing is.
+ORG = re.compile(os.environ.get("ERP_SCOPE_REGEX") or r"(?!)", re.I)
+# Optional substring: a shipping command containing it counts as in scope at Stop (e.g. "/work/").
+SHIP_PATH_HINT = os.environ.get("ERP_SHIP_PATH_HINT") or ""
+WRITE_TOOLS = os.environ.get("ERP_WRITE_TOOLS") or "create_document|update_document|submit_document"
+# A real command position only: line start, or after ; & | ( $( . A heredoc body is dropped first, so
+# a note that merely mentions `gh pr merge` does not count.
+SHIP_RE = re.compile(
+    r"(?m)(?:^|[;&|(]|\$\()\s*(?:gh\s+pr\s+(?P<pr>create|merge)|git\s+(?:-C\s+\S+\s+)?push)\b")
+HEREDOC = re.compile(r"<<-?\s*(['\"]?)(\w+)\1[^\n]*\n.*?^\s*\2\s*$", re.S | re.M)
+
+
+def ship_match(cmd):
+    return SHIP_RE.search(HEREDOC.sub("", cmd or ""))
+
+
+class _Ship:
+    search = staticmethod(ship_match)
+
+
+SHIP = _Ship()
+ERP_WRITE = re.compile(r"^mcp__" + re.escape(MCP) + r"__(" + WRITE_TOOLS + r")$")
+PASS_MARK = re.compile(r"ERP-tracked:|ERP:\s*n/a", re.I)
+
+_PROJ = f" (default project: {DEFAULT_PROJECT})" if DEFAULT_PROJECT else ""
+RULE = (
+    "ERP TRACKING (mandatory): work in this repo is tracked in the ERP "
+    f"({MCP} MCP). One small Task per fix/PR/owner step/decision{_PROJ}, "
+    "parent_task = its umbrella if any. If your site mirrors Tasks to Helpdesk tickets, fix the "
+    "mirrored ticket's assignee and resolve it when done, with PR/deploy links. Search before "
+    "creating; never duplicate. Load the `erp-tracking` skill for the how-to. If something truly "
+    "needs no ticket, say \"ERP: n/a - <reason>\"."
+)
+
+
+LEDGER = os.environ.get("ERP_TRACK_LEDGER_FILE") or os.path.expanduser("~/.claude/ticket-desk/activity.jsonl")
+LEDGER_MAX = 2 * 1024 * 1024
+TASK_ID = re.compile(re.escape(TASK_PREFIX) + r"-\d{4}-\d+")
+HD_ID = re.compile(r"\b" + re.escape(TICKET_PREFIX) + r"[ -]?(\d{3,6})\b")
+PR_URL = re.compile(r"github\.com/([\w.-]+/[\w.-]+)/pull/(\d+)")
+REMOTE = re.compile(r"github\.com[:/]([\w.-]+/[\w.-]+?)(?:\.git)?(?:\s|$)")
+
+
+def repo_of(cwd):
+    """org/repo of the origin remote, or ''."""
+    try:
+        r = subprocess.run(["git", "-C", cwd, "remote", "get-url", "origin"], capture_output=True,
+                           text=True, timeout=2)
+        m = REMOTE.search(r.stdout.strip() + " ")
+        return m.group(1) if m else ""
+    except Exception:
+        return ""
+
+
+def current_task():
+    try:
+        r = subprocess.run(["dots-task", "current"], capture_output=True, text=True, timeout=2)
+        first = (r.stdout.split() or [""])[0]
+        return first if re.match(r"^(local:|gh:|" + re.escape(TASK_PREFIX) + r"-)", first) else ""
+    except Exception:
+        return ""
+
+
+def ledger(ev, data, **extra):
+    """Append one JSON line; never raises. One O_APPEND write, so parallel agents do not tear."""
+    if os.environ.get("ERP_TRACK_LEDGER") == "0":
+        return
+    try:
+        cwd = data.get("cwd") or os.getcwd()
+        rec = {
+            "ts": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+            "ev": ev,
+            "sid": data.get("session_id", ""),
+            "aid": data.get("agent_id", "") or "",
+            "atype": data.get("agent_type", "") or ("main" if not data.get("agent_id") else ""),
+            "cwd": cwd,
+            "repo": repo_of(cwd) if ev in ("session_start", "subagent_start", "pr") else "",
+            "pane": os.environ.get("HERDR_PANE_ID", ""),
+        }
+        if ev in ("session_start", "subagent_start", "erp_write", "pr", "push"):
+            rec["task"] = current_task()
+        rec.update({k: v for k, v in extra.items() if v not in (None, "", [])})
+        os.makedirs(os.path.dirname(LEDGER), exist_ok=True)
+        try:
+            if os.path.getsize(LEDGER) > LEDGER_MAX:
+                os.replace(LEDGER, LEDGER + ".1")
+        except OSError:
+            pass
+        fd = os.open(LEDGER, os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o600)
+        try:
+            os.write(fd, (json.dumps(rec, separators=(",", ":")) + "\n").encode())
+        finally:
+            os.close(fd)
+    except Exception:
+        pass
+
+
+def erp_ids(data):
+    """TASK/HD ids touched by an ERP write: from the input (name/doctype) and the response."""
+    inp = data.get("tool_input") or {}
+    blob = json.dumps(inp, default=str)[:20000] + " " + json.dumps(data.get("tool_response"), default=str)[:20000]
+    tasks = sorted(set(TASK_ID.findall(blob)))
+    hds = sorted({m for m in HD_ID.findall(blob)})
+    doctype = str(inp.get("doctype", ""))
+    name = str(inp.get("name", ""))
+    if doctype == "HD Ticket" and name.isdigit():
+        hds = sorted(set(hds) | {name})
+    if doctype == "Task" and TASK_ID.fullmatch(name):
+        tasks = sorted(set(tasks) | {name})
+    fields = inp.get("data") or inp.get("fields") or inp.get("values") or {}
+    status = fields.get("status") if isinstance(fields, dict) else ""
+    return doctype, name, tasks[:8], [TICKET_PREFIX + " " + h for h in hds[:8]], status
+
+
+def pr_event(cmd, response, cwd):
+    """(action, 'org/repo#n') for gh pr create|merge, else None."""
+    cmd = HEREDOC.sub("", cmd or "")
+    m = SHIP_RE.search(cmd)
+    if not m or not m.group("pr"):
+        return None
+    blob = cmd + " " + json.dumps(response, default=str)[:4000]
+    u = PR_URL.search(blob)
+    if u:
+        return m.group("pr"), f"{u.group(1)}#{u.group(2)}"
+    n = re.search(r"\bmerge\s+(?:\S+\s+)*?(\d+)\b", cmd)
+    repo = re.search(r"(?:--repo|-R)[ =](\S+)", cmd)
+    r = repo.group(1) if repo else repo_of(cwd)
+    return (m.group("pr"), f"{r}#{n.group(1)}") if n and r else (m.group("pr"), r or "")
+
+
+def out(obj):
+    sys.stdout.write(json.dumps(obj))
+
+
+def in_scope(cwd):
+    if not cwd or not os.path.isdir(cwd):
+        return False
+    try:
+        r = subprocess.run(["git", "-C", cwd, "remote", "-v"], capture_output=True, text=True, timeout=3)
+        return bool(ORG.search(r.stdout))
+    except Exception:
+        return False
+
+
+def tool_events(path):
+    """Yield (kind, text) in order: kind 'ship' for shipping commands, 'erp' for ERP writes,
+    'text' for assistant prose."""
+    try:
+        fh = open(path, encoding="utf-8")
+    except Exception:
+        return
+    with fh:
+        for line in fh:
+            try:
+                rec = json.loads(line)
+            except ValueError:
+                continue
+            if rec.get("type") != "assistant":
+                continue
+            for c in (rec.get("message") or {}).get("content") or []:
+                if not isinstance(c, dict):
+                    continue
+                if c.get("type") == "tool_use":
+                    name, inp = c.get("name", ""), c.get("input") or {}
+                    if ERP_WRITE.match(name):
+                        yield "erp", name
+                    elif name == "Bash" and SHIP.search(str(inp.get("command", ""))):
+                        yield "ship", str(inp.get("command", ""))
+                elif c.get("type") == "text":
+                    yield "text", c.get("text", "")
+
+
+def main():
+    if os.environ.get("ERP_TRACK_DISABLE") == "1":
+        return
+    action = sys.argv[1] if len(sys.argv) > 1 else ""
+    try:
+        data = json.load(sys.stdin)
+    except Exception:
+        data = {}
+    cwd = data.get("cwd") or os.getcwd()
+
+    if action == "prompt":
+        ledger("prompt", data)
+        return
+    if action == "end":
+        ledger("session_end", data, reason=data.get("reason", ""))
+        return
+
+    if action in ("session", "subagent"):
+        ledger("session_start" if action == "session" else "subagent_start", data)
+        if in_scope(cwd):
+            event = "SessionStart" if action == "session" else "SubagentStart"
+            out({"hookSpecificOutput": {"hookEventName": event, "additionalContext": RULE}})
+        return
+
+    if action == "posttool":
+        tool = str(data.get("tool_name", ""))
+        if ERP_WRITE.match(tool):
+            doctype, name, tasks, hds, status = erp_ids(data)
+            ledger("erp_write", data, tool=tool.split("__")[-1], doctype=doctype, name=name,
+                   tasks=tasks, hds=hds, status=status)
+            return
+        cmd = str((data.get("tool_input") or {}).get("command", ""))
+        if SHIP.search(cmd) and (in_scope(cwd) or ORG.search(cmd)):
+            pr = pr_event(cmd, data.get("tool_response"), cwd)
+            if pr:
+                ledger("pr", data, action=pr[0], pr=pr[1])
+            else:
+                ledger("push", data)
+            what = "merged" if (ship_match(cmd).group("pr") or "") == "merge" else "shipped"
+            out({"hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext": (
+                f"ERP: you just {what} work. Record it now: the PR/commit link on its Task in the "
+                "right ERP project (create one if none exists), and resolve the mirrored HD ticket "
+                "once it is merged/deployed. See the `erp-tracking` skill.")}})
+        return
+
+    if action == "stop":
+        ledger("subagent_stop" if data.get("agent_id") else "stop", data)
+        if data.get("stop_hook_active"):
+            return  # already blocked once this turn: never loop
+        path = data.get("agent_transcript_path") or data.get("transcript_path")
+        if not path:
+            return
+        last_ship, last_erp, last_pass, shipped_cmd, i = -1, -1, -1, "", 0
+        for kind, text in tool_events(path):
+            i += 1
+            if kind == "ship" and (in_scope(cwd) or ORG.search(text) or (SHIP_PATH_HINT and SHIP_PATH_HINT in text)):
+                last_ship, shipped_cmd = i, text
+            elif kind == "erp":
+                last_erp = i
+            elif kind == "text" and PASS_MARK.search(text):
+                last_pass = i
+        if last_ship > max(last_erp, last_pass):
+            out({"decision": "block", "reason": (
+                "ERP tracking: you shipped work (`" + shipped_cmd.strip()[:120] + "`) after the last "
+                "ERP update. Create/update its Task in the right ERP project ("+MCP+" MCP), add the "
+                "PR/deploy link, fix the mirrored ticket's assignee, resolve it if done. Then finish, "
+                "ending with \"ERP-tracked: <ticket/task ids>\". If it truly needs no ticket, end with "
+                "\"ERP: n/a - <reason>\". Rules: the `erp-tracking` skill.")})
+        return
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except Exception:
+        pass
+    sys.exit(0)

@@ -101,8 +101,38 @@ Open work at snapshot time:
 5. Access-layer C9 amendment to work-factory tickets 07 and 15 was in progress.
 6. Home-setup drift audit was in progress; finish it at home against this machine.
 
+## 4b. Connect your home Frappe ERP
+
+The agent task tracking (Tasks in Frappe, mirrored tickets, hooks that remind and
+check) is in `handoff/2026-12-23/agent-setup/erp-integration/`, rewritten to point at
+any Frappe site. Its `README.md` is the full guide; in short:
+
+```sh
+E=handoff/2026-12-23/agent-setup/erp-integration
+mkdir -p ~/.config/erp ~/.claude/skills
+cp $E/erp.env.example ~/.config/erp/erp.env && chmod 600 ~/.config/erp/erp.env
+$EDITOR ~/.config/erp/erp.env        # ERP_URL, API key/secret, default project, ERP_SCOPE_REGEX
+cp -r $E/skills/* ~/.claude/skills/
+cp $E/bin/* ~/.local/bin/ && chmod +x ~/.local/bin/{erp-track-hook,dots-task,dots-track-hook,timetrack-ticket-hook}
+```
+
+Then merge `claude-hooks.json` into `~/.claude/settings.json` and add the MCP entry
+from `mcp.example.json` (named `erp`) to `~/.claude.json`.
+
+| On the Frappe side | Needed |
+|---|---|
+| An API user with key and secret | yes |
+| Project, Task, Timesheet doctypes (ERPNext) | yes |
+| An MCP server exposing `query_documents`, `create_document`, `update_document` | yes |
+| Helpdesk app plus the Task-to-ticket mirror (2 custom fields, 1 Server Script) | optional |
+
+Differences from the work setup: `dots-task` is now a standalone script with its own
+JSON store plus `dots-task sync` to pull open ERP tasks. `ERP_SCOPE_REGEX` decides
+which repos are tracked; empty means none.
+
 ## 5. Known gaps
 
 - Untested on Arch. Expect a short fix round on the first `chezmoi apply`.
 - Held-back files are listed on the work PC only, so no employer names reach this repo.
+- The ERP hooks and `dots-task` are untested against a real Frappe site.
 - Model-bench run results, pi sessions and Claude transcripts were not carried.
