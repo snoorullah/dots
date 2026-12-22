@@ -83,3 +83,28 @@ Every register change carries one class, and the class decides what must be re-c
 This keeps the register append-only in meaning, not only in rows: no edit may change what an
 already-approved spec said.
 
+
+## Amendment: approved words carry a scope (2026-12-23)
+
+Approved by the user while resolving [ticket 10](10-subtypes.md). A subtype may introduce words
+used only within it, and the Register keeps owning them: there is no second path into the
+language.
+
+Every word is still a Register entry and still passes propose-and-approve. The entry gains one
+field:
+
+| `scope` | The word is valid in |
+|---|---|
+| `global` | every controlled slot |
+| a subtype family id | that family's leaves |
+| a subtype leaf id | that leaf only |
+
+Consequences:
+
+1. The validator looks a word up with the item's subtype as context, and when it rejects one it
+   names the scope that excluded it, alongside the replacement the entry gives.
+2. The subtype registry only ever **cites** Register ids. It never defines a word.
+3. Two subtypes cannot quietly claim the same term: a scoped entry is visible in the one
+   append-only file, with its scope stated.
+4. `GLOSSARY.md` is generated from domain-term entries as before; a scoped word is shown with
+   the subtype it belongs to.

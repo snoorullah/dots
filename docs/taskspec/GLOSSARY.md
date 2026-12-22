@@ -167,3 +167,29 @@ tier; it is never dropped by the appetite rule, never clamped by a parent's ceil
 ranking formula may trade it away.
 
 Settled by [How are impact, risk and priority defined?](issues/09-impact-risk-priority.md).
+
+## WorkItem
+
+Any node of the work hierarchy: one recursive record with a `type` from a closed registry, one
+parent, and its own spec in the same schema. An allowed-parent table per type and a depth cap
+keep the ladder as data. Only type `task` is dispatched to an executor.
+
+Settled by [What sits above a Task?](issues/30-level-set.md).
+
+## Subtype
+
+What kind of work an item is (`code-feature`, `ops-runbook`, ...), on its own axis beside
+`type`, which says which rung it occupies. Required on every WorkItem, exactly one, local to
+the item and never inherited. A subtype may only **add**, **require**, **forbid** or **narrow**
+against the base, so anything valid under a subtype stays valid under the base. `generic` adds
+and narrows nothing and covers work that fits no kind yet; its share of open work is reported.
+
+Settled by [How do TaskSpec subtypes work?](issues/10-subtypes.md).
+
+## Family
+
+A subtype registry entry that holds what its leaves share, one level deep. A leaf names exactly
+one family and composes with it by the same four verbs; only leaves may appear on an item, so
+the depth of the kind axis is capped at two.
+
+Settled by [How do TaskSpec subtypes work?](issues/10-subtypes.md).

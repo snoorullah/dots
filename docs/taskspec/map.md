@@ -117,6 +117,12 @@ Acceptance: it flags today's 7 failed delegate specs as unfit and passes a rewri
   allowance table on the Task's own impact, in tokens; overrides by the principal only, in
   their own field, expiring at 30 days. Derived values are never stored. The J1-J3 numbers go
   to ticket 33.
+- [How do TaskSpec subtypes work?](issues/10-subtypes.md): two axes, `type` for the rung and
+  `subtype` for the kind; four verbs (add, require, forbid, narrow) and never widen; required,
+  exactly one, local and never inherited, with a counted `generic`; one family level, leaves
+  only on items; its own append-only registry under the Register's gate; one renderer and one
+  output shape; refuse an unknown subtype. Approved words gain a `scope`, amending ticket 07.
+  The three non-code atoms go to ticket 34, never by analogy to code.
 - [DPSE harvest](issues/08-hierarchy-and-dependencies.md) (2026-12-22): from the DPSE design conversation, folded in: `member-of` and `derived-from` edges with staleness on semantic change (08); obligation as a `mandatory` flag outside tiers (09); register change classes (07); outcome is a state, never an intervention (13); verified / validated / accepted kept apart (fog below). The rest of DPSE is its own work-agnostic map, `docs/dpse/map.md` on branch `wayfinder/dpse`.
 
 - [Which language and schema tool does the factory use?](issues/32-harness-language.md): native and fast on Linux, macOS, Windows, Android, iOS; webview shells out; Python stays a host-only core behind five frozen interfaces, daemon API network-capable and authenticated; native UI chosen after a speed spike (provisional lean Flutter, Qt/QML equal); core port only on a named trigger. Detail: research/32-harness-language.md
@@ -131,6 +137,10 @@ Acceptance: it flags today's 7 failed delegate specs as unfit and passes a rewri
   the root weights and the named constants are not, and the validator cannot score anything
   until they exist: [ticket 33](issues/33-threshold-config.md). Effort share may still be shown
   as effort and never as progress or priority.
+- **The non-code subtypes' field sets.** The subtype mechanism is settled (ticket 10) and the
+  `ops`, `sales` and `admin` family ids are reserved with no content. Their atoms come from
+  evidence, not from analogy to code: [ticket 34](issues/34-non-code-atoms.md). Until it lands,
+  only `code-feature`, `code-fix` and `generic` are usable.
 - **Migrating existing work.** How today's open dots-tasks, ERP Tasks and taskwarrior items move
   into the one task system, once its shape is known.
 - **Where a TaskSpec is seen.** Views for the user (Quickshell, herdr, a page) once the record
