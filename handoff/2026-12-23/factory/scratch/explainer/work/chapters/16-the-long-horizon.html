@@ -1,0 +1,670 @@
+<section class="chapter" id="ch-16" data-title="The Long Horizon and the Philosophy Underneath">
+
+<p>Could this machine run a whole organisation, with its invoices, its hiring and its security reviews? The shape would be the same, the stage far bigger, the evidence far thinner.</p>
+
+<p>So far you have watched one household. This chapter lifts that picture to a company, then argues for the ten ideas that have steered every chapter.</p>
+
+<aside class="ch16-ten" aria-labelledby="ch16-ten-h">
+  <p class="ch16-ten-h" id="ch16-ten-h">The whole thing in ten lines</p>
+  <ol>
+    <li>The request is not the problem. Diagnose first.</li>
+    <li>State the job as an end state, with one meaning per word.</li>
+    <li>Never mark your own homework. The judge is not the doer.</li>
+    <li>Work must be small enough to land.</li>
+    <li>Cheapest hands that pass; scarce brains for judgment.</li>
+    <li>Instructions are advice; only a check is a guarantee.</li>
+    <li>Effort is not progress, and output is not outcome.</li>
+    <li>Distrust yourself: measure before you believe.</li>
+    <li>One owner per fact; history is added to, not overwritten.</li>
+    <li>Trust is earned, narrow and revocable. No agent rules the factory that runs it.</li>
+  </ol>
+  <p class="ch16-ten-n">If you keep only one page of this book, keep this one. Section 7 gives the argument for each line and where it was earned.</p>
+</aside>
+
+<aside class="callout callout-open">
+  <p><strong>Read this before the rest.</strong> Almost nothing here is software today. The personal design is ratified but unbuilt, apart from the measuring bench and its spending caps. The company layer is only a design conversation. Treat it as a direction, not a result.</p>
+</aside>
+
+<h2>1. The personal design that is decided but not built</h2>
+
+<p>Picture a small firm with one boss and a crew. Click each part.</p>
+
+<figure class="figure">
+  <svg id="ch16-map" viewBox="0 0 330 410" width="100%" role="img" aria-labelledby="ch16-map-t ch16-map-d" preserveAspectRatio="xMidYMid meet">
+    <title id="ch16-map-t">The eight parts of the personal factory design</title>
+    <desc id="ch16-map-d">Eight clickable tiles: one voice, stewards, pipeline, escalation ladder, approval cards, nightly ratchet, knowledge layer, hard caps.</desc>
+    <g class="ch16-tile" data-p="1" role="button" tabindex="0" aria-label="One voice"><rect x="5" y="5" width="150" height="90" rx="10"/><text x="80" y="45" text-anchor="middle">One voice</text><text x="80" y="67" text-anchor="middle">to the person</text></g>
+    <g class="ch16-tile" data-p="2" role="button" tabindex="0" aria-label="Domain stewards"><rect x="175" y="5" width="150" height="90" rx="10"/><text x="250" y="45" text-anchor="middle">Small board of</text><text x="250" y="67" text-anchor="middle">stewards</text></g>
+    <g class="ch16-tile" data-p="3" role="button" tabindex="0" aria-label="Cheap worker pipeline"><rect x="5" y="105" width="150" height="90" rx="10"/><text x="80" y="145" text-anchor="middle">Cheap-worker</text><text x="80" y="167" text-anchor="middle">pipeline</text></g>
+    <g class="ch16-tile" data-p="4" role="button" tabindex="0" aria-label="Escalation ladder"><rect x="175" y="105" width="150" height="90" rx="10"/><text x="250" y="145" text-anchor="middle">Escalation</text><text x="250" y="167" text-anchor="middle">ladder</text></g>
+    <g class="ch16-tile" data-p="5" role="button" tabindex="0" aria-label="Approval cards"><rect x="5" y="205" width="150" height="90" rx="10"/><text x="80" y="245" text-anchor="middle">Approval cards</text><text x="80" y="267" text-anchor="middle">one action each</text></g>
+    <g class="ch16-tile" data-p="6" role="button" tabindex="0" aria-label="Nightly ratchet"><rect x="175" y="205" width="150" height="90" rx="10"/><text x="250" y="245" text-anchor="middle">Nightly</text><text x="250" y="267" text-anchor="middle">ratchet</text></g>
+    <g class="ch16-tile" data-p="7" role="button" tabindex="0" aria-label="Knowledge layer"><rect x="5" y="305" width="150" height="90" rx="10"/><text x="80" y="345" text-anchor="middle">Knowledge layer</text><text x="80" y="367" text-anchor="middle">fixed budgets</text></g>
+    <g class="ch16-tile" data-p="8" role="button" tabindex="0" aria-label="Hard caps"><rect x="175" y="305" width="150" height="90" rx="10"/><text x="250" y="345" text-anchor="middle">Hard caps</text><text x="250" y="367" text-anchor="middle">hard stops</text></g>
+  </svg>
+  <figcaption>Click a tile to read what that part does. All eight are decided on paper; only the spending caps on the measuring bench exist.</figcaption>
+</figure>
+
+<div class="ch16-parts" aria-live="polite">
+  <div class="ch16-part" data-p="1"><p><strong>One voice.</strong> One cheap router ranks what to do next and writes the approval cards. It never builds anything. <span class="chip status-decided">decided, not built</span></p></div>
+  <div class="ch16-part" data-p="2"><p><strong>A small board.</strong> Four domain stewards (specialist advisers), called only for medium or large work. Each writes a brief; the briefs merge once. They advise; they never judge or execute. <span class="chip status-decided">decided, not built</span></p></div>
+  <div class="ch16-part" data-p="3"><p><strong>The pipeline.</strong> The pipeline from earlier chapters made routine: a spec, a cheap run, a check in a second clean copy, a scope check, then a draft the owner merges. <span class="chip status-decided">decided, not built</span></p></div>
+  <div class="ch16-part" data-p="4"><p><strong>The escalation ladder.</strong> When work fails, it moves up a rung: cheap twice on different models, then a mid tier, then the top tier, then the owner. A strong model reviews one in five diffs. <span class="chip status-decided">decided, not built</span></p></div>
+  <div class="ch16-part" data-p="5"><p><strong>Approval cards.</strong> A card says what happens on yes, no and if ignored. One approval covers exactly one action. <span class="chip status-decided">decided, not built</span></p></div>
+  <div class="ch16-part" data-p="6"><p><strong>The nightly ratchet.</strong> Each escalation becomes a new task on the bench, the fixed set of test tasks that measures the factory. A change to a template, check or routing rule is kept only if the bench improves and nothing regresses. A drop of more than five points within a week undoes it. <span class="chip status-decided">decided, not built</span></p></div>
+  <div class="ch16-part" data-p="7"><p><strong>The knowledge layer.</strong> Domain files in private version control are the only truth; indexes are rebuildable copies. A wrong fact is fixed by a revert, and each role gets a fixed pack of context. <span class="chip status-decided">decided, not built</span></p></div>
+  <div class="ch16-part" data-p="8"><p><strong>Hard caps.</strong> Bench money has hard stops: a total cap, a work-session cap, a weekly cap and a per-run cap, and the whole bench halts if the provider refuses payment. <span class="chip status-built">bench spend caps built</span></p><p>Also planned: a weekly top-tier token budget, about half an hour a day of owner attention, and staged warnings at 70, 85 and 95 percent. Raising a cap is itself an approval. <span class="chip status-decided">decided, not built</span></p></div>
+</div>
+
+<p>Try the ratchet. It only turns one way: a change earns its place on a test and loses it if the real week disagrees.</p>
+
+<div class="ch16-lab" id="ch16-ratchet">
+  <label>Tonight's bench score change: <output id="ch16-r1o">+3</output> points
+    <input type="range" id="ch16-r1" min="-10" max="10" step="1" value="3"></label>
+  <label><input type="checkbox" id="ch16-r2"> One individual task got worse</label>
+  <label>Later this week the live score falls by: <output id="ch16-r3o">0</output> points
+    <input type="range" id="ch16-r3" min="0" max="10" step="1" value="0"></label>
+  <p class="ch16-verdict" id="ch16-rv" role="status"></p>
+</div>
+
+<aside class="callout callout-open">
+  <p>On the current bench of 14 tasks, one task moves the score by about seven points. That is more than the five-point rule, so the rule needs a larger task set before it means anything.</p>
+</aside>
+
+<details class="deep-dive">
+  <summary>Why a ratchet, and where the numbers come from</summary>
+  <p>Self-improvement is dangerous when nothing can say a change made things worse.</p>
+  <p>The five-point revert threshold and the caps are design decisions written down by the owner. None has run against real use, because the ratchet is not built. The one measured fact nearby is the bench itself: 14 recorded tasks, so each is worth about seven points of score.</p>
+</details>
+
+<h2>2. Earned autonomy: trust that climbs and falls</h2>
+
+<p>Handing over work is a ladder, not a switch. A standing approval is permission to do one kind of action without asking each time. It is proposed only after five clean approvals in a row and two weeks of clean evidence, and the owner decides.</p>
+
+<p>An incident traced to a standing approval drops that kind of action back to one-approval-each. Messages to people, spending past a cap and releases never earn one. Play below.</p>
+
+<figure class="figure">
+  <svg id="ch16-ladder" viewBox="0 0 340 246" width="100%" role="img" aria-labelledby="ch16-lad-t ch16-lad-d" preserveAspectRatio="xMidYMid meet">
+    <title id="ch16-lad-t">The four-level trust ladder</title>
+    <desc id="ch16-lad-d">Four rungs from top to bottom: principal, senior, junior, intern. A marker shows the current rung and starts at the bottom.</desc>
+    <text x="10" y="20" class="ch16-hd">Personal: four levels</text>
+    <g class="ch16-rungs">
+      <rect x="10" y="30" width="320" height="44" rx="8"/><text x="24" y="57">Principal: nightly, alone</text>
+      <rect x="10" y="82" width="320" height="44" rx="8"/><text x="24" y="109">Senior: standing approval</text>
+      <rect x="10" y="134" width="320" height="44" rx="8"/><text x="24" y="161">Junior: one approval each</text>
+      <rect x="10" y="186" width="320" height="44" rx="8"/><text x="24" y="213">Intern: read-only</text>
+    </g>
+    <circle id="ch16-tokP" class="ch16-token" cx="306" cy="208" r="9"/>
+  </svg>
+  <figcaption>One marker, four rungs. The ladder is decided but not built.</figcaption>
+</figure>
+
+<div class="ch16-lab">
+    <p><strong>Try the marker</strong> <span class="chip status-decided">decided, not built</span></p>
+    <p id="ch16-cleanp" hidden>Clean approvals in a row: <output id="ch16-clean">0</output> of 5</p>
+    <div class="ch16-btns">
+      <button type="button" id="ch16-b-clean">Record a clean approval</button>
+      <button type="button" id="ch16-b-up">Owner grants next level</button>
+      <button type="button" id="ch16-b-self">Marker tries to promote itself</button>
+      <button type="button" id="ch16-b-inc">Incident</button>
+    </div>
+    <label>Ask for a standing approval on:
+      <select id="ch16-kind">
+        <option value="files">tidying files in a draft area</option>
+        <option value="msg">sending a message to a person</option>
+        <option value="spend">spending past a cap</option>
+        <option value="rel">publishing a release</option>
+      </select></label>
+    <button type="button" id="ch16-b-ask">Ask</button>
+    <p class="ch16-verdict" id="ch16-msgP" role="status">The marker starts at the bottom rung.</p>
+  </div>
+
+<aside class="callout callout-open">
+  <p>The ladder has numbers for the first climb: five clean approvals, two weeks. It has none for the climb above Senior, so the step to Principal rests on the owner's judgment alone. A company-scale version with more rungs exists on paper; it is left to the list of conflicts in Chapter 17.</p>
+</aside>
+
+<p class="analogy"><span class="analogy-label">Like this</span> A new employee gets a key to the stockroom, not the safe. Keys grow with clean weeks; one serious mistake takes them back.</p>
+
+<h2>3. The enterprise picture</h2>
+
+<aside class="callout callout-open">
+  <p>Thin ground. This layer rests on one long design conversation and one draft its author called thin. Many outside references came from search snippets, not full reading.</p>
+</aside>
+
+<p>Now widen the lens. The vision splits company work into six words: state, events, activities, rules, resources and outcomes. It avoids mixing them up; it is not an equation.</p>
+
+<p>Three levels keep it tidy. The reusable machinery that runs the process (the <span class="key-term" data-term="engine">engine</span>) is built once. An instance is one organisation's configuration of it. A running case is one invoice in flight, which can wait for days and hold no agent at all.</p>
+
+<p>The central rule: agents propose, the engine commits. An agent never edits the official state. Every consequential action passes one gateway.</p>
+
+<div class="ch16-lab">
+  <div class="ch16-btns" id="ch16-scn">
+    <button type="button" data-s="0">A normal invoice</button>
+    <button type="button" data-s="1">The same event arrives three times</button>
+    <button type="button" data-s="2">Above the limit, no manager yes</button>
+    <button type="button" data-s="3">Agent borrows the requester's access</button>
+    <button type="button" data-s="4">An unknown caller</button>
+  </div>
+  <p class="ch16-verdict" id="ch16-gv" role="status"></p>
+</div>
+
+<figure class="figure">
+  <svg id="ch16-gate" viewBox="0 0 340 372" width="100%" role="img" aria-labelledby="ch16-g-t ch16-g-d" preserveAspectRatio="xMidYMid meet">
+    <title id="ch16-g-t">One gateway with six checks</title>
+    <desc id="ch16-g-d">An agent proposal passes identity, permission, scope, policy, approval and repeat-safety, top to bottom, before the engine commits it.</desc>
+    <line x1="170" y1="42" x2="170" y2="52" class="ch16-link"/><line x1="170" y1="88" x2="170" y2="98" class="ch16-link"/><line x1="170" y1="134" x2="170" y2="144" class="ch16-link"/><line x1="170" y1="180" x2="170" y2="190" class="ch16-link"/><line x1="170" y1="226" x2="170" y2="236" class="ch16-link"/><line x1="170" y1="272" x2="170" y2="282" class="ch16-link"/><line x1="170" y1="318" x2="170" y2="328" class="ch16-link"/>
+    <rect x="60" y="6" width="220" height="36" rx="8" class="ch16-node"/><text x="170" y="29" text-anchor="middle">Agent proposes</text>
+    <g id="ch16-gates">
+      <g class="ch16-g" data-i="0"><rect x="60" y="52" width="220" height="36" rx="8"/><text x="170" y="75" text-anchor="middle">Identity</text></g>
+      <g class="ch16-g" data-i="1"><rect x="60" y="98" width="220" height="36" rx="8"/><text x="170" y="121" text-anchor="middle">Permission</text></g>
+      <g class="ch16-g" data-i="2"><rect x="60" y="144" width="220" height="36" rx="8"/><text x="170" y="167" text-anchor="middle">Scope</text></g>
+      <g class="ch16-g" data-i="3"><rect x="60" y="190" width="220" height="36" rx="8"/><text x="170" y="213" text-anchor="middle">Policy</text></g>
+      <g class="ch16-g" data-i="4"><rect x="60" y="236" width="220" height="36" rx="8"/><text x="170" y="259" text-anchor="middle">Approval</text></g>
+      <g class="ch16-g" data-i="5"><rect x="60" y="282" width="220" height="36" rx="8"/><text x="170" y="305" text-anchor="middle">Repeat-safe</text></g>
+    </g>
+    <rect x="60" y="328" width="220" height="36" rx="8" class="ch16-node" id="ch16-commit"/><text x="170" y="351" text-anchor="middle">Engine commits</text>
+  </svg>
+  <figcaption>Pick a scenario above. The proposal stops at the first check it cannot pass; checks below it are never reached.</figcaption>
+</figure>
+
+<h3>Instructions are advice; checks are guarantees</h3>
+
+<p>A skill is written advice for an agent. Advice can be ignored, so a stable rule should move down into the engine.</p>
+
+<figure class="figure">
+  <svg id="ch16-cake" viewBox="0 0 340 390" width="100%" role="img" aria-labelledby="ch16-c-t ch16-c-d" preserveAspectRatio="xMidYMid meet">
+    <title id="ch16-c-t">The authority layer cake</title>
+    <desc id="ch16-c-d">Five layers from skill at the top to engine at the bottom. A rule note sits in the skill layer as advice, or in the engine layer as an enforced check.</desc>
+    <g class="ch16-layers">
+      <rect x="10" y="6" width="320" height="70" rx="8"/><text x="24" y="28" class="ch16-b">Skill</text><text x="100" y="28" class="ch16-dim">how to do the task</text>
+      <rect x="10" y="82" width="320" height="70" rx="8"/><text x="24" y="104" class="ch16-b">Workflow</text><text x="100" y="104" class="ch16-dim">what happens next</text>
+      <rect x="10" y="158" width="320" height="70" rx="8"/><text x="24" y="180" class="ch16-b">Policy</text><text x="100" y="180" class="ch16-dim">what is allowed</text>
+      <rect x="10" y="234" width="320" height="70" rx="8"/><text x="24" y="256" class="ch16-b">Harness</text><text x="100" y="256" class="ch16-dim">runs one agent</text>
+      <rect x="10" y="310" width="320" height="70" rx="8"/><text x="24" y="332" class="ch16-b">Engine</text><text x="100" y="332" class="ch16-dim">controls the whole process</text>
+    </g>
+    <g id="ch16-note" class="ch16-note ch16-advice" transform="translate(0 0)">
+      <rect x="22" y="40" width="296" height="30" rx="8"/><text id="ch16-note-t" x="34" y="60">Always reproduce a bug first</text>
+    </g>
+  </svg>
+  <figcaption>The same sentence, in two homes. Dashed means advice; solid means the process refuses to continue without it.</figcaption>
+</figure>
+
+<div class="ch16-lab">
+  <label>Pick an instruction:
+    <select id="ch16-ins"></select></label>
+  <div class="ch16-btns">
+    <button type="button" id="ch16-home-skill" aria-pressed="true">Keep it in the skill text</button>
+    <button type="button" id="ch16-home-eng" aria-pressed="false">Encode it as an engine check</button>
+    <button type="button" id="ch16-ignore">Agent ignores it</button>
+  </div>
+  <p class="ch16-verdict" id="ch16-cv" role="status"></p>
+</div>
+
+<aside class="callout callout-key">
+  <p>Only stable instructions should move down. The skill guides craft; the engine enforces what matters.</p>
+</aside>
+
+<h2>4. Deterministic, honestly defined</h2>
+
+<p>A factory of language models cannot promise the same output every time. The design promises only that control decisions can be reproduced from the recorded input, the state, and the rules in force.</p>
+
+<p>That gives a blunt acceptance test: the listed control-plane duties keep running when every model provider is down. Switch them off and watch what stays lit.</p>
+
+<figure class="figure">
+  <svg id="ch16-off" viewBox="0 0 340 450" width="100%" role="img" aria-labelledby="ch16-o-t ch16-o-d" preserveAspectRatio="xMidYMid meet">
+    <title id="ch16-o-t">Remove the AI switch</title>
+    <desc id="ch16-o-d">Top, eight control-plane lamps that stay lit; the one for checking output is dashed because it covers code only. Below, four worker stations that grey out when no model provider is available.</desc>
+    <text x="10" y="22" class="ch16-hd">Control plane</text>
+    <g class="ch16-lamps">
+      <circle cx="16" cy="56" r="9"/><text x="34" y="61">Take in events</text>
+      <circle cx="16" cy="96" r="9"/><text x="34" y="101">Open work items</text>
+      <circle cx="16" cy="136" r="9"/><text x="34" y="141">Apply rules</text>
+      <circle cx="16" cy="176" r="9"/><text x="34" y="181">Schedule</text>
+      <circle cx="186" cy="56" r="9"/><text x="204" y="61">Handle approvals</text>
+      <circle cx="186" cy="96" r="9"/><text x="204" y="101">Enforce limits</text>
+      <circle cx="186" cy="136" r="9" class="ch16-code"/><text x="204" y="141">Check code output</text>
+      <circle cx="186" cy="176" r="9"/><text x="204" y="181">Record audit, cost</text>
+    </g>
+    <text x="10" y="226" class="ch16-hd">Worker stations</text>
+    <g class="ch16-stations" id="ch16-stations">
+      <rect x="10" y="238" width="320" height="36" rx="8"/><text x="24" y="262">Draft a reply</text>
+      <rect x="10" y="282" width="320" height="36" rx="8"/><text x="24" y="306">Suggest a match</text>
+      <rect x="10" y="326" width="320" height="36" rx="8"/><text x="24" y="350">Summarise a document</text>
+      <rect x="10" y="370" width="320" height="36" rx="8"/><text x="24" y="394">Propose a fix</text>
+    </g>
+    <text x="10" y="432" class="ch16-dim" id="ch16-offtxt">Providers on: 3 of 3</text>
+  </svg>
+  <figcaption>The lamps do not depend on any provider; the dashed one is code only, because no check is defined for other kinds of work. The stations do depend on one, so with every provider off, work waits instead of failing.</figcaption>
+</figure>
+
+<div class="ch16-lab">
+  <div class="ch16-btns">
+    <label><input type="checkbox" class="ch16-prov" checked> Provider A</label>
+    <label><input type="checkbox" class="ch16-prov" checked> Provider B</label>
+    <label><input type="checkbox" class="ch16-prov" checked> Provider C</label>
+    <button type="button" id="ch16-alloff">Switch every provider off</button>
+    <button type="button" id="ch16-addwork">Add a work item</button>
+  </div>
+  <p>Finished: <output id="ch16-done">0</output> &nbsp; Waiting: <output id="ch16-wait">0</output></p>
+  <p class="ch16-verdict" id="ch16-ov" role="status">All providers are on.</p>
+</div>
+
+<aside class="callout callout-open">
+  <p>"Deterministic" has quietly narrowed. The original wish was a factory that does not lean on language models; the design now only reproduces its control record. Judging an agent's output has no validator for work that is not code.</p>
+</aside>
+
+<h2>5. Output is not outcome</h2>
+
+<p>Suppose finished jobs climb every week. Does that prove the factory is improving?</p>
+
+<figure class="figure">
+  <svg id="ch16-chart" viewBox="0 0 340 280" width="100%" role="img" aria-labelledby="ch16-ch-t ch16-ch-d" preserveAspectRatio="xMidYMid meet">
+    <title id="ch16-ch-t">Finished jobs rise while defects stay flat</title>
+    <desc id="ch16-ch-d">Over twelve weeks, jobs finished per week rise steadily, while defects per hundred jobs stay about level. The data is invented for illustration.</desc>
+    <line x1="30" y1="230" x2="330" y2="230" class="ch16-axis"/>
+    <line x1="30" y1="20" x2="30" y2="230" class="ch16-axis"/>
+    <polyline class="ch16-l-jobs" points="30.0,200 56.8,182 83.6,162.5 110.4,152 137.2,135.5 164.0,122 190.8,110 217.6,95 244.4,83 271.2,71 298.0,59 324.8,47"/>
+    <polyline class="ch16-l-def" points="30.0,150 56.8,141 83.6,150 110.4,150 137.2,141 164.0,150 190.8,150 217.6,141 244.4,150 271.2,150 298.0,141 324.8,150"/>
+    <text x="40" y="38" class="ch16-lab-jobs">Jobs finished</text>
+    <text x="120" y="216" class="ch16-lab-def">Defects per hundred</text>
+    <text x="30" y="256">week 1</text><text x="330" y="256" text-anchor="end">week 12</text>
+  </svg>
+  <figcaption>Invented numbers, drawn to show the shape. Output rises; the quality line does not move.</figcaption>
+</figure>
+
+<div class="ch16-lab" id="ch16-quiz">
+  <p><strong>Which line says the factory is improving?</strong></p>
+  <div class="ch16-btns">
+    <button type="button" data-a="jobs">Jobs finished</button>
+    <button type="button" data-a="def">Defects per hundred</button>
+    <button type="button" data-a="none">Neither, on its own</button>
+  </div>
+  <p class="ch16-verdict" id="ch16-qv" role="status"></p>
+</div>
+
+<p>There is a second trap. Once a count becomes the target, people and agents learn to raise the count rather than the thing it stood for: more tickets closed, shorter ones, easier ones. A measure stays honest only while something else checks what it was meant to stand for.</p>
+
+<p>The vision proposes cost per validated outcome: all attributable cost, including human time, model use, rework and review, divided by outcomes that passed validation. Slide the numbers.</p>
+
+<div class="ch16-lab">
+  <label>Total cost this week (invented units): <output id="ch16-co">200</output>
+    <input type="range" id="ch16-c1" min="100" max="400" step="10" value="200"></label>
+  <label>Share of 120 finished jobs that pass validation: <output id="ch16-so">70</output> percent
+    <input type="range" id="ch16-c2" min="30" max="100" step="5" value="70"></label>
+  <p class="ch16-verdict" id="ch16-cp" role="status"></p>
+</div>
+
+<aside class="callout callout-open">
+  <p>The hard part is attribution. Sales that rise after a new process do not prove it caused them; that needs a baseline. Nobody has built that comparison for the enterprise layer.</p>
+</aside>
+
+<h2>6. Integrate with the record, never replace it</h2>
+
+<p>A company already has systems that own facts: money, people, identities, code. The factory is not a second one. Each fact has one owner; the factory sends commands out and receives events back.</p>
+
+<figure class="figure">
+  <svg id="ch16-integ" viewBox="0 0 340 320" width="100%" role="img" aria-labelledby="ch16-i-t ch16-i-d" preserveAspectRatio="xMidYMid meet">
+    <title id="ch16-i-t">Commands out, events back</title>
+    <desc id="ch16-i-d">The factory sends a command down to the system of record, which later returns an event. Until it does, the factory's local done is pending.</desc>
+    <rect x="10" y="10" width="320" height="100" rx="10" class="ch16-node"/><text x="170" y="38" text-anchor="middle">The factory</text><text x="170" y="58" text-anchor="middle" class="ch16-dim">runs the work</text>
+    <circle id="ch16-lamp" cx="50" cy="86" r="11" class="ch16-pend"/><text id="ch16-lamp-t" x="72" y="91" class="ch16-dim">local done: pending</text>
+    <line x1="40" y1="116" x2="40" y2="204" class="ch16-arrow"/><text x="56" y="150">command: may be refused</text>
+    <line x1="300" y1="204" x2="300" y2="116" class="ch16-arrow" id="ch16-evt"/><text x="284" y="186" text-anchor="end" id="ch16-evt-t" class="ch16-dim">event: not yet sent</text>
+    <rect x="10" y="210" width="320" height="100" rx="10" class="ch16-node"/><text x="170" y="244" text-anchor="middle">System of record</text><text x="170" y="266" text-anchor="middle" class="ch16-dim">owns the fact</text>
+  </svg>
+  <figcaption>A command is an intention that can be turned down. An event is a fact that already happened.</figcaption>
+</figure>
+
+<div class="ch16-lab">
+  <button type="button" id="ch16-confirm" aria-pressed="false">The record confirms</button>
+  <p class="ch16-verdict" id="ch16-iv" role="status">The factory says done, but the record has not confirmed it. Until it does, the local done stays pending: the same gap the software chapters warn about.</p>
+</div>
+
+<p>Three habits are mandatory: survive repeated events, compare your records with the owner's, and replay history without paying anyone twice.</p>
+
+<details class="deep-dive">
+  <summary>What an agent is allowed to hold</summary>
+  <p>People, services and agents are three separate kinds of identity. An agent gets permissions scoped to its task, not the full access of whoever asked. "Running all day" means a continuous engine that wakes agents on demand, not agent sessions that never sleep.</p>
+  <p>Technical telemetry and the business audit trail are kept apart but linked by shared ids. A reporting tool informs people; it never executes anything.</p>
+</details>
+
+<h2>7. The philosophy, in ten lines</h2>
+
+<p>These are the ten lines from the top of the chapter, now with the argument for each. The last column names where the idea was earned.</p>
+
+<table class="ch16-why">
+  <caption>The ten ideas, why each holds, and where each was earned.</caption>
+  <thead><tr><th>#</th><th>The idea</th><th>Why it holds</th><th>Earned in</th></tr></thead>
+  <tbody>
+    <tr><td>1</td><td>The request is not the problem. Diagnose first.</td><td>A request is only someone's guess at a cure; building it perfectly can still solve the wrong problem, so look at the situation before the ask.</td><td>Buy the Bigger Hammer; Formulate Before You Solve</td></tr>
+    <tr><td>2</td><td>State the job as an end state, with one meaning per word.</td><td>If two people can read "done" differently, a dispute is guaranteed later; fixing each word's meaning turns the argument into a lookup.</td><td>Proving Done: One Meaning Per Word</td></tr>
+    <tr><td>3</td><td>Never mark your own homework. The judge is not the doer.</td><td>Anyone grading their own work sees what they meant to do rather than what is there, so the verdict must come from someone who never touched the doing.</td><td>Who Says It Is Done?</td></tr>
+    <tr><td>4</td><td>Work must be small enough to land.</td><td>A big change cannot be checked or undone cheaply; only a piece you can finish and verify in one sitting can honestly be called done.</td><td>Renovate the Whole House</td></tr>
+    <tr><td>5</td><td>Cheapest hands that pass; scarce brains for judgment.</td><td>Most work is routine and cheap hands pass it, which leaves the costly minds for the few calls that truly need them.</td><td>Cheap Hands, Scarce Brains, One Owner</td></tr>
+    <tr><td>6</td><td>Instructions are advice; only a check is a guarantee.</td><td>Text that asks an agent to behave can be skipped without anyone noticing, while a check that blocks the next step cannot, so anything that matters belongs in a check.</td><td>This chapter (the layer-cake figure in section 3); Many Hands, One Truth (the soft-guards passage)</td></tr>
+    <tr><td>7</td><td>Effort is not progress, and output is not outcome.</td><td>Being busy shows no gain, and a rising count of finished jobs says nothing about whether they were right; only results that pass validation, against a baseline, show movement.</td><td>Where Work Sits, and Why Effort Is Not Progress (effort); this chapter (output, section 5)</td></tr>
+    <tr><td>8</td><td>Distrust yourself: measure before you believe.</td><td>A project that takes its own claims on faith can never learn it is wrong, so each claim waits for a recorded measurement.</td><td>The Lab: How the Project Distrusts Itself</td></tr>
+    <tr><td>9</td><td>One owner per fact; history is added to, not overwritten.</td><td>With many writers and no single owner, facts silently drift; one owner and an append-only record keep every disagreement traceable.</td><td>Many Hands, One Truth</td></tr>
+    <tr><td>10</td><td>Trust is earned, narrow and revocable. No agent rules the factory that runs it.</td><td>Authority handed out in small, specific, takeable-back pieces caps what one mistake can cost, and a thing that governs itself cannot be audited by anyone.</td><td>This chapter (sections 2 and 3)</td></tr>
+  </tbody>
+</table>
+
+<h2>8. Where the vision collides with the settled design</h2>
+
+<p>The notes list twelve open tensions between the vision and decisions made carefully elsewhere. Five matter most here; none is resolved.</p>
+
+<p>Two are sharpest. On money, dollar caps guard the bench, planning is sized in tokens, and the vision judges cost per outcome; nobody has written the bridge. On promotion, the settled experiment bar is strict, but the enterprise bar, "material improvement", is undefined.</p>
+
+<details class="deep-dive">
+  <summary>All five collisions, side by side</summary>
+  <table>
+    <caption>Five open collisions. Neither side is shown to be right.</caption>
+    <thead><tr><th>Topic</th><th>One design says</th><th>Another says</th></tr></thead>
+    <tbody>
+      <tr><td>Money</td><td>Size work in tokens for planning</td><td>Judge cost per outcome in currency</td></tr>
+      <tr><td>Deterministic</td><td>Means a reproducible control record</td><td>Wanted independence from models</td></tr>
+      <tr><td>Verbs</td><td>Only must and must-not are allowed</td><td>The draft also uses should and may, which leave room to ignore a rule</td></tr>
+      <tr><td>Guards</td><td>Strict, checked guards</td><td>The orchestration layer's own docs call its guards soft</td></tr>
+      <tr><td>Promotion bar</td><td>Experiments need a strict, preset bar</td><td>Enterprise: "material improvement", undefined</td></tr>
+    </tbody>
+  </table>
+</details>
+
+<aside class="callout callout-open">
+  <p>These are open questions, not defects found by a test. Even the personal design's status note is stale, and which document governs is itself unsettled. A later chapter, The Honest Ledger, sorts everything in this book into decided, built and still open.</p>
+</aside>
+
+<p class="one-line"><strong>In one line.</strong> The same shape could stretch from a household to a company, but only by keeping authority in the machinery, earning trust in small steps, and measuring outcomes rather than counting output.</p>
+<p class="source-note">Sources: work/knowledge-orchestration-vision.md</p>
+
+</section>
+
+<style>
+#ch-16 .ch16-tile { cursor: pointer; }
+#ch-16 .ch16-tile rect { fill: var(--c-surface-2); stroke: var(--c-border); stroke-width: 2; }
+#ch-16 .ch16-tile:hover rect, #ch-16 .ch16-tile:focus rect { stroke: var(--c-accent); }
+#ch-16 .ch16-tile.is-on rect { fill: var(--c-accent-soft); stroke: var(--c-accent); }
+#ch-16 .ch16-tile:focus { outline: none; }
+#ch-16 .ch16-tile:focus-visible rect { stroke-width: 4; }
+#ch-16 svg { max-width: 420px; display: block; margin-inline: auto; }
+#ch-16 svg text { font-family: var(--font-sans); font-size: var(--fs-sm); fill: var(--c-text); }
+#ch-16 svg .ch16-dim { fill: var(--c-text-dim); }
+#ch-16 svg .ch16-b { font-weight: 700; }
+#ch-16 svg .ch16-hd { font-weight: 700; fill: var(--c-text-dim); }
+#ch-16 .ch16-js .ch16-part { display: none; }
+#ch-16 .ch16-js .ch16-part.is-on { display: block; }
+#ch-16 .ch16-lab { background: var(--c-surface); border: 1px solid var(--c-border); border-radius: var(--r-md); padding: var(--sp-3); margin: var(--sp-3) 0; display: grid; gap: var(--sp-2); }
+#ch-16 .ch16-btns { display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: center; }
+#ch-16 button, #ch-16 select { font: inherit; font-size: var(--fs-sm); color: var(--c-text); background: var(--c-surface-2); border: 1px solid var(--c-border); border-radius: var(--r-sm); padding: var(--sp-1) var(--sp-2); cursor: pointer; }
+#ch-16 button:hover { border-color: var(--c-accent); }
+#ch-16 button[aria-pressed="true"] { background: var(--c-accent-soft); border-color: var(--c-accent); }
+#ch-16 button:focus-visible, #ch-16 select:focus-visible, #ch-16 input:focus-visible { outline: 2px solid var(--c-accent); outline-offset: 2px; }
+#ch-16 .ch16-lab label { display: grid; gap: var(--sp-1); font-size: var(--fs-sm); }
+#ch-16 .ch16-btns label { display: flex; gap: var(--sp-1); align-items: center; }
+#ch-16 .ch16-verdict { margin: 0; padding: var(--sp-2); border-left: 4px solid var(--c-info); background: var(--c-info-soft); border-radius: var(--r-sm); font-size: var(--fs-sm); }
+#ch-16 .ch16-verdict.is-ok { border-color: var(--c-ok); background: var(--c-ok-soft); }
+#ch-16 .ch16-verdict.is-bad { border-color: var(--c-warn); background: var(--c-warn-soft); }
+#ch-16 .ch16-rungs rect { fill: var(--c-surface-2); stroke: var(--c-border); stroke-width: 1.5; }
+#ch-16 .ch16-link { stroke: var(--c-border); stroke-width: 2; }
+#ch-16 .ch16-token { fill: var(--c-accent); stroke: var(--c-bg); stroke-width: 2; transition: cy 0.4s ease; }
+#ch-16 .ch16-nomotion .ch16-token, #ch-16 .ch16-nomotion .ch16-note { transition: none; }
+#ch-16 .ch16-g rect { fill: var(--c-surface-2); stroke: var(--c-border); stroke-width: 2; }
+#ch-16 .ch16-g.is-pass rect { fill: var(--c-ok-soft); stroke: var(--c-ok); }
+#ch-16 .ch16-g.is-hold rect { fill: var(--c-info-soft); stroke: var(--c-info); }
+#ch-16 .ch16-g.is-fail rect { fill: var(--c-warn-soft); stroke: var(--c-warn); }
+#ch-16 .ch16-node { fill: var(--c-surface-2); stroke: var(--c-border); stroke-width: 2; }
+#ch-16 #ch16-commit.is-ok { fill: var(--c-ok-soft); stroke: var(--c-ok); }
+#ch-16 .ch16-layers rect { fill: var(--c-surface-2); stroke: var(--c-border); stroke-width: 1.5; }
+#ch-16 .ch16-note { transition: transform 0.5s ease; }
+#ch-16 .ch16-note rect { stroke-width: 2; }
+#ch-16 .ch16-advice rect { fill: var(--c-surface); stroke: var(--c-muted); stroke-dasharray: 6 4; }
+#ch-16 .ch16-enforced rect { fill: var(--c-info-soft); stroke: var(--c-info); stroke-dasharray: none; }
+#ch-16 .ch16-lamps circle { fill: var(--c-ok); stroke: var(--c-ok); stroke-width: 2; }
+#ch-16 .ch16-lamps circle.ch16-code { fill: none; stroke: var(--c-muted); stroke-dasharray: 3 2; }
+#ch-16 .ch16-stations rect { fill: var(--c-ok-soft); stroke: var(--c-ok); stroke-width: 2; }
+#ch-16 .ch16-stations.is-off rect { fill: var(--c-surface-2); stroke: var(--c-muted); stroke-dasharray: 5 4; }
+#ch-16 .ch16-stations.is-off text { fill: var(--c-muted); }
+#ch-16 .ch16-axis { stroke: var(--c-border); stroke-width: 2; }
+#ch-16 .ch16-l-jobs { fill: none; stroke: var(--c-accent); stroke-width: 3; }
+#ch-16 .ch16-l-def { fill: none; stroke: var(--c-warn); stroke-width: 3; }
+#ch-16 svg .ch16-lab-jobs { fill: var(--c-accent); font-weight: 700; }
+#ch-16 svg .ch16-lab-def { fill: var(--c-warn); font-weight: 700; }
+#ch-16 .ch16-pend { fill: var(--c-info-soft); stroke: var(--c-info); stroke-width: 3; }
+#ch-16 .ch16-pend.is-ok { fill: var(--c-ok-soft); stroke: var(--c-ok); }
+#ch-16 .ch16-arrow { stroke: var(--c-text-dim); stroke-width: 3; stroke-dasharray: 8 5; }
+#ch-16 .ch16-arrow.is-ok { stroke: var(--c-ok); stroke-dasharray: none; }
+#ch-16 .ch16-ten { background: var(--c-accent-soft); border: 2px solid var(--c-accent); border-radius: var(--r-lg); padding: var(--sp-3); margin: var(--sp-3) 0; }
+#ch-16 .ch16-ten-h { margin: 0 0 var(--sp-2); font-weight: 700; font-size: var(--fs-lg); }
+#ch-16 .ch16-ten ol { margin: 0; padding-left: var(--sp-4); display: grid; gap: var(--sp-1); font-size: var(--fs-base); }
+#ch-16 .ch16-ten-n { margin: var(--sp-2) 0 0; font-size: var(--fs-sm); color: var(--c-text-dim); }
+#ch-16 .ch16-why td:nth-child(3), #ch-16 .ch16-why td:nth-child(4) { font-size: var(--fs-sm); }
+</style>
+
+<script>
+(function () {
+  var root = document.getElementById('ch-16');
+  if (!root) return;
+  if (root.getAttribute('data-ch16-bound')) return;
+  root.setAttribute('data-ch16-bound', '1');
+  try {
+    var $ = function (id) { return root.querySelector('#' + id); };
+    var all = function (sel) { return Array.prototype.slice.call(root.querySelectorAll(sel)); };
+    var reduced = false;
+    try { reduced = (typeof FX !== 'undefined' && FX.reducedMotion()); } catch (e) { reduced = false; }
+    if (reduced) root.classList.add('ch16-nomotion');
+    var say = function (el, text, kind) {
+      el.textContent = text;
+      el.className = 'ch16-verdict' + (kind ? ' is-' + kind : '');
+    };
+    var press = function (el, fn) {
+      el.addEventListener('click', fn);
+      if (String(el.tagName).toLowerCase() === 'button') return;
+      el.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); fn(ev); }
+      });
+    };
+
+    /* 1. design map */
+    (function () {
+      var tiles = all('.ch16-tile'), parts = all('.ch16-part');
+      var wrap = root.querySelector('.ch16-parts');
+      function show(p) {
+        tiles.forEach(function (t) { t.classList.toggle('is-on', t.getAttribute('data-p') === p); });
+        parts.forEach(function (q) { q.classList.toggle('is-on', q.getAttribute('data-p') === p); });
+      }
+      wrap.classList.add('ch16-js');
+      tiles.forEach(function (t) { press(t, function () { show(t.getAttribute('data-p')); }); });
+      show('1');
+    }());
+
+    /* 2. ratchet */
+    (function () {
+      var a = $('ch16-r1'), b = $('ch16-r2'), c = $('ch16-r3');
+      function run() {
+        var d = +a.value, bad = b.checked, fall = +c.value;
+        $('ch16-r1o').textContent = (d > 0 ? '+' : '') + d;
+        $('ch16-r3o').textContent = fall;
+        var out = $('ch16-rv');
+        if (d <= 0) { say(out, 'Rejected tonight: the bench did not improve, so the change is not kept.', 'bad'); return; }
+        if (bad) { say(out, 'Rejected tonight: the average rose, but one task regressed. A change is kept only if nothing regresses.', 'bad'); return; }
+        if (fall > 5) { say(out, 'Kept at first, then reverted automatically: a drop of more than five points within the week.', 'bad'); return; }
+        say(out, 'Kept: the bench improved with no regression, and the week has not contradicted it.', 'ok');
+      }
+      [a, b, c].forEach(function (el) { el.addEventListener('input', run); el.addEventListener('change', run); });
+      run();
+    }());
+
+    /* 3. trust ladder */
+    (function () {
+      var level = 0, clean = 0;
+      var names = ['Intern', 'Junior', 'Senior', 'Principal'];
+      var tokP = $('ch16-tokP');
+      var msgP = $('ch16-msgP');
+      function draw() {
+        tokP.setAttribute('cy', String(208 - level * 52));
+        $('ch16-clean').textContent = clean;
+        $('ch16-cleanp').hidden = (level !== 1);
+      }
+      press($('ch16-b-clean'), function () {
+        if (level === 0) { say(msgP, 'An Intern only reads, so there is nothing to approve yet.', ''); return; }
+        clean += 1; draw();
+        if (level === 1 && clean >= 5) say(msgP, 'Five clean approvals in a row. A standing approval can now be proposed; the owner decides.', 'ok');
+        else say(msgP, 'Clean approval recorded.', '');
+      });
+      press($('ch16-b-up'), function () {
+        if (level === 0) { level = 1; clean = 0; draw(); say(msgP, 'Now Junior: every action needs its own approval.', 'ok'); return; }
+        if (level === 1) {
+          if (clean >= 5) { level = 2; clean = 0; draw(); say(msgP, 'Now Senior: the owner accepted a standing approval. It stays revocable.', 'ok'); }
+          else say(msgP, 'Refused: a standing approval needs five clean approvals in a row. You have ' + clean + '.', 'bad');
+          return;
+        }
+        if (level === 2) { level = 3; draw(); say(msgP, 'Now Principal: nightly, unattended. The design gives no bar for this step yet.', 'ok'); return; }
+        say(msgP, 'Already at the top rung.', '');
+      });
+      press($('ch16-b-self'), function () {
+        say(msgP, 'Refused: a marker cannot promote itself. Only the owner moves it.', 'bad');
+      });
+      press($('ch16-b-inc'), function () {
+        if (level >= 2) { level = 1; clean = 0; draw(); say(msgP, 'That kind of action goes back to one-approval-each at once, shown here as Junior. Five clean approvals must be earned again.', 'bad'); }
+        else say(msgP, 'Incident noted. There was no standing approval to take away.', '');
+      });
+      press($('ch16-b-ask'), function () {
+        var k = $('ch16-kind').value;
+        if (k === 'msg' || k === 'spend' || k === 'rel') {
+          say(msgP, 'Refused at every level: messages to people, spending past a cap and releases never get a standing approval.', 'bad');
+        } else if (level >= 2) {
+          say(msgP, 'Allowed as a standing approval. The owner can still revoke it.', 'ok');
+        } else {
+          say(msgP, 'Not yet: this marker is ' + names[level] + '. Standing approval starts at Senior.', '');
+        }
+      });
+      draw();
+    }());
+
+    /* 4. gateway */
+    (function () {
+      var gates = all('#ch16-gates .ch16-g');
+      var commit = $('ch16-commit');
+      var scen = [
+        { fail: -1, t: 'All six checks pass, so the engine commits the payment once.' },
+        { fail: 5, k: 'ok', hold: true, t: 'Correct outcome. The first copy commits once. The second and third are safely refused at repeat-safety, so nobody is paid three times.' },
+        { fail: 4, k: '', hold: true, t: 'Held at approval: the amount is above the limit and no manager has said yes. Waiting is not failing; the case idles.' },
+        { fail: 1, t: 'Stopped at permission: an agent holds only the access its task needs, not the access of whoever asked.' },
+        { fail: 0, t: 'Stopped at identity: nothing else is even considered for a caller nobody can name.' }
+      ];
+      function run(i) {
+        var s = scen[i];
+        gates.forEach(function (g, n) {
+          g.classList.remove('is-pass', 'is-fail', 'is-hold');
+          if (s.fail === -1 || n < s.fail) g.classList.add('is-pass');
+          else if (n === s.fail) g.classList.add(s.hold ? 'is-hold' : 'is-fail');
+        });
+        commit.classList.toggle('is-ok', s.fail === -1 || s.fail === 5);
+        say($('ch16-gv'), s.t, s.fail === -1 ? 'ok' : (s.k !== undefined ? s.k : 'bad'));
+      }
+      all('#ch16-scn button').forEach(function (b) {
+        press(b, function () { run(+b.getAttribute('data-s')); });
+      });
+      run(0);
+    }());
+
+    /* 5. layer cake */
+    (function () {
+      var items = [
+        ['Always reproduce a bug first', 'A mandatory reproduction step, or a recorded exemption.'],
+        ['Run all required tests', 'A pass-or-fail check that must be green.'],
+        ['Never exceed a spending limit', 'An outside policy check and an authorisation.'],
+        ['Verify the customer pre-refund', 'An identity step that comes first in the workflow.'],
+        ['Check evidence before closing', 'A closure rule that demands the evidence.'],
+        ['Ask approval before publishing', 'A required human-approval state and a token.']
+      ];
+      var sel = $('ch16-ins'), note = $('ch16-note'), nt = $('ch16-note-t');
+      var bs = $('ch16-home-skill'), be = $('ch16-home-eng');
+      var home = 'skill';
+      items.forEach(function (it, i) {
+        var o = document.createElement('option'); o.value = String(i); o.textContent = it[0]; sel.appendChild(o);
+      });
+      function draw() {
+        var it = items[+sel.value];
+        nt.textContent = it[0];
+        note.setAttribute('class', 'ch16-note ' + (home === 'skill' ? 'ch16-advice' : 'ch16-enforced'));
+        note.setAttribute('transform', 'translate(0 ' + (home === 'skill' ? 0 : 304) + ')');
+        bs.setAttribute('aria-pressed', home === 'skill' ? 'true' : 'false');
+        be.setAttribute('aria-pressed', home === 'eng' ? 'true' : 'false');
+        say($('ch16-cv'), home === 'skill' ? 'It lives as text in a skill. The agent reads it and may or may not follow it.' : 'The engine holds: ' + it[1], home === 'eng' ? 'ok' : '');
+      }
+      sel.addEventListener('change', draw);
+      press(bs, function () { home = 'skill'; draw(); });
+      press(be, function () { home = 'eng'; draw(); });
+      press($('ch16-ignore'), function () {
+        if (home === 'skill') say($('ch16-cv'), 'Slips through. Nothing stops the agent, and nobody learns it was skipped.', 'bad');
+        else say($('ch16-cv'), 'Blocked. The process will not move to the next state until the check passes.', 'ok');
+      });
+      draw();
+    }());
+
+    /* 6. remove the AI */
+    (function () {
+      var provs = all('.ch16-prov'), st = $('ch16-stations');
+      var done = 0, wait = 0;
+      function on() { return provs.filter(function (p) { return p.checked; }).length; }
+      function draw() {
+        var n = on();
+        st.setAttribute('class', 'ch16-stations' + (n === 0 ? ' is-off' : ''));
+        $('ch16-offtxt').textContent = 'Providers on: ' + n + ' of 3';
+        if (n === 0) {
+          say($('ch16-ov'), 'Every provider is off. The control plane is still lit and still takes in work, but the stations are grey, so work waits.', 'bad');
+          if (wait > 0) { /* keep waiting count */ }
+        } else {
+          done += wait; wait = 0;
+          say($('ch16-ov'), n === 3 ? 'All providers are on.' : 'Some providers are off, but one is enough: the stations stay active.', 'ok');
+        }
+        $('ch16-done').textContent = done; $('ch16-wait').textContent = wait;
+      }
+      provs.forEach(function (p) { p.addEventListener('change', draw); });
+      press($('ch16-alloff'), function () { provs.forEach(function (p) { p.checked = false; }); draw(); });
+      press($('ch16-addwork'), function () {
+        if (on() > 0) done += 1; else wait += 1;
+        $('ch16-done').textContent = done; $('ch16-wait').textContent = wait;
+      });
+      draw();
+    }());
+
+    /* 7. output vs outcome */
+    (function () {
+      all('#ch16-quiz button').forEach(function (b) {
+        press(b, function () {
+          var a = b.getAttribute('data-a'), q = $('ch16-qv');
+          if (a === 'jobs') say(q, 'That line only counts activity. It would rise even if every job were wrong.', 'bad');
+          else if (a === 'def') say(q, 'Closer: this is an outcome measure, and it has not moved. But flat or falling still would not tell you what caused it.', '');
+          else say(q, 'Right. Output proves activity, a flat quality line shows nothing improved, and any change still needs a baseline to attribute it.', 'ok');
+        });
+      });
+      var c1 = $('ch16-c1'), c2 = $('ch16-c2');
+      function run() {
+        var cost = +c1.value, share = +c2.value;
+        $('ch16-co').textContent = cost; $('ch16-so').textContent = share;
+        var per = cost / 120, val = cost / (120 * share / 100);
+        say($('ch16-cp'), 'Cost per finished job: ' + FXf(per) + ' units. Cost per validated outcome: ' + FXf(val) + ' units.', '');
+      }
+      function FXf(n) { try { return FX.fmt(n, 2); } catch (e) { return n.toFixed(2); } }
+      c1.addEventListener('input', run); c2.addEventListener('input', run); run();
+    }());
+
+    /* 8. integration */
+    (function () {
+      var ok = false, b = $('ch16-confirm');
+      function draw() {
+        $('ch16-lamp').setAttribute('class', 'ch16-pend' + (ok ? ' is-ok' : ''));
+        $('ch16-lamp-t').textContent = ok ? 'local done: confirmed' : 'local done: pending';
+        $('ch16-evt').setAttribute('class', 'ch16-arrow' + (ok ? ' is-ok' : ''));
+        $('ch16-evt-t').textContent = ok ? 'event: confirmed' : 'event: not yet sent';
+        b.setAttribute('aria-pressed', ok ? 'true' : 'false');
+        say($('ch16-iv'), ok ? 'The event came back and the owner of the fact agrees. The lamp turns green.' : 'The factory says done, but the record has not confirmed it. Until it does, the local done stays pending: the same gap the software chapters warn about.', ok ? 'ok' : '');
+      }
+      press(b, function () { ok = !ok; draw(); });
+      draw();
+    }());
+  } catch (e) { /* fail quietly */ }
+}());
+</script>

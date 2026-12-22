@@ -135,7 +135,7 @@ f all .config/systemd/user/dots-ops-vault-backup.timer
 f all .config/systemd/user/dots-ops-vault-watch.timer
 x all .local/bin/pi-watch
 x all .local/bin/pi-fleet-monitor
-x all .local/bin/pnats-agent-browser
+x all .local/bin/project-agent-browser
 x all .local/bin/dots-shell
 x all .local/bin/dots-theme
 f all .config/matugen/config.toml

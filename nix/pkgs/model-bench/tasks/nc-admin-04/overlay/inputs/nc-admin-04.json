@@ -1,0 +1,49 @@
+{
+  "mode": "bills",
+  "today": "2026-12-22",
+  "window_days": 21,
+  "items": [
+    {
+      "name": "streaming",
+      "due": "2026-12-12",
+      "amount": 301.03,
+      "status": "paid"
+    },
+    {
+      "name": "council tax",
+      "due": "2027-01-13",
+      "amount": 151.1,
+      "status": "open"
+    },
+    {
+      "name": "electricity",
+      "due": "2026-12-02",
+      "amount": 156.11,
+      "status": "open"
+    },
+    {
+      "name": "internet",
+      "due": "2027-01-26",
+      "amount": 218.83,
+      "status": "open"
+    },
+    {
+      "name": "water",
+      "due": "2026-12-06",
+      "amount": 242.72,
+      "status": "paid"
+    },
+    {
+      "name": "phone",
+      "due": "2027-01-10",
+      "amount": 193.74,
+      "status": "paid"
+    },
+    {
+      "name": "insurance",
+      "due": "2026-12-22",
+      "amount": 154.28,
+      "status": "open"
+    }
+  ]
+}

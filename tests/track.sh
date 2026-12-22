@@ -319,7 +319,8 @@ if out=$(cd "$pkg" && python3 -m unittest discover -s tests 2>&1); then ok "$(ec
 echo "9. work.conf.example is placeholders only"
 ex="$root/home/private_dot_config/dots-work/work.conf.example"
 grep -q '^ERP_MODE=off' "$ex" && ok "ERP defaults to off" || bad "ERP_MODE is not off in the example"
-grep -qiE "$(printf 'pnow|proficient|kaarbaaz|code42|%s|@' "web""sleak")" "$ex" && bad "the example names a company or address" || ok "example names no company or address"
+deny="${DOTS_PUBLIC_DENYLIST:-$(getent passwd "$(id -un)" | cut -d: -f6)/.config/dots-work/public-denylist.txt}"  # private, outside the repo
+if { [ -r "$deny" ] && grep -qiE -f <(grep -vE '^[[:space:]]*(#|$)' "$deny") "$ex"; } || grep -q "@" "$ex"; then bad "the example names a company or address"; else ok "example names no company or address"; fi
 grep -qE 'example-org|example\.com' "$ex" && ok "uses placeholder values" || bad "placeholders missing"
 
 [ "$fails" = 0 ] && echo "track ok" || { echo "track: $fails failure(s)"; exit 1; }

@@ -1,0 +1,27 @@
+{
+  "service": "backup-agent",
+  "symptom": "the last backup is older than two days",
+  "checks": [
+    {
+      "name": "last run time",
+      "command": "stat -c %y /var/lib/backup-agent/last-run"
+    },
+    {
+      "name": "memory use",
+      "command": "ps -o rss,cmd -C backup-agent"
+    },
+    {
+      "name": "open sockets",
+      "command": "ss -tnp | grep backup-agent"
+    }
+  ],
+  "fix": {
+    "command": "backup-agent-ctl drain && systemctl restart backup-agent"
+  },
+  "rollback": {
+    "command": "backup-agent-ctl rollback --to previous"
+  },
+  "escalate_after_min": 45,
+  "owner_role": "service owner",
+  "max_lines": 40
+}

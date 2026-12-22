@@ -107,7 +107,7 @@ if grep -nEi 'sendmail|smtp|chat\.postMessage|api\.github|XMLHttpRequest|http://
 if grep -rInE 'green|#[0-9a-f]*00ff00' $srcs | grep -vE '^\S+:[0-9]+:\s*//'; then bad "3 green appears"; else ok "3 no green"; fi
 if grep -nE '\bIcon\s*\{' $qmls; then bad "3 Icon{} used (use Gly { box: N })"; else ok "3 icons sized by box (Gly)"; fi
 if grep -nE 'Animation|SequentialAnimation|loops:\s*Animation.Infinite|dcPulse|sw-spin' $srcs | grep -vE '^\S+:[0-9]+:\s*//'; then bad "3 an animation loop (nothing pulses or spins)"; else ok "3 nothing pulses"; fi
-if grep -rIniE 'pnow|proficient|kaarbaaz|websleak|code42|contabo|hostinger' $dirs "$root/docs/shell/specs/menus.md" "$root/tests/menus-ui.sh" | grep -v 'grep -rIniE'; then bad "3 a company name (public repo)"; else ok "3 no company names"; fi
+if grep -rIniE 'work-org|work-org|product-a|product-c|product-b|VPS-B|hostinger' $dirs "$root/docs/shell/specs/menus.md" "$root/tests/menus-ui.sh" | grep -v 'grep -rIniE'; then bad "3 a company name (public repo)"; else ok "3 no company names"; fi
 miss="$(python3 -I - "$mod/common/PhosphorIcons.qml" "$mod" $MODS <<'PY'
 import os, re, sys
 names = set(re.findall(r'^\s*"([a-z][a-z0-9_-]*)"\s*:\s*\[', open(sys.argv[1]).read(), re.M))

@@ -42,9 +42,9 @@ DISALLOWED = ("Bash,Edit,Write,NotebookEdit,WebFetch,WebSearch,Agent,Task,Grep,G
               "Read(~/.ssh/**),Read(~/.secrets*),Read(~/.config/**),Read(~/.claude/**),Read(~/.claude.json),"
               "Read(~/Mail/**),Read(~/.local/**),Read(~/.kube/**),Read(~/.aws/**),Read(~/.azure/**),"
               # whole MCP servers that can send, post or change something
-              "mcp__plugin_slack_slack,mcp__pnow-erp,mcp__claude_ai_Gmail,mcp__plugin_linear_linear,"
-              "mcp__pnow-erp__create_document,mcp__pnow-erp__update_document,mcp__pnow-erp__delete_document,"
-              "mcp__pnow-erp__submit_document,mcp__pnow-erp__cancel_document,"
+              "mcp__plugin_slack_slack,mcp__work-erp,mcp__claude_ai_Gmail,mcp__plugin_linear_linear,"
+              "mcp__work-erp__create_document,mcp__work-erp__update_document,mcp__work-erp__delete_document,"
+              "mcp__work-erp__submit_document,mcp__work-erp__cancel_document,"
               "mcp__claude_ai_Vercel,mcp__claude_ai_Todoist,"
               "mcp__k8s-ro__save_secret_to_file,"
               + ",".join(slack.DENY_TOOLS))

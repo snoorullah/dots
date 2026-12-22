@@ -1,0 +1,62 @@
+[
+ {
+  "id": "Q01",
+  "kind": "software",
+  "text": "Our mobile app crashes on launch for some Android users since last Thursday's release. I think the new image cache library is the cause, but I haven't confirmed it. We can't roll back because the release also contains a billing fix. I want it fixed by Friday without adding any new dependencies, and I don't care about iOS right now."
+ },
+ {
+  "id": "Q02",
+  "kind": "software",
+  "text": "Please add CSV export to the reports page. Users keep asking for it and support says it takes up about ten tickets a week. Maybe we could stream the rows instead of building the file in memory, though I don't know how big the largest report is. It must respect each user's existing permissions."
+ },
+ {
+  "id": "Q03",
+  "kind": "it_ops",
+  "text": "The office Wi-Fi drops every afternoon around three. I suspect the microwave in the kitchen or the old access point in the corridor. Replacing all access points is out of budget this quarter. I need a stable connection for the video calls, and I'd like to know what the signal looks like before we spend anything."
+ },
+ {
+  "id": "Q04",
+  "kind": "it_ops",
+  "text": "We need to move the shared file server to cloud storage before the lease on the server room ends in March. Nobody is sure how much data is actually in use. Staff must keep the same folder structure, and downtime has to stay under one weekend. Let's just copy everything over with a sync tool."
+ },
+ {
+  "id": "Q05",
+  "kind": "security",
+  "text": "A contractor's laptop was stolen and it had a saved VPN profile on it. I assume the profile is protected by a password but I'm not certain. Revoke whatever access it had today, and tell me whether any logins from that account look odd. Don't lock out the rest of the contractor team."
+ },
+ {
+  "id": "Q06",
+  "kind": "security",
+  "text": "Our annual penetration test found that password resets can be abused to enumerate valid accounts. This probably happens because the error messages differ for known and unknown emails. We have to close it before the audit in six weeks. Is it acceptable to rate-limit instead of changing the messages?"
+ },
+ {
+  "id": "Q07",
+  "kind": "research",
+  "text": "I want to find out whether spaced repetition improves retention of vocabulary in adult learners more than massed practice. Most studies I've seen use students, so the result may not transfer. I have about three weeks and no budget for participants. Please summarise the strongest existing evidence and tell me what is still unknown."
+ },
+ {
+  "id": "Q08",
+  "kind": "marketing",
+  "text": "Our newsletter open rate has fallen from 38 percent to 24 percent over six months. I think the subject lines have become repetitive, but it could also be the spam filters. The goal is to get back above 30 percent by the end of next quarter. Keep the same sending tool and don't buy a new list."
+ },
+ {
+  "id": "Q09",
+  "kind": "sales",
+  "text": "Three of our biggest prospects stalled at the contract stage this month. They probably want a discount, but nobody has asked them. I need a plan to restart those deals and reach at least two signed contracts before the end of the quarter. We can't go below our standard price floor, and I don't want to bother the legal team."
+ },
+ {
+  "id": "Q10",
+  "kind": "accounts",
+  "text": "Reconcile the supplier ledger against the bank statements for last month. The totals differ by about eleven hundred, and I think a duplicate payment is the reason. I need the differences explained line by line before the month-end close on Thursday. Don't change any posted entries, just list what needs correcting."
+ },
+ {
+  "id": "Q11",
+  "kind": "personal_admin",
+  "text": "I'm moving abroad in August and need to sort out my paperwork. I believe my passport expires in the autumn, but I haven't checked the date. I want to cancel or transfer my subscriptions and update my address everywhere without paying any early-termination fees. Please make a checklist in the order things should be done."
+ },
+ {
+  "id": "Q12",
+  "kind": "personal_admin",
+  "text": "Help me plan a family reunion for thirty people in July. Most relatives live a long way apart, so a central location would be better. Total cost per household must stay under four hundred, and we need step-free access for my grandmother. I haven't asked anyone about dates yet."
+ }
+]

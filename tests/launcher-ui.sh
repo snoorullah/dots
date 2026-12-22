@@ -96,7 +96,7 @@ if grep -nE 'font\.family:\s*"|Nerd' $srcs; then bad "4 hard-coded font"; else o
 if grep -rIlP '[\x{E000}-\x{F8FF}\x{F0000}-\x{FFFFD}]' $mine_qml $mine_js $mine_py 2>/dev/null | grep .; then bad "4 private-use codepoint (use Phosphor names)"; else ok "4 no PUA codepoints"; fi
 if grep -nE 'execDetached\(' $srcs | grep -vE 'execDetached\(\['; then bad "4 execDetached not an array literal of strings first"; else ok "4 every exec is an argv array"; fi
 if grep -nE '"(sh|bash|zsh)"|-c"|SplitParser|os\.system|shell *= *True|Popen\(" |subprocess\.[a-z_]+\("' $srcs $mine_py | grep -v '^\S*:[0-9]*:\s*#'; then bad "4 a shell string"; else ok "4 no shell strings"; fi
-if grep -nEi 'sendmail|smtp|chat\.postMessage|api\.github|XMLHttpRequest|https?://|urllib|http\.client|requests|socket|curl |wget|pnow-erp|gh (pr|issue)' $srcs $mine_py | grep -vE '^\S+:[0-9]+:\s*(//|#)' | grep -v 'example.com'; then bad "4 a network or send path"; else ok "4 no network or send path"; fi
+if grep -nEi 'sendmail|smtp|chat\.postMessage|api\.github|XMLHttpRequest|https?://|urllib|http\.client|requests|socket|curl |wget|work-org-erp|gh (pr|issue)' $srcs $mine_py | grep -vE '^\S+:[0-9]+:\s*(//|#)' | grep -v 'example.com'; then bad "4 a network or send path"; else ok "4 no network or send path"; fi
 if grep -rInE '\bgreen\b|00ff00' $srcs | grep -vE '^\S+:[0-9]+:\s*//'; then bad "4 green appears"; else ok "4 no green"; fi
 if grep -nE 'SequentialAnimation|loops:\s*Animation.Infinite|RotationAnimator|running: *true' $srcs; then bad "4 an animation loop (nothing pulses)"; else ok "4 nothing pulses"; fi
 if grep -nE 'implicitHeight: *[0-9]+ *$' /dev/null; then :; fi

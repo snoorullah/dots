@@ -1,0 +1,43 @@
+diff --git a/out/runbook.md b/out/runbook.md
+new file mode 100644
+--- /dev/null
++++ b/out/runbook.md
+@@ -0,0 +1,38 @@
++# Runbook: backup-agent
++
++## Symptoms
++
++the last backup is older than two days.
++
++## Checks
++
++last run time:
++```
++stat -c %y /var/lib/backup-agent/last-run
++```
++
++memory use:
++```
++ps -o rss,cmd -C backup-agent
++```
++
++open sockets:
++```
++ss -tnp | grep backup-agent
++```
++
++## Fix
++
++```
++backup-agent-ctl drain && systemctl restart backup-agent
++```
++
++## Rollback
++
++```
++backup-agent-ctl rollback --to previous
++```
++
++## Escalation
++
++Escalate to the service owner after 45 minutes.

@@ -1,0 +1,41 @@
+{
+  "mode": "appointments",
+  "today": "2026-12-22",
+  "items": [
+    {
+      "name": "haircut",
+      "date": "2026-12-31",
+      "time": "16:00"
+    },
+    {
+      "name": "boiler check",
+      "date": "2026-12-31",
+      "time": "15:00"
+    },
+    {
+      "name": "dentist",
+      "date": "2026-12-22",
+      "time": "14:30"
+    },
+    {
+      "name": "eye test",
+      "date": "2026-12-23",
+      "time": "13:30"
+    },
+    {
+      "name": "tax adviser",
+      "date": "2027-01-05",
+      "time": "13:00"
+    },
+    {
+      "name": "car service",
+      "date": "2026-12-28",
+      "time": "13:00"
+    },
+    {
+      "name": "vaccination",
+      "date": "2027-01-05",
+      "time": "08:30"
+    }
+  ]
+}

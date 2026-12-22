@@ -104,7 +104,7 @@ if grep -rInE 'execDetached|Process *\{|StdioCollector|"(sh|bash|zsh)"|-c"' "$ba
 if grep -rInE 'font\.family *: *"|Bricolage|JetBrains|Nerd' "$bar" --include='*.qml' | grep -v '/tst/'; then
   bad "3 a hard-coded font"; else ok "3 no hard-coded font names"; fi
 if grep -rInE 'Ui\.(toggle|toggleCc)\(' "$bar/Bar.qml" >/dev/null; then ok "3 Bar.qml reaches Ui"; else bad "3 Bar.qml never calls Ui"; fi
-if grep -rInE '(proficient|pnow|kaarbaaz|code42|websleak|10\.[0-9]+\.[0-9]+\.[0-9]+)' "$bar" "$root/docs/shell/specs/bar.md" "$root/tests/bar-ui.sh" -i | grep -v 'bar-ui.sh:.*grep'; then
+if grep -rInE '(work-org|work-org|product-a|product-b|product-c|10\.[0-9]+\.[0-9]+\.[0-9]+)' "$bar" "$root/docs/shell/specs/bar.md" "$root/tests/bar-ui.sh" -i | grep -v 'bar-ui.sh:.*grep'; then
   bad "3 a company or private address in the bar"; else ok "3 public-repo clean"; fi
 if grep -n 'property var notifs' "$bar/Bar.qml" >/dev/null; then ok "3 Bar keeps its notifs property"; else bad "3 Bar lost its notifs property"; fi
 

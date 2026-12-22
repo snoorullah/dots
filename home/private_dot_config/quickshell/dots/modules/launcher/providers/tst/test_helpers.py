@@ -552,7 +552,7 @@ CLIENTS = [
     {"address": "0x0a", "class": "foot", "title": "gone", "workspace": {"id": 1, "name": "1"}, "focusHistoryID": 7, "mapped": False},
 ]
 PANES = {"panes": [
-    {"pane_id": "w1:p1", "tab_id": "w1:t1", "agent": "claude", "agent_status": "idle", "terminal_title_stripped": "refactor-x", "tokens": {"ticket": "HD 4412"}},
+    {"pane_id": "w1:p1", "tab_id": "w1:t1", "agent": "claude", "agent_status": "idle", "terminal_title_stripped": "refactor-x", "tokens": {"ticket": "HD 0014"}},
     {"pane_id": "w1:p2", "tab_id": "w1:t2", "agent_status": "unknown", "cwd": "/x/api-service", "terminal_title_stripped": "tests: watch api"},
 ]}
 
@@ -624,7 +624,7 @@ class Windows(Env):
     def test_task_set_banner_when_two_windows_share_a_task(self):
         PANES2 = dict(PANES)
         os.environ["DOTS_HERDR_PANES"] = self.write("p2.json", json.dumps(PANES2))
-        o = self.m.query("HD 4412", False, "")
+        o = self.m.query("HD 0014", False, "")
         self.assertEqual(self.keys(o)[0], "0x01")  # one window only: no set banner
         self.assertNotIn("banner", o)
 
@@ -691,7 +691,7 @@ class Rules(unittest.TestCase):
         import re
         for m in self.MODES:
             src = open(helper_path(m)).read()
-            self.assertNotRegex(src, r"(?i)pnow|proficient|kaarbaaz|websleak|snoorullah|ovh", m)
+            self.assertNotRegex(src, r"(?i)work-org|work-org|product-a|product-c|snoorullah|vps-a", m)
             self.assertNotRegex(src, r"(^|[^0-9.])(10\.\d+|192\.168|172\.(1[6-9]|2\d|3[01]))\.\d+\.\d+", m)
 
 

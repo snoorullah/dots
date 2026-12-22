@@ -1,0 +1,27 @@
+{
+  "first": "Chen",
+  "last": "Wu",
+  "company": "Cedar Health",
+  "role": "clinic manager",
+  "pain": "appointments are double booked",
+  "product": "an inventory tool",
+  "slots": [
+    "Monday 16:00",
+    "Tuesday 15:45",
+    "Thursday 09:15"
+  ],
+  "banned": [
+    "synergy",
+    "world-class",
+    "revolutionary"
+  ],
+  "sender": "Lena",
+  "must_mention": [
+    "export to CSV"
+  ],
+  "words": [
+    80,
+    140
+  ],
+  "subject_max": 54
+}

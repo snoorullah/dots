@@ -14,7 +14,7 @@ from dots_overview import cli, config, local_tt, metrics, metrics_aw, metrics_sr
 
 TODAY = date(2026, 3, 18)              # a Wednesday
 NOW_H = 15
-DENY = ["pnow", "proficient", "web" + "sleak", "ovh"]       # built from parts: lint scans this repo for the words
+DENY = ["work-org", "work-org", "web" + "sleak", "vps-a"]       # built from parts: lint scans this repo for the words
 
 
 def ep(day, h, m=0):

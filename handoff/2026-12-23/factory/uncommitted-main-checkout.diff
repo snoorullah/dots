@@ -1,0 +1,158 @@
+diff --git a/nix/pkgs/dots-overview/dots_overview/gate.py b/nix/pkgs/dots-overview/dots_overview/gate.py
+index 9b4d425..41c8516 100644
+--- a/nix/pkgs/dots-overview/dots_overview/gate.py
++++ b/nix/pkgs/dots-overview/dots_overview/gate.py
+@@ -67,38 +67,81 @@ def headless(env):
+ 
+ # ---- the Bash allowlist ---------------------------------------------------------------
+ 
+-def _plain(cmd):
+-    """True when the shell would run `cmd` as ONE simple command with no expansion.
+-
+-    Outside quotes: no ; & | < > ( ) { } $ ` backslash or newline. Inside single quotes anything
+-    goes (the shell does not look). Inside double quotes only $ ` and backslash matter.
++def _split_chain(cmd):
++    """The simple commands in `cmd`, or None when the shell would do more than chain them.
++
++    Only `;` `|` `&&` `||` separate, and only outside quotes; the literal `2>&1` is dropped as
++    noise. Every other control character still refuses the whole command, so redirection to a
++    file, backgrounding, subshells and expansion never reach the allowlist at all. Inside single
++    quotes anything goes (the shell does not look); inside double quotes only $ ` and backslash
++    matter, so a separator inside quotes does not split: `dots-task new 'a; b' -p x` is ONE.
++
++    Chaining is allowed because the way OUT of the gate is refused otherwise: nobody writes
++    `dots-task list` without `| head` or `2>&1`, and `cd <repo> && dots-task declare <ref>` is
++    the documented first move. Allowing the chain is safe only because the caller then requires
++    EVERY segment to be allowlisted, so `ls | sh` and `ls; id` stay refused on their second
++    segment (see tests).
+     """
+-    quote = None
+-    for c in cmd:
++    segs, cur, quote, i = [], [], None, 0
++    while i < len(cmd):
++        c = cmd[i]
+         if quote == "'":
+             quote = None if c == "'" else quote
++            cur.append(c)
+         elif quote == '"':
+             if c in "$`\\":
+-                return False
++                return None
+             quote = None if c == '"' else quote
++            cur.append(c)
+         elif c in "'\"":
+             quote = c
+-        elif c in ";&|<>(){}$`\\\n\r":
+-            return False
+-    return quote is None
++            cur.append(c)
++        elif cmd.startswith("2>&1", i):
++            cur.append(" ")
++            i += 4
++            continue
++        elif cmd.startswith(("&&", "||"), i):
++            segs.append("".join(cur))
++            cur = []
++            i += 2
++            continue
++        elif c in ";|":
++            segs.append("".join(cur))
++            cur = []
++        elif c in "&<>(){}$`\\\n\r":
++            return None
++        else:
++            cur.append(c)
++        i += 1
++    if quote is not None:
++        return None
++    segs.append("".join(cur))
++    segs = [s.strip() for s in segs if s.strip()]
++    return segs or None
+ 
+ 
+ TASK_READ = {"list", "export", "info", "ls", "next", "all", "count", "projects", "tags", "summary"}
+ TASK_WRITE = {"add", "modify", "done", "delete", "start", "stop", "edit", "annotate", "denotate", "append",
+               "prepend", "duplicate", "undo", "sync", "purge", "import", "config", "log", "context"}
+ GIT_READ = {"status", "log", "diff"}
++# Read-only filters, so `dots-task list | head -40` is not refused for the pipe alone. These
++# only ever see another allowlisted command's output: they take no path argument that matters
++# and write nowhere, since `>` still refuses the whole command.
++FILTER_READ = {"head", "tail", "wc", "nl", "cut", "sort", "uniq"}
+ DOTS_TASK = ("dots-task", "~/.local/bin/dots-task", os.path.expanduser("~/.local/bin/dots-task"))
+ 
+ 
+ def allowlisted(cmd):
+-    """Commands that stay open before a task is declared: the way OUT of the gate, and reads."""
+-    if not _plain(cmd or ""):
+-        return False
++    """Commands that stay open before a task is declared: the way OUT of the gate, and reads.
++
++    A chain passes only when every one of its segments passes on its own.
++    """
++    segs = _split_chain(cmd or "")
++    return bool(segs) and all(_one_allowlisted(s) for s in segs)
++
++
++def _one_allowlisted(cmd):
++    """One simple command, already known to hold no expansion or redirection."""
+     try:
+         argv = shlex.split(cmd)
+     except ValueError:
+@@ -110,6 +153,10 @@ def allowlisted(cmd):
+         return True
+     if exe in ("ls", "cat", "grep", "pwd"):
+         return True
++    if exe == "cd":
++        return len(args) <= 1
++    if exe in FILTER_READ:
++        return True
+     if exe == "rg":
+         return not any(a.startswith(("--pre", "--hostname-bin")) for a in args)
+     if exe == "git":
+@@ -124,8 +171,16 @@ def allowlisted(cmd):
+ # ---- PreToolUse -----------------------------------------------------------------------
+ 
+ def deny_text(tool):
++    extra = ""
++    if tool == "Bash":
++        extra = ("`dots-task` itself is always allowed, including piped into head or tail, but only "
++                 "when the command holds no redirection to a file, no subshell and no $(...) or "
++                 "backticks: write `dots-task declare <ref>` on its own rather than inside a larger "
++                 "command. A refusal here is about the command's shape, never a sign that dots-task "
++                 "is unavailable or that you are locked out, so fix the shape and retry instead of "
++                 "reporting yourself blocked. ")
+     return (f"No task declared for this session, so {tool} is refused (reading and searching are still open). "
+-            + NO_TASK + " For genuinely trivial non-work: `dots-task none \"<reason>\"`. "
++            + NO_TASK + " " + extra + "For genuinely trivial non-work: `dots-task none \"<reason>\"`. "
+             "If it is unclear which task this is, ask the user.")
+ 
+ 
+diff --git a/nix/pkgs/dots-overview/tests/test_task.py b/nix/pkgs/dots-overview/tests/test_task.py
+index 6d2970e..bf1a260 100644
+--- a/nix/pkgs/dots-overview/tests/test_task.py
++++ b/nix/pkgs/dots-overview/tests/test_task.py
+@@ -23,6 +23,24 @@ class Allowlist(unittest.TestCase):
+                   "ls \\; id", "ls 'open", 'ls "open', "ls ${HOME}", "(ls)", "{ ls; }"):
+             self.assertFalse(gate.allowlisted(c), c)
+ 
++    def test_the_way_out_survives_being_written_normally(self):
++        """Regression, 2026-12-16: every one of these was refused for its shape alone.
++
++        Three agents in one day read that refusal as "dots-task is unavailable" and stopped
++        without declaring anything, which is the opposite of what the gate is for.
++        """
++        for c in ("dots-task list 2>&1", "dots-task list | head -40", "dots-task list 2>&1 | head -40",
++                  "dots-task declare local:96e5c9 2>&1 | head -20", "cd /tmp && dots-task declare X-1",
++                  "cd /tmp; dots-task list | tail -5", "dots-task list | grep pr-hygiene | head -1",
++                  "ls -la | wc -l", "cat a.txt | sort | uniq"):
++            self.assertTrue(gate.allowlisted(c), c)
++
++    def test_a_chain_is_only_as_open_as_its_least_open_segment(self):
++        for c in ("dots-task list | sh", "dots-task list; id", "dots-task list && rm -rf x",
++                  "cd /tmp && echo hi", "head -1 f; task add x", "ls | head > f",
++                  "dots-task list | head $(id)", "cd /tmp && git push"):
++            self.assertFalse(gate.allowlisted(c), c)
++
+     def test_writes_and_look_alikes_are_refused(self):
+         for c in ("task add x", "task done 1", "task modify 1 a", "task rc.hooks=1 list", "git push", "git commit -m x",
+                   "git -c core.pager=x log", "git diff --output=f", "rg --pre ./x y", "rm -rf x", "echo hi",

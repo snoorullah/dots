@@ -1,0 +1,282 @@
+#!/usr/bin/env python3
+"""mdreview: Claude's side of `mdr`, the live markdown review viewer.
+
+  mdreview open [PATH]            open mdr on PATH (file or folder) in a herdr pane to the right
+  mdreview watch [PATH]           stream each new user comment, one line per comment (for Monitor)
+  mdreview pending [PATH]         list threads whose last message is the user's
+  mdreview reply PATH THREAD TEXT [--line N]   answer a thread; --line re-anchors it after an edit
+  mdreview resolve PATH THREAD    close a thread
+  mdreview close                  close the pane opened by `open`
+
+Threads live in <root>/.mdreview/threads.jsonl; root is PATH, or PATH's folder for a file.
+"""
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+
+STATE = os.path.expanduser("~/.cache/mdreview")
+HEAD = re.compile(r"^(#{1,6})\s+(.*)")
+
+
+def root_of(path):
+    p = os.path.abspath(os.path.expanduser(path))
+    return p if os.path.isdir(p) else os.path.dirname(p)
+
+
+def tfile(root):
+    return os.path.join(root, ".mdreview", "threads.jsonl")
+
+
+def events(root):
+    try:
+        with open(tfile(root), encoding="utf-8") as f:
+            return [json.loads(l) for l in f if l.strip()]
+    except FileNotFoundError:
+        return []
+
+
+def threads(root):
+    out = {}
+    for e in events(root):
+        t = out.setdefault(e["thread"], {"id": e["thread"], "msgs": [], "resolved": False})
+        for k in ("file", "line", "anchor", "quote", "scope", "end"):
+            if e.get(k):
+                t[k] = e[k]
+        if e["type"] in ("comment", "reply"):
+            t["msgs"].append(e)
+            t["resolved"] = False
+        elif e["type"] == "resolve":
+            t["resolved"] = True
+    return out
+
+
+def section(root, rel, line):
+    try:
+        lines = open(os.path.join(root, rel), encoding="utf-8").read().splitlines()
+    except OSError:
+        return "?"
+    sec = "(top)"
+    for l in lines[:line]:
+        h = HEAD.match(l)
+        if h:
+            sec = h.group(2).strip()
+    return sec
+
+
+def fmt(root, t, e):
+    q = t.get("quote") or e.get("quote") or ""
+    scope = t.get("scope", "block")
+    rng = f"lines {t.get('line', 0)}-{t.get('end') or t.get('line', 0)}"
+    if scope == "section":
+        q = f' on the WHOLE SECTION "{q}" ({rng})'
+    elif scope in ("cell", "row", "column", "node", "media"):
+        q = f' on table/diagram {scope.upper()} "{q[:300]}" ({rng})'
+    elif scope in ("table", "diagram"):
+        q = f" on the WHOLE {scope.upper()} ({rng})"
+    elif q:
+        q = f' on selected text "{" / ".join(q.splitlines())[:300]}" ({rng})'
+    else:
+        q = f" on {scope} ({rng})"
+    return (f"NEW thread={t['id']} {os.path.join(root, t.get('file', '?'))}:{t.get('line', 0)} "
+            f"[{section(root, t.get('file', ''), t.get('line', 0))}]{q} you: {e['text']}")
+
+
+def append(root, e):
+    os.makedirs(os.path.dirname(tfile(root)), exist_ok=True)
+    e.setdefault("ts", int(time.time()))
+    e.setdefault("id", f"e{time.time_ns()}")
+    with open(tfile(root), "a", encoding="utf-8") as f:
+        f.write(json.dumps(e) + "\n")
+
+
+def cmd_watch(path):
+    root = root_of(path)
+    seen = {e["id"] for e in events(root)}
+    print(f"mdreview: watching {tfile(root)}", flush=True)
+    for t in threads(root).values():
+        if not t["resolved"] and t["msgs"] and t["msgs"][-1]["author"] != "claude":
+            print("PENDING " + fmt(root, t, t["msgs"][-1])[4:], flush=True)
+    size = -1
+    apath = os.path.join(os.path.dirname(tfile(root)), "actions.jsonl")
+    apos = os.path.getsize(apath) if os.path.exists(apath) else 0
+    while True:
+        if os.path.exists(apath) and os.path.getsize(apath) > apos:
+            with open(apath, encoding="utf-8") as f:
+                f.seek(apos)
+                for l in f:
+                    try:
+                        a = json.loads(l)["action"]
+                    except Exception:
+                        continue
+                    print(f"ACTION surface={a.get('surfaceId')} name={a.get('name')} "
+                          f"context={json.dumps(a.get('context', {}))} "
+                          f"data={json.dumps((a.get('metadata') or {}).get('extensions', {}).get('mdreview/dataModel'))}",
+                          flush=True)
+                apos = f.tell()
+        try:
+            s = os.stat(tfile(root)).st_size
+        except FileNotFoundError:
+            s = 0
+        if s != size:
+            size = s
+            ts = threads(root)
+            for e in events(root):
+                if e["id"] not in seen:
+                    seen.add(e["id"])
+                    if e["type"] == "comment" and e.get("author") != "claude":
+                        print(fmt(root, ts[e["thread"]], e), flush=True)
+        time.sleep(0.5)
+
+
+def ui_append(root, msg):
+    msg = {"version": "1.0", **msg}
+    path = os.path.join(os.path.dirname(tfile(root)), "ui.jsonl")
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "a", encoding="utf-8") as f:
+        f.write(json.dumps(msg) + "\n")
+
+
+def cmd_ask(path, rel, line, sid, question, options, multi):
+    """A2UI decision card: question text, one ChoicePicker, a Send button."""
+    root = root_of(path)
+    comps = [
+        {"id": "root", "component": "Column", "children": ["q", "pick", "send"]},
+        {"id": "q", "component": "Text", "text": question},
+        {"id": "pick", "component": "ChoicePicker", "label": "Your answer",
+         "variant": "multipleSelection" if multi else "mutuallyExclusive",
+         "options": [{"value": v, "label": l} for v, l in options], "value": {"@path": "/answer"}},
+        {"id": "send", "component": "Button", "variant": "primary", "child": "send_label",
+         "action": {"event": {"name": "answer", "context": {"answer": {"@path": "/answer"}}}}},
+        {"id": "send_label", "component": "Text", "text": "Send to Claude"},
+    ]
+    ui_append(root, {"createSurface": {
+        "surfaceId": sid, "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+        "sendDataModel": True, "components": comps, "dataModel": {"answer": []},
+        "metadata": {"extensions": {"mdreview/placement": {"file": rel, "line": line}}}}})
+    print(f"card {sid} placed at {rel}:{line}")
+
+
+def cmd_pending(path):
+    root = root_of(path)
+    n = 0
+    for t in threads(root).values():
+        if not t["resolved"] and t["msgs"] and t["msgs"][-1]["author"] != "claude":
+            print(fmt(root, t, t["msgs"][-1])[4:])
+            n += 1
+    if not n:
+        print("no pending comments")
+
+
+def cmd_reply(path, tid, text, line):
+    root = root_of(path)
+    ts = threads(root)
+    if tid not in ts:
+        sys.exit(f"no thread {tid}")
+    e = {"type": "reply", "thread": tid, "author": "claude", "text": text}
+    if line:
+        t = ts[tid]
+        e["line"] = line
+        try:
+            src = open(os.path.join(root, t["file"]), encoding="utf-8").read().splitlines()
+            block = []
+            for l in src[line - 1:]:
+                if not l.strip():
+                    break
+                block.append(l)
+            e["anchor"] = re.sub(r"\s+", " ", "\n".join(block).strip())[:80]
+        except (OSError, KeyError):
+            pass
+    append(root, e)
+    print(f"replied to {tid}")
+
+
+def herdr(*args):
+    return subprocess.run(["herdr", *args], capture_output=True, text=True).stdout
+
+
+def panes():
+    try:
+        data = json.loads(herdr("pane", "list") or "{}")
+    except json.JSONDecodeError:
+        return []
+    return data.get("result", {}).get("panes", [])
+
+
+def cmd_open(path):
+    path = os.path.abspath(os.path.expanduser(path))
+    cmd = f"mdr '{path}'"
+    pane = os.environ.get("HERDR_PANE_ID")
+    if not (pane and shutil.which("herdr")):
+        print("not inside herdr; run in another terminal:  " + cmd)
+        return
+    before = {p["pane_id"] for p in panes()}
+    herdr("pane", "split", pane, "--direction", "right", "--ratio", "0.45", "--cwd", root_of(path))
+    new = [p for p in panes() if p["pane_id"] not in before]
+    if not new:
+        print("could not create a pane; run:  " + cmd)
+        return
+    pid = new[0]["pane_id"]
+    time.sleep(1.0)
+    herdr("pane", "run", pid, cmd)
+    herdr("pane", "rename", pid, "review")
+    os.makedirs(STATE, exist_ok=True)
+    open(os.path.join(STATE, "pane"), "w").write(pid)
+    print(f"mdr open in pane {pid}: {path}")
+
+
+def cmd_close():
+    p = os.path.join(STATE, "pane")
+    if os.path.exists(p):
+        pid = open(p).read().strip()
+        herdr("pane", "close", pid)
+        os.remove(p)
+        print(f"closed pane {pid}")
+    else:
+        print("no review pane recorded")
+
+
+def main():
+    a = sys.argv[1:]
+    line = None
+    if "--line" in a:
+        i = a.index("--line")
+        line = int(a[i + 1])
+        del a[i:i + 2]
+    if not a or a[0] in ("-h", "--help", "help"):
+        print(__doc__.strip())
+        return
+    cmd, rest = a[0], a[1:]
+    path = rest[0] if rest else "."
+    if cmd == "open":
+        cmd_open(path)
+    elif cmd == "watch":
+        cmd_watch(path)
+    elif cmd == "pending":
+        cmd_pending(path)
+    elif cmd == "reply" and len(rest) >= 3:
+        cmd_reply(rest[0], rest[1], " ".join(rest[2:]), line)
+    elif cmd == "resolve" and len(rest) >= 2:
+        append(root_of(rest[0]), {"type": "resolve", "thread": rest[1], "author": "claude"})
+        print(f"resolved {rest[1]}")
+    elif cmd == "close":
+        cmd_close()
+    elif cmd == "ask" and len(rest) >= 5:
+        # mdreview ask ROOT FILE LINE ID "question" value=label ... [--multi]
+        multi = "--multi" in rest
+        rest = [r for r in rest if r != "--multi"]
+        opts = [tuple(o.split("=", 1)) for o in rest[5:]]
+        cmd_ask(rest[0], rest[1], int(rest[2]), rest[3], rest[4], opts, multi)
+    elif cmd == "ui" and len(rest) >= 2:
+        # mdreview ui ROOT '<one A2UI message as JSON>' (updateComponents/updateDataModel/deleteSurface)
+        ui_append(root_of(rest[0]), json.loads(rest[1]))
+        print("sent")
+    else:
+        sys.exit(__doc__.strip())
+
+
+if __name__ == "__main__":
+    main()

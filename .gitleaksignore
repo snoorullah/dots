@@ -1,0 +1,5 @@
+# Audited false positives, 2026-12-23. Both predate the factory export; neither is a credential.
+# 1. a pinned upstream git commit SHA for the keyd release (KEYD_TAG), not a key
+# 2. a deliberately fake OpenRouter key literal inside the test that asserts keys are NOT leaked
+home/.chezmoiscripts/run_once_before_00-system.sh.tmpl:generic-api-key:28
+nix/pkgs/model-bench/tests/test_or_keyleak.py:generic-api-key:135

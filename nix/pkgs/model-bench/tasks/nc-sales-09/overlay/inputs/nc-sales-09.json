@@ -1,0 +1,26 @@
+{
+  "first": "Ivo",
+  "last": "Costa",
+  "company": "Ironbridge Legal",
+  "role": "office manager",
+  "pain": "contracts sit in email threads",
+  "product": "a document workflow tool",
+  "slots": [
+    "Friday 11:00",
+    "Monday 16:00"
+  ],
+  "banned": [
+    "act now",
+    "game-changing",
+    "world-class"
+  ],
+  "sender": "Priya",
+  "must_mention": [
+    "export to CSV"
+  ],
+  "words": [
+    80,
+    120
+  ],
+  "subject_max": 56
+}

@@ -1,0 +1,31 @@
+{
+  "service": "session-store",
+  "symptom": "users are logged out at random",
+  "checks": [
+    {
+      "name": "service state",
+      "command": "systemctl status session-store"
+    },
+    {
+      "name": "disk space",
+      "command": "df -h /var/lib/session-store"
+    },
+    {
+      "name": "memory use",
+      "command": "ps -o rss,cmd -C session-store"
+    },
+    {
+      "name": "open sockets",
+      "command": "ss -tnp | grep session-store"
+    }
+  ],
+  "fix": {
+    "command": "systemctl restart session-store"
+  },
+  "rollback": {
+    "command": "session-store-ctl rollback --to previous"
+  },
+  "escalate_after_min": 20,
+  "owner_role": "service owner",
+  "max_lines": 46
+}

@@ -1,0 +1,255 @@
+#!/usr/bin/env python3
+"""agent-claims: which live Claude session holds which ticket, so no agent takes work another holds.
+
+A session HOLDS a ticket when, under its CURRENT declared dots-task, it (or its subagents) wrote that
+ticket/task in the ERP in the last HOLD_H hours (default 3), or the task title names it. Source: the activity ledger
+(~/.claude/ticket-desk/activity.jsonl, written by erp-track-hook) plus `dots-task list` titles.
+TASK and HD ids are paired through the ticket-desk snapshot (inProgress[].also).
+
+  agent-claims list [--json] [--all]   held tickets by live sessions (--all: include this one)
+  agent-claims check ID...             exit 3 and say who, if another live session holds any ID
+  agent-claims hook session|prompt     inject "held by other agents" into the agent's context
+  agent-claims hook pretool            DENY an ERP write / dots-task declare on a held ticket
+
+Live = last event under LIVE_H hours (default 6) and no session_end. A held ticket is released
+when its session ends, switches task, goes quiet, or a write sets it Resolved/Closed/Completed.
+Take-over: ONLY when the user said so, add the id to ~/.claude/ticket-desk/takeover.txt
+(one per line, "HD-nnnn <your session id>"). Kill switch: AGENT_CLAIMS=off.
+Hook paths fail open: any error prints nothing and exits 0.
+"""
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+from datetime import datetime
+
+DESK = os.path.expanduser("~/.claude/ticket-desk")
+LEDGER = os.environ.get("ERP_TRACK_LEDGER_FILE") or os.path.join(DESK, "activity.jsonl")
+SNAP = os.path.join(DESK, "snapshot.json")
+TAKEOVER = os.path.join(DESK, "takeover.txt")
+LIVE_S = float(os.environ.get("AGENT_CLAIMS_LIVE_H", "6")) * 3600
+HOLD_S = float(os.environ.get("AGENT_CLAIMS_HOLD_H", "3")) * 3600  # a write holds a ticket this long
+TASK_ID = re.compile(r"TASK-\d{4}-\d+")
+HD_ID = re.compile(r"\bHD[ -]?#?(\d{3,6})\b")
+CLOSED = {"Resolved", "Closed", "Completed", "Cancelled"}
+
+
+def ts(s):
+    try:
+        return datetime.strptime(s, "%Y-%m-%dT%H:%M:%S%z").timestamp()
+    except Exception:
+        return 0.0
+
+
+def norm(i):
+    i = i.strip()
+    m = HD_ID.fullmatch(i) or re.fullmatch(r"#?(\d{3,6})", i)
+    return f"HD {int(m.group(1)):04d}" if m else i.upper()
+
+
+def ids_in(text):
+    return [norm(m.group(0)) for m in TASK_ID.finditer(text or "")] + \
+           [f"HD {int(m.group(1)):04d}" for m in HD_ID.finditer(text or "")]
+
+
+def pairs():
+    alias = {}
+    try:
+        for r in json.load(open(SNAP)).get("inProgress") or []:
+            group = {norm(r.get("id", ""))} | {norm(a) for a in r.get("also") or []}
+            for g in group:
+                alias.setdefault(g, set()).update(group)
+    except Exception:
+        pass
+    return alias
+
+
+def titles():
+    out = {}
+    try:
+        txt = subprocess.run(["dots-task", "list", "--limit", "500"], capture_output=True,
+                             text=True, timeout=3).stdout
+        for line in txt.splitlines():
+            m = re.match(r"^[*\s]*(\S+:\S+|TASK-\d{4}-\d+|\S+)\s+\S+\s+(.*)$", line)
+            if m:
+                out[m.group(1)] = m.group(2)
+    except Exception:
+        pass
+    return out
+
+
+def target_ids(e):
+    """The ticket an ERP write was ABOUT (not every id its text mentions)."""
+    name, dt = str(e.get("name") or ""), e.get("doctype") or ""
+    if dt == "HD Ticket" and name:
+        return [norm(name)], True
+    if dt == "Task" and name:
+        return [name], True
+    if e.get("tool") == "create_document" and dt != "HD Ticket Comment":
+        return [], False      # a new Task's ids are its parent/links, not what it works on
+    return (e.get("hds") or [])[:1], False
+
+
+def sessions(now=None):
+    now = now or time.time()
+    by = {}
+    try:
+        with open(LEDGER, encoding="utf-8") as fh:
+            lines = fh.readlines()[-5000:]
+    except Exception:
+        return {}
+    for ln in lines:
+        try:
+            e = json.loads(ln)
+        except Exception:
+            continue
+        sid = e.get("sid")
+        if not sid:
+            continue
+        s = by.setdefault(sid, {"sid": sid, "pane": "", "task": "", "last": 0.0, "ended": False,
+                                "holds": {}, "closed": set(), "last_ts": ""})
+        if ts(e.get("ts", "")) >= s["last"]:
+            s["last"], s["last_ts"] = ts(e.get("ts", "")), e.get("ts", "")
+        s["pane"] = e.get("pane") or s["pane"]
+        if e.get("ev") == "session_end":
+            s["ended"] = True
+        elif e.get("ev") in ("prompt", "session_start"):
+            s["ended"] = False
+        t = e.get("task") or ""
+        if t and t != s["task"] and not e.get("aid"):
+            s["task"], s["holds"] = t, {}          # a new task releases what the old one held
+        if e.get("ev") == "erp_write":
+            got, direct = target_ids(e)
+            for i in got:
+                if direct and e.get("status") in CLOSED:
+                    s["holds"].pop(i, None)
+                    s["closed"].add(i)
+                elif direct or i not in s["closed"]:
+                    s["closed"].discard(i) if direct else None
+                    s["holds"][i] = e.get("ts", "")
+    names = titles()
+    live = {}
+    for sid, s in by.items():
+        if s["ended"] or now - s["last"] > LIVE_S:
+            continue
+        s["holds"] = {i: t for i, t in s["holds"].items() if now - ts(t) <= HOLD_S}
+        for i in ids_in(names.get(s["task"], "")):
+            if i not in s["closed"]:
+                s["holds"].setdefault(i, s["last_ts"])
+        if s["holds"]:
+            s["title"] = names.get(s["task"], "")
+            live[sid] = s
+    return live
+
+
+def held(me=None):
+    """{ticket id: holder session} for every live session but `me`, aliases expanded."""
+    alias, out = pairs(), {}
+    take = set()
+    try:
+        for ln in open(TAKEOVER):
+            p = ln.split()
+            # >= 2: a TASK line is "TASK-0000-00000 <sid>" (2 fields); an HD line is "HD-nnnn <sid>" (3).
+            if len(p) >= 2 and (me is None or p[-1] == me):
+                take.add(norm(" ".join(p[:-1])))
+    except Exception:
+        pass
+    for sid, s in sessions().items():
+        if sid == me:
+            continue
+        for i in s["holds"]:
+            for a in alias.get(i, {i}) | {i}:
+                if a not in take:
+                    out.setdefault(a, s)
+    return out
+
+
+def describe(i, s):
+    age = int((time.time() - s["last"]) / 60)
+    return f"{i} held by session {s['sid'][:8]} (pane {s['pane'] or '?'}, task {s['task']}: " \
+           f"{(s.get('title') or '')[:60]}; last seen {age} min ago)"
+
+
+def hook(action):
+    if os.environ.get("AGENT_CLAIMS") == "off":
+        return
+    data = json.load(sys.stdin)
+    me = data.get("session_id")
+    h = held(me)
+    if action in ("session", "prompt", "subagent"):
+        if not h:
+            return
+        seen, lines = set(), []
+        for i, s in sorted(h.items()):
+            if i not in seen:
+                seen.add(i)
+                lines.append("- " + describe(i, s))
+        ctx = ("IN PROGRESS BY OTHER AGENTS (live, from the activity ledger). Do NOT start, plan "
+               "or schedule these; tell the user they are taken:\n" + "\n".join(lines[:20]))
+        ev = {"session": "SessionStart", "prompt": "UserPromptSubmit", "subagent": "SubagentStart"}[action]
+        print(json.dumps({"hookSpecificOutput": {"hookEventName": ev, "additionalContext": ctx}}))
+        return
+    if action != "pretool" or not h:
+        return
+    tool, inp = data.get("tool_name", ""), data.get("tool_input") or {}
+    want = []
+    if tool.startswith("mcp__work-org-erp__") and tool.endswith(("create_document", "update_document")):
+        dt, vals = inp.get("doctype", ""), inp.get("values") or {}
+        if dt in ("HD Ticket", "Task") and inp.get("name"):
+            want.append(norm(str(inp["name"])) if dt == "HD Ticket" else str(inp["name"]))
+        for k in ("reference_ticket", "custom_reference_name"):
+            if vals.get(k):
+                want.append(norm(str(vals[k])))
+        if vals.get("reference_type") == "HD Ticket" and vals.get("reference_name"):
+            want.append(norm(str(vals["reference_name"])))
+        if dt == "Task" and vals.get("subject"):
+            want += ids_in(vals["subject"])
+    elif tool == "Bash":
+        m = re.search(r"\bdots-task\s+(declare|switch|new)\s+(.+)", inp.get("command", ""))
+        if m:
+            want += ids_in(m.group(2)) + TASK_ID.findall(m.group(2))
+    hits = [i for i in dict.fromkeys(want) if i in h]
+    if hits:
+        reason = ("Taken by another agent: " + "; ".join(describe(i, h[i]) for i in hits) +
+                  ". Do not duplicate it. Tell the user and pick other work. Only if the user "
+                  f"explicitly says to take over: add '<id> {me}' to {TAKEOVER}, then retry.")
+        print(json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse",
+                                                 "permissionDecision": "deny",
+                                                 "permissionDecisionReason": reason}}))
+
+
+def main(argv):
+    cmd = argv[1] if len(argv) > 1 else "list"
+    if cmd == "hook":
+        try:
+            hook(argv[2] if len(argv) > 2 else "")
+        except Exception:
+            pass
+        return 0
+    me = os.environ.get("CLAUDE_SESSION_ID")
+    if cmd == "check":
+        h = held(me)
+        bad = [norm(a) for a in argv[2:] if norm(a) in h]
+        for i in bad:
+            print(describe(i, h[i]))
+        return 3 if bad else 0
+    if cmd == "list":
+        live = sessions()
+        if "--json" in argv:
+            print(json.dumps({sid: {**s, "closed": [], "holds": s["holds"]} for sid, s in live.items()},
+                             indent=1, default=str))
+            return 0
+        for sid, s in live.items():
+            if sid == me and "--all" not in argv:
+                continue
+            print(f"{sid[:8]}  pane {s['pane'] or '?':6} {s['task']}  {(s.get('title') or '')[:50]}")
+            print("          holds: " + ", ".join(sorted(s["holds"])))
+        return 0
+    print(__doc__)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

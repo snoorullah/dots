@@ -1,0 +1,91 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Research team, live</title>
+<style>
+:root{--bg:#11151c;--card:#1a212c;--line:#3a4657;--ink:#e8edf4;--dim:#a3b0c2;--work:#4aa8ff;--done:#4cc38a;--warn:#f2b84b;--bad:#f0716a;--off:#7c8797}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif}
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:10px 16px;display:flex;flex-wrap:wrap;gap:8px 22px;align-items:center}
+h1{font-size:19px;margin:0}h2{font-size:17px;margin:0 0 8px}main{padding:14px 16px;display:grid;grid-template-columns:minmax(0,1fr);gap:18px}#needs .item{overflow-wrap:anywhere}
+b.n{font-size:19px}.dim{color:var(--dim)}.live{color:var(--done)}.lost{color:var(--bad)}
+.pill{display:inline-block;border-radius:99px;padding:1px 10px;font-size:13px;font-weight:600;color:#0c1016;background:var(--off);white-space:nowrap}
+.working{background:var(--work)}.done{background:var(--done)}.waiting,.quiet,.decision,.question,.permission{background:var(--warn)}.failed,.refused,.problem{background:var(--bad)}
+#needs .item{background:var(--card);border-left:5px solid var(--warn);border-radius:6px;padding:9px 12px;margin-bottom:8px}#needs .item.problem{border-color:var(--bad)}
+.bar{height:9px;border-radius:9px;background:#2a3443;overflow:hidden;display:flex}.bar i{display:block;height:100%}
+.phases{display:flex;flex-wrap:wrap;gap:10px}.phase{background:var(--card);border-radius:8px;padding:8px 12px;min-width:170px;flex:1}
+#chart{overflow:auto;background:#141a23;border:1px solid var(--line);border-radius:10px}#chart svg{display:block}
+.node rect{fill:var(--card);stroke:var(--line);stroke-width:1.5;rx:7}.node{cursor:pointer}.node:hover rect,.node:focus rect,.node.sel rect{stroke:var(--ink);stroke-width:2.5}.node text{fill:var(--ink);font-size:14px}.node .s{fill:var(--dim);font-size:12.5px}
+.edge{fill:none;stroke:var(--line);stroke-width:1.6}.edge.on{stroke:var(--work);stroke-dasharray:6 5;animation:f 1s linear infinite}@keyframes f{to{stroke-dashoffset:-11}}@media(prefers-reduced-motion:reduce){.edge.on{animation:none}}
+#panel{position:fixed;right:0;top:0;bottom:0;width:min(620px,94vw);background:var(--card);border-left:2px solid var(--line);z-index:9;overflow:auto;padding:14px 16px;display:none}
+#panel.open{display:block}button{font:inherit;color:var(--ink);background:#2a3443;border:1px solid var(--line);border-radius:7px;padding:4px 12px;cursor:pointer}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;font:13.5px/1.45 ui-monospace,monospace;background:var(--bg);padding:10px;border-radius:7px;max-height:420px;overflow:auto}
+.ev{border-top:1px solid var(--line);padding:6px 0;overflow-wrap:anywhere}.ev.error{color:var(--bad)}details{margin:8px 0}summary{cursor:pointer;font-weight:600}
+</style></head><body>
+<header><h1>Research team, live</h1><span id="sum"></span><span id="conn" class="dim">Connecting</span><label class="dim"><input type="checkbox" id="old"> Show finished teams</label></header>
+<main><section id="needs"></section><section><h2>Progress</h2><div id="prog"></div></section>
+<section><h2>Who works for whom</h2><p class="dim" style="margin:0 0 8px">Select anyone to see what they are doing. A moving line means work in progress.</p><div id="chart"></div></section></main>
+<aside id="panel" aria-label="Agent details"></aside>
+<script>
+const $=q=>document.querySelector(q),E=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+const NS='http://www.w3.org/2000/svg',S=(t,a,x)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(x!=null)e.textContent=x;return e}
+let D=null,sel=null,lastOk=0,busy=false
+const cap=s=>s?s[0].toUpperCase()+s.slice(1):'',cut=(s,n)=>s&&s.length>n?s.slice(0,n-1)+'…':s||''
+const ago=t=>{if(!t)return'';const s=Math.max(0,Date.now()/1000-t|0);return s<60?s+' s':s<3600?(s/60|0)+' min':(s/3600|0)+' h'}
+const COL={working:'var(--work)',done:'var(--done)',quiet:'var(--warn)',waiting:'var(--warn)',failed:'var(--bad)',refused:'var(--bad)'}
+const WORD={quiet:'no activity for 3 min',refused:'refused',idle:'idle'}
+function render(){if(!D)return
+ const A=D.agents,c=s=>A.filter(a=>a.status===s).length
+ $('#sum').replaceChildren(...[[c('working')+c('quiet'),'working'],[c('done'),'finished'],[c('failed')+c('refused'),'failed or refused'],[D.needs.length,'waiting for you']].flatMap(([n,t])=>[E('b','n',n),document.createTextNode(' '+t+'   ')]))
+ const N=$('#needs');N.replaceChildren(E('h2','',D.needs.length?'Needs you':'Nothing needs you right now'))
+ for(const n of D.needs){const d=E('div','item '+n.kind);d.append(E('span','pill '+n.kind,cap(n.kind)),document.createTextNode('  '+n.who+(n.t?', '+ago(n.t)+' ago':'')));d.append(E('div','',n.text));if(n.options?.length)d.append(E('div','dim','Choices: '+n.options.join('; ')));if(n.id){const b=E('button','','Open');b.onclick=()=>pick(n.id);d.append(b)}N.append(d)}
+ const old=$('#old').checked,T=D.teams.filter(t=>old||t.status==='working'||t===D.teams[D.teams.length-1])
+ const P=$('#prog');P.replaceChildren()
+ for(const t of T){const k=A.filter(a=>a.parent===t.id),h=E('div','');h.append(E('b','',cap(t.label)+'  '),E('span','pill '+t.status,cap(t.status)));P.append(h,E('div','dim',t.about))
+  const row=E('div','phases');row.style.margin='8px 0 16px'
+  for(const p of t.phases){const g=k.filter(a=>a.phase===p),f=g.filter(a=>a.status==='done').length,b=E('div','phase');b.append(E('b','',p),E('div','dim',g.length?`${f} of ${g.length} started agents finished`:'Not started'));const bar=E('div','bar');for(const s of['done','failed','quiet','working']){const n=g.filter(a=>a.status===s).length;if(n){const i=E('i');i.style.cssText=`width:${100*n/g.length}%;background:${COL[s]}`;bar.append(i)}}b.append(bar);row.append(b)}P.append(row)}
+ chart(T);if(sel&&!busy)detail()}
+function chart(T){if($('#chart').clientWidth<1200)return tree(T);const g=S('g',{}),edges=S('g',{});g.append(edges);const W=262,HT=52,X=[14,190,478,766,1054],pos={};let y=16
+ const box=(id,x,yy,w,t1,t2,st)=>{const n=S('g',{class:'node'+(sel===id?' sel':''),tabindex:0,role:'button','aria-label':t1+', '+(WORD[st]||st)}),r=S('rect',{x,y:yy,width:w,height:HT});n.append(r,S('rect',{x,y:yy,width:6,height:HT,style:`fill:${COL[st]||'var(--off)'};stroke:none`}),S('text',{x:x+15,y:yy+21},cut(t1,w/7.6|0)),S('text',{x:x+15,y:yy+40,class:'s'},cut(t2,w/6.7|0)));const tt=S('title',{},t1+'\n'+t2);n.append(tt);if(id!=='you'){n.onclick=()=>pick(id);n.onkeydown=e=>{if(e.key==='Enter')pick(id)}}g.append(n);pos[id]=[x,yy+HT/2,w]}
+ const link=(a,b,on)=>{const[p,q,w]=pos[a],[r,s]=pos[b],m=(p+w+r)/2;edges.append(S('path',{class:'edge'+(on?' on':''),d:`M${p+w} ${q}C${m} ${q} ${m} ${s} ${r} ${s}`}))}
+ const L=[],act=s=>s==='working'||s==='quiet',sub=a=>(act(a.status)?a.now||(a.tools?"Thinking":"Starting"):cap(WORD[a.status]||a.status)+(a.tools?`, ${a.tools} tool calls`:''))
+ const later=[]
+ for(const t of T){const k=D.agents.filter(a=>a.parent===t.id),top=y,topics=[];for(const a of k){const key=a.topic||a.role;let q=topics.find(z=>z.key===key);if(!q)topics.push(q={key,a:[]});q.a.push(a)}
+  for(const q of topics){const heads=q.a.filter(a=>/researcher|find|study/.test(a.role)),head=heads[0]||q.a[0],rest=q.a.filter(a=>a!==head),h=Math.max(1,rest.length)*(HT+8);const hy=y+(h-HT-8)/2
+   box(head.id,X[3],hy,W,cap(head.topic||head.role),cap(head.role)+' ('+head.model+'): '+sub(head),head.status);later.push([t.id,head.id,act(head.status)])
+   rest.forEach((r,i)=>{box(r.id,X[4],y+i*(HT+8),W,cap(r.role),r.model+': '+sub(r),r.status);later.push([head.id,r.id,act(r.status)])});y+=h+6}
+  if(!topics.length)y+=HT+14
+  box(t.id,X[2],(top+y-HT-14)/2,W,cap(t.label),`Runs ${k.length} agents, ${k.filter(a=>a.status==='done').length} finished`,t.status);later.push(['lead',t.id,t.status==='working']);y+=16}
+ const solo=D.agents.filter(a=>a.parent==='lead');const pi=solo.filter(a=>a.role==='pi agent'),sp=solo.filter(a=>a.role!=='pi agent'&&($('#old').checked||act(a.status)||Date.now()/1000-a.last<3600))
+ for(const a of sp){box(a.id,X[2],y,W,a.topic,a.model+': '+sub(a),a.status);later.push(['lead',a.id,act(a.status)]);y+=HT+10}
+ for(const a of pi){box(a.id,X[2],y,W,'pi: '+a.topic,sub(a),a.status);later.push(['lead',a.id,act(a.status)]);y+=HT+10}
+ const mid=16;box('lead',X[1],mid,W-14,'Lead agent',D.lead.model+': '+(D.lead.status==='working'?D.lead.now:cap(D.lead.status)),D.lead.status)
+ box('you',X[0],mid,140,'You',D.needs.length?D.needs.length+' waiting':'Nothing waiting',D.needs.length?'waiting':'done')
+ link('you','lead',D.lead.status==='working');for(const[a,b,o]of later)link(a,b,o)
+ const c=$('#chart'),sx=c.scrollLeft,sy=c.scrollTop,v=S('svg',{width:1334,height:Math.max(y+10,120)});v.append(g);c.replaceChildren(v);c.scrollLeft=sx;c.scrollTop=sy}
+function tree(T){const w=$('#chart').clientWidth-2,HT=46,act=s=>s==='working'||s==='quiet',g=S('g',{}),R=[],at={}
+ const sub=a=>act(a.status)?a.now||(a.tools?'Thinking':'Starting'):cap(WORD[a.status]||a.status)+(a.tools?`, ${a.tools} tool calls`:'')
+ const add=(id,par,d,t1,t2,st)=>R.push({id,par,d,t1,t2,st})
+ add('you',null,0,'You',D.needs.length?D.needs.length+' waiting for you':'Nothing waiting',D.needs.length?'waiting':'done')
+ add('lead','you',1,'Lead agent ('+D.lead.model+')',D.lead.status==='working'?D.lead.now||'Thinking':cap(D.lead.status),D.lead.status)
+ for(const t of T){const k=D.agents.filter(a=>a.parent===t.id);add(t.id,'lead',2,cap(t.label),`Runs ${k.length} agents, ${k.filter(a=>a.status==='done').length} finished`,t.status)
+  const seen={};for(const a of k){const key=a.topic||a.id,head=seen[key];if(!head)seen[key]=a.id
+   const kids=k.filter(b=>b!==a&&(b.topic||b.id)===key);if(head)continue
+   add(a.id,t.id,3,cap(a.topic||a.role)+' ('+a.role+')',sub(a),a.status);for(const b of kids)add(b.id,a.id,4,cap(b.role),sub(b),b.status)}}
+ for(const a of D.agents.filter(a=>a.parent==='lead'))if(a.role==='pi agent'||$('#old').checked||act(a.status)||Date.now()/1000-a.last<3600)add(a.id,'lead',2,a.role==='pi agent'?'pi agent: '+a.topic:a.topic+' ('+a.model+')',sub(a),a.status)
+ R.forEach((n,i)=>{const x=10+n.d*24,y=10+i*(HT+8),W=w-x-12;at[n.id]=[x,y];if(n.par){const[a,b]=at[n.par];g.prepend(S('path',{class:'edge'+(act(n.st)?' on':''),d:`M${a+12} ${b+HT}V${y+HT/2}H${x}`}))}
+  const e=S('g',{class:'node'+(sel===n.id?' sel':''),tabindex:0,role:'button','aria-label':n.t1+', '+(WORD[n.st]||n.st)});e.append(S('rect',{x,y,width:W,height:HT}),S('rect',{x,y,width:6,height:HT,style:`fill:${COL[n.st]||'var(--off)'};stroke:none`}),S('text',{x:x+15,y:y+19},cut(n.t1,W/7.8|0)),S('text',{x:x+15,y:y+37,class:'s'},cut(n.t2,W/6.8|0)))
+  if(n.id!=='you'){e.onclick=()=>pick(n.id);e.onkeydown=v=>{if(v.key==='Enter')pick(n.id)}}g.append(e)})
+ const v=S('svg',{width:w,height:R.length*(HT+8)+16});v.append(g);$('#chart').replaceChildren(v)}
+function pick(id){sel=id;$('#panel').classList.add('open');detail(true);render()}
+function shut(){sel=null;$('#panel').classList.remove('open');render()}
+async function detail(fresh){const id=sel,p=$('#panel');busy=true;try{
+ const a=id==='lead'?D.lead:D.agents.find(x=>x.id===id)||D.teams.find(x=>x.id===id);if(!a)return
+ const d=await(await fetch('agent?id='+encodeURIComponent(id))).json();if(sel!==id)return
+ const open=new Set([...p.querySelectorAll('details[open]')].map(x=>x.dataset.k)),y=fresh?0:p.scrollTop,b=E('button','','Close');b.onclick=shut
+ const boss=a.parent==='you'?'you':a.parent==='lead'?'Lead agent':D.teams.find(t=>t.id===a.parent)?.label,kids=D.agents.filter(x=>x.parent===id).length+(id==='lead'?D.teams.length:0)
+ p.replaceChildren(b,E('h2','',cap(a.topic||a.label)),E('span','pill '+a.status,cap(WORD[a.status]||a.status)))
+ for(const[k,v]of[['Role',cap(a.role)],['Works for',boss],['Controls',kids?kids+' agents or teams':'Nobody'],['Model',a.model],['Tool calls',a.tools],['Words written, in tokens',a.tokens],['Last activity',ago(a.last)+' ago'],['Now',a.now]])if(v||v===0){const r=E('div');r.append(E('span','dim',k+': '),document.createTextNode(v));p.append(r)}
+ const sec=(k,t)=>{if(!t)return;const s=E('details');s.dataset.k=k;s.open=open.has(k);s.append(E('summary','',k),E('pre','',t));p.append(s)};sec('Result',d.result);sec('Instructions given',d.prompt)
+ p.append(E('h2','','Activity, newest first'));if(!d.feed.length)p.append(E('div','dim','No activity recorded here.'));for(const e of d.feed){const r=E('div','ev '+e.k);r.append(E('span','dim',new Date(e.t*1000).toLocaleTimeString()+'  '),E('b','',e.name?e.name+'  ':''),document.createTextNode(e.text));p.append(r)}p.scrollTop=y
+ }catch(_){}finally{busy=false}}
+$('#old').onchange=render;addEventListener('resize',render);addEventListener('keydown',e=>{if(e.key==='Escape')shut()})
+const es=new EventSource('events');es.onmessage=e=>{D=JSON.parse(e.data);lastOk=Date.now();conn(true);render()};es.onopen=()=>conn(true);es.onerror=()=>conn(false)
+function conn(ok){const c=$('#conn');c.className=ok?'live':'lost';c.textContent=ok?'Live':'Connection lost, retrying'}
+</script></body></html>

@@ -1,0 +1,27 @@
+{
+  "first": "Ben",
+  "last": "Stone",
+  "company": "Brightline Logistics",
+  "role": "finance director",
+  "pain": "stock counts never match the system",
+  "product": "a reporting add-on",
+  "slots": [
+    "Tuesday 15:45",
+    "Friday 11:00",
+    "Monday 16:00"
+  ],
+  "banned": [
+    "revolutionary",
+    "cutting-edge",
+    "act now"
+  ],
+  "sender": "Tomas",
+  "must_mention": [
+    "export to CSV"
+  ],
+  "words": [
+    70,
+    130
+  ],
+  "subject_max": 52
+}

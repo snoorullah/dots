@@ -1,0 +1,26 @@
+{
+  "first": "Kai",
+  "last": "Mora",
+  "company": "Keystone Dental",
+  "role": "practice manager",
+  "pain": "reminders are sent by hand",
+  "product": "a reporting add-on",
+  "slots": [
+    "Friday 11:00",
+    "Tuesday 10:00"
+  ],
+  "banned": [
+    "circle back",
+    "revolutionary",
+    "synergy"
+  ],
+  "sender": "Marcus",
+  "must_mention": [
+    "a fixed monthly price"
+  ],
+  "words": [
+    70,
+    140
+  ],
+  "subject_max": 50
+}

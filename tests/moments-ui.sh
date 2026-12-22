@@ -92,7 +92,7 @@ if grep -nE '"(sh|bash|zsh)"|-c"|Process *\{|SplitParser|StdioCollector' "${file
 if grep -nE '#[0-9a-fA-F]{3,8}\b|Bricolage|JetBrains|Nerd' "$mod"/*.qml "$dots/modules/notif/Toast.qml"; then bad "3 a hard-coded colour or font name"; else ok "3 colours and fonts come from Theme only"; fi
 if grep -nE 'Animation\.Infinite|loops:|SequentialAnimation|ParallelAnimation|SpringAnimation|green' "$mod"/*.qml "$dots/modules/notif/Toast.qml"; then bad "3 looping motion or green"; else ok "3 no looping motion, no green"; fi
 if grep -nE 'slack|sendmail|curl|"gh"|mcp|smtp|"git"' "${files[@]}"; then bad "3 something that could send or write remotely"; else ok "3 nothing sends"; fi
-if grep -rniE 'pnow|proficient|ovh|kaarbaaz|websleak|contabo|10\.[0-9]+\.[0-9]+\.[0-9]+|192\.168' "$mod" "$root/docs/shell/specs/moments.md" "$root/tests/moments-ui.sh" | grep -v 'moments-ui.sh:.*grep -rniE'; then bad "3 a company, host or private address"; else ok "3 public-repo clean"; fi
+if grep -rniE 'work-org|work-org|vps-a|product-a|product-c|VPS-B|10\.[0-9]+\.[0-9]+\.[0-9]+|192\.168' "$mod" "$root/docs/shell/specs/moments.md" "$root/tests/moments-ui.sh" | grep -v 'moments-ui.sh:.*grep -rniE'; then bad "3 a company, host or private address"; else ok "3 public-repo clean"; fi
 grep -q 'SPDX-License-Identifier: MIT' "$mod/js/Moments.js" && ok "3 js/Moments.js carries the MIT header" || bad "3 js/Moments.js lacks the MIT header"
 # key handling cannot be driven offscreen, so the handlers are pinned by source
 grep -q 'Keys.onReturnPressed: card.submit()' "$mod/CaptureCard.qml" && grep -q 'Keys.onEscapePressed: card.cancelled()' "$mod/CaptureCard.qml" \

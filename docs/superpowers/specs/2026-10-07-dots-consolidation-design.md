@@ -79,7 +79,7 @@ point puts the Nix profile first:
 | D9 | Laptop timetrack units | behind data flag `timetrack = false` (not running on work PC). |
 | D10 | Obsolete | caelestia/quickshell, eww, rofi, kitty (+`kitty.app`), X11 fallback (i3/picom/polybar), adhd distrobox bridge, `adhd-salah-tasks`, `clip-prune`, swaync mask, hyprland-config hyprlang, `signoz-tunnel.service` (owner: not needed). |
 | D11 | Wallpapers | `~/walls` cloned by `run_once_after_` from `snoorullah/walls` (569 MB, never in the Nix store). |
-| D12 | Identity | global git identity = `snoorullah@proficientnow.com`; no Gmail anywhere. |
+| D12 | Identity | global git identity = `you@work.example`; no Gmail anywhere. |
 | D13 | hyprlock | from the distro (PAM needs host `unix_chkpwd`); config from chezmoi. NixOS: `programs.hyprlock`. |
 | D14 | Hosts | data-driven, not a host table: any machine = `chezmoi init --apply snoorullah/dots`; gpu auto-detected. Known hosts: workpc, archdesk, archlaptop; NixOS `nixos-laptop` keeps a system config. |
 | D15 | Old repos | archive after cutover (owner action). ubuntu-dots history not imported (77 MB `.git`, 57 MB obsolete PNGs); tmux-config imported with history (`git subtree`). |

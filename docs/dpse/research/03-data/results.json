@@ -1,0 +1,871 @@
+{
+ "quality": {
+  "qwen2.5:7b-instruct-q6_K": {
+   "calls": 60,
+   "units": 290
+  },
+  "qwen3-coder:30b": {
+   "calls": 120,
+   "units": 721,
+   "unaligned_span": 9
+  },
+  "qwen3-coder:30b@T0": {
+   "calls": 36,
+   "units": 216,
+   "unaligned_span": 3
+  },
+  "qwen3-coder:30b@T1": {
+   "calls": 60,
+   "units": 357,
+   "unaligned_span": 5
+  },
+  "qwen3.6:27b-coding": {
+   "calls": 60,
+   "units": 364
+  }
+ },
+ "models": {
+  "qwen2.5:7b-instruct-q6_K": {
+   "runs_per_request": [
+    5
+   ],
+   "units_mean": 4.833333333333333,
+   "unit_count_sd_mean": 0.0,
+   "span_f1_iou50": {
+    "f1": 1.0,
+    "ci": [
+     1.0,
+     1.0
+    ]
+   },
+   "type_raw_agreement": 0.9896551724137931,
+   "type_alpha": 0.9866355585621598,
+   "type_alpha_ci": [
+    0.9555096393490691,
+    1.0
+   ],
+   "type_raw_ci": [
+    0.9666666666666667,
+    1.0
+   ],
+   "per_type": {
+    "goal": {
+     "cond_agree": 1.0,
+     "n": 320
+    },
+    "constraint": {
+     "cond_agree": 1.0,
+     "n": 320
+    },
+    "observation": {
+     "cond_agree": 0.9791666666666666,
+     "n": 288
+    },
+    "assumption": {
+     "cond_agree": 0.9166666666666666,
+     "n": 72
+    },
+    "proposed_solution": {
+     "cond_agree": 1.0,
+     "n": 40
+    },
+    "causal_claim": {
+     "cond_agree": null,
+     "n": 0
+    },
+    "unknown": {
+     "cond_agree": 1.0,
+     "n": 100
+    },
+    "non_goal": {
+     "cond_agree": 1.0,
+     "n": 20
+    }
+   },
+   "per_request_f1": {
+    "Q01": 1.0,
+    "Q02": 1.0,
+    "Q03": 1.0,
+    "Q04": 1.0,
+    "Q05": 1.0,
+    "Q06": 1.0,
+    "Q07": 1.0,
+    "Q08": 1.0,
+    "Q09": 1.0,
+    "Q10": 1.0,
+    "Q11": 1.0,
+    "Q12": 1.0
+   },
+   "per_request_type_agree": {
+    "Q01": 1.0,
+    "Q02": 1.0,
+    "Q03": 1.0,
+    "Q04": 1.0,
+    "Q05": 1.0,
+    "Q06": 1.0,
+    "Q07": 1.0,
+    "Q08": 0.85,
+    "Q09": 1.0,
+    "Q10": 1.0,
+    "Q11": 1.0,
+    "Q12": 1.0
+   },
+   "confusion": {
+    "assumption->observation": 4,
+    "observation->assumption": 2
+   },
+   "per_type_ci": {
+    "goal": [
+     1.0,
+     1.0
+    ],
+    "constraint": [
+     1.0,
+     1.0
+    ],
+    "observation": [
+     0.9318181818181818,
+     1.0
+    ],
+    "assumption": [
+     0.6785714285714286,
+     1.0
+    ],
+    "proposed_solution": [
+     1.0,
+     1.0
+    ],
+    "causal_claim": [
+     null,
+     null
+    ],
+    "unknown": [
+     1.0,
+     1.0
+    ],
+    "non_goal": [
+     1.0,
+     1.0
+    ]
+   },
+   "span_f1_iou80": {
+    "f1": 1.0,
+    "ci": [
+     1.0,
+     1.0
+    ]
+   },
+   "char_alpha_member": 0.9644585828576995,
+   "char_alpha_typed": 0.9804313458224756,
+   "char_alpha_per_type": {
+    "goal": 0.9988981076505467,
+    "constraint": 0.9994567372078357,
+    "observation": 0.9631906150868293,
+    "assumption": 0.8960712947827005,
+    "proposed_solution": 1.0,
+    "causal_claim": null,
+    "unknown": 1.0,
+    "non_goal": 1.0
+   }
+  },
+  "qwen3-coder:30b": {
+   "runs_per_request": [
+    10
+   ],
+   "units_mean": 6.008333333333334,
+   "unit_count_sd_mean": 0.026352313834736494,
+   "span_f1_iou50": {
+    "f1": 0.9986130374479889,
+    "ci": [
+     0.995850622406639,
+     1.0
+    ]
+   },
+   "type_raw_agreement": 0.9830246913580247,
+   "type_alpha": 0.9783432970150767,
+   "type_alpha_ci": [
+    0.9538693702591594,
+    0.996299702899826
+   ],
+   "type_raw_ci": [
+    0.966984126984127,
+    0.9971830985915493
+   ],
+   "per_type": {
+    "goal": {
+     "cond_agree": 0.9952153110047847,
+     "n": 1881
+    },
+    "constraint": {
+     "cond_agree": 1.0,
+     "n": 1620
+    },
+    "observation": {
+     "cond_agree": 0.9940828402366864,
+     "n": 1521
+    },
+    "assumption": {
+     "cond_agree": 0.9420970266040689,
+     "n": 639
+    },
+    "proposed_solution": {
+     "cond_agree": 0.9158249158249159,
+     "n": 297
+    },
+    "causal_claim": {
+     "cond_agree": 0.8627450980392157,
+     "n": 153
+    },
+    "unknown": {
+     "cond_agree": 0.967741935483871,
+     "n": 279
+    },
+    "non_goal": {
+     "cond_agree": 1.0,
+     "n": 90
+    }
+   },
+   "per_request_f1": {
+    "Q01": 1.0,
+    "Q02": 1.0,
+    "Q03": 1.0,
+    "Q04": 1.0,
+    "Q05": 1.0,
+    "Q06": 1.0,
+    "Q07": 1.0,
+    "Q08": 1.0,
+    "Q09": 1.0,
+    "Q10": 1.0,
+    "Q11": 0.9859154929577465,
+    "Q12": 1.0
+   },
+   "per_request_type_agree": {
+    "Q01": 1.0,
+    "Q02": 1.0,
+    "Q03": 0.9288888888888889,
+    "Q04": 0.9666666666666667,
+    "Q05": 1.0,
+    "Q06": 1.0,
+    "Q07": 1.0,
+    "Q08": 1.0,
+    "Q09": 1.0,
+    "Q10": 0.9222222222222223,
+    "Q11": 0.9714285714285714,
+    "Q12": 1.0
+   },
+   "confusion": {
+    "assumption->causal_claim": 9,
+    "assumption->proposed_solution": 14,
+    "causal_claim->assumption": 12,
+    "goal->proposed_solution": 8,
+    "observation->unknown": 5,
+    "proposed_solution->assumption": 2,
+    "proposed_solution->goal": 1,
+    "unknown->observation": 4
+   },
+   "per_type_ci": {
+    "goal": [
+     0.9873417721518988,
+     1.0
+    ],
+    "constraint": [
+     1.0,
+     1.0
+    ],
+    "observation": [
+     0.9795918367346939,
+     1.0
+    ],
+    "assumption": [
+     0.8104575163398693,
+     1.0
+    ],
+    "proposed_solution": [
+     0.08888888888888889,
+     1.0
+    ],
+    "causal_claim": [
+     0.6666666666666666,
+     1.0
+    ],
+    "unknown": [
+     0.7692307692307693,
+     1.0
+    ],
+    "non_goal": [
+     1.0,
+     1.0
+    ]
+   },
+   "span_f1_iou80": {
+    "f1": 0.9986130374479889,
+    "ci": [
+     0.9959072305593452,
+     1.0
+    ]
+   },
+   "char_alpha_member": 0.9751842442552318,
+   "char_alpha_typed": 0.9744022715179882,
+   "char_alpha_per_type": {
+    "goal": 0.9887270746595602,
+    "constraint": 1.0,
+    "observation": 0.9927162745737245,
+    "assumption": 0.9252871254447352,
+    "proposed_solution": 0.8806106590294512,
+    "causal_claim": 0.914493174712404,
+    "unknown": 0.9633950177634383,
+    "non_goal": 0.9894476286564476
+   }
+  },
+  "qwen3-coder:30b@T0": {
+   "runs_per_request": [
+    3
+   ],
+   "units_mean": 6.0,
+   "unit_count_sd_mean": 0.0,
+   "span_f1_iou50": {
+    "f1": 1.0,
+    "ci": [
+     1.0,
+     1.0
+    ]
+   },
+   "type_raw_agreement": 0.9722222222222222,
+   "type_alpha": 0.9648450244698206,
+   "type_alpha_ci": [
+    0.9271303652054638,
+    1.0
+   ],
+   "type_raw_ci": [
+    0.9436619718309859,
+    1.0
+   ],
+   "per_type": {
+    "goal": {
+     "cond_agree": 0.9836065573770492,
+     "n": 122
+    },
+    "constraint": {
+     "cond_agree": 1.0,
+     "n": 108
+    },
+    "observation": {
+     "cond_agree": 0.98,
+     "n": 100
+    },
+    "assumption": {
+     "cond_agree": 0.9545454545454546,
+     "n": 44
+    },
+    "proposed_solution": {
+     "cond_agree": 0.9090909090909091,
+     "n": 22
+    },
+    "causal_claim": {
+     "cond_agree": 0.8,
+     "n": 10
+    },
+    "unknown": {
+     "cond_agree": 0.9,
+     "n": 20
+    },
+    "non_goal": {
+     "cond_agree": 1.0,
+     "n": 6
+    }
+   },
+   "per_request_f1": {
+    "Q01": 1.0,
+    "Q02": 1.0,
+    "Q03": 1.0,
+    "Q04": 1.0,
+    "Q05": 1.0,
+    "Q06": 1.0,
+    "Q07": 1.0,
+    "Q08": 1.0,
+    "Q09": 1.0,
+    "Q10": 1.0,
+    "Q11": 1.0,
+    "Q12": 1.0
+   },
+   "per_request_type_agree": {
+    "Q01": 1.0,
+    "Q02": 1.0,
+    "Q03": 1.0,
+    "Q04": 0.8888888888888888,
+    "Q05": 1.0,
+    "Q06": 1.0,
+    "Q07": 1.0,
+    "Q08": 1.0,
+    "Q09": 1.0,
+    "Q10": 0.8888888888888888,
+    "Q11": 0.9047619047619048,
+    "Q12": 1.0
+   },
+   "confusion": {
+    "assumption->causal_claim": 2,
+    "goal->proposed_solution": 2,
+    "unknown->observation": 2
+   },
+   "per_type_ci": {
+    "goal": [
+     0.9545454545454546,
+     1.0
+    ],
+    "constraint": [
+     1.0,
+     1.0
+    ],
+    "observation": [
+     0.9285714285714286,
+     1.0
+    ],
+    "assumption": [
+     0.8,
+     1.0
+    ],
+    "proposed_solution": [
+     0.6363636363636364,
+     1.0
+    ],
+    "causal_claim": [
+     0.5,
+     1.0
+    ],
+    "unknown": [
+     0.5,
+     1.0
+    ],
+    "non_goal": [
+     1.0,
+     1.0
+    ]
+   },
+   "span_f1_iou80": {
+    "f1": 1.0,
+    "ci": [
+     1.0,
+     1.0
+    ]
+   },
+   "char_alpha_member": 0.9972332494933295,
+   "char_alpha_typed": 0.9669461332539843,
+   "char_alpha_per_type": {
+    "goal": 0.9744683117742379,
+    "constraint": 1.0,
+    "observation": 0.9754886236136803,
+    "assumption": 0.9583725167568373,
+    "proposed_solution": 0.893186489680187,
+    "causal_claim": 0.8764421296591881,
+    "unknown": 0.8898582840960576,
+    "non_goal": 1.0
+   }
+  },
+  "qwen3-coder:30b@T1": {
+   "runs_per_request": [
+    5
+   ],
+   "units_mean": 5.95,
+   "unit_count_sd_mean": 0.04564354645876384,
+   "span_f1_iou50": {
+    "f1": 0.995798319327731,
+    "ci": [
+     0.986196319018405,
+     1.0
+    ]
+   },
+   "type_raw_agreement": 0.9634317862165963,
+   "type_alpha": 0.9538931152909229,
+   "type_alpha_ci": [
+    0.9174711179638444,
+    0.9828896904392292
+   ],
+   "type_raw_ci": [
+    0.9355877616747182,
+    0.9875
+   ],
+   "per_type": {
+    "goal": {
+     "cond_agree": 0.9900990099009901,
+     "n": 404
+    },
+    "constraint": {
+     "cond_agree": 1.0,
+     "n": 342
+    },
+    "observation": {
+     "cond_agree": 0.9691358024691358,
+     "n": 324
+    },
+    "assumption": {
+     "cond_agree": 0.9142857142857143,
+     "n": 140
+    },
+    "proposed_solution": {
+     "cond_agree": 0.8863636363636364,
+     "n": 88
+    },
+    "causal_claim": {
+     "cond_agree": 0.7857142857142857,
+     "n": 28
+    },
+    "unknown": {
+     "cond_agree": 0.868421052631579,
+     "n": 76
+    },
+    "non_goal": {
+     "cond_agree": 1.0,
+     "n": 20
+    }
+   },
+   "per_request_f1": {
+    "Q01": 1.0,
+    "Q02": 1.0,
+    "Q03": 1.0,
+    "Q04": 0.9444444444444444,
+    "Q05": 1.0,
+    "Q06": 1.0,
+    "Q07": 1.0,
+    "Q08": 1.0,
+    "Q09": 1.0,
+    "Q10": 1.0,
+    "Q11": 1.0,
+    "Q12": 1.0
+   },
+   "per_request_type_agree": {
+    "Q01": 1.0,
+    "Q02": 1.0,
+    "Q03": 0.88,
+    "Q04": 0.8823529411764706,
+    "Q05": 1.0,
+    "Q06": 1.0,
+    "Q07": 1.0,
+    "Q08": 1.0,
+    "Q09": 1.0,
+    "Q10": 0.9,
+    "Q11": 0.9428571428571428,
+    "Q12": 0.9333333333333333
+   },
+   "confusion": {
+    "assumption->causal_claim": 4,
+    "assumption->proposed_solution": 3,
+    "causal_claim->assumption": 2,
+    "goal->proposed_solution": 2,
+    "observation->unknown": 5,
+    "proposed_solution->assumption": 3,
+    "proposed_solution->goal": 2,
+    "unknown->observation": 5
+   },
+   "per_type_ci": {
+    "goal": [
+     0.9722222222222222,
+     1.0
+    ],
+    "constraint": [
+     1.0,
+     1.0
+    ],
+    "observation": [
+     0.9193548387096774,
+     1.0
+    ],
+    "assumption": [
+     0.7222222222222222,
+     1.0
+    ],
+    "proposed_solution": [
+     0.6666666666666666,
+     1.0
+    ],
+    "causal_claim": [
+     0.25,
+     1.0
+    ],
+    "unknown": [
+     0.42857142857142855,
+     1.0
+    ],
+    "non_goal": [
+     1.0,
+     1.0
+    ]
+   },
+   "span_f1_iou80": {
+    "f1": 0.9873949579831933,
+    "ci": [
+     0.9604105571847509,
+     1.0
+    ]
+   },
+   "char_alpha_member": 0.9983785170764724,
+   "char_alpha_typed": 0.9433478440619941,
+   "char_alpha_per_type": {
+    "goal": 0.9659248958040944,
+    "constraint": 0.9761060188176186,
+    "observation": 0.9649131241202022,
+    "assumption": 0.8802302015566748,
+    "proposed_solution": 0.8466690077202699,
+    "causal_claim": 0.8773920406167008,
+    "unknown": 0.8646699128082784,
+    "non_goal": 1.0
+   }
+  },
+  "qwen3.6:27b-coding": {
+   "runs_per_request": [
+    5
+   ],
+   "units_mean": 6.066666666666666,
+   "unit_count_sd_mean": 0.17419843900128804,
+   "span_f1_iou50": {
+    "f1": 0.9848901098901099,
+    "ci": [
+     0.9671532846715328,
+     1.0
+    ]
+   },
+   "type_raw_agreement": 0.9944211994421199,
+   "type_alpha": 0.9928375426723514,
+   "type_alpha_ci": [
+    0.9781151355397182,
+    1.0
+   ],
+   "type_raw_ci": [
+    0.9829302987197724,
+    1.0
+   ],
+   "per_type": {
+    "goal": {
+     "cond_agree": 1.0,
+     "n": 406
+    },
+    "constraint": {
+     "cond_agree": 1.0,
+     "n": 420
+    },
+    "observation": {
+     "cond_agree": 1.0,
+     "n": 286
+    },
+    "assumption": {
+     "cond_agree": 0.9743589743589743,
+     "n": 156
+    },
+    "proposed_solution": {
+     "cond_agree": 1.0,
+     "n": 60
+    },
+    "causal_claim": {
+     "cond_agree": 0.8333333333333334,
+     "n": 24
+    },
+    "unknown": {
+     "cond_agree": 1.0,
+     "n": 62
+    },
+    "non_goal": {
+     "cond_agree": 1.0,
+     "n": 20
+    }
+   },
+   "per_request_f1": {
+    "Q01": 0.953125,
+    "Q02": 1.0,
+    "Q03": 1.0,
+    "Q04": 1.0,
+    "Q05": 0.9677419354838709,
+    "Q06": 1.0,
+    "Q07": 1.0,
+    "Q08": 1.0,
+    "Q09": 0.9032258064516129,
+    "Q10": 1.0,
+    "Q11": 1.0,
+    "Q12": 1.0
+   },
+   "per_request_type_agree": {
+    "Q01": 0.9344262295081968,
+    "Q02": 1.0,
+    "Q03": 1.0,
+    "Q04": 1.0,
+    "Q05": 1.0,
+    "Q06": 1.0,
+    "Q07": 1.0,
+    "Q08": 1.0,
+    "Q09": 1.0,
+    "Q10": 1.0,
+    "Q11": 1.0,
+    "Q12": 1.0
+   },
+   "confusion": {
+    "assumption->causal_claim": 3,
+    "causal_claim->assumption": 1
+   },
+   "per_type_ci": {
+    "goal": [
+     1.0,
+     1.0
+    ],
+    "constraint": [
+     1.0,
+     1.0
+    ],
+    "observation": [
+     1.0,
+     1.0
+    ],
+    "assumption": [
+     0.90625,
+     1.0
+    ],
+    "proposed_solution": [
+     1.0,
+     1.0
+    ],
+    "causal_claim": [
+     0.0,
+     1.0
+    ],
+    "unknown": [
+     1.0,
+     1.0
+    ],
+    "non_goal": [
+     1.0,
+     1.0
+    ]
+   },
+   "span_f1_iou80": {
+    "f1": 0.9546703296703297,
+    "ci": [
+     0.8973214285714286,
+     1.0
+    ]
+   },
+   "char_alpha_member": 0.9469899301394402,
+   "char_alpha_typed": 0.977670853700687,
+   "char_alpha_per_type": {
+    "goal": 0.9980541294880957,
+    "constraint": 0.9994535216942779,
+    "observation": 0.9891184024275956,
+    "assumption": 0.9159192016580248,
+    "proposed_solution": 1.0,
+    "causal_claim": 0.9008324644727602,
+    "unknown": 0.9287703121222728,
+    "non_goal": 0.9780628732303174
+   }
+  }
+ },
+ "between": {
+  "qwen3-coder:30b vs qwen2.5:7b-instruct-q6_K": {
+   "f1": 0.7993850883935434,
+   "type_raw": 0.8538461538461538,
+   "type_alpha": 0.81320752041072,
+   "per_type": {
+    "goal": 0.8996763754045307,
+    "constraint": 0.9285714285714286,
+    "observation": 0.8450704225352113,
+    "assumption": 0.723404255319149,
+    "proposed_solution": 0.9302325581395349,
+    "causal_claim": 0.0,
+    "unknown": 0.5915492957746479,
+    "non_goal": 1.0
+   }
+  },
+  "qwen3-coder:30b vs qwen3-coder:30b@T0": {
+   "f1": 0.9993060374739764,
+   "type_raw": 0.9773148148148149,
+   "type_alpha": 0.9711469231324016,
+   "per_type": {
+    "goal": 0.98464025869038,
+    "constraint": 1.0,
+    "observation": 0.9890764647467726,
+    "assumption": 0.9561200923787528,
+    "proposed_solution": 0.8803827751196173,
+    "causal_claim": 0.8712871287128713,
+    "unknown": 0.9430051813471503,
+    "non_goal": 1.0
+   }
+  },
+  "qwen3-coder:30b vs qwen3-coder:30b@T1": {
+   "f1": 0.9951219512195122,
+   "type_raw": 0.9633053221288516,
+   "type_alpha": 0.9534625226881703,
+   "per_type": {
+    "goal": 0.9819951338199513,
+    "constraint": 1.0,
+    "observation": 0.9764350453172206,
+    "assumption": 0.9219858156028369,
+    "proposed_solution": 0.8311688311688312,
+    "causal_claim": 0.8258064516129032,
+    "unknown": 0.8869565217391304,
+    "non_goal": 1.0
+   }
+  },
+  "qwen3-coder:30b vs qwen3.6:27b-coding": {
+   "f1": 0.9206349206349207,
+   "type_raw": 0.9400299850074962,
+   "type_alpha": 0.9231877819161878,
+   "per_type": {
+    "goal": 0.9516539440203562,
+    "constraint": 0.9714285714285714,
+    "observation": 0.9347079037800687,
+    "assumption": 0.9261744966442953,
+    "proposed_solution": 0.9302325581395349,
+    "causal_claim": 0.6896551724137931,
+    "unknown": 0.847457627118644,
+    "non_goal": 1.0
+   }
+  }
+ },
+ "per_kind_f1": {
+  "qwen2.5:7b-instruct-q6_K": {
+   "software": 1.0,
+   "it_ops": 1.0,
+   "security": 1.0,
+   "research": 1.0,
+   "marketing": 1.0,
+   "sales": 1.0,
+   "accounts": 1.0,
+   "personal_admin": 1.0
+  },
+  "qwen3-coder:30b": {
+   "software": 1.0,
+   "it_ops": 1.0,
+   "security": 1.0,
+   "research": 1.0,
+   "marketing": 1.0,
+   "sales": 1.0,
+   "accounts": 1.0,
+   "personal_admin": 0.9923664122137404
+  },
+  "qwen3-coder:30b@T0": {
+   "software": 1.0,
+   "it_ops": 1.0,
+   "security": 1.0,
+   "research": 1.0,
+   "marketing": 1.0,
+   "sales": 1.0,
+   "accounts": 1.0,
+   "personal_admin": 1.0
+  },
+  "qwen3-coder:30b@T1": {
+   "software": 1.0,
+   "it_ops": 0.9711538461538461,
+   "security": 1.0,
+   "research": 1.0,
+   "marketing": 1.0,
+   "sales": 1.0,
+   "accounts": 1.0,
+   "personal_admin": 1.0
+  },
+  "qwen3.6:27b-coding": {
+   "software": 0.9758064516129032,
+   "it_ops": 1.0,
+   "security": 0.9803921568627452,
+   "research": 1.0,
+   "marketing": 1.0,
+   "sales": 0.9032258064516129,
+   "accounts": 1.0,
+   "personal_admin": 1.0
+  }
+ }
+}

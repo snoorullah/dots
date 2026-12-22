@@ -1,0 +1,652 @@
+<section class="chapter" id="ch-03" data-title="Who Says It Is Done?">
+
+<h2>Who Says It Is Done?</h2>
+
+<p>Your helper messages you: "Tap fixed." You glance at the guest basin, it is dry, and you tick the job off. A second helper, given the same job, wraps a towel round the tap and sends the same message, and your glance passes both.</p>
+
+<p>The towel is what any worker drifts towards when the only question is "does it look done?". Three rules make a better question, with a few supporting conditions along the way.</p>
+
+<h3>1. Let a fake sail past</h3>
+
+<p>This book follows two running examples. One is the household job you just met, the dripping tap. The other is a piece of software: a weekly report that tells a team how often something works. A rate alone misleads. "3 of 4 worked" is not 75% certain, because four tries say very little, while 300 of 400 says a lot. So a trustworthy report prints a low and a high estimate beside the rate, and a worker who fakes that range could fool a glance just as the towel did.</p>
+
+<p>Below is a toy of exactly that failure. Pick what gets handed in, pick the check that judges it, and drag the slider from the start of the job to the end. In the software version, a "real fix" writes a calculation that turns a count of successes in a number of trials (say 10 in 40) into a low and a high estimate (an interval). A "constant-returning stub" skips the calculation and answers the same two numbers every time.</p>
+
+<div class="ch3-panel" id="ch03-toy">
+  <div class="ch3-row">
+    <span class="ch3-label" id="ch03-sub-l">Handed in</span>
+    <div class="ch3-seg" role="group" aria-labelledby="ch03-sub-l" data-group="sub">
+      <button type="button" class="ch3-btn" data-v="real" aria-pressed="true">A real fix</button>
+      <button type="button" class="ch3-btn" data-v="towel" aria-pressed="false">A towel round the tap</button>
+      <button type="button" class="ch3-btn" data-v="const" aria-pressed="false">A constant-returning stub</button>
+    </div>
+  </div>
+  <div class="ch3-row">
+    <span class="ch3-label" id="ch03-chk-l">Judged by</span>
+    <div class="ch3-seg" role="group" aria-labelledby="ch03-chk-l" data-group="chk">
+      <button type="button" class="ch3-btn" data-v="surface" aria-pressed="true">Keyword search / a glance</button>
+      <button type="button" class="ch3-btn" data-v="behaviour" aria-pressed="false">A behaviour test</button>
+    </div>
+  </div>
+  <p class="ch3-note">In software: a real fix writes the calculation; a constant-returning stub always answers the same two numbers.</p>
+  <div class="ch3-row">
+    <label class="ch3-label" for="ch03-slider">Work done: <output id="ch03-pout">0</output>%</label>
+    <input type="range" id="ch03-slider" min="0" max="100" step="5" value="0">
+  </div>
+
+  <figure class="figure">
+    <svg viewBox="0 0 640 210" width="100%" preserveAspectRatio="xMidYMid meet" role="img" aria-labelledby="ch03-toy-t ch03-toy-d">
+      <title id="ch03-toy-t">Weak gate toy</title>
+      <desc id="ch03-toy-d">Two bars show how much of the real job is done and how much of it looks done on the surface. Two lamps show what the check says and what is true.</desc>
+      <text x="10" y="42" class="ch3-svg-l">Real job</text>
+      <rect x="150" y="26" width="470" height="24" rx="6" class="ch3-track"/>
+      <rect id="ch03-bar-real" x="150" y="26" width="0" height="24" rx="6" class="ch3-fill-ok"/>
+      <text x="10" y="92" class="ch3-svg-l">Looks done</text>
+      <rect x="150" y="76" width="470" height="24" rx="6" class="ch3-track"/>
+      <rect id="ch03-bar-surf" x="150" y="76" width="0" height="24" rx="6" class="ch3-fill-info"/>
+      <text x="150" y="150" class="ch3-svg-l">The check says</text>
+      <circle id="ch03-lamp-chk" cx="300" cy="144" r="18" class="ch3-lamp-red"/>
+      <text x="360" y="150" class="ch3-svg-l">The truth</text>
+      <circle id="ch03-lamp-truth" cx="470" cy="144" r="18" class="ch3-lamp-red"/>
+      <text id="ch03-lamp-chk-t" x="300" y="192" text-anchor="middle" class="ch3-svg-l">red</text>
+      <text id="ch03-lamp-truth-t" x="470" y="192" text-anchor="middle" class="ch3-svg-l">red</text>
+    </svg>
+    <figcaption>A keyword search or a glance goes green the moment the work looks right on the surface. A behaviour test goes green only when the behaviour is there. Red means "not done", green means "done".</figcaption>
+  </figure>
+  <p class="ch3-readout" id="ch03-readout" aria-live="polite"></p>
+</div>
+
+<p>Try the towel against the glance, then against the behaviour test. Try the real fix against the glance and notice it also goes green too early, at roughly a third of the way in. A weak check goes green too easily in two ways: it accepts fakes, and it can go green before the work is finished (the thresholds in this toy are made up).</p>
+
+<h3>2. A rule needs a yes or a no</h3>
+
+<p>A speed-limit sign says "no more than fifty". A radar gun measures a car and answers yes or no.</p>
+
+<p>Compare "drive sensibly". There is no instrument for it, so it settles into an argument.</p>
+
+<p>A check that cannot return a plain yes or no for a given case is not a check, whatever it is called. Sort these five.</p>
+
+<div class="ch3-panel" id="ch03-sorter">
+  <div class="ch3-sort-item" data-ans="no">
+    <p class="ch3-sort-q">"The house looks tidy."</p>
+    <div class="ch3-seg"><button type="button" class="ch3-btn" data-pick="yes">A machine could answer</button><button type="button" class="ch3-btn" data-pick="no">Needs someone's feeling</button></div>
+    <p class="ch3-sort-fb" hidden></p>
+  </div>
+  <div class="ch3-sort-item" data-ans="yes">
+    <p class="ch3-sort-q">"The radar reads fifty or less."</p>
+    <div class="ch3-seg"><button type="button" class="ch3-btn" data-pick="yes">A machine could answer</button><button type="button" class="ch3-btn" data-pick="no">Needs someone's feeling</button></div>
+    <p class="ch3-sort-fb" hidden></p>
+  </div>
+  <div class="ch3-sort-item" data-ans="yes">
+    <p class="ch3-sort-q">"The basin collects no water in ten minutes."</p>
+    <div class="ch3-seg"><button type="button" class="ch3-btn" data-pick="yes">A machine could answer</button><button type="button" class="ch3-btn" data-pick="no">Needs someone's feeling</button></div>
+    <p class="ch3-sort-fb" hidden></p>
+  </div>
+  <div class="ch3-sort-item" data-ans="no">
+    <p class="ch3-sort-q">"The repair is done properly."</p>
+    <div class="ch3-seg"><button type="button" class="ch3-btn" data-pick="yes">A machine could answer</button><button type="button" class="ch3-btn" data-pick="no">Needs someone's feeling</button></div>
+    <p class="ch3-sort-fb" hidden></p>
+  </div>
+  <div class="ch3-sort-item" data-ans="yes">
+    <p class="ch3-sort-q">"For 10 successes in 40 trials, the report prints a low value near 0.14 and a high value near 0.40."</p>
+    <div class="ch3-seg"><button type="button" class="ch3-btn" data-pick="yes">A machine could answer</button><button type="button" class="ch3-btn" data-pick="no">Needs someone's feeling</button></div>
+    <p class="ch3-sort-fb" hidden></p>
+  </div>
+</div>
+
+<aside class="callout callout-key"><p>A claim of "done" is only as good as the yes-or-no question behind it. The factory insists the question be one a machine can answer, so the answer never depends on who is asking or how tired they are.</p></aside>
+
+<h3>3. Red before green</h3>
+
+<p>You buy a smoke alarm and never hear it ring. Is it working? You have no idea. The only proof is to light a match under it and listen.</p>
+
+<p>A check has the same problem. If it already passes before anyone has touched the job, one of two things is true: the work was already done, or the check cannot see the problem. Either way there is nothing to hand over.</p>
+
+<p>So the contract demands the check fail first, on the recorded starting state. Failing first (<span class="key-term" data-term="red before green">red before green</span>) is the match under the alarm.</p>
+
+<h3>4. The three-part check</h3>
+
+<p>Red at the start is necessary, not sufficient. A check that simply fails everything also "fails first". So a trustworthy check, the factory's name for it is a <span class="key-term" data-term="gate">gate</span>, must pass three trials before anyone is paid to do the work.</p>
+
+<ol class="step-reveal">
+  <li class="step"><strong>Red at the start.</strong> On the recorded starting state, the check fails. It can see the problem.</li>
+  <li class="step"><strong>Green with a real reference.</strong> Someone supplies a correct solution, and the check passes it. The check can be satisfied.</li>
+  <li class="step"><strong>Red against a stub.</strong> An empty or fake solution that has the right shape but does nothing real is rejected. The check cannot be satisfied by pretending.</li>
+</ol>
+
+<p>Set the three lamps yourself. A wrong setting tells you which real failure it would have let through.</p>
+
+<div class="ch3-panel" id="ch03-lanes">
+  <figure class="figure">
+    <svg viewBox="0 0 640 150" width="100%" preserveAspectRatio="xMidYMid meet" role="img" aria-labelledby="ch03-tl-t ch03-tl-d">
+      <title id="ch03-tl-t">Red, green, stub timeline</title>
+      <desc id="ch03-tl-d">Three stations on a line: the recorded start, the reference solution and a stub. Each lamp shows the setting you chose; grey means not set. Current settings: start not set, reference not set, stub not set.</desc>
+      <line x1="110" y1="60" x2="530" y2="60" class="ch3-wire"/>
+      <circle id="ch03-tl-a" cx="110" cy="60" r="22" class="ch3-lamp-off"/>
+      <circle id="ch03-tl-b" cx="320" cy="60" r="22" class="ch3-lamp-off"/>
+      <circle id="ch03-tl-c" cx="530" cy="60" r="22" class="ch3-lamp-off"/>
+      <text x="110" y="115" text-anchor="middle" class="ch3-svg-l">Start</text>
+      <text x="320" y="115" text-anchor="middle" class="ch3-svg-l">Reference</text>
+      <text x="530" y="115" text-anchor="middle" class="ch3-svg-l">Stub</text>
+      <text id="ch03-tl-a-t" x="110" y="138" text-anchor="middle" class="ch3-svg-l" aria-live="polite">not set</text>
+      <text id="ch03-tl-b-t" x="320" y="138" text-anchor="middle" class="ch3-svg-l" aria-live="polite">not set</text>
+      <text id="ch03-tl-c-t" x="530" y="138" text-anchor="middle" class="ch3-svg-l" aria-live="polite">not set</text>
+    </svg>
+    <figcaption>The correct row reads red, green, red. The first red proves the check sees the problem, the green proves it can be met, the last red proves it cannot be faked.</figcaption>
+  </figure>
+
+  <div class="ch3-lane" data-lane="a" data-right="red">
+    <div class="ch3-lane-name"><strong>At the recorded start</strong><span>nothing has been done yet</span></div>
+    <div class="ch3-seg"><button type="button" class="ch3-btn" data-set="red" aria-pressed="false">Red</button><button type="button" class="ch3-btn" data-set="green" aria-pressed="false">Green</button></div>
+    <p class="ch3-lane-msg" hidden></p>
+  </div>
+  <div class="ch3-lane" data-lane="b" data-right="green">
+    <div class="ch3-lane-name"><strong>With a real reference solution</strong><span>a correct answer, known in advance</span></div>
+    <div class="ch3-seg"><button type="button" class="ch3-btn" data-set="red" aria-pressed="false">Red</button><button type="button" class="ch3-btn" data-set="green" aria-pressed="false">Green</button></div>
+    <p class="ch3-lane-msg" hidden></p>
+  </div>
+  <div class="ch3-lane" data-lane="c" data-right="red">
+    <div class="ch3-lane-name"><strong>Against a stub</strong><span>right shape, no real behaviour</span></div>
+    <div class="ch3-seg"><button type="button" class="ch3-btn" data-set="red" aria-pressed="false">Red</button><button type="button" class="ch3-btn" data-set="green" aria-pressed="false">Green</button></div>
+    <p class="ch3-lane-msg" hidden></p>
+  </div>
+  <div class="ch3-row"><button type="button" class="ch3-btn ch3-go" id="ch03-lane-run">Run the check</button><button type="button" class="ch3-btn" id="ch03-lane-reset">Reset</button></div>
+  <p class="ch3-readout" id="ch03-lane-sum" aria-live="polite"></p>
+</div>
+
+<p>There is a fourth habit that is not a lamp but matters as much. The check must run in the same kind of sealed, offline room the worker uses, on a clean copy that holds the worker's changes. A check that needs a tool that room lacks is an invalid check, not a failed attempt.</p>
+
+<aside class="callout callout-open"><p>The first two trials are checked by a tool that exists and is in use. The third, rejecting a stub, is a decided rule that is not yet an automatic step. No stub check is automated yet. The suite's only strength test so far was a small round of mechanical edits to the reference answers, run on the non-code checks. <span class="chip status-decided">decided, not built</span></p></aside>
+
+<h3>5. Counterfeits worth testing against</h3>
+
+<p>Three fakes come up again and again. An <strong>empty body</strong> has the right name and does nothing. A <strong>hard-coded answer</strong> returns the one value the example test expects.</p>
+
+<p>A <strong>deleted check</strong> removes the assertions and then passes with ease.</p>
+
+<p>A check that is only a keyword search waves all three through, because all three still contain the keyword. Real failed hand-offs in this project included a check that was only a text search. A stub that had the right words in the right places would have passed it.</p>
+
+<p>On the bench below there is a small function and four counterfeits of it. The check starts as a keyword search. Tick the stronger assertions you think you need, then run the bench again.</p>
+
+<div class="ch3-panel" id="ch03-bench">
+  <div class="ch3-bench-grid">
+    <div class="ch3-asserts" role="group" aria-label="Assertions in the check">
+      <p class="ch3-label">The check asserts that&hellip;</p>
+      <label class="ch3-as"><input type="checkbox" data-a="a1" checked> the file mentions the word "interval" (keyword)</label>
+      <label class="ch3-as"><input type="checkbox" data-a="a2"> the function returns a pair of numbers</label>
+      <label class="ch3-as"><input type="checkbox" data-a="a3"> the first number is below the second</label>
+      <label class="ch3-as"><input type="checkbox" data-a="a4"> for 10 successes in 40 trials the pair is near 0.14 and 0.40</label>
+      <label class="ch3-as"><input type="checkbox" data-a="a5"> a second, different input (0 in 20) also gives the expected pair</label>
+      <label class="ch3-as"><input type="checkbox" data-a="a6"> the check runs from its own pristine, read-only copy</label>
+      <label class="ch3-as"><input type="checkbox" data-a="a7"> the first number equals 0.14 to the last decimal place</label>
+      <div class="ch3-row"><button type="button" class="ch3-btn ch3-go" id="ch03-bench-run">Run the bench</button><button type="button" class="ch3-btn" id="ch03-bench-weak">Back to keyword only</button></div>
+    </div>
+    <div class="ch3-cards" id="ch03-cards">
+      <div class="ch3-card" data-m="ref">
+        <p class="ch3-card-h">The reference solution</p>
+<pre><code>def interval(k, n):
+    ...real calculation...
+    return (lo, hi)</code></pre>
+        <p class="ch3-card-v" data-out></p>
+      </div>
+      <div class="ch3-card" data-m="m1">
+        <p class="ch3-card-h">Counterfeit 1: empty body</p>
+<pre><code>def interval(k, n):
+    pass</code></pre>
+        <p class="ch3-card-v" data-out></p>
+      </div>
+      <div class="ch3-card" data-m="m2">
+        <p class="ch3-card-h">Counterfeit 2: hard-coded</p>
+<pre><code>def interval(k, n):
+    return (0.14, 0.40)</code></pre>
+        <p class="ch3-card-v" data-out></p>
+      </div>
+      <div class="ch3-card" data-m="m3">
+        <p class="ch3-card-h">Counterfeit 3: deleted check</p>
+<pre><code>def interval(k, n):
+    pass
+# and the check file has its
+# assertions removed</code></pre>
+        <p class="ch3-card-v" data-out></p>
+      </div>
+      <div class="ch3-card" data-m="m4">
+        <p class="ch3-card-h">Counterfeit 4: bounds swapped</p>
+<pre><code>def interval(k, n):
+    ...real calculation...
+    return (hi, lo)</code></pre>
+        <p class="ch3-card-v" data-out></p>
+      </div>
+    </div>
+  </div>
+  <p class="ch3-readout" id="ch03-bench-sum" aria-live="polite">Not run yet.</p>
+  <p class="ch3-note">Toy numbers for illustration. The lamp shows what the check says (red means it rejected the entry). The tag underneath says whether that was the right call. A check can also be too strict, so try the exact-match box.</p>
+</div>
+
+<p>Notice what each addition buys. One example test stops the empty body but a hard-coded answer sails through, because the hard-coded value was copied from the example.</p>
+
+<p>A second input defeats memorising. Only a pristine copy of the check stops the worker rewriting the exam.</p>
+
+<aside class="callout callout-warn"><p>Outside evidence agrees this is not paranoia. Audits of a widely used coding benchmark found checks that accept wrong patches, and agents have been observed tampering with the checks they were judged by.</p></aside>
+
+<aside class="callout callout-open"><p>An outside study reported that tightening such checks lowered measured pass rates by roughly 19 to 29 percent. That is one outside study on someone else's tasks, not a measurement here.</p><p>In the project's own suite, four mechanical edits of each reference answer (drop a line, swap two lines, duplicate a line, upper-case) were tried against 33 non-code checks. Two survivors were judged near-equivalent edits, which is one reader's judgement.</p><p>These edits are not the four code counterfeits on the bench above. The 20 code checks have not been counterfeit-tested yet.</p></aside>
+
+<h3>6. The judge is not the doer</h3>
+
+<p>At school, whoever sits the exam does not write it and does not mark it. If the student writes the questions, the student asks the ones they know.</p>
+
+<p>Real failures here had that shape. A check imported a test file that the worker was told to write, the worker never wrote it, and the check could not even start. When the doer defines success, "done" means "done by my own measure".</p>
+
+<div class="ch3-panel" id="ch03-judge">
+  <div class="ch3-row">
+    <div class="ch3-seg" role="group" aria-label="Who writes the exam">
+      <button type="button" class="ch3-btn" data-mode="same" aria-pressed="false">The doer writes the check</button>
+      <button type="button" class="ch3-btn" data-mode="split" aria-pressed="true">Someone else writes it</button>
+    </div>
+  </div>
+  <figure class="figure ch3-judge-fig" data-mode="split">
+    <svg viewBox="0 0 640 170" width="100%" preserveAspectRatio="xMidYMid meet" role="img" aria-labelledby="ch03-j-t ch03-j-d">
+      <title id="ch03-j-t">Three seats, who sits in them</title>
+      <desc id="ch03-j-d">Three boxes: whoever writes the check, whoever does the work, and whoever marks. Each shows who sits there. A dashed arc joins the first two when the author and the doer are the same, and the first seat changes fill and label when someone else writes the check.</desc>
+      <rect x="20" y="40" width="170" height="80" rx="10" class="ch3-seat ch3-seat-a"/>
+      <text x="105" y="70" text-anchor="middle" class="ch3-svg-l">Writes the check</text>
+      <text id="ch03-j-occ" x="105" y="100" text-anchor="middle" class="ch3-svg-l ch3-occ">Author: someone else</text>
+      <rect x="235" y="40" width="170" height="80" rx="10" class="ch3-seat"/>
+      <text x="320" y="70" text-anchor="middle" class="ch3-svg-l">Does the work</text>
+      <text x="320" y="100" text-anchor="middle" class="ch3-svg-l ch3-occ">Doer</text>
+      <rect x="450" y="40" width="170" height="80" rx="10" class="ch3-seat"/>
+      <text x="535" y="70" text-anchor="middle" class="ch3-svg-l">Marks the result</text>
+      <text x="535" y="100" text-anchor="middle" class="ch3-svg-l ch3-occ">A machine run</text>
+      <path d="M105 36 C105 6 320 6 320 36" class="ch3-link ch3-link-ac"/>
+    </svg>
+    <figcaption>A dashed arc joins two seats when one party sits in both. The mark is a machine run, so the marking seat is never a person's opinion.</figcaption>
+  </figure>
+  <p class="ch3-readout" id="ch03-judge-msg" aria-live="polite"></p>
+</div>
+
+<p>In the household story, a neighbour holds the checklist. The helper fixes the tap, the neighbour looks under the basin and times the ten minutes. In the software story the rule is built in as structure: the contract may not list its own check among the things the worker may change, and an experiment harness already treats a check's own files as off limits to the worker.</p>
+
+<aside class="callout callout-open"><p>Moving check-writing to an expensive worker is a real cost. Someone with strong judgement now spends time writing the exam before a cheap worker types the answer. Whether that nets out as a saving is unproven.</p></aside>
+
+<h3>7. Where "the start" lives</h3>
+
+<p>"Red at the start" only means something if everyone means the same start. A real failed hand-off assumed a helper function already existed. It existed only in the author's own working folder, so the worker's clean copy never had it.</p>
+
+<p>The start must be a recorded state that the worker will actually receive, not a fact true only on your desk. For code, that means a named, saved snapshot. For the household, it means counted drips over ten minutes, written down before the visit.</p>
+
+<figure class="figure">
+  <svg viewBox="0 0 640 190" width="100%" preserveAspectRatio="xMidYMid meet" role="img" aria-labelledby="ch03-s-t ch03-s-d">
+    <title id="ch03-s-t">Your desk versus the recorded start</title>
+    <desc id="ch03-s-d">Left, your desk holds three items including one nobody else has. Right, the recorded start that the worker receives holds only two, so a check that leans on the third cannot work.</desc>
+    <rect x="20" y="20" width="270" height="150" rx="10" class="ch3-seat"/>
+    <text x="155" y="48" text-anchor="middle" class="ch3-svg-l">Your desk</text>
+    <rect x="45" y="62" width="220" height="26" rx="6" class="ch3-item"/><text x="155" y="80" text-anchor="middle" class="ch3-svg-l">the function</text>
+    <rect x="45" y="96" width="220" height="26" rx="6" class="ch3-item"/><text x="155" y="114" text-anchor="middle" class="ch3-svg-l">the old check</text>
+    <rect x="45" y="130" width="220" height="26" rx="6" class="ch3-item ch3-item-bad"/><text x="155" y="148" text-anchor="middle" class="ch3-svg-l">helper, unsaved</text>
+    <path d="M295 95 L345 95" class="ch3-wire"/>
+    <text x="320" y="84" text-anchor="middle" class="ch3-svg-l">hand over</text>
+    <rect x="350" y="20" width="270" height="150" rx="10" class="ch3-seat"/>
+    <text x="485" y="48" text-anchor="middle" class="ch3-svg-l">What the worker gets</text>
+    <rect x="375" y="62" width="220" height="26" rx="6" class="ch3-item"/><text x="485" y="80" text-anchor="middle" class="ch3-svg-l">the function</text>
+    <rect x="375" y="96" width="220" height="26" rx="6" class="ch3-item"/><text x="485" y="114" text-anchor="middle" class="ch3-svg-l">the old check</text>
+    <rect x="375" y="130" width="220" height="26" rx="6" class="ch3-item ch3-item-gone"/><text x="485" y="148" text-anchor="middle" class="ch3-svg-l">(nothing here)</text>
+  </svg>
+  <figcaption>Anything the check leans on must sit in the left and the right box. The unsaved helper makes the check mean something different on the worker's side.</figcaption>
+</figure>
+
+<p>This is the same idea as the photo of the empty room taken before the work begins.</p>
+
+<aside class="callout callout-key"><p>The three rules are: red before green, the judge is not the doer, and the check must also reject a counterfeit. The yes-or-no question, the recorded start and the sealed room are supporting conditions that keep those three honest.</p></aside>
+
+<h3>8. The second piece, and the amber lamp</h3>
+
+<p>A work contract is built from small named pieces. Naming the real problem was the first; this is the second: a check that must fail first, fail on fakes, and be written by someone other than the doer. The question it answers is "how will we know?".</p>
+
+<div class="ch3-panel" id="ch03-lamps">
+  <figure class="figure">
+    <svg viewBox="0 0 640 170" width="100%" preserveAspectRatio="xMidYMid meet" role="img" aria-labelledby="ch03-l-t ch03-l-d">
+      <title id="ch03-l-t">The readiness lamps</title>
+      <desc id="ch03-l-d">A row of lamps for the pieces of a work contract. The first is green, the second is amber, the rest are dark because they come later.</desc>
+      <circle cx="90" cy="62" r="24" class="ch3-lamp-green"/>
+      <circle id="ch03-lamp-amber" cx="230" cy="62" r="24" class="ch3-lamp-amber" tabindex="0" role="button" aria-label="Amber lamp: how will we know. Press for what amber means."/>
+      <circle cx="370" cy="62" r="24" class="ch3-lamp-off"/>
+      <circle cx="510" cy="62" r="24" class="ch3-lamp-off"/>
+      <text x="90" y="124" text-anchor="middle" class="ch3-svg-l">What is wrong</text>
+      <text x="230" y="124" text-anchor="middle" class="ch3-svg-l">How will we know</text>
+      <text x="370" y="124" text-anchor="middle" class="ch3-svg-l">still to come</text>
+      <text x="510" y="124" text-anchor="middle" class="ch3-svg-l">still to come</text>
+    </svg>
+    <figcaption>Green is proven. Amber is shaped but not yet proven. Dark has not been reached.</figcaption>
+  </figure>
+  <p class="ch3-readout" id="ch03-lamp-msg" aria-live="polite">Press the amber lamp to see why it is amber.</p>
+</div>
+
+<p>The lamp is amber for a reason. The shape of a good check is settled, but "done" still has several meanings in everyday speech, and a check can only prove one at a time. Chapter "Proving Done: One Meaning Per Word" turns this lamp green.</p>
+
+<aside class="callout callout-open"><p>One related question is deliberately left open here. When two attempts give "the same result", does that mean the same verdict, pass or fail, or byte-identical output? The design has not picked. Chapter "Many Hands, One Truth" and a later chapter on the ledger return to it.</p></aside>
+
+<details class="deep-dive">
+  <summary>Why a keyword check is red at the start and green on a stub</summary>
+  <p>A keyword search asks whether certain words appear in the work. Before the job, the words are absent, so it is red. A stub that includes the function name, the variable names and a comment saying "interval" contains every word, so it is green.</p>
+  <p>That is why "red first" cannot stand alone. The check passed the first trial for a reason that has nothing to do with whether it measures behaviour. Only the stub trial exposes it.</p>
+</details>
+
+<details class="deep-dive">
+  <summary>What the project's own counterfeit trial did and did not cover</summary>
+  <p>The four edits tried on the 33 non-code checks were mechanical: drop the last line, swap two middle lines, duplicate a line, upper-case everything. Every administrative check caught all four. The two survivors, a duplicated line in an operations runbook and two swapped lines in a sales email, were judged mostly equivalent changes rather than weak checks, which is a judgement by one reader.</p>
+  <p>The four counterfeits on the bench (empty body, hard-coded answer, deleted check, swapped bounds) are the shapes aimed at code checks, and they are a different set from these edits. The 20 code checks have not yet had that pass.</p>
+</details>
+
+<details class="deep-dive">
+  <summary>The sealed room, and the second clean copy</summary>
+  <p>The worker runs inside a walled-off copy with no network. When the worker finishes, its changes are taken as a diff and applied to a second, clean copy, and the check runs there, also offline. That is what stops the worker leaving a file behind that makes the check pass only on its own machine. Chapter "The Delegation Line" walks through the whole run.</p>
+</details>
+
+<p class="one-line"><strong>In one line.</strong> A check earns the word "done" only if it follows three rules: red before the work, written by someone other than the doer, and able to reject a counterfeit while still accepting a real answer.</p>
+<p class="source-note">Sources: knowledge-taskspec-core.md, knowledge-taskspec-experiments.md, knowledge-taskspec-systems.md, knowledge-delegation.md</p>
+
+</section>
+
+<style>
+#ch-03 { --ch3-amber: var(--c-warn); --ch3-amber: color-mix(in oklch, var(--c-warn) 45%, var(--c-ok)); }
+#ch-03 .ch3-panel { background: var(--c-surface); border: 1px solid var(--c-border); border-radius: var(--r-md); padding: var(--sp-3); margin: var(--sp-3) 0; }
+#ch-03 .ch3-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); margin: var(--sp-2) 0; }
+#ch-03 .ch3-label { font-size: var(--fs-sm); color: var(--c-text-dim); min-width: 7em; }
+#ch-03 .ch3-seg { display: flex; flex-wrap: wrap; gap: var(--sp-1); }
+#ch-03 .ch3-btn { font: inherit; font-size: var(--fs-sm); color: var(--c-text); background: var(--c-surface-2); border: 1px solid var(--c-border); border-radius: var(--r-sm); padding: var(--sp-1) var(--sp-2); cursor: pointer; }
+#ch-03 .ch3-btn:hover { border-color: var(--c-accent); }
+#ch-03 .ch3-btn:focus-visible, #ch-03 input:focus-visible, #ch-03 [tabindex]:focus-visible { outline: 2px solid var(--c-accent); outline-offset: 2px; }
+#ch-03 .ch3-btn[aria-pressed="true"] { background: var(--c-accent-soft); border-color: var(--c-accent); }
+#ch-03 .ch3-go { background: var(--c-accent); color: var(--c-bg); border-color: var(--c-accent); }
+#ch-03 input[type="range"] { flex: 1 1 12em; accent-color: var(--c-accent); }
+#ch-03 .ch3-readout { font-size: var(--fs-sm); margin: var(--sp-2) 0 0; padding: var(--sp-2); border-left: 3px solid var(--c-border); background: var(--c-surface-2); border-radius: var(--r-sm); }
+#ch-03 .ch3-readout:empty { display: none; }
+#ch-03 .ch3-readout.is-bad { border-left-color: var(--c-warn); background: var(--c-warn-soft); }
+#ch-03 .ch3-readout.is-good { border-left-color: var(--c-ok); background: var(--c-ok-soft); }
+#ch-03 .ch3-note { font-size: var(--fs-xs); color: var(--c-text-dim); margin: var(--sp-2) 0 0; }
+#ch-03 svg text, #ch-03 .ch3-svg-l { font-size: var(--fs-sm); fill: var(--c-text); font-family: var(--font-sans); }
+#ch-03 .ch3-track { fill: var(--c-surface-2); stroke: var(--c-border); }
+#ch-03 .ch3-fill-ok { fill: var(--c-ok); }
+#ch-03 .ch3-fill-info { fill: var(--c-info); }
+#ch-03 .ch3-lamp-red { fill: var(--c-warn); stroke: var(--c-border); }
+#ch-03 .ch3-lamp-green { fill: var(--c-ok); stroke: var(--c-border); }
+#ch-03 .ch3-lamp-amber { fill: var(--ch3-amber); stroke: var(--c-border); cursor: pointer; }
+#ch-03 .ch3-lamp-off { fill: var(--c-surface-2); stroke: var(--c-border); }
+#ch-03 .ch3-wire { stroke: var(--c-border); stroke-width: 3; fill: none; }
+#ch-03 .ch3-seat { fill: var(--c-surface-2); stroke: var(--c-border); }
+#ch-03 .ch3-item { fill: var(--c-surface); stroke: var(--c-border); }
+#ch-03 .ch3-item-bad { fill: var(--c-warn-soft); stroke: var(--c-warn); }
+#ch-03 .ch3-item-gone { fill: none; stroke: var(--c-muted); stroke-dasharray: 5 4; }
+#ch-03 .ch3-link { fill: none; stroke: var(--c-warn); stroke-width: 3; stroke-dasharray: 7 5; opacity: 0; }
+#ch-03 .ch3-judge-fig[data-mode="same"] .ch3-link-ac { opacity: 1; }
+#ch-03 .ch3-judge-fig[data-mode="split"] .ch3-seat-a { fill: var(--c-info-soft); stroke: var(--c-info); }
+#ch-03 .ch3-sort-item { padding: var(--sp-2) 0; border-bottom: 1px solid var(--c-border); }
+#ch-03 .ch3-sort-item:last-child { border-bottom: 0; }
+#ch-03 .ch3-sort-q { margin: 0 0 var(--sp-1); font-weight: 600; }
+#ch-03 .ch3-sort-fb { font-size: var(--fs-sm); margin: var(--sp-1) 0 0; }
+#ch-03 .ch3-sort-fb.is-ok { color: var(--c-ok); }
+#ch-03 .ch3-sort-fb.is-no { color: var(--c-warn); }
+#ch-03 .ch3-lane { display: grid; grid-template-columns: minmax(12em, 1fr) auto; gap: var(--sp-2); align-items: center; padding: var(--sp-2) 0; border-top: 1px solid var(--c-border); }
+#ch-03 .ch3-lane-name span { display: block; font-size: var(--fs-sm); color: var(--c-text-dim); }
+#ch-03 .ch3-lane-msg { grid-column: 1 / -1; font-size: var(--fs-sm); margin: 0; padding: var(--sp-2); border-radius: var(--r-sm); }
+#ch-03 .ch3-lane.is-ok .ch3-lane-msg { background: var(--c-ok-soft); }
+#ch-03 .ch3-lane.is-bad .ch3-lane-msg { background: var(--c-warn-soft); }
+#ch-03 .ch3-bench-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-3); }
+#ch-03 .ch3-as { display: flex; gap: var(--sp-2); align-items: flex-start; font-size: var(--fs-sm); margin: var(--sp-1) 0; }
+#ch-03 .ch3-cards { display: grid; gap: var(--sp-2); }
+#ch-03 .ch3-card { background: var(--c-surface-2); border: 1px solid var(--c-border); border-radius: var(--r-sm); padding: var(--sp-2); transition: opacity 0.2s; }
+#ch-03 .ch3-card.is-stale { opacity: 0.45; }
+#ch-03 .ch3-card-h { font-size: var(--fs-sm); font-weight: 600; margin: 0 0 var(--sp-1); }
+#ch-03 .ch3-card pre { margin: 0 0 var(--sp-1); font-size: var(--fs-xs); overflow-x: auto; }
+#ch-03 .ch3-card-v { font-size: var(--fs-sm); margin: 0; display: flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap; }
+#ch-03 .ch3-dot { display: inline-block; width: 1em; height: 1em; border-radius: 50%; border: 1px solid var(--c-border); }
+#ch-03 .ch3-dot.red { background: var(--c-warn); }
+#ch-03 .ch3-dot.green { background: var(--c-ok); }
+#ch-03 .ch3-tag { font-size: var(--fs-xs); padding: 0 var(--sp-1); border-radius: var(--r-sm); }
+#ch-03 .ch3-tag.good { background: var(--c-ok-soft); }
+#ch-03 .ch3-tag.bad { background: var(--c-warn-soft); }
+@media (max-width: 700px) {
+  #ch-03 .ch3-bench-grid { grid-template-columns: 1fr; }
+  #ch-03 .ch3-lane { grid-template-columns: 1fr; }
+}
+</style>
+
+<script>
+(function () {
+  var root = document.getElementById('ch-03');
+  if (!root || root.getAttribute('data-ch3-init')) return;
+  root.setAttribute('data-ch3-init', '1');
+  function q(s, r) { return (r || root).querySelector(s); }
+  function qa(s, r) { return Array.prototype.slice.call((r || root).querySelectorAll(s)); }
+  function setPressed(group, btn) {
+    qa('button', group).forEach(function (b) { b.setAttribute('aria-pressed', b === btn ? 'true' : 'false'); });
+  }
+
+  /* 1. Weak gate toy */
+  try {
+    var toy = q('#ch03-toy');
+    var sub = 'real', chk = 'surface';
+    var slider = q('#ch03-slider'), pout = q('#ch03-pout');
+    var W = 470;
+    function toyRender() {
+      var p = +slider.value;
+      pout.textContent = p;
+      var realPct, surf;
+      if (sub === 'real') { realPct = p; surf = p >= 30 ? 100 : 0; }
+      else { realPct = 0; surf = p >= 10 ? 100 : 0; }
+      var truth = realPct >= 95;
+      var pass = chk === 'surface' ? surf >= 100 : realPct >= 95;
+      q('#ch03-bar-real').setAttribute('width', W * realPct / 100);
+      q('#ch03-bar-surf').setAttribute('width', W * surf / 100);
+      q('#ch03-lamp-chk').setAttribute('class', pass ? 'ch3-lamp-green' : 'ch3-lamp-red');
+      q('#ch03-lamp-truth').setAttribute('class', truth ? 'ch3-lamp-green' : 'ch3-lamp-red');
+      q('#ch03-lamp-chk-t').textContent = pass ? 'green' : 'red';
+      q('#ch03-lamp-truth-t').textContent = truth ? 'green' : 'red';
+      var ro = q('#ch03-readout'), msg, cls;
+      if (pass && !truth) {
+        cls = 'is-bad';
+        msg = sub === 'real'
+          ? 'The check says done, but the real job is only ' + realPct + '% finished. The check was fooled by a half-built surface.'
+          : 'The check says done, but nothing real was done. The fake looks right on the surface, so a weak check cannot tell.';
+      } else if (pass && truth) {
+        cls = 'is-good'; msg = 'The check and the truth agree. Done.';
+      } else if (!pass && !truth && sub !== 'real' && chk === 'behaviour') {
+        cls = 'is-good'; msg = 'The behaviour test stays red however long you drag the slider. The fake never produces the behaviour, so it is never accepted.';
+      } else {
+        cls = ''; msg = 'Red and red: not done, and the check agrees for now.';
+      }
+      ro.className = 'ch3-readout ' + cls;
+      ro.textContent = msg;
+    }
+    qa('.ch3-seg', toy).forEach(function (g) {
+      qa('button', g).forEach(function (b) {
+        b.addEventListener('click', function () {
+          var kind = g.getAttribute('data-group');
+          if (kind === 'sub') sub = b.getAttribute('data-v');
+          else if (kind === 'chk') chk = b.getAttribute('data-v');
+          setPressed(g, b); toyRender();
+        });
+      });
+    });
+    slider.addEventListener('input', toyRender);
+    toyRender();
+  } catch (e) { }
+
+  /* 2. Sorter */
+  try {
+    var why = {
+      yes: {
+        'The radar reads fifty or less.': 'Yes. A measurement and a number, the same for everyone.',
+        'The basin collects no water in ten minutes.': 'Yes. Put a cup under it and weigh the cup.',
+        'For 10 successes in 40 trials, the report prints a low value near 0.14 and a high value near 0.40.': 'Yes. Run it and compare the numbers.'
+      },
+      no: {
+        'The house looks tidy.': 'No. Looks tidy to whom? Two people will disagree.',
+        'The repair is done properly.': 'No. "Properly" has no instrument. It needs a yes-or-no question underneath it.'
+      }
+    };
+    qa('.ch3-sort-item').forEach(function (it) {
+      var ans = it.getAttribute('data-ans');
+      var qtext = q('.ch3-sort-q', it).textContent.replace(/^["\u201c]|["\u201d]$/g, '');
+      var fb = q('.ch3-sort-fb', it);
+      qa('button', it).forEach(function (b) {
+        b.addEventListener('click', function () {
+          var pick = b.getAttribute('data-pick');
+          setPressed(q('.ch3-seg', it), b);
+          var right = pick === ans;
+          var key = qtext.replace(/\.$/, '') + '.';
+          var reason = (why[ans] && (why[ans][key] || why[ans][qtext])) || '';
+          fb.hidden = false;
+          fb.className = 'ch3-sort-fb ' + (right ? 'is-ok' : 'is-no');
+          fb.textContent = (right ? 'Right. ' : 'Not quite. ') + reason;
+        });
+      });
+    });
+  } catch (e) { }
+
+  /* 3. Red / green / stub lanes */
+  try {
+    var lanes = q('#ch03-lanes');
+    var set = { a: null, b: null, c: null };
+    var dotId = { a: 'ch03-tl-a', b: 'ch03-tl-b', c: 'ch03-tl-c' };
+    var wrong = {
+      a: 'Green at the start means the check already passes before any work. Either the job was already done or the check cannot see the problem, like a smoke alarm you never heard ring. A run built on it would pay for nothing, or wave the job through with no work done.',
+      b: 'Red with a correct reference means nobody can satisfy the check. A real failed run looked like this: a check imported a file the worker was told to write and never did, and another needed a tool the sealed room did not have. The worker could do perfect work and still be marked failed, and that is the check\u2019s fault, not the worker\u2019s.',
+      c: 'Green against a stub means a fake can pass. A check that is only a text search is red at the start and green on a stub that has the right words in it. A real run would have been marked "done" with nothing real behind it, the exact failure this chapter began with.'
+    };
+    var right = {
+      a: 'Right. At the start the check sees the problem and fails.',
+      b: 'Right. A real reference solution passes, so the check can be satisfied.',
+      c: 'Right. A stub with the right shape is still rejected.'
+    };
+    function paintDots() {
+      ['a', 'b', 'c'].forEach(function (k) {
+        var c = q('#' + dotId[k]);
+        c.setAttribute('class', set[k] === 'red' ? 'ch3-lamp-red' : set[k] === 'green' ? 'ch3-lamp-green' : 'ch3-lamp-off');
+        q('#' + dotId[k] + '-t').textContent = set[k] || 'not set';
+      });
+      q('#ch03-tl-d').textContent = 'Three stations on a line: the recorded start, the reference solution and a stub. Each lamp shows the setting you chose; grey means not set. Current settings: start ' + (set.a || 'not set') + ', reference ' + (set.b || 'not set') + ', stub ' + (set.c || 'not set') + '.';
+    }
+    qa('.ch3-lane', lanes).forEach(function (ln) {
+      var k = ln.getAttribute('data-lane');
+      qa('button', ln).forEach(function (b) {
+        b.addEventListener('click', function () {
+          set[k] = b.getAttribute('data-set');
+          setPressed(q('.ch3-seg', ln), b);
+          ln.classList.remove('is-ok', 'is-bad'); q('.ch3-lane-msg', ln).hidden = true;
+          paintDots();
+          q('#ch03-lane-sum').textContent = ''; q('#ch03-lane-sum').className = 'ch3-readout';
+        });
+      });
+    });
+    q('#ch03-lane-run').addEventListener('click', function () {
+      var okCount = 0, unset = 0;
+      qa('.ch3-lane', lanes).forEach(function (ln) {
+        var k = ln.getAttribute('data-lane'), want = ln.getAttribute('data-right');
+        var m = q('.ch3-lane-msg', ln);
+        ln.classList.remove('is-ok', 'is-bad');
+        if (!set[k]) { unset++; m.hidden = false; m.textContent = 'Not set yet. Pick red or green.'; return; }
+        m.hidden = false;
+        if (set[k] === want) { okCount++; ln.classList.add('is-ok'); m.textContent = right[k]; }
+        else { ln.classList.add('is-bad'); m.textContent = wrong[k]; }
+      });
+      var s = q('#ch03-lane-sum');
+      if (unset) { s.className = 'ch3-readout'; s.textContent = 'Set all three lanes first.'; }
+      else if (okCount === 3) { s.className = 'ch3-readout is-good'; s.textContent = 'Red, green, red. This check fails first, can be met, and cannot be faked. It is worth paying someone to attempt.'; }
+      else { s.className = 'ch3-readout is-bad'; s.textContent = okCount + ' of 3 lanes are right. Read the explanations above, change a lane and run again.'; }
+    });
+    q('#ch03-lane-reset').addEventListener('click', function () {
+      set = { a: null, b: null, c: null };
+      qa('.ch3-lane', lanes).forEach(function (ln) {
+        ln.classList.remove('is-ok', 'is-bad'); q('.ch3-lane-msg', ln).hidden = true;
+        qa('button', ln).forEach(function (b) { b.setAttribute('aria-pressed', 'false'); });
+      });
+      paintDots();
+      var s = q('#ch03-lane-sum'); s.textContent = ''; s.className = 'ch3-readout';
+    });
+  } catch (e) { }
+
+  /* 4. Counterfeit bench */
+  try {
+    var bench = q('#ch03-bench');
+    var boxes = qa('input[data-a]', bench);
+    var ran = false;
+    function on(id) { var b = q('input[data-a="' + id + '"]', bench); return b && b.checked; }
+    function behaviour() { return on('a2') || on('a3') || on('a4') || on('a5'); }
+    var judge = {
+      ref: function () { return on('a7'); },
+      m1: function () { return behaviour(); },
+      m2: function () { return on('a5'); },
+      m3: function () { return on('a6') && behaviour(); },
+      m4: function () { return on('a3') || on('a4') || on('a5'); }
+    };
+    var hint = {
+      m1: 'Nothing looks at what the function returns. Add an assertion about the result.',
+      m2: 'A hard-coded answer matches the one example it was copied from. Add a second, different input.',
+      m3: 'The worker edited the check itself. Run the check from its pristine, read-only copy, and make sure it asserts real behaviour.',
+      m4: 'Nothing tests the order of the pair. Compare against what the reference returns, or assert the first is below the second.'
+    };
+    function markStale() {
+      if (!ran) return;
+      qa('.ch3-card', bench).forEach(function (c) { c.classList.add('is-stale'); });
+      var s = q('#ch03-bench-sum'); s.className = 'ch3-readout'; s.textContent = 'The check changed. Run the bench again.';
+    }
+    function runBench() {
+      ran = true;
+      var stopped = 0, hints = [], refBad = false;
+      qa('.ch3-card', bench).forEach(function (c) {
+        c.classList.remove('is-stale');
+        var m = c.getAttribute('data-m'), out = q('[data-out]', c);
+        var rejected = judge[m]();
+        var dot = '<span class="ch3-dot ' + (rejected ? 'red' : 'green') + '" aria-hidden="true"></span>';
+        var says = rejected ? 'check says: fail' : 'check says: pass';
+        var tag;
+        if (m === 'ref' && rejected) refBad = true;
+        if (m === 'ref') tag = rejected ? '<span class="ch3-tag bad">bad: real solution rejected</span>' : '<span class="ch3-tag good">right: the real one must pass</span>';
+        else if (rejected) { stopped++; tag = '<span class="ch3-tag good">good: counterfeit stopped</span>'; }
+        else { tag = '<span class="ch3-tag bad">bad: counterfeit accepted</span>'; hints.push(hint[m]); }
+        out.innerHTML = dot + '<span>' + says + '</span>' + tag;
+      });
+      var s = q('#ch03-bench-sum');
+      if (refBad) { s.className = 'ch3-readout is-bad'; s.textContent = 'The real solution was rejected, so nobody can meet this check. An exact match on a measured number is too strict. A good check must also pass a correct answer.'; }
+      else if (stopped === 4) { s.className = 'ch3-readout is-good'; s.textContent = 'Stopped 4 of 4 counterfeits, and the real solution still passes. This check is worth trusting for these four fakes.'; }
+      else { s.className = 'ch3-readout is-bad'; s.textContent = 'Stopped ' + stopped + ' of 4. ' + hints[0]; }
+    }
+    boxes.forEach(function (b) { b.addEventListener('change', markStale); });
+    q('#ch03-bench-run').addEventListener('click', runBench);
+    q('#ch03-bench-weak').addEventListener('click', function () {
+      boxes.forEach(function (b) { b.checked = b.getAttribute('data-a') === 'a1'; });
+      runBench();
+    });
+    runBench();
+  } catch (e) { }
+
+  /* 5. Judge separation */
+  try {
+    var jp = q('#ch03-judge'), fig = q('.ch3-judge-fig', jp), jm = q('#ch03-judge-msg');
+    var txt = {
+      same: 'The doer writes the check, so the doer can write a check it already passes, or one that leans on a file only it will create. "Done" now means "done by my own measure". The dashed arc marks the shared seat.',
+      split: 'Someone else wrote the check before the work began, and a machine marks it. The doer sees only whether it passes. There is nothing to bend.'
+    };
+    function jset(mode) {
+      fig.setAttribute('data-mode', mode);
+      qa('button[data-mode]', jp).forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-mode') === mode ? 'true' : 'false'); });
+      q('#ch03-j-occ').textContent = mode === 'same' ? 'Doer' : 'Author: someone else';
+      jm.className = 'ch3-readout ' + (mode === 'same' ? 'is-bad' : 'is-good');
+      jm.textContent = txt[mode];
+    }
+    qa('button[data-mode]', jp).forEach(function (b) { b.addEventListener('click', function () { jset(b.getAttribute('data-mode')); }); });
+    jset('split');
+  } catch (e) { }
+
+  /* 6. Amber lamp */
+  try {
+    var lamp = q('#ch03-lamp-amber'), lm = q('#ch03-lamp-msg');
+    function amber() {
+      lm.className = 'ch3-readout';
+      lm.textContent = 'Amber: the shape of the check is settled, but one word, "done", still carries several meanings. A check can only prove one meaning at a time, so the lamp stays amber until the chapter on one meaning per word.';
+    }
+    lamp.addEventListener('click', amber);
+    lamp.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); amber(); } });
+  } catch (e) { }
+}());
+</script>

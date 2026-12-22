@@ -1,0 +1,42 @@
+{
+  "mode": "renewals",
+  "today": "2026-12-22",
+  "items": [
+    {
+      "name": "toolbox rental",
+      "next": "2027-05-31",
+      "cadence": "monthly",
+      "price": 63.13
+    },
+    {
+      "name": "language app",
+      "next": "2027-02-28",
+      "cadence": "yearly",
+      "price": 116.83
+    },
+    {
+      "name": "backup service",
+      "next": "2026-12-22",
+      "cadence": "monthly",
+      "price": 45.71
+    },
+    {
+      "name": "domain name",
+      "next": "2027-02-07",
+      "cadence": "yearly",
+      "price": 5.48
+    },
+    {
+      "name": "passport photo club",
+      "next": "2027-04-06",
+      "cadence": "yearly",
+      "price": 63.06
+    },
+    {
+      "name": "cloud storage",
+      "next": "2027-03-20",
+      "cadence": "monthly",
+      "price": 40.9
+    }
+  ]
+}

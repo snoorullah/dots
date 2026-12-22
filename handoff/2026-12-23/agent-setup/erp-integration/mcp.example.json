@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "erp": {
+      "type": "http",
+      "url": "https://erp.example.home/api/method/<your-mcp-endpoint>",
+      "headers": {
+        "Authorization": "token ${ERP_API_KEY}:${ERP_API_SECRET}"
+      }
+    }
+  }
+}

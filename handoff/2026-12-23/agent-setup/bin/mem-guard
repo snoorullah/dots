@@ -1,0 +1,96 @@
+#!/usr/bin/env bash
+# mem-guard — keep herdr.service alive under agent workloads.
+#
+# Why: systemd-oomd kills the WHOLE herdr.service (every session) when memory pressure for
+# user@1001 stays above 50% for 20s, and the kernel OOM killer then takes the largest process.
+# On 2026-11-16 a single Node process in herdr.service reached 30.6 GB and took everything down.
+#
+# What it does, every INTERVAL seconds:
+#   1. logs MemAvailable, swap and memory PSI, plus the top RSS processes in herdr.service
+#      (so the next runaway is identified by command line, not just "MainThread");
+#   2. WARN      avail < WARN_GB or PSI some avg10 > WARN_PSI  -> state WARN (a session can react);
+#   3. CRITICAL  avail < CRIT_GB or PSI full avg10 > CRIT_PSI  -> SIGSTOP (pause) the largest
+#                worker process over PAUSE_MIN_GB; its pages can then swap out to zram;
+#   4. RECOVER   avail > RESUME_GB and PSI calm                -> SIGCONT everything it paused;
+#   5. EMERGENCY avail < KILL_GB                               -> SIGKILL the largest worker over
+#                KILL_MIN_GB. One lost build beats oomd killing every session.
+#
+# It NEVER touches: herdr, claude, any MCP server, the browser, docker, systemd, or anything outside
+# herdr.service. It only acts on worker processes agents spawn (node builds/tests, vitest, jest, tsc,
+# next, nx, pnpm, python, tar, zstd, cp).
+#
+# Files: $STATE_DIR/state (one word), events.log (one line per transition), sample.log (rolling).
+set -u
+INTERVAL=${INTERVAL:-5}
+WARN_GB=${WARN_GB:-12}; CRIT_GB=${CRIT_GB:-6}; KILL_GB=${KILL_GB:-3}; RESUME_GB=${RESUME_GB:-16}
+WARN_PSI=${WARN_PSI:-20}; CRIT_PSI=${CRIT_PSI:-25}
+PAUSE_MIN_GB=${PAUSE_MIN_GB:-2}; KILL_MIN_GB=${KILL_MIN_GB:-4}
+STATE_DIR=${STATE_DIR:-$HOME/.local/state/mem-guard}
+CG=/sys/fs/cgroup/user.slice/user-$(id -u).slice/user@$(id -u).service/app.slice/herdr.service
+UPSI=/sys/fs/cgroup/user.slice/user-$(id -u).slice/user@$(id -u).service/memory.pressure
+mkdir -p "$STATE_DIR"; PAUSED="$STATE_DIR/paused"; touch "$PAUSED"
+# Protection is by process NAME (comm) for herdr/claude, and by MCP-server command line for the rest.
+# Never match 'claude' in a command line: agent builds run from /tmp/claude-1001/... and ~/.claude/worktrees/.
+PROTECT_COMM='^(herdr|claude|systemd|dockerd|NetworkManager|Xwayland|pipewire|mem-guard)$'
+PROTECT='-mcp|mcp-server| mcp | mcp$|/mcp/|desktop-commander|context7|azmcp|grok-bridge|ui5mcp|dak-marketplace|zen|firefox|Isolated Web|gnome'
+WORKER='node|vitest|jest|tsc|next|nx|pnpm|npm|python|pytest|tar|zstd|cp |rollup|esbuild|swc|webpack'
+
+ev()  { echo "$(date '+%F %T') $*" >> "$STATE_DIR/events.log"; }
+set_state() { local s=$1; [ "$(cat "$STATE_DIR/state" 2>/dev/null)" = "$s" ] || { echo "$s" >| "$STATE_DIR/state"; ev "STATE $s :: $2"; }; }
+
+# workers in herdr.service, largest first: "rss_kb pid cmdline"
+workers() {
+  [ -r "$CG/cgroup.procs" ] || return 0
+  while read -r p; do
+    [ -r /proc/$p/status ] || continue
+    c=$(tr '\0' ' ' < /proc/$p/cmdline 2>/dev/null | cut -c1-160); [ -n "$c" ] || continue
+    grep -qE "$PROTECT_COMM" /proc/$p/comm 2>/dev/null && continue
+    echo "$c" | grep -qE -- "$PROTECT" && continue
+    echo "$c" | grep -qE "$WORKER" || continue
+    r=$(awk '/^VmRSS/{print $2}' /proc/$p/status 2>/dev/null); [ -n "$r" ] && echo "$r $p $c"
+  done < "$CG/cgroup.procs" | sort -rn
+}
+
+resume_all() {
+  [ -s "$PAUSED" ] || return 0
+  while read -r p; do kill -CONT "$p" 2>/dev/null && ev "RESUMED pid $p"; done < "$PAUSED"; : >| "$PAUSED"
+}
+trap 'resume_all; ev "guard stopped"; exit 0' TERM INT
+ev "guard started: warn<${WARN_GB}G crit<${CRIT_GB}G kill<${KILL_GB}G resume>${RESUME_GB}G psi warn>${WARN_PSI} crit>${CRIT_PSI}"
+
+while :; do
+  avail=$(awk '/MemAvailable/{printf "%.1f",$2/1048576}' /proc/meminfo)
+  swapf=$(awk '/SwapFree/{printf "%.1f",$2/1048576}' /proc/meminfo)
+  some=$(awk '/^some/{split($2,a,"=");print a[2]}' "$UPSI" 2>/dev/null || echo 0)
+  full=$(awk '/^full/{split($2,a,"=");print a[2]}' "$UPSI" 2>/dev/null || echo 0)
+  herdr=$(awk '{printf "%.1f",$1/1073741824}' "$CG/memory.current" 2>/dev/null || echo 0)
+  top=$(workers | head -3 | awk '{printf "%.1fG:%s:%s | ",$1/1048576,$2,substr($0,index($0,$3),60)}')
+  echo "$(date '+%T') avail=${avail}G swapfree=${swapf}G herdr=${herdr}G psi_some=$some psi_full=$full top=[$top]" >> "$STATE_DIR/sample.log"
+  tail -n 4000 "$STATE_DIR/sample.log" >| "$STATE_DIR/sample.tmp" && mv -f "$STATE_DIR/sample.tmp" "$STATE_DIR/sample.log"
+
+  lt() { awk -v a="$1" -v b="$2" 'BEGIN{exit !(a<b)}'; }
+  gt() { awk -v a="$1" -v b="$2" 'BEGIN{exit !(a>b)}'; }
+
+  if lt "$avail" "$KILL_GB"; then
+    set_state EMERGENCY "avail=${avail}G"
+    read -r r p c < <(workers | head -1)
+    if [ -n "${p:-}" ] && gt "$(awk -v r="$r" 'BEGIN{print r/1048576}')" "$KILL_MIN_GB"; then
+      kill -KILL "$p" 2>/dev/null && ev "KILLED pid $p rss=$((r/1048576))G :: $c"
+    fi
+  elif lt "$avail" "$CRIT_GB" || gt "$full" "$CRIT_PSI"; then
+    set_state CRITICAL "avail=${avail}G psi_full=$full"
+    while read -r r p c; do
+      gt "$(awk -v r="$r" 'BEGIN{print r/1048576}')" "$PAUSE_MIN_GB" || break
+      grep -qx "$p" "$PAUSED" && continue
+      kill -STOP "$p" 2>/dev/null && { echo "$p" >> "$PAUSED"; ev "PAUSED pid $p rss=$((r/1048576))G :: $c"; }
+      break
+    done < <(workers)
+    [ -z "$(workers | head -1)" ] && ev "CRITICAL but no worker matched; biggest in herdr: $(for q in $(cat $CG/cgroup.procs); do echo "$(awk '/^VmRSS/{print $2}' /proc/$q/status 2>/dev/null) $q $(cat /proc/$q/comm 2>/dev/null)"; done | sort -rn | head -3 | tr '\n' ' ')"
+  elif lt "$avail" "$WARN_GB" || gt "$some" "$WARN_PSI"; then
+    set_state WARN "avail=${avail}G psi_some=$some"
+  else
+    gt "$avail" "$RESUME_GB" && resume_all
+    set_state OK "avail=${avail}G"
+  fi
+  sleep "$INTERVAL"
+done

@@ -6,7 +6,7 @@ match_title = "salah|fajr|dhuhr|asr|maghrib|isha"
 
 [[rule]]
 category = "Infra"
-match_title = "ovh|k8s|kubectl|cluster|argo|proxmox|ansible|terraform|kube"
+match_title = "k8s|kubectl|cluster|argo|proxmox|ansible|terraform|kube"
 
 [[rule]]
 category = "Code"

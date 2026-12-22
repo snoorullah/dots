@@ -1,0 +1,27 @@
+{
+  "service": "mail-relay",
+  "symptom": "messages are delayed by more than ten minutes",
+  "checks": [
+    {
+      "name": "open sockets",
+      "command": "ss -tnp | grep mail-relay"
+    },
+    {
+      "name": "disk space",
+      "command": "df -h /var/lib/mail-relay"
+    },
+    {
+      "name": "last run time",
+      "command": "stat -c %y /var/lib/mail-relay/last-run"
+    }
+  ],
+  "fix": {
+    "command": "mail-relay-ctl drain && systemctl restart mail-relay"
+  },
+  "rollback": {
+    "command": "mail-relay-ctl rollback --to previous"
+  },
+  "escalate_after_min": 20,
+  "owner_role": "data on-call",
+  "max_lines": 40
+}

@@ -1,0 +1,38 @@
+diff --git a/out/runbook.md b/out/runbook.md
+new file mode 100644
+--- /dev/null
++++ b/out/runbook.md
+@@ -0,0 +1,33 @@
++# Runbook: metrics-collector
++
++## Symptoms
++
++graphs show gaps.
++
++## Checks
++
++memory use:
++```
++ps -o rss,cmd -C metrics-collector
++```
++
++queue depth:
++```
++metrics-collector-ctl queue depth
++```
++
++## Fix
++
++```
++systemctl restart metrics-collector
++```
++
++## Rollback
++
++```
++metrics-collector-ctl rollback --to previous
++```
++
++## Escalation
++
++Escalate to the platform on-call after 15 minutes.

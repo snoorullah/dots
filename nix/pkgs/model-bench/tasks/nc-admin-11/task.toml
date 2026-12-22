@@ -1,0 +1,18 @@
+id = "nc-admin-11"
+title = "Write a personal admin plan (personal-admin 11)"
+repo = "dots"
+base = "9360c7a377d2879c9aa6bf3ec77e8050439fe93a"
+spec = """\
+Write an appointment list as CSV in the new file out/plan.csv. The facts are in inputs/nc-admin-11.json; use them exactly. The file has a header row, then one row per kept item, then a final TOTAL row. No quoting, no spaces after commas, a trailing newline, nothing else.
+Keep every appointment. Columns: date,time,name,flag. `flag` is `clash` when another appointment has the same date and time, else `ok`.
+Sort by date, then time, then name, ascending. The TOTAL row is `TOTAL,,<number of appointments>,`.
+Edit only out/plan.csv. Check your work by running `python3 check_nc-admin-11.py` from the repository root; do not edit that file or
+anything under inputs/.
+"""
+allowed_paths = ["out/plan.csv"]
+forbidden_paths = ["check_*", "inputs/**"]
+gate = [["python3", "check_nc-admin-11.py"]]
+max_diff_lines = 80
+timeout_s = 900
+max_turns = 30
+tags = ["non-code", "personal-admin"]

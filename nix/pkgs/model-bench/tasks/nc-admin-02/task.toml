@@ -1,0 +1,19 @@
+id = "nc-admin-02"
+title = "Write a personal admin plan (personal-admin 2)"
+repo = "dots"
+base = "9360c7a377d2879c9aa6bf3ec77e8050439fe93a"
+spec = """\
+Write a bill plan as CSV in the new file out/plan.csv. The facts are in inputs/nc-admin-02.json; use them exactly. The file has a header row, then one row per kept item, then a final TOTAL row. No quoting, no spaces after commas, a trailing newline, nothing else.
+Today is 2026-12-22. Keep every bill whose status is not "paid" and whose due date is at most 14 days after today
+(overdue bills are kept). Columns: due,name,amount,flag. `amount` has exactly two decimals. `flag` is `overdue` when the due
+date is before today, else `upcoming`. Sort by due date, then name, ascending. The TOTAL row is `TOTAL,,<sum of amount, two decimals>,`.
+Edit only out/plan.csv. Check your work by running `python3 check_nc-admin-02.py` from the repository root; do not edit that file or
+anything under inputs/.
+"""
+allowed_paths = ["out/plan.csv"]
+forbidden_paths = ["check_*", "inputs/**"]
+gate = [["python3", "check_nc-admin-02.py"]]
+max_diff_lines = 80
+timeout_s = 900
+max_turns = 30
+tags = ["non-code", "personal-admin"]

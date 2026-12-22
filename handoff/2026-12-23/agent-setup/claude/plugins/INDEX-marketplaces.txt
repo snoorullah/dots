@@ -1,0 +1,5 @@
+anthropic-plugin-directory
+claude-plugins-official
+dak-marketplace
+grok-plugin
+pstack-claude

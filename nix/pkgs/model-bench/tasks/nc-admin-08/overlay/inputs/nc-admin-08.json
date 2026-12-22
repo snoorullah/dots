@@ -1,0 +1,42 @@
+{
+  "mode": "renewals",
+  "today": "2026-12-22",
+  "items": [
+    {
+      "name": "newspaper",
+      "next": "2027-06-24",
+      "cadence": "yearly",
+      "price": 76.38
+    },
+    {
+      "name": "antivirus",
+      "next": "2027-04-07",
+      "cadence": "monthly",
+      "price": 41.71
+    },
+    {
+      "name": "magazine",
+      "next": "2027-03-03",
+      "cadence": "monthly",
+      "price": 76.02
+    },
+    {
+      "name": "vpn",
+      "next": "2027-04-26",
+      "cadence": "yearly",
+      "price": 88.85
+    },
+    {
+      "name": "music plan",
+      "next": "2027-06-15",
+      "cadence": "yearly",
+      "price": 91.7
+    },
+    {
+      "name": "toolbox rental",
+      "next": "2027-05-27",
+      "cadence": "yearly",
+      "price": 107.81
+    }
+  ]
+}

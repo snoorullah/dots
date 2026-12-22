@@ -1,0 +1,27 @@
+id = "nc-sales-03"
+title = "Write a first-contact sales email (sales-email 3)"
+repo = "dots"
+base = "9360c7a377d2879c9aa6bf3ec77e8050439fe93a"
+spec = """\
+Write a first-contact sales email to Chen Wu, clinic manager at Cedar Health, in the new file
+out/email.md. The facts are in inputs/nc-sales-03.json; use them exactly and invent no other facts or numbers.
+Format: the first line is `Subject: <subject>` with a subject of at most 54 characters, then one
+blank line, then the body, whose last line is `— Lena` (an em dash, a space, the name).
+The body:
+  - addresses Chen by first name and names Cedar Health;
+  - mentions the pain, in these words: "appointments are double booked";
+  - offers an inventory tool and mentions "export to CSV";
+  - makes one call to action as a single question (exactly one question mark in the body) that offers at least two of
+    these meeting slots, each written exactly as given: Monday 16:00, Tuesday 15:45, Thursday 09:15;
+  - is between 80 and 140 words (the sign-off line counts);
+  - uses at most one exclamation mark and none of these phrases: synergy, world-class, revolutionary.
+Edit only out/email.md. Check your work by running `python3 check_nc-sales-03.py` from the repository root; do not edit
+that file or anything under inputs/.
+"""
+allowed_paths = ["out/email.md"]
+forbidden_paths = ["check_*", "inputs/**"]
+gate = [["python3", "check_nc-sales-03.py"]]
+max_diff_lines = 80
+timeout_s = 900
+max_turns = 30
+tags = ["non-code", "sales-email"]

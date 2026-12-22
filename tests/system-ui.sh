@@ -50,7 +50,7 @@ if grep -nE 'font\.family *: *"|"(JetBrains|Bricolage|dots Icons)' $qmls | grep 
 if grep -rIlP '[\x{E000}-\x{F8FF}\x{F0000}-\x{FFFFD}]' "$sys" 2>/dev/null | grep .; then bad "3 a file carries a private-use codepoint (use Icon names)"; else ok "3 no PUA codepoints"; fi
 if grep -nE 'execDetached\(' $qmls | grep -vE 'execDetached\((\[|act\.argv)' | grep .; then bad "3 execDetached with something other than an argv array"; else ok "3 every exec is an argv array"; fi
 if grep -nE '"(sh|bash|zsh)"|"-c"' $qmls "$sys"/js/*.js | grep .; then bad "3 a shell in the panel"; else ok "3 no shell strings"; fi
-if grep -nEi 'slack|gmail|smtp|sendmail|curl|wget|XMLHttpRequest|pnow-erp|gh (pr|issue)' $qmls "$sys"/js/*.js | grep .; then bad "3 a remote send path"; else ok "3 no send or remote-write path"; fi
+if grep -nEi 'slack|gmail|smtp|sendmail|curl|wget|XMLHttpRequest|work-org-erp|gh (pr|issue)' $qmls "$sys"/js/*.js | grep .; then bad "3 a remote send path"; else ok "3 no send or remote-write path"; fi
 for f in "$sys"/js/*.js; do
   grep -q 'SPDX-License-Identifier: MIT' "$f" && ok "3 $(basename "$f") carries the MIT header" || bad "3 $(basename "$f") lacks the MIT header"
 done

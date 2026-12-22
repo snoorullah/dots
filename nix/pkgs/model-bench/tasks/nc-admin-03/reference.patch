@@ -1,0 +1,9 @@
+diff --git a/out/plan.csv b/out/plan.csv
+new file mode 100644
+--- /dev/null
++++ b/out/plan.csv
+@@ -0,0 +1,4 @@
++due,name,amount,flag
++2026-12-25,gym,171.82,upcoming
++2027-01-06,storage unit,295.71,upcoming
++TOTAL,,467.53,

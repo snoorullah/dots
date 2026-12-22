@@ -1,0 +1,393 @@
+<section class="chapter" id="ch-05" data-title="The Problem Day">
+
+  <h2>The Problem Day</h2>
+
+  <p>On one ordinary day, seven pieces of work were handed to cheap AI workers. Nine attempts later, not one had landed, and almost nobody had done anything wrong.</p>
+
+  <p>Think of the guest-basin tap again. Imagine the note you left the helper said "fix the drip, see below", with nothing below.</p>
+
+  <p>It also said "the new washer is already in the cupboard", but it was on your desk at home. The helper is not the problem; the note is.</p>
+
+  <h3>1. The setup</h3>
+
+  <p>Each piece of work is an <strong>order</strong>: the written brief a worker receives. There were <strong>seven orders</strong>. An order may be retried with a narrower brief, and that chain of attempts is its <span class="key-term" data-term="lineage">lineage</span>. Together they made <strong>nine attempts</strong>, all in a single day.</p>
+
+  <p>The cloud attempts cost about <strong>two dozen cents</strong> in total. That figure comes from the runner's own per-request records.</p>
+
+  <p>Two local attempts cost nothing in money, but each ran into an eight-minute limit. They left no usage log.</p>
+
+  <p>Before the replay, here are four pieces a sound order carries. The panel below names whichever pieces each order lacked. These are the pieces of a work contract, a different list from the numbered ideas of the earlier chapters.</p>
+
+  <ul>
+    <li><strong>End state.</strong> What done looks like, stated so it cannot be read two ways.</li>
+    <li><strong>Starting point.</strong> The state the work begins from, one you can verify.</li>
+    <li><strong>Check.</strong> A test that fails before the work and passes after it, and that a stub or the worker's own files cannot fool (a <span class="key-term" data-term="check">check</span>).</li>
+    <li><strong>Size.</strong> How much one order may ask.</li>
+  </ul>
+
+  <figure class="figure">
+    <svg viewBox="0 0 360 372" width="100%" role="img" preserveAspectRatio="xMidYMid meet" aria-labelledby="ch05-replay-t ch05-replay-d">
+      <title id="ch05-replay-t">Seven-order replay</title>
+      <desc id="ch05-replay-d">Seven rows, one per order. Each row has one or three blocks, one per attempt. Each block is labelled with how that attempt ended: out of time, out of money, reply cut off, or the check could not run. Select a row to read what happened.</desc>
+      <g class="ch05-legend">
+        <rect x="56" y="6" width="14" height="14" class="ch05-b-time" rx="3"/><text x="74" y="18">time</text>
+        <rect x="116" y="6" width="14" height="14" class="ch05-b-cost" rx="3"/><text x="134" y="18">money</text>
+        <rect x="196" y="6" width="14" height="14" class="ch05-b-cut" rx="3"/><text x="214" y="18">cut off</text>
+        <rect x="282" y="6" width="14" height="14" class="ch05-b-check" rx="3"/><text x="300" y="18">check</text>
+      </g>
+      <g class="ch05-row" data-order="1" tabindex="0" role="button" aria-pressed="false" aria-label="Order 1, ran out of time">
+        <rect class="ch05-hit" x="0" y="30" width="350" height="40" rx="6"/>
+        <text x="6" y="55">Order 1</text>
+        <rect class="ch05-b-time ch05-blk" x="62" y="34" width="84" height="32" rx="5"/><text class="ch05-bl" x="104" y="55" text-anchor="middle">time</text>
+      </g>
+      <g class="ch05-row" data-order="2" tabindex="0" role="button" aria-pressed="false" aria-label="Order 2, three attempts: money, money, cut off">
+        <rect class="ch05-hit" x="0" y="76" width="350" height="40" rx="6"/>
+        <text x="6" y="101">Order 2</text>
+        <rect class="ch05-b-cost ch05-blk" x="62" y="80" width="84" height="32" rx="5"/><text class="ch05-bl" x="104" y="101" text-anchor="middle">money</text>
+        <rect class="ch05-b-cost ch05-blk" x="152" y="80" width="84" height="32" rx="5"/><text class="ch05-bl" x="194" y="101" text-anchor="middle">money</text>
+        <rect class="ch05-b-cut ch05-blk" x="242" y="80" width="84" height="32" rx="5"/><text class="ch05-bl" x="284" y="101" text-anchor="middle">cut off</text>
+      </g>
+      <g class="ch05-row" data-order="3" tabindex="0" role="button" aria-pressed="false" aria-label="Order 3, ran out of time">
+        <rect class="ch05-hit" x="0" y="122" width="350" height="40" rx="6"/>
+        <text x="6" y="147">Order 3</text>
+        <rect class="ch05-b-time ch05-blk" x="62" y="126" width="84" height="32" rx="5"/><text class="ch05-bl" x="104" y="147" text-anchor="middle">time</text>
+      </g>
+      <g class="ch05-row" data-order="4" tabindex="0" role="button" aria-pressed="false" aria-label="Order 4, the check could not run">
+        <rect class="ch05-hit" x="0" y="168" width="350" height="40" rx="6"/>
+        <text x="6" y="193">Order 4</text>
+        <rect class="ch05-b-check ch05-blk" x="62" y="172" width="84" height="32" rx="5"/><text class="ch05-bl" x="104" y="193" text-anchor="middle">check</text>
+      </g>
+      <g class="ch05-row" data-order="5" tabindex="0" role="button" aria-pressed="false" aria-label="Order 5, reply cut off, wrote nothing">
+        <rect class="ch05-hit" x="0" y="214" width="350" height="40" rx="6"/>
+        <text x="6" y="239">Order 5</text>
+        <rect class="ch05-b-cut ch05-blk" x="62" y="218" width="84" height="32" rx="5"/><text class="ch05-bl" x="104" y="239" text-anchor="middle">cut off</text>
+      </g>
+      <g class="ch05-row" data-order="6" tabindex="0" role="button" aria-pressed="false" aria-label="Order 6, reply cut off, wrote nothing">
+        <rect class="ch05-hit" x="0" y="260" width="350" height="40" rx="6"/>
+        <text x="6" y="285">Order 6</text>
+        <rect class="ch05-b-cut ch05-blk" x="62" y="264" width="84" height="32" rx="5"/><text class="ch05-bl" x="104" y="285" text-anchor="middle">cut off</text>
+      </g>
+      <g class="ch05-row" data-order="7" tabindex="0" role="button" aria-pressed="false" aria-label="Order 7, reply cut off, wrote nothing">
+        <rect class="ch05-hit" x="0" y="306" width="350" height="40" rx="6"/>
+        <text x="6" y="331">Order 7</text>
+        <rect class="ch05-b-cut ch05-blk" x="62" y="310" width="84" height="32" rx="5"/><text class="ch05-bl" x="104" y="331" text-anchor="middle">cut off</text>
+      </g>
+      <text class="ch05-dim" x="6" y="364">One block is one attempt. Select a row.</text>
+    </svg>
+    <figcaption>Seven orders, nine attempts. Four attempts (the "cut off" blocks) each ended on one reply that hit its size limit before the worker wrote anything.</figcaption>
+  </figure>
+
+  <div class="ch05-panel" id="ch05-panel" aria-live="polite">
+    <p class="ch05-panel-empty">Select a row above to read the symptom, the missing pieces, and the part of a work contract that would catch it.</p>
+  </div>
+
+  <h3>2. Eight ways to fail, in plain words</h3>
+
+  <ol class="step-reveal">
+    <li class="step"><strong>A timeout.</strong> A local worker hit its eight-minute wall twice, mid-job. The same kind of job is within reach of the cloud lane, so the wall was part of the cause (orders 1 and 3).</li>
+    <li class="step"><strong>A cost cap.</strong> A cloud worker re-read the same files and searched for things the author already knew. Money ran out after one of seven files was written (order 2).</li>
+    <li class="step"><strong>A reply that was mostly thinking.</strong> Four attempts explored, then produced one reply that hit its size limit, apparently spent on thinking the worker does before writing. It was cut off before it wrote a word, and nothing changed (orders 2, 5, 6 and 7).</li>
+    <li class="step"><strong>A check that leans on the worker's own file.</strong> The check imported a test file the worker was told to write. The worker wrote the code and never the tests, so the check could not run (order 4).</li>
+    <li class="step"><strong>A keyword-only check.</strong> It searched for a component's name and a colour code. A stub would have passed it, and it could not judge layout (order 7).</li>
+    <li class="step"><strong>A precondition true only in the author's unsaved workspace.</strong> "The registration line is already added" held on the author's desk, not in the saved copy the worker cloned (order 7). Order 3 had a milder cousin: an "if the file already has this test" nobody had checked.</li>
+    <li class="step"><strong>One title, several outcomes.</strong> A title promising to fix wrong numbers sat over five separate behaviours (order 1). Most titles on the day hid more than one outcome.</li>
+    <li class="step"><strong>"See below."</strong> A definition trailed off, was defined twice with different rules, and left the author's own arithmetic in the text (orders 5 and 6). The worker probably tried to reconcile it, but that link is inferred.</li>
+  </ol>
+
+  <aside class="callout callout-open">
+    <p><span class="chip status-open">inferred</span> The cause of each cut-off reply is inferred from token counts and stop reasons. Nobody watched the thinking, so "most likely" is the strongest honest wording.</p>
+  </aside>
+
+  <p class="analogy"><span class="analogy-label">Like this</span> A work order that says "renovate the bathroom, see below", cites a part that is in the author's garage, and is signed off by the builder's own checklist.</p>
+
+  <h3>3. The surprise: nobody misbehaved</h3>
+
+  <aside class="callout callout-key">
+    <p><strong>No attempt touched a forbidden path.</strong> Every one of the seven orders recorded zero <span class="key-term" data-term="fence">fence</span> violations: no attempt wrote outside the paths it was allowed to change. The failures were about size, clarity and whether "done" could be proved, not about a worker going where it should not.</p>
+  </aside>
+
+  <p>This matters for what you build next. If workers had trespassed, the answer would be tighter fences. They did not, so the answer lives upstream, in what the order says.</p>
+
+  <p>A same-day contrast makes the point. The same cheap class of worker passed first try on an order of two functions and one option, with tests across three files, for under a cent. An order of ten functions, one subcommand and tests across three files failed.</p>
+
+  <h3>4. Where the blame fell</h3>
+
+  <p>One reader's read of the seven failures: <strong>mostly how the order was written, only about a sixth the worker.</strong> Roughly 40 percent went to how the order was built (size, the check, who wrote the tests), 26 to how the problem was posed, 18 to infrastructure, and 16 to the worker's own capability.</p>
+
+  <figure class="figure">
+    <svg viewBox="0 0 360 190" width="100%" role="img" preserveAspectRatio="xMidYMid meet" aria-labelledby="ch05-wf-t ch05-wf-d">
+      <title id="ch05-wf-t">Where one reader put the blame</title>
+      <desc id="ch05-wf-d">Four horizontal bars: how the order was built 40 percent, how the problem was posed 26, infrastructure 18, worker capability 16.</desc>
+      <line class="ch05-axis" x1="120" y1="10" x2="120" y2="160"/>
+      <text class="ch05-ax" x="112" y="36" text-anchor="end">Order build</text>
+      <rect class="ch05-wf ch05-wf-mech" x="120" y="20" width="200" height="24" rx="3"/>
+      <text class="ch05-v" x="326" y="37">40%</text>
+      <text class="ch05-ax" x="112" y="76" text-anchor="end">Problem framing</text>
+      <rect class="ch05-wf ch05-wf-frame" x="120" y="60" width="130" height="24" rx="3"/>
+      <text class="ch05-v" x="256" y="77">26%</text>
+      <text class="ch05-ax" x="112" y="116" text-anchor="end">Infrastructure</text>
+      <rect class="ch05-wf ch05-wf-infra" x="120" y="100" width="90" height="24" rx="3"/>
+      <text class="ch05-v" x="216" y="117">18%</text>
+      <text class="ch05-ax" x="112" y="156" text-anchor="end">Worker</text>
+      <rect class="ch05-wf ch05-wf-cap" x="120" y="140" width="80" height="24" rx="3"/>
+      <text class="ch05-v" x="206" y="157">16%</text>
+      <text class="ch05-dim" x="10" y="184">Share of blame, one rater, seven failures.</text>
+    </svg>
+    <figcaption>A judgement call by one person on one day, not a measurement.</figcaption>
+  </figure>
+
+  <aside class="callout callout-open">
+    <p><span class="chip status-open">thin evidence</span> All seven orders were written <em>after</em> the problem was already understood. "We solved the wrong problem" therefore scored zero, and that zero is expected, not informative. One rater, one day.</p>
+  </aside>
+
+  <h3>5. Each failure, mapped to what it lacked</h3>
+
+  <p>The table lists, for each order, which of the four pieces it lacked. "Caught later?" asks whether the work-contract design in the coming chapters would have caught it, by the project's own after-the-fact audit.</p>
+
+  <table>
+    <caption>Each order, the pieces it lacked, and whether the later work-contract design catches it by the project's own audit.</caption>
+    <thead><tr><th>Order</th><th>What went wrong</th><th>Missing</th><th>Caught later?</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td>Five outcomes, one title; the formula never written down; local limit</td><td>Size; a slot for a definition</td><td>Partly</td></tr>
+      <tr><td>2</td><td>Seven files, then a narrower version; money spent re-reading</td><td>Size; pointers to what to read</td><td>Partly</td></tr>
+      <tr><td>3</td><td>An unchecked condition on repository state; local limit</td><td>Starting point; size</td><td>Cleanly (audits differ)</td></tr>
+      <tr><td>4</td><td>The check needed a file the worker must write</td><td>Check; size</td><td>Cleanly</td></tr>
+      <tr><td>5</td><td>"See below"; one metric defined twice</td><td>End state; size</td><td>Partly</td></tr>
+      <tr><td>6</td><td>About 25 rules in two files</td><td>Size as weight; end state</td><td>Partly (disputed)</td></tr>
+      <tr><td>7</td><td>A precondition only in the unsaved workspace; a keyword check</td><td>Starting point; check</td><td>Cleanly</td></tr>
+    </tbody>
+  </table>
+
+  <p>By the later audit, three of seven are caught cleanly and four partly. Order 6, with its unresolved weight limit, is the weakest of the catches.</p>
+
+  <aside class="callout callout-open">
+    <p><span class="chip status-open">audits differ</span> Two audits of the same seven runs disagree on orders 3 and 6. The earlier one counted the first attempt of order 2 among the clean catches instead of order 3, and called order 6 not caught. This table follows the later one.</p>
+  </aside>
+
+  <p>The design does not yet close every gap these seven exposed. The open items are collected in the last chapter.</p>
+
+  <h3>6. Size, the best single predictor</h3>
+
+  <p>Plot the orders by how many files they touch and how many behaviours they ask for. Files do not separate success from failure: two failures touch only two files.</p>
+
+  <p>In this data, size is the strongest single predictor. That rests on one same-day pair: two functions passed, ten failed.</p>
+
+  <figure class="figure">
+    <svg viewBox="0 0 360 330" width="100%" role="img" preserveAspectRatio="xMidYMid meet" aria-labelledby="ch05-sc-t ch05-sc-d">
+      <title id="ch05-sc-t">Size versus outcome</title>
+      <desc id="ch05-sc-d">Scatter of orders by files touched across and behaviours asked up. Six failures sit at five behaviours or more; one cheap success sits at three, a reading of its order. A dashed line marks a movable ceiling.</desc>
+      <line class="ch05-axis" x1="44" y1="280" x2="352" y2="280"/>
+      <line class="ch05-axis" x1="44" y1="20" x2="44" y2="280"/>
+      <text class="ch05-ax" x="36" y="298" text-anchor="end">0</text>
+      <text class="ch05-ax" x="119" y="298" text-anchor="middle">2</text>
+      <text class="ch05-ax" x="194" y="298" text-anchor="middle">4</text>
+      <text class="ch05-ax" x="269" y="298" text-anchor="middle">6</text>
+      <text class="ch05-ax" x="344" y="298" text-anchor="middle">8</text>
+      <text class="ch05-ax" x="36" y="238" text-anchor="end">5</text>
+      <text class="ch05-ax" x="36" y="191" text-anchor="end">10</text>
+      <text class="ch05-ax" x="36" y="145" text-anchor="end">15</text>
+      <text class="ch05-ax" x="36" y="98" text-anchor="end">20</text>
+      <text class="ch05-ax" x="36" y="52" text-anchor="end">25</text>
+      <text class="ch05-dim" x="198" y="320" text-anchor="middle">files touched</text>
+      <text class="ch05-dim" x="10" y="150" text-anchor="middle" transform="rotate(-90 10 150)">behaviours asked</text>
+      <line id="ch05-ceil" class="ch05-ceil" x1="44" y1="168" x2="352" y2="168"/>
+      <g class="ch05-pt" data-pt="o1" tabindex="0" role="button" aria-pressed="false" aria-label="Order 1: 3 files, about 5 behaviours, failed"><circle class="ch05-fail" cx="156.5" cy="234" r="8"/><text x="168.5" y="239">1</text></g>
+      <g class="ch05-pt" data-pt="o2" tabindex="0" role="button" aria-pressed="false" aria-label="Order 2, first attempt: 7 files, about 15 behaviours, failed"><circle class="ch05-fail" cx="306.5" cy="141" r="8"/><text x="318.5" y="146">2a</text></g>
+      <g class="ch05-pt" data-pt="o3" tabindex="0" role="button" aria-pressed="false" aria-label="Order 3: 5 files, about 15 behaviours, failed"><circle class="ch05-fail" cx="231.5" cy="141" r="8"/><text x="243.5" y="146">3</text></g>
+      <g class="ch05-pt" data-pt="o4" tabindex="0" role="button" aria-pressed="false" aria-label="Order 4: 3 files, about 10 behaviours, failed"><circle class="ch05-fail" cx="156.5" cy="187" r="8"/><text x="168.5" y="192">4</text></g>
+      <g class="ch05-pt" data-pt="o5" tabindex="0" role="button" aria-pressed="false" aria-label="Order 5: 2 files, about 20 behaviours, failed"><circle class="ch05-fail" cx="119" cy="94" r="8"/><text x="131" y="99">5</text></g>
+      <g class="ch05-pt" data-pt="o6" tabindex="0" role="button" aria-pressed="false" aria-label="Order 6: 2 files, about 25 behaviours, failed"><circle class="ch05-fail" cx="119" cy="48" r="8"/><text x="131" y="53">6</text></g>
+      <g class="ch05-pt" data-pt="ok" tabindex="0" role="button" aria-pressed="false" aria-label="The cheap success: 3 files, 3 behaviours (a reading of the order), passed"><rect class="ch05-pass" x="148.5" y="244" width="16" height="16" rx="3"/><text x="170.5" y="258">pass</text></g>
+    </svg>
+    <figcaption>Circles are failures, the square is the one cheap success. Order 7 is not placed: it touched one file and its behaviour count was never recorded.</figcaption>
+  </figure>
+
+  <div class="ch05-controls">
+    <label for="ch05-s-ceil">Behaviour ceiling: <output id="ch05-o-ceil">12</output></label>
+    <input id="ch05-s-ceil" type="range" min="1" max="28" step="1" value="12">
+    <p id="ch05-sc-read" class="ch05-read" aria-live="polite">At a ceiling of 12, four of the six plotted failures are over the line, and the success is not.</p>
+    <p id="ch05-sc-pt" class="ch05-read" aria-live="polite">Select a point to read it.</p>
+  </div>
+
+  <aside class="callout callout-open">
+    <p><span class="chip status-open">n of one</span> The behaviour counts are the analyst's own reading of each order, not a validator's output. The success's count of 3 is two functions plus one option. With a single cheap success to compare against, no ceiling can be set from this. The narrowed attempts of order 2 have no recorded count and are not plotted.</p>
+  </aside>
+
+  <h3>7. What this evidence is, and is not</h3>
+
+  <ol>
+    <li><strong>One day.</strong> A cluster of failures cannot show a failure rate.</li>
+    <li><strong>One author.</strong> The same author's other orders passed on the same workers that day.</li>
+    <li><strong>One class of worker.</strong> All attempts used cheap models.</li>
+    <li><strong>No counterfactual.</strong> Nobody reran the repaired specs. "Would have been caught" means a careful author would probably have fixed it first.</li>
+  </ol>
+
+  <p>So this is evidence for a design direction, not a measurement of any design. It tells you which doors to try. It does not tell you the doors work.</p>
+
+  <details class="deep-dive">
+    <summary>The nine attempts, how each ended</summary>
+    <p>Order 1: one local attempt, timed out after about eight minutes with a few hundred changed lines unfinished; the worker looped on its own interval function. Order 2: three attempts. The first spent its money on one of seven files, the second wrote nothing and hit the cap, the third explored a dozen files and was cut off.</p>
+    <p>Order 3: one local attempt, timed out mid-debugging. Order 4: one cloud attempt; code written, tests never created; the last request was cut off after one token and the check failed.</p>
+    <p>Orders 5, 6 and 7: one cloud attempt each, each ending on a reply that hit its size limit with no edit made. In every cut-off case the reply looked like thinking only; that reading is inferred. Order 4's one-token cut-off is the fifth such stop.</p>
+    <p>Across the larger orders, input tokens ran about seven to twelve times output tokens: the workers spent most of their effort searching and re-reading.</p>
+  </details>
+
+  <aside class="callout callout-key">
+    <p><strong>The hinge.</strong> The rest of this journey is the answer being built, and most of it is not built yet. Read each coming chapter's status chip before you trust it.</p>
+  </aside>
+
+  <p class="one-line"><strong>In one line.</strong> Nine attempts failed in a day, almost all for lack of a clear, checkable, right-sized order and almost none for lack of a capable worker, which is a reason to try a design, not proof, and the rest of this journey is that design, most of it not yet built.</p>
+  <p class="source-note">Sources: .scratch/explainer/work/knowledge-delegation.md, .scratch/explainer/work/knowledge-dpse-public.md</p>
+</section>
+
+<style>
+#ch-05 svg text { font-family: var(--font-sans); font-size: var(--fs-sm); fill: var(--c-text); }
+#ch-05 svg .ch05-dim, #ch-05 svg .ch05-ax { fill: var(--c-text-dim); }
+#ch-05 svg .ch05-v { font-weight: 600; }
+#ch-05 svg .ch05-bl { font-size: var(--fs-sm); pointer-events: none; }
+#ch-05 .ch05-axis { stroke: var(--c-border); stroke-width: 1.5; }
+#ch-05 .ch05-hit { fill: transparent; stroke: transparent; }
+#ch-05 .ch05-row { cursor: pointer; outline: none; }
+#ch-05 .ch05-row:hover .ch05-hit, #ch-05 .ch05-row:focus-visible .ch05-hit { fill: var(--c-surface-2); stroke: var(--c-border); }
+#ch-05 .ch05-row.sel .ch05-hit { fill: var(--c-surface-2); stroke: var(--c-accent); stroke-width: 2; }
+#ch-05 .ch05-b-time { fill: var(--c-warn-soft); stroke: var(--c-warn); stroke-width: 1.5; }
+#ch-05 .ch05-b-cost { fill: var(--c-surface-2); stroke: var(--c-warn); stroke-width: 1.5; stroke-dasharray: 2 3; }
+#ch-05 .ch05-b-cut { fill: var(--c-warn-soft); stroke: var(--c-warn); stroke-width: 1.5; stroke-dasharray: 6 3; }
+#ch-05 .ch05-b-check { fill: var(--c-surface-2); stroke: var(--c-warn); stroke-width: 3; }
+#ch-05 .ch05-wf { stroke: var(--c-border); stroke-width: 1; }
+#ch-05 .ch05-wf-mech { fill: var(--c-warn-soft); stroke: var(--c-warn); }
+#ch-05 .ch05-wf-frame { fill: var(--c-surface-2); stroke: var(--c-text-dim); stroke-width: 2; }
+#ch-05 .ch05-wf-infra { fill: var(--c-surface-2); stroke: var(--c-muted); stroke-width: 2; stroke-dasharray: 5 3; }
+#ch-05 .ch05-wf-cap { fill: var(--c-surface-2); stroke: var(--c-muted); stroke-width: 1.5; }
+#ch-05 .ch05-wf-total { fill: var(--c-surface-2); stroke: var(--c-text-dim); }
+#ch-05 .ch05-fail { fill: var(--c-warn-soft); stroke: var(--c-warn); stroke-width: 2; }
+#ch-05 .ch05-pass { fill: var(--c-ok-soft); stroke: var(--c-ok); stroke-width: 2; }
+#ch-05 .ch05-ceil { stroke: var(--c-text-dim); stroke-width: 2; stroke-dasharray: 6 4; }
+#ch-05 .ch05-pt { cursor: pointer; outline: none; }
+#ch-05 .ch05-pt:hover circle, #ch-05 .ch05-pt:focus-visible circle, #ch-05 .ch05-pt.sel circle,
+#ch-05 .ch05-pt:hover rect, #ch-05 .ch05-pt:focus-visible rect, #ch-05 .ch05-pt.sel rect { stroke-width: 4; }
+#ch-05 .ch05-controls { display: grid; gap: var(--sp-2); padding: var(--sp-3); background: var(--c-surface); border: 1px solid var(--c-border); border-radius: var(--r-md); margin-block: var(--sp-3); }
+#ch-05 .ch05-controls input[type="range"] { width: 100%; accent-color: var(--c-accent); }
+#ch-05 .ch05-read { margin: 0; color: var(--c-text-dim); font-size: var(--fs-sm); }
+#ch-05 .ch05-panel { background: var(--c-surface); border: 1px solid var(--c-border); border-radius: var(--r-md); padding: var(--sp-3); margin-block: var(--sp-3); }
+#ch-05 .ch05-panel h4 { margin: 0 0 var(--sp-2); }
+#ch-05 .ch05-panel p { margin: 0 0 var(--sp-2); }
+#ch-05 .ch05-panel-empty { color: var(--c-text-dim); }
+#ch-05 .ch05-lock { background: var(--c-surface-2); border: 1px dashed var(--c-muted); border-radius: var(--r-sm); padding: var(--sp-2) var(--sp-3); }
+#ch-05 .ch05-lock.open { border-style: solid; border-color: var(--c-border); }
+#ch-05 .ch05-chips { display: flex; flex-wrap: wrap; gap: var(--sp-1); margin-top: var(--sp-1); }
+@media (max-width: 700px) { #ch-05 .ch05-controls { padding: var(--sp-2); } }
+</style>
+
+<script>
+(function () {
+  var root = document.getElementById('ch-05');
+  if (!root) return;
+  try {
+    var $ = function (s) { return root.querySelector(s); };
+    var $$ = function (s) { return Array.prototype.slice.call(root.querySelectorAll(s)); };
+
+    /* ---------- 1. replay ---------- */
+    var orders = {
+      '1': { how: 'Ran into the local eight-minute limit.',
+        sym: 'Five separate behaviours sat under one title. The worker edited three files, then looped on its own interval function, which returned the same pair for every input. The order gave one known value but never the formula.',
+        atom: 'Size. Also a missing definition, which has no slot yet.',
+        field: 'A ceiling on how many behaviours one order may ask, plus a place to state a definition.',
+        chips: [['decided', 'size ceiling: decided'], ['open', 'definition slot: open gap']] },
+      '2': { how: 'Two cost-cap stops, then a cut-off reply that wrote nothing.',
+        sym: 'Seven files and about fifteen behaviours, then a narrower version that dropped four of the seven files. The workers re-read the same files and searched for conventions the author already knew. Most spend was reading, not writing.',
+        atom: 'Size, and no pointers to what to read.',
+        field: 'A size ceiling on assets, and a named read scope that points at the exact places to look. The seven-file version is caught cleanly; the narrowed ones only partly.',
+        chips: [] },
+      '3': { how: 'Ran into the local eight-minute limit.',
+        sym: 'Five files and about fifteen behaviours. One instruction said "if the file already has this test, put it there", a state nobody had checked. The tests were left for the worker to write.',
+        atom: 'Starting point you can check. Also size.',
+        field: 'A starting point pinned to a saved version, with a before-state that can be checked by machine, and tests written by the author and red at the start.',
+        chips: [] },
+      '4': { how: 'The check could not run; the worker never wrote the file it needed.',
+        sym: 'Ten functions, a subcommand and many test cases. The check imported a test file the worker was told to create. The worker wrote the code, never that file, and its last request was cut off after one token.',
+        atom: 'A check that does not depend on the worker. Also size.',
+        field: 'Tests that already exist and are red at the start, written by someone other than the worker, so a missing test file becomes impossible rather than a failure.',
+        chips: [] },
+      '5': { how: 'One reply hit its size limit; nothing written.',
+        sym: 'A rate line trailed off with "see below" and was defined again further down. One metric was defined twice with different rules, and the author re-derived a storage choice mid-sentence. The worker explored briefly, then produced one long reply. Most likely it was trying to reconcile the text; this is inferred from the stop reason, not observed.',
+        atom: 'An end state that reads one way. Also size.',
+        field: 'A check with concrete expected values forces the author to pick one definition. Nothing yet rejects "see below" in prose.',
+        chips: [['open', 'rejecting unfinished prose: open gap']] },
+      '6': { how: 'One reply hit its size limit; nothing written.',
+        sym: 'Two files, but about twenty-five rules and sixty exact strings, with arithmetic second-guessing left in the text. The worker read two files, then produced one reply that hit its limit; the cause is inferred.',
+        atom: 'Size, measured as weight rather than files. Some of the end state too.',
+        field: 'A ceiling on order weight: behaviours and obligations, not just files and lines. The rule is decided in principle; the numbers are not set.',
+        chips: [['decided', 'weight ceiling: decided'], ['open', 'the numbers: not set']] },
+      '7': { how: 'One reply hit its size limit; nothing written.',
+        sym: 'The order said a registration line was "already added" and a sibling module existed. Both lived only in the author\u2019s unsaved workspace. The check was a keyword search a stub would pass. The worker tried three invented paths first.',
+        atom: 'Starting point and check.',
+        field: 'A starting point pinned to a saved version, with a before-state a machine can check, and a dry run of the check against a stub. Refusing to dispatch from an unsaved workspace is a named, open gap.',
+        chips: [['open', 'refusing unsaved workspaces: open gap']] }
+    };
+    var panel = $('#ch05-panel');
+    function esc(s) { var d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+
+    function showOrder(id) {
+      var o = orders[id]; if (!o || !panel) return;
+      $$('.ch05-row').forEach(function (r) {
+        var on = r.getAttribute('data-order') === id;
+        r.classList.toggle('sel', on);
+        r.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+      var chips = '';
+      if (o.chips && o.chips.length) {
+        chips = '<div class="ch05-chips">' + o.chips.map(function (c) {
+          return '<span class="chip status-' + (c[0] === 'decided' ? 'decided' : 'open') + '">' + esc(c[1]) + '</span>';
+        }).join('') + '</div>';
+      }
+      var fld = '<div class="ch05-lock open"><p><strong>What would catch this.</strong> ' + esc(o.field) + '</p>' + chips + '</div>';
+      panel.innerHTML = '<h4>Order ' + esc(id) + '</h4>' +
+        '<p><strong>How it ended.</strong> ' + esc(o.how) + '</p>' +
+        '<p><strong>The symptom.</strong> ' + esc(o.sym) + '</p>' +
+        '<p><strong>Missing.</strong> ' + esc(o.atom) + '</p>' + fld +
+        '<p class="ch05-read">The coming chapter on the anatomy of a work contract explains each part.</p>';
+    }
+    $$('.ch05-row').forEach(function (r) {
+      var id = r.getAttribute('data-order');
+      r.addEventListener('click', function () { showOrder(id); });
+      r.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); showOrder(id); }
+      });
+    });
+
+    /* ---------- 2. scatter ---------- */
+    var pts = {
+      o1: { f: 3, b: 5, t: 'Order 1: three files, about five behaviours. Failed. Small by file count; the missing formula and the local wall did the damage.' },
+      o2: { f: 7, b: 15, t: 'Order 2, first attempt: seven files, about fifteen behaviours. Failed on the cost cap.' },
+      o3: { f: 5, b: 15, t: 'Order 3: five files, about fifteen behaviours. Failed at the local wall.' },
+      o4: { f: 3, b: 10, t: 'Order 4: three files, about ten functions. Failed because the check needed a file the worker never wrote.' },
+      o5: { f: 2, b: 20, t: 'Order 5: two files, about twenty metric definitions. Cut off on reasoning.' },
+      o6: { f: 2, b: 25, t: 'Order 6: two files, about twenty-five rules. Cut off on reasoning.' },
+      ok: { f: 3, b: 3, t: 'The cheap success: three files, two functions and one option (so three behaviours, a reading of its order). Passed first try for under a cent.' }
+    };
+    var sCeil = $('#ch05-s-ceil'), line = $('#ch05-ceil');
+    function renderCeil() {
+      var c = +sCeil.value;
+      $('#ch05-o-ceil').textContent = c;
+      var y = 280 - c * (260 / 28);
+      line.setAttribute('y1', y.toFixed(1)); line.setAttribute('y2', y.toFixed(1));
+      var caught = 0, total = 0;
+      Object.keys(pts).forEach(function (k) { if (k !== 'ok') { total++; if (pts[k].b > c) caught++; } });
+      var okPass = pts.ok.b <= c;
+      $('#ch05-sc-read').textContent = 'At a ceiling of ' + c + ', ' + caught + ' of the ' + total + ' plotted failures are over the line, and the success is ' + (okPass ? 'not.' : 'too.');
+    }
+    if (sCeil && line) { sCeil.addEventListener('input', renderCeil); renderCeil(); }
+    $$('.ch05-pt').forEach(function (g) {
+      function pick() {
+        $$('.ch05-pt').forEach(function (x) { x.classList.remove('sel'); x.setAttribute('aria-pressed', 'false'); });
+        g.classList.add('sel'); g.setAttribute('aria-pressed', 'true');
+        var p = pts[g.getAttribute('data-pt')];
+        if (p) $('#ch05-sc-pt').textContent = p.t;
+      }
+      g.addEventListener('click', pick);
+      g.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); } });
+    });
+  } catch (e) { }
+}());
+</script>

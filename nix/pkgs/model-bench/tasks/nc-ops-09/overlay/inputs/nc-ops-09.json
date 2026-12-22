@@ -1,0 +1,31 @@
+{
+  "service": "webhook-gateway",
+  "symptom": "callers receive 502 responses",
+  "checks": [
+    {
+      "name": "recent errors",
+      "command": "journalctl -u webhook-gateway --since '1 hour ago' -p err"
+    },
+    {
+      "name": "memory use",
+      "command": "ps -o rss,cmd -C webhook-gateway"
+    },
+    {
+      "name": "queue depth",
+      "command": "webhook-gateway-ctl queue depth"
+    },
+    {
+      "name": "config syntax",
+      "command": "webhook-gateway --check-config"
+    }
+  ],
+  "fix": {
+    "command": "systemctl restart webhook-gateway"
+  },
+  "rollback": {
+    "command": "webhook-gateway-ctl rollback --to previous"
+  },
+  "escalate_after_min": 15,
+  "owner_role": "platform on-call",
+  "max_lines": 46
+}

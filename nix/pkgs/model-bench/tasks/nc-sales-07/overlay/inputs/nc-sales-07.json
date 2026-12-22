@@ -1,0 +1,27 @@
+{
+  "first": "Gus",
+  "last": "Berg",
+  "company": "Granite Labs",
+  "role": "lab manager",
+  "pain": "samples are tracked in spreadsheets",
+  "product": "an inventory tool",
+  "slots": [
+    "Monday 16:00",
+    "Wednesday 14:30",
+    "Tuesday 10:00"
+  ],
+  "banned": [
+    "act now",
+    "cutting-edge",
+    "game-changing"
+  ],
+  "sender": "Priya",
+  "must_mention": [
+    "a 14-day trial"
+  ],
+  "words": [
+    60,
+    140
+  ],
+  "subject_max": 52
+}

@@ -1,0 +1,26 @@
+{
+  "first": "Eli",
+  "last": "Novak",
+  "company": "Evergreen Tools",
+  "role": "purchasing lead",
+  "pain": "supplier invoices arrive in six formats",
+  "product": "a scheduling tool",
+  "slots": [
+    "Tuesday 10:00",
+    "Friday 11:00"
+  ],
+  "banned": [
+    "act now",
+    "world-class",
+    "cutting-edge"
+  ],
+  "sender": "Marcus",
+  "must_mention": [
+    "export to CSV"
+  ],
+  "words": [
+    70,
+    120
+  ],
+  "subject_max": 58
+}

@@ -1,0 +1,27 @@
+{
+  "first": "Femi",
+  "last": "Adeyemi",
+  "company": "Fjord Energy",
+  "role": "site director",
+  "pain": "permits expire without warning",
+  "product": "an inventory tool",
+  "slots": [
+    "Tuesday 15:45",
+    "Monday 16:00",
+    "Tuesday 10:00"
+  ],
+  "banned": [
+    "synergy",
+    "act now",
+    "circle back"
+  ],
+  "sender": "Yara",
+  "must_mention": [
+    "a fixed monthly price"
+  ],
+  "words": [
+    80,
+    130
+  ],
+  "subject_max": 50
+}

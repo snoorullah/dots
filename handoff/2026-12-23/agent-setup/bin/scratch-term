@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+# scratch-term: toggle the scratch terminal (Super+Ctrl+Return).
+#
+# One floating ghostty window (class dots.scratch) running a plain shell.
+# It always appears on the workspace you are on:
+#   no window yet               -> open it here
+#   window here and focused     -> hide it (park on special:scratch)
+#   window anywhere else        -> bring it here and focus it
+# Hiding never kills it: the shell keeps running on special:scratch.
+set -euo pipefail
+
+class=dots.scratch
+dsp() { hyprctl dispatch "$1" >/dev/null; }
+
+win=$(hyprctl clients -j | jq -c --arg c "$class" '[.[] | select(.class == $c)][0] // empty')
+if [[ -z $win ]]; then
+  # Drop HERDR_* so a launch from inside a herdr pane does not hand the new shell
+  # a pane identity that is not its own.
+  unset "${!HERDR_@}"
+  exec ghostty --class="$class" --gtk-single-instance=false
+fi
+
+addr=$(jq -r .address <<<"$win")
+win_ws=$(jq -r .workspace.id <<<"$win")
+cur_ws=$(hyprctl activeworkspace -j | jq -r .id)
+focused=$(hyprctl activewindow -j | jq -r '.address // empty')
+
+if [[ $win_ws == "$cur_ws" && $focused == "$addr" ]]; then
+  dsp "hl.dsp.window.move({ window = \"address:$addr\", workspace = \"special:scratch\", follow = false })"
+else
+  dsp "hl.dsp.window.move({ window = \"address:$addr\", workspace = \"$cur_ws\", follow = false })"
+  dsp "hl.dsp.focus({ window = \"address:$addr\" })"
+fi

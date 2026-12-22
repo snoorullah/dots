@@ -1,0 +1,27 @@
+{
+  "service": "image-resizer",
+  "symptom": "requests time out after 30 seconds",
+  "checks": [
+    {
+      "name": "memory use",
+      "command": "ps -o rss,cmd -C image-resizer"
+    },
+    {
+      "name": "last run time",
+      "command": "stat -c %y /var/lib/image-resizer/last-run"
+    },
+    {
+      "name": "service state",
+      "command": "systemctl status image-resizer"
+    }
+  ],
+  "fix": {
+    "command": "systemctl restart image-resizer"
+  },
+  "rollback": {
+    "command": "image-resizer-ctl rollback --to previous"
+  },
+  "escalate_after_min": 30,
+  "owner_role": "infrastructure lead",
+  "max_lines": 40
+}

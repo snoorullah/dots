@@ -1,0 +1,27 @@
+{
+  "service": "search-indexer",
+  "symptom": "results are stale by several hours",
+  "checks": [
+    {
+      "name": "service state",
+      "command": "systemctl status search-indexer"
+    },
+    {
+      "name": "memory use",
+      "command": "ps -o rss,cmd -C search-indexer"
+    },
+    {
+      "name": "open sockets",
+      "command": "ss -tnp | grep search-indexer"
+    }
+  ],
+  "fix": {
+    "command": "systemctl restart search-indexer"
+  },
+  "rollback": {
+    "command": "search-indexer-ctl rollback --to previous"
+  },
+  "escalate_after_min": 15,
+  "owner_role": "service owner",
+  "max_lines": 40
+}

@@ -95,7 +95,7 @@ if grep -rInE '#[0-9a-fA-F]{3,8}\b' "$sb" --include='*.qml' | grep -v '/tst/'; t
 if grep -rIlP '[\x{E000}-\x{F8FF}\x{F0000}-\x{FFFFD}]' "$sb" 2>/dev/null | grep .; then bad "3 a private-use codepoint (reference icons by name)"; else ok "3 no PUA codepoints"; fi
 if grep -rInE 'execDetached|"(sh|bash|zsh)"|-c"|Process *\{|SplitParser|StdioCollector' "$sb" --include='*.qml' | grep -v '/tst/'; then bad "3 the sidebar execs or spawns something itself (it uses overview Actions only)"; else ok "3 no exec, no shell, no Process"; fi
 if grep -rInE 'font\.family *: *"|Qt\.rgba?\(|Nerd' "$sb" --include='*.qml' | grep -v '/tst/'; then bad "3 a hard-coded font or colour constructor"; else ok "3 fonts and colours come from Theme"; fi
-if grep -rIniE 'pnow|proficient|websleak|kaarbaaz|code42|contabo' "$sb" "$root/docs/shell/specs/sidebar.md" | grep .; then bad "3 a company name in a public file"; else ok "3 no company names"; fi
+if grep -rIniE 'work-org|work-org|product-c|product-a|product-b|VPS-B' "$sb" "$root/docs/shell/specs/sidebar.md" | grep .; then bad "3 a company name in a public file"; else ok "3 no company names"; fi
 if grep -rInE '(^|[^0-9.])(10\.[0-9]{1,3}|192\.168)\.[0-9]{1,3}\.[0-9]{1,3}' "$sb" | grep .; then bad "3 a private IP"; else ok "3 no private IPs"; fi
 for f in SideModel; do
   grep -q 'SPDX-License-Identifier: MIT' "$sb/js/$f.js" && ok "3 js/$f.js carries the MIT header" || bad "3 js/$f.js lacks the MIT header"

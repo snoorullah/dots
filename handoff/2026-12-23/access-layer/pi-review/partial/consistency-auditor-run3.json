@@ -1,0 +1,95 @@
+{
+  "summary": "The REGISTER.md fails to address multiple critical requirements from REQUIREMENTS.md. Key issues include: missing approval reuse prevention (FR-18), no action record requirement for tool calls (FR-22), no warning window/due list mechanism (FR-23), no action event requirements (FR-24), no rule-set versioning (NFR-14), and missing store availability checks (NFR-11). Additionally, several requirements lack concrete implementation details in the register.",
+  "findings": [
+    {
+      "title": "FR-18 approval reuse not prevented",
+      "where": "REGISTER section 8.3, gate G11",
+      "quote": "G11 | an identical content hash already exists | nothing: it is a no-op, so retries are safe",
+      "problem": "The register allows identical content hashes as no-ops for retries, but FR-18 requires that an approval MUST NOT be used twice. The same approval id could be presented for a second action and would be accepted as a no-op.",
+      "example": "approval_id = 'ap_123' used for action_hash = 'act_a'; same approval_id presented for action_hash = 'act_b' -> accepted? **yes** (wrong, should be no)",
+      "repair": "Change G11 to: 'an identical content hash already exists AND the action hash matches -> nothing: it is a no-op, so retries are safe; otherwise refuse'",
+      "severity": "blocks"
+    },
+    {
+      "title": "FR-22 tool calls lack action records",
+      "where": "REGISTER section 8.3 gate list",
+      "quote": "G9 | writer, run id and grant id are present and the grant is not ended | anonymous writes",
+      "problem": "The gate list checks writer, run id, and grant id but does not require an action record with run, grant, task, input hash, result hash, and time for every tool call by an agent.",
+      "example": "tool call 'list_users' with input_hash='h1', result_hash='h2' -> action record exists? **no** (wrong, should be yes)",
+      "repair": "Add gate G12 after G11: 'every tool call has an action record with run, grant, task, input hash, result hash and time' -> 'tool calls in the run's own trace minus action records for that run -> zero'",
+      "severity": "blocks"
+    },
+    {
+      "title": "FR-23 warning window not implemented",
+      "where": "REGISTER section 3.2 expiry kinds",
+      "quote": "`E6 end_time(field)` | `now >= ends_at` (or `valid_to`, `review_by`) | truth `ended`",
+      "problem": "The register defines E6 for end_time but has no mechanism to flag records where the end/due time is inside the type's warning window. FR-23 requires such records appear on a due list.",
+      "example": "credential_meta with expires_at = now + 6 d, window 7 d -> appears on due list? **no** (wrong, should be yes)",
+      "repair": "Add E9 warning(field, window) to expiry kinds: 'now + window >= ends_at and now < ends_at' with result 'on_due_list'",
+      "severity": "serious"
+    },
+    {
+      "title": "FR-24 action event requirements not checked",
+      "where": "REGISTER section 8.3 gate list",
+      "quote": "G3 | every cited id exists and is not `deleted` | made-up citations",
+      "problem": "The gates check cited ids exist but do not verify that an action requiring earlier events (e.g., 'requires: [notice_sent]') has those events stored before allowing the action.",
+      "example": "action request 'set flag F' with requires: [notice_sent], no such event stored -> allowed? **yes** (wrong, should be no)",
+      "repair": "Add gate G12 after G11: 'all required earlier events named in the action exist in the store' -> 'action with missing required events allowed? **no**'",
+      "severity": "serious"
+    },
+    {
+      "title": "NFR-14 rule-set versioning missing",
+      "where": "REGISTER section 8.3 gate list",
+      "quote": "G9 | writer, run id and grant id are present and the grant is not ended | anonymous writes",
+      "problem": "The register does not require every evaluation to record its rule-set version, nor does it specify that a rule change creates a new version. NFR-14 requires this for reproducibility.",
+      "example": "evaluation from last week re-run with its recorded version -> same output? **undecidable** (no version field to verify)",
+      "repair": "Add rule-set version field to every record in section 1.2, and add gate G12: 'evaluation records rule-set version' -> 're-run with recorded version produces same output? **yes**'",
+      "severity": "serious"
+    },
+    {
+      "title": "NFR-11 store availability not checked",
+      "where": "REGISTER section 8.3 gate list",
+      "quote": "G9 | writer, run id and grant id are present and the grant is not ended | anonymous writes",
+      "problem": "The register has no gate or mechanism to refuse state-changing actions when the store is unreachable. NFR-11 requires that with the store unreachable, such actions MUST be refused.",
+      "example": "store stopped; action request arrives -> allowed? **yes** (wrong, should be no)",
+      "repair": "Add gate G12 before G1: 'store is reachable' -> 'store unreachable; action request arrives -> allowed? **no**'",
+      "severity": "serious"
+    },
+    {
+      "title": "FR-11 view-complete for counts not enforced",
+      "where": "REGISTER section 8.3 gate list",
+      "quote": "G10 | a verdict with answer `no` or \"none found\" cites only evidence with `view_complete = true` | absence claimed from a partial view",
+      "problem": "The register checks G10 for verdicts but has no gate to ensure that counts or 'none' values are only stored when marked view-complete. FR-11 requires this for all counts.",
+      "example": "count of 67 read by an account that fails the known-id probe -> stored as total = 67? **yes** (wrong, should be stored as visible_count = 67, view_complete = false)",
+      "repair": "Add gate G12 after G11: 'a count or none value is marked view_complete = true' -> 'count stored without view-complete? **no**'",
+      "severity": "serious"
+    },
+    {
+      "title": "NFR-04 max ingest lag not per source",
+      "where": "REGISTER section 3.2 expiry kinds",
+      "quote": "`E1 max_age(W)` | `now - observed_at > W` | freshness `unchecked`",
+      "problem": "The register defines E1 max_age(W) but W is not defined per source. NFR-04 requires each source to have a stated maximum ingest lag; beyond it the source reads unchecked.",
+      "example": "source S, lag limit 1 h (provisional), last check 61 min ago -> S freshness? **undecidable** (no per-source lag defined)",
+      "repair": "Add per-source max_lag field to source metadata, and change E1 to: 'now - last_check > max_lag for this source'",
+      "severity": "minor"
+    },
+    {
+      "title": "FR-05 time fields not fully specified",
+      "where": "REGISTER section 1.2 Fields every record carries",
+      "quote": "Time | see 1.3",
+      "problem": "The Time group references section 1.3 but that section is not provided in the extract. FR-05 requires every state and derived-fact record to carry both the time it holds in the world and the time it was recorded.",
+      "example": "state record missing occurred_at or recorded_at fields -> stored? **undecidable** (time fields not specified)",
+      "repair": "Expand Time group to: 'occurred_at (with zone offset), recorded_at (with zone offset), valid_from, valid_to, ends_at'",
+      "severity": "minor"
+    },
+    {
+      "title": "NFR-12 explainability not addressed",
+      "where": "REGISTER section 3.3 What happens when a kind fires",
+      "quote": "Result | Default answers | As-of queries | Usable for a report | Usable for a change | Program does",
+      "problem": "The register defines status results but does not require that for any status, the rule id and field values that produced it must be returnable. NFR-12 requires explainability via explain(F) output.",
+      "example": "explain(F) output re-evaluated by hand -> same status? **no** (no rule id or field values returned)",
+      "repair": "Add to section 3.3: 'Program does: records rule id and field values used for status determination'",
+      "severity": "minor"
+    }
+  ]
+}
