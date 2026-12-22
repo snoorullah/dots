@@ -1,0 +1,5 @@
+20261222T172609Z-43d6be3f  qwen3.6-27b-cloud/openrouter/pi  delegate-bca856e5649b  infra_error  (budget: run cap 0.120000 USD: 0.092687 charged + 0.029107 reserved for the next request)
+delegate  20261222T172609Z-43d6be3f  qwen3.6-27b-cloud/openrouter/pi  lane company
+route     cloud: chosen: --cell qwen3.6-27b-cloud/openrouter/pi
+status    infra_error  (budget: run cap 0.120000 USD: 0.092687 charged + 0.029107 reserved for the next request)
+usage     in 130237  out 9343  cost $0.071573  wall 187s

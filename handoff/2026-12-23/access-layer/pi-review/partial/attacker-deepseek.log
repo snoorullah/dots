@@ -1,0 +1,8 @@
+20261222T173545Z-2f6e40e3  deepseek-v3.2/openrouter/pi  delegate-8239540fc6ba  infra_error  (budget: run cap 0.060000 USD: 0.044057 charged + 0.018563 reserved for the next request)
+delegate  20261222T173545Z-2f6e40e3  deepseek-v3.2/openrouter/pi  lane company
+route     cloud: chosen: --cell deepseek-v3.2/openrouter/pi
+status    infra_error  (budget: run cap 0.060000 USD: 0.044057 charged + 0.018563 reserved for the next request)
+files     1: findings.json
+diff      95 lines
+usage     in 170483  out 10668  cost $0.028636  wall 424s
+diff.patch /home/snoorullah/.local/state/model-bench/runs/20261222T173545Z-2f6e40e3/diff.patch

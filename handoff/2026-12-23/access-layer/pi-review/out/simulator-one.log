@@ -1,0 +1,10 @@
+20261222T173339Z-3baa8f7c  muse-ember/openrouter/pi  delegate-1bf9dce96ef3  pass
+delegate  20261222T173339Z-3baa8f7c  muse-ember/openrouter/pi  lane company
+route     cloud: chosen: --cell muse-ember/openrouter/pi
+status    pass
+files     10: __pycache__/examples.cpython-314.pyc, __pycache__/expiry.cpython-314.pyc, __pycache__/invalid.cpython-314.pyc, __pycache__/records.cpython-314.pyc, examples.py, expiry.py, findings.json, invalid.py, ... (+2)
+diff      313 lines
+usage     in 300500  out 15703  cost $0.011209  wall 47s
+gate      pass
+diff.patch /home/snoorullah/.local/state/model-bench/runs/20261222T173339Z-3baa8f7c/diff.patch
+apply     git -C /home/snoorullah/Documents/agent-access-layer-2026-12-22/pi-review/repo apply /home/snoorullah/.local/state/model-bench/runs/20261222T173339Z-3baa8f7c/diff.patch

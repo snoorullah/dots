@@ -1,0 +1,132 @@
+adhd-block-pick.sh
+adhd-break-end.sh
+adhd-break.sh
+adhd-capture.sh
+adhd-focus.sh
+adhd-prayer-times.sh
+adhd-salah-nudge.sh
+adhd-salah-pick.sh
+adhd-salah-schedule.sh
+agent -> /home/snoorullah/.grok/bin/agent
+agent-browser -> /home/snoorullah/.local/lib/node_modules/agent-browser/bin/agent-browser-linux-x64
+agent-claims
+agent-tunnel -> /home/snoorullah/.local/share/uv/tools/claude-code-tools/bin/agent-tunnel
+aichat -> /home/snoorullah/.local/share/uv/tools/claude-code-tools/bin/aichat
+az -> /home/snoorullah/.local/share/pipx/venvs/azure-cli/bin/az
+az.bat -> /home/snoorullah/.local/share/pipx/venvs/azure-cli/bin/az.bat
+az.completion.sh -> /home/snoorullah/.local/share/pipx/venvs/azure-cli/bin/az.completion.sh
+azps.ps1 -> /home/snoorullah/.local/share/pipx/venvs/azure-cli/bin/azps.ps1
+chezmoi
+ci-monitor
+claude -> /home/snoorullah/.local/share/claude/versions/2.1.356
+claude-mem -> ../lib/node_modules/claude-mem/dist/npx-cli/index.js
+cli-hub -> /home/snoorullah/.local/share/pipx/venvs/cli-anything-hub/bin/cli-hub
+code-review-graph -> /home/snoorullah/.local/share/uv/tools/code-review-graph/bin/code-review-graph
+crg-daemon -> /home/snoorullah/.local/share/uv/tools/code-review-graph/bin/crg-daemon
+csv2gsheet -> /home/snoorullah/.local/share/uv/tools/claude-code-tools/bin/csv2gsheet
+ctx
+dagr-producer
+dev-browser -> /home/snoorullah/.local/lib/node_modules/dev-browser/bin/dev-browser-linux-x64
+dots-clip
+dots-clip-store
+dots-inbox-slack-hook
+dots-jump
+dots-launch
+dots-launch-dict
+dots-launch-emoji
+dots-launch-files
+dots-launch-fonts
+dots-launch-hosts
+dots-launch-kube
+dots-launch-snippets
+dots-launch-windows
+dots-layout
+dots-lock-info
+dots-mail
+dots-notif-open
+dots-ops
+dots-ops-ask
+dots-ops-job
+dots-polkit-fallback
+dots-shell
+dots-sound
+dots-statusline
+dots-task
+dots-task-hook
+dots-theme
+dots-track-hook
+env-safe -> /home/snoorullah/.local/share/uv/tools/claude-code-tools/bin/env-safe
+erp-track-hook
+figma -> ../lib/node_modules/figma-cli/index.js
+fix-session -> /home/snoorullah/.local/share/uv/tools/claude-code-tools/bin/fix-session
+fs_gkeep_sync -> /home/snoorullah/.local/share/uv/tools/syncall/bin/fs_gkeep_sync
+gdoc2docx -> /home/snoorullah/.local/share/uv/tools/claude-code-tools/bin/gdoc2docx
+gdoc2md -> /home/snoorullah/.local/share/uv/tools/claude-code-tools/bin/gdoc2md
+gitman
+gosh
+grok -> /home/snoorullah/.grok/bin/grok
+gsheet2csv -> /home/snoorullah/.local/share/uv/tools/claude-code-tools/bin/gsheet2csv
+herdr-projects -> /home/snoorullah/.config/herdr/plugins/github/herdr-projects-b1278ffb803c/target/release/herdr-projects
+keybind-help.sh
+kube-discover.sh
+kube-tunnel.sh
+lazy-tmux
+linear-cli
+llm
+md2gdoc -> /home/snoorullah/.local/share/uv/tools/claude-code-tools/bin/md2gdoc
+mdr
+mdr-pre-v2
+mdr1
+mdr2
+mdreview -> mdr
+mdreview-pre-v2
+mdreview1
+mdreview2 -> mdr2
+mem-guard
+model-bench
+mom -> ../lib/node_modules/@mariozechner/pi-mom/dist/main.js
+msg -> /home/snoorullah/.local/share/uv/tools/claude-code-tools/bin/msg
+msg-hook -> /home/snoorullah/.local/share/uv/tools/claude-code-tools/bin/msg-hook
+nx -> ../lib/node_modules/nx/bin/nx.js
+nx-cloud -> ../lib/node_modules/nx/bin/nx-cloud.js
+pi -> ../lib/node_modules/@earendil-works/pi-coding-agent/dist/bundle/cli.js
+pi-fleet-monitor
+pi-watch
+project-agent-browser
+pysemgrep -> /home/snoorullah/.local/share/pipx/venvs/semgrep/bin/pysemgrep
+schemathesis -> /home/snoorullah/.local/share/pipx/venvs/schemathesis/bin/schemathesis
+scratch-term
+screenshot.sh
+semgrep -> /home/snoorullah/.local/share/pipx/venvs/semgrep/bin/semgrep
+slack-cli
+st -> /home/snoorullah/.local/share/pipx/venvs/schemathesis/bin/st
+start-hyprland-dots
+terminal-browser
+timetrack-away-label
+timetrack-away-pick
+timetrack-deadman
+timetrack-hotkey
+timetrack-panel
+timetrack-ticket-hook
+tmux-cli -> /home/snoorullah/.local/share/uv/tools/claude-code-tools/bin/tmux-cli
+tttui
+tufw
+tw-tui
+tw_asana_sync -> /home/snoorullah/.local/share/uv/tools/syncall/bin/tw_asana_sync
+tw_caldav_sync -> /home/snoorullah/.local/share/uv/tools/syncall/bin/tw_caldav_sync
+tw_gcal_sync -> /home/snoorullah/.local/share/uv/tools/syncall/bin/tw_gcal_sync
+tw_gkeep_sync -> /home/snoorullah/.local/share/uv/tools/syncall/bin/tw_gkeep_sync
+tw_gtasks_sync -> /home/snoorullah/.local/share/uv/tools/syncall/bin/tw_gtasks_sync
+tw_notion_sync -> /home/snoorullah/.local/share/uv/tools/syncall/bin/tw_notion_sync
+vc -> ../lib/node_modules/vercel/dist/vc.js
+vercel -> ../lib/node_modules/vercel/dist/vc.js
+wallpaper
+waybar-ctx.sh
+waybar-kube.sh
+waybar-project.sh
+waybar-salah.sh
+waybar-tracking.sh
+wl-copy
+wl-paste
+yaml-validator-cli
+yazi-launch.sh

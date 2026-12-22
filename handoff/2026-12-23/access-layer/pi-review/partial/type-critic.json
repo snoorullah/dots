@@ -1,0 +1,32 @@
+{
+  "summary": "The closed list of 36 record types has overlaps that could cause ambiguous classification, some types are too broad, and some real IT/security records may not fit any type. The first version of 15 types is indicated by asterisks.",
+  "findings": [
+    {
+      "title": "Alert vs change_event overlap for security configuration events",
+      "where": "2.1 types 04 and 07, mapping table",
+      "quote": "04 | `alert` * | event | A detector fired: security alert, monitoring trigger, health finding, \"key expires tomorrow\", feed-silence | the detector | detector + alert id |",
+      "problem": "A security alert about a configuration change could be classified as either alert (mirrored security alert) or change_event (directory audit entry). The mapping table assigns each source object to one type, but the same real-world event may appear in both sources, causing duplicate records with different types and identity keys.",
+      "example": "Source A: security alert feed entry with detector='IDS', alert id='123', description='Policy changed by admin'. Source B: directory audit entry with system='AD', event id='456', action='Modify policy'. Both describe the same change. Program cannot decide which type to assign; depends on adapter. Duplicate records break deduplication.",
+      "repair": "Add a rule: when a security alert references an audit entry, prefer the audit entry type (change_event) and link the alert as a related record. Or keep both but mark one as derived.",
+      "severity": "serious"
+    },
+    {
+      "title": "Register_item overlaps with ticket and task for change requests",
+      "where": "2.1 type 17, mapping table",
+      "quote": "17 | `register_item` | state | A row of any other register the ERP owns: incident, weakness, problem, change request, risk, control, treatment, review item, offboarding list, licence, vendor review | the ERP doctype; `upstream` names the real owner when the ERP only mirrors | doctype + id |",
+      "problem": "The mapping table assigns 'helpdesk ticket' to ticket, 'project task' to task, but 'change request' is listed under register_item. However, change requests could be tickets or tasks in some ERPs, leading to inconsistent classification. The program cannot decide whether a change request row is a ticket, task, or register_item based solely on source object type.",
+      "example": "ERP doctype 'Change Request' row with id='CR-789'. Mapping table has no entry for 'Change Request'. It will raise an open_item, but the row could be a ticket (helpdesk ticket) or a task (project task). The program cannot decide which type to assign.",
+      "repair": "Extend mapping table with explicit rows for each ERP doctype, or add a rule that change request rows default to ticket if they have a ticket-like schema, else task, else register_item.",
+      "severity": "serious"
+    },
+    {
+      "title": "Evidence and raw_capture overlap for ingested readings",
+      "where": "2.1 types 01 and 32",
+      "quote": "01 | `raw_capture` * | event | The payload exactly as received from a source, with its hash | the emitting system | source + content hash |",
+      "problem": "Evidence is a reading taken to answer a question, but raw_capture is the raw payload as received. The same data could be stored as both, causing redundancy. Mapping table does not include evidence, leaving ambiguity about when to create evidence vs raw_capture.",
+      "example": "Adapter reads a log file line: payload='user alice accessed file.txt'. This could be stored as raw_capture (source='log', hash=...). If the reading is to answer question 'What did user alice access?', it could also be stored as evidence (query hash=...). Program cannot decide which type to create; may create both, causing duplication.",
+      "repair": "Define that evidence is a derived record that references a raw_capture (or other source). Only create evidence when a query is explicitly answered, not for all ingested data.",
+      "severity": "serious"
+    }
+  ]
+}

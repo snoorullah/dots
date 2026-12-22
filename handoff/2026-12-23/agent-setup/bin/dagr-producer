@@ -1,0 +1,308 @@
+#!/usr/bin/env python3
+"""dagr-producer — project this session's Claude Code agent work into a dagr run file.
+
+Covers BOTH Workflow runs (subagents/workflows/<run>/journal.jsonl) and loose
+Agent-tool subagents (subagents/agent-<id>.meta.json), so the dagr pane shows the
+whole picture. Writes .dagr/run.json per CONTRACT.md; never executes or decides.
+
+Evidence tiers are honest:
+  reported    an agent returned a parseable STATUS:/VERDICT: envelope
+  heuristic   inferred from file staleness (a loose agent with no recorded outcome)
+  asserted    terminal text with no envelope
+Outcomes I learn from completion notifications can be recorded in
+.dagr/outcomes.json as {"<label or agentId>": {"result": "...", "receipt": "..."}}
+and are merged in, overriding heuristics.
+
+  dagr-producer                # write once
+  dagr-producer --watch        # rewrite every 10s while work is live
+  dagr-producer --stopped      # mark in-flight attempts lost (runs were halted)
+"""
+import json, os, re, sys, time
+from datetime import datetime, timezone
+
+import glob as _glob
+# Session dirs move between sessions (and this work spans two project dirs), so
+# discover them instead of pinning one; keeps working after a restart.
+PROJECTS = ("-home-snoorullah-work-ha-talos", "-home-snoorullah-work-work-infra")
+SUBS = sorted(d for p in PROJECTS
+              for d in _glob.glob(os.path.expanduser(f"~/.claude/projects/{p}/*/subagents"))
+              if os.path.isdir(d))
+OUT = os.path.expanduser("~/work/work-infra/.dagr/run.json")
+OUTCOMES = os.path.join(os.path.dirname(OUT), "outcomes.json")
+LIVE_S = 240  # a loose agent silent longer than this is treated as finished (heuristic)
+
+# ---- known workflow plans: nicer titles and queued future work -------------
+OPUS = {9, 10, 11, 12, 13, 14, 15, 17, 18, 19, 22, 23, 26}
+HAIKU = {27, 28, 29}
+P4_TITLES = {
+    6: "work-deploy repo, CODEOWNERS, rulesets", 7: "generate overlays, wrappers, job charts",
+    8: "render.sh, render-parity, deploy-ci", 9: "DNS zones, Gateway listeners, certs",
+    10: "namespaces + env scaffolding", 11: "Vault roles (SecretStores, verifier)",
+    12: "Kyverno env-secretstore-only", 13: "non-prod bundles + credentials",
+    14: "small-class data tiers", 15: "P-DATA-1 seed loader", 16: "non-prod Temporal",
+    17: "Kargo patch 1.11.6", 18: "Rollouts Gateway plugin + RBAC", 19: "G1 gates + verifier identity",
+    20: "Kargo DEV warehouse/stage/apps", 21: "feedback loop + GitHub Deployments",
+    22: "auto-revert on failed verification", 23: "Kyverno per-channel Audit->Enforce",
+    24: "DEV acceptance", 25: "UAT gates + auto-revert", 26: "promotion + tree equality",
+    27: "DORA + VPS-A parity reports", 28: "PROD machinery (out of scope)", 29: "runbook + guardrails",
+}
+P4_ORDER = [6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, "plan3-remaining",
+            17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29]
+
+def p4_plan():
+    out, prev = [], None
+    for t in P4_ORDER:
+        if t == "plan3-remaining":
+            nid, title, tier = "P3R", "PLAN-3 remaining (uat channel, uat release)", "sonnet"
+        else:
+            nid, title = f"P{t}", f"Task {t}: {P4_TITLES[t]}"
+            tier = "claude-opus-5" if t in OPUS else "haiku" if t in HAIKU else "sonnet"
+        out.append((nid, f"impl: {title}", "impl", [prev] if prev else [], "sonnet"))
+        out.append((nid + "r", f"review: {title}", "review", [nid], tier))
+        prev = nid + "r"
+    return out
+
+WAVE_A = [("A1", "impl: PR CI green end to end", "impl", [], "sonnet"),
+          ("A1r", "review: PR CI green", "review", ["A1"], "sonnet"),
+          ("A2", "impl: release safe cron holds + #464", "impl", [], "sonnet"),
+          ("A2r", "review: cron holds", "review", ["A2"], "sonnet"),
+          ("A3", "impl: enable DEV channel, first release", "impl", ["A1r", "A2r"], "sonnet"),
+          ("A3r", "review: DEV channel + artifacts", "review", ["A3"], "sonnet")]
+WAVE_A_MAP = {"build:pr-ci-green": ("A1", 1), "fix:pr-ci-green": ("A1", 2),
+              "verify:pr-ci-green": ("A1r", 1), "verify2:pr-ci-green": ("A1r", 2),
+              "build:cron-holds-and-464": ("A2", 1), "fix:cron-holds-and-464": ("A2", 2),
+              "verify:cron-holds-and-464": ("A2r", 1), "verify2:cron-holds-and-464": ("A2r", 2),
+              "build:dev-channel": ("A3", 1), "fix:dev-channel": ("A3", 2),
+              "verify:dev-channel": ("A3r", 1), "verify2:dev-channel": ("A3r", 2)}
+KNOWN = {"wf_d965acaf-10a": {"owner": "wave-a", "plan": WAVE_A, "map": WAVE_A_MAP},
+         "wf_16f758e9-e77": {"owner": "plan4", "plan": p4_plan(), "map": None}}
+# Superseded runs: the first launch of both workflows, whose agents all died
+# unauthenticated. KNOWN re-runs cover the same work; showing both double-counts it.
+SKIP = {"wf_ed669f1c-b83", "wf_add33327-bf6"}
+DEAD_S = 900  # a run with no journal/transcript write in this long is not running
+
+ATT_N = {"impl": 1, "build": 1, "fix": 2, "fix2": 3, "review": 1, "verify": 1,
+         "review2": 2, "verify2": 2, "review3": 3, "verify3": 3}
+
+def generic_label(label, prefix):
+    """impl:foo / review2:foo -> (node id, attempt n) for a run with no declared plan."""
+    m = re.match(r"([a-z0-9]+):(.+)$", label)
+    if not m:
+        return None
+    kind, slug = m.group(1), re.sub(r"[^a-zA-Z0-9]+", "-", m.group(2))[:28]
+    n = ATT_N.get(kind)
+    if n is None:
+        return None
+    rev = kind.startswith(("review", "verify"))
+    return (f"{prefix}-{slug}" + ("r" if rev else ""), n)
+
+def p4_label(label):
+    m = re.match(r"(impl|fix|fix2|review|review2|review3):plan4-task(\d+)$", label)
+    nid = f"P{m.group(2)}" if m else None
+    if not m:
+        m = re.match(r"(impl|fix|fix2|review|review2|review3):plan3-remaining$", label)
+        if not m:
+            return None
+        nid = "P3R"
+    kind = m.group(1)
+    rev = kind.startswith("review")
+    return (nid + ("r" if rev else ""), ATT_N[kind])
+
+def iso(ts):
+    return datetime.fromtimestamp(ts, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+def envelope(text):
+    """(result, attempt_state, task_state, receipt). blocked/canceled are task-only (E132)."""
+    t = str(text or "")
+    warn = "⚠ security warning" if "SECURITY WARNING" in t else ""
+    st = re.search(r"STATUS:?\s*([A-Z_]+)", t)
+    vd = re.search(r"VERDICT:?\s*([a-z-]+)", t, re.I)
+    if st:
+        s = st.group(1)
+        if s == "BLOCKED":
+            return ("failed", "failed", "blocked", " ".join(x for x in (f"STATUS {s}", warn) if x))
+        return ("done", "done", "done", " ".join(x for x in (f"STATUS {s}", warn) if x))
+    if vd:
+        v = vd.group(1).lower()
+        res = {"approved": "done", "resolved": "done", "merge-safe": "done",
+               "needs-fix": "rejected", "unresolved": "rejected", "do-not-merge": "rejected",
+               "merge-with-caveats": "done", "partial": "done", "blocked": "failed"}.get(v, "done")
+        task = {"rejected": "rejected", "failed": "blocked"}.get(res, "done")
+        return (res, res, task, " ".join(x for x in (f"VERDICT {v}", warn) if x))
+    return ("settled_unverified", "settled_unverified", "settled_unverified",
+            " ".join(x for x in ("no STATUS/VERDICT envelope", warn) if x))
+
+def agent_meta(d):
+    """agentId -> (started_at, last_output_at, model, description) for agent-*.json in dir d."""
+    meta = {}
+    for f in os.listdir(d):
+        m = re.match(r"agent-(\w+)\.meta\.json$", f)
+        if not m:
+            continue
+        aid = m.group(1)
+        mp, tp = os.path.join(d, f), os.path.join(d, f"agent-{aid}.jsonl")
+        try:
+            j = json.load(open(mp))
+        except Exception:
+            j = {}
+        last = os.path.getmtime(tp) if os.path.exists(tp) else os.path.getmtime(mp)
+        meta[aid] = (os.path.getmtime(mp), last, j.get("model", ""), j.get("description", ""))
+    return meta
+
+def load_outcomes():
+    try:
+        return json.load(open(OUTCOMES))
+    except Exception:
+        return {}
+
+def build():
+    tasks, newest, outcomes = {}, 0, load_outcomes()
+    wruns = [(sub, os.path.join(sub, "workflows", r))
+             for sub in SUBS
+             for r in (sorted(os.listdir(os.path.join(sub, "workflows")))
+                       if os.path.isdir(os.path.join(sub, "workflows")) else [])]
+
+    # ---- Workflow runs -----------------------------------------------------
+    for _sub, d in wruns:
+        run = os.path.basename(d)
+        jpath = os.path.join(d, "journal.jsonl")
+        if not os.path.exists(jpath):
+            continue
+        if run in SKIP:
+            continue
+        spec = KNOWN.get(run, {})
+        owner = spec.get("owner", run[:12])
+        run_dead = time.time() - os.path.getmtime(jpath) > DEAD_S
+        for nid, title, kind, deps, model in spec.get("plan", []):
+            tasks[nid] = {"id": nid, "title": title, "kind": kind, "owner": owner,
+                          "state": "queued", "deps": [x for x in deps], "attempts": []}
+        meta, live = agent_meta(d), {}
+        newest = max([newest] + [v[1] for v in meta.values()])
+        for line in open(jpath):
+            try:
+                ev = json.loads(line)
+            except Exception:
+                continue
+            if ev.get("type") == "started":
+                lab = ev.get("label") or ""
+                tgt = (spec["map"].get(lab) if spec.get("map") else
+                       (p4_label(lab) if run in KNOWN else None)) or generic_label(lab, owner)
+                if not tgt:
+                    continue
+                nid, n = tgt
+                t = tasks.setdefault(nid, {"id": nid, "title": lab, "kind": "review" if
+                                           re.match(r"(review|verify)", lab) else "impl",
+                                           "owner": owner, "state": "queued", "deps": [],
+                                           "attempts": []})
+                aid = ev.get("agentId", "")
+                st, last, mdl, _ = meta.get(aid, (time.time(), time.time(), "", ""))
+                att = {"id": f"{nid}·a{n}", "n": n,
+                       "cause": {"type": "initial" if n == 1 else
+                                 ("followup" if t["kind"] == "review" else "sent_back")},
+                       "actor": lab, "model": mdl or "sonnet", "state": "working",
+                       "locator": {"agent": aid}, "started_at": iso(st), "last_output_at": iso(last)}
+                t["attempts"].append(att)
+                t["state"] = "review" if t["kind"] == "review" else "working"
+                live[ev.get("key")] = (t, att)
+            elif ev.get("type") == "result":
+                found = live.pop(ev.get("key"), None)  # result events carry no label
+                if found is None:
+                    continue
+                t, att = found
+                res, astate, tstate, receipt = envelope(ev.get("result"))
+                _, last, _, _ = meta.get(ev.get("agentId", ""), (0, time.time(), "", ""))
+                att.update({"state": astate, "ended_at": iso(last)})
+                att.pop("last_output_at", None)
+                att.pop("locator", None)
+                att["outcome"] = {"result": res,
+                                  "evidence": "reported" if res != "settled_unverified" else "asserted",
+                                  "receipt": receipt[:120]}
+                t["state"] = tstate
+                if tstate == "blocked":
+                    t["unblock"] = "operator"
+                    t["note"] = "needs operator: cluster creds + human PR review/merge"
+        # Attempts still 'working' in a run that is no longer running never settled.
+        if run_dead:
+            for t, att in live.values():
+                if att["state"] == "working":
+                    att["state"] = "lost"
+                    att["ended_at"] = att.pop("last_output_at", iso(time.time()))
+                    att.pop("locator", None)
+                    att["outcome"] = {"result": "settled_unverified", "evidence": "heuristic",
+                                      "receipt": "run ended with no result for this agent"}
+                    t["state"] = "failed"
+
+    # ---- loose Agent-tool subagents in this session ------------------------
+    # Loose agents: only the LIVE session's dir. Other sessions' agents are
+    # real work but belong to another line of work, not this run's graph.
+    def _recency(sub):
+        fs = _glob.glob(os.path.join(sub, "agent-*.jsonl"))
+        return max([os.path.getmtime(f) for f in fs] or [0])
+    loose = agent_meta(max(SUBS, key=_recency)) if SUBS else {}
+    for aid, (st, last, mdl, desc) in sorted(loose.items(), key=lambda kv: kv[1][0]):
+        nid = "SA-" + aid[:6]
+        kind = "review" if re.search(r"review|verify|audit", desc, re.I) else "impl"
+        t = {"id": nid, "title": desc or f"agent {aid[:8]}", "kind": kind, "owner": "session",
+             "state": "working" if kind != "review" else "review", "deps": [], "attempts": []}
+        att = {"id": f"{nid}·a1", "n": 1, "cause": {"type": "initial"}, "actor": desc or aid[:8],
+               "model": mdl or "sonnet", "state": "working", "locator": {"agent": aid},
+               "started_at": iso(st), "last_output_at": iso(last)}
+        rec = outcomes.get(desc) or outcomes.get(aid)
+        if rec:  # a real outcome I recorded from the completion notification
+            res, astate, tstate, receipt = envelope(rec.get("receipt", ""))
+            res = rec.get("result", res)
+            att.update({"state": astate, "ended_at": iso(last)})
+            att.pop("last_output_at", None)
+            att.pop("locator", None)
+            att["outcome"] = {"result": res, "evidence": "reported",
+                              "receipt": (rec.get("receipt") or receipt)[:120]}
+            t["state"] = tstate
+        elif time.time() - last > LIVE_S:  # silent: inferred, not reported
+            att.update({"state": "settled_unverified", "ended_at": iso(last)})
+            att.pop("last_output_at", None)
+            att.pop("locator", None)
+            att["outcome"] = {"result": "settled_unverified", "evidence": "heuristic",
+                              "receipt": f"silent {int((time.time()-last)/60)}m; no outcome recorded"}
+            t["state"] = "settled_unverified"
+        t["attempts"].append(att)
+        tasks[nid] = t
+        newest = max(newest, last)
+    return tasks, newest
+
+def write(stopped=False):
+    tasks, newest = build()
+    if stopped:
+        for t in tasks.values():
+            for a in t["attempts"]:
+                if a["state"] == "working":
+                    a["state"] = "lost"  # interrupted, never settled (canceled is task-level)
+                    a["ended_at"] = a.pop("last_output_at", iso(time.time()))
+                    a.pop("locator", None)
+                    a["outcome"] = {"result": "settled_unverified", "evidence": "asserted",
+                                    "receipt": "run stopped by operator"}
+            if t["state"] in ("working", "review"):
+                t["state"] = "canceled"
+    doc = {"dagr": 1,
+           "run": {"id": "run-onprem-cicd", "title": "on-prem CI/CD — workflows + session agents",
+                   "started_at": iso(time.time())},
+           "generated_at": iso(time.time()), "tasks": list(tasks.values())}
+    doc["run"]["started_at"] = min([a["started_at"] for t in doc["tasks"] for a in t["attempts"]]
+                                   or [iso(time.time())])
+    os.makedirs(os.path.dirname(OUT), exist_ok=True)
+    tmp = OUT + ".tmp"
+    json.dump(doc, open(tmp, "w"), indent=1, ensure_ascii=False)
+    os.replace(tmp, OUT)
+    return doc, newest
+
+if __name__ == "__main__":
+    watch, stopped = "--watch" in sys.argv, "--stopped" in sys.argv
+    while True:
+        doc, newest = write(stopped)
+        act = sum(1 for t in doc["tasks"] if t["state"] in ("working", "review"))
+        if not watch:
+            print(f"{OUT}: {len(doc['tasks'])} tasks, {act} active")
+            break
+        if newest and time.time() - newest > 900 and act == 0:
+            print("no live agent output for 15m and nothing active; stopping")
+            break
+        time.sleep(10)

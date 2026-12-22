@@ -1,0 +1,10 @@
+20261222T174203Z-aaeb0fb8  qwen3-coder-next/openrouter/pi  delegate-5598aa381251  pass
+delegate  20261222T174203Z-aaeb0fb8  qwen3-coder-next/openrouter/pi  lane company
+route     cloud: chosen: --cell qwen3-coder-next/openrouter/pi
+status    pass
+files     1: findings.json
+diff      68 lines
+usage     in 50495  out 2322  cost $0.006016  wall 39s
+gate      pass
+diff.patch /home/snoorullah/.local/state/model-bench/runs/20261222T174203Z-aaeb0fb8/diff.patch
+apply     git -C /home/snoorullah/Documents/agent-access-layer-2026-12-22/pi-review/repo apply /home/snoorullah/.local/state/model-bench/runs/20261222T174203Z-aaeb0fb8/diff.patch

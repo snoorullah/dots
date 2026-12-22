@@ -1,0 +1,954 @@
+[
+ {
+  "id": "field-auditor-expiry-01",
+  "verdict": "real",
+  "severity": "blocks",
+  "reason": "2.2 gives source_check a row count but no list of keys seen, and records carry no link to the check, so E8 in 3.2 cannot be computed; the report's coverage record does not add the list either.",
+  "group": "04-absence-and-completeness"
+ },
+ {
+  "id": "field-auditor-expiry-02",
+  "verdict": "real",
+  "severity": "serious",
+  "reason": "3.2 relies on a \"hold decision\", but the decision fields in 2.2 have no kind and no list of records it covers.",
+  "group": "03-operator-acts"
+ },
+ {
+  "id": "field-auditor-expiry-03",
+  "verdict": "partly",
+  "severity": "serious",
+  "reason": "1.3 gives rules a valid_from, so agent_grant, policy and preference are fine; message and approval are events without it, and no event type records \"used\" or \"deleted at source\".",
+  "group": "03-operator-acts"
+ },
+ {
+  "id": "field-auditor-expiry-04",
+  "verdict": "real",
+  "severity": "blocks",
+  "reason": "3.4 gives derived_fact, verdict, decision and open_item the E2 rule, but 1.3 gives them no observed_at to order by.",
+  "group": "02-replacement-and-dependents"
+ },
+ {
+  "id": "field-auditor-expiry-05",
+  "verdict": "partly",
+  "severity": "minor",
+  "reason": "E6 in 3.2 takes a field as its parameter, so the rule works; only the list of allowed fields omits \"last working day\".",
+  "group": "11-small-corrections"
+ },
+ {
+  "id": "field-auditor-expiry-06",
+  "verdict": "real",
+  "severity": "serious",
+  "reason": "3.4 counts 30 days from \"ended\", which is a computed status with no defined time in 1.3 or 3.2.",
+  "group": "07-deletion"
+ },
+ {
+  "id": "field-auditor-expiry-07",
+  "verdict": "false",
+  "severity": "none",
+  "reason": "1.2 requires source.locator and source.pin on every record, and 2.1 row 31 builds the claim's key from the source pin.",
+  "group": "rejected"
+ },
+ {
+  "id": "field-auditor-expiry-08",
+  "verdict": "real",
+  "severity": "blocks",
+  "reason": "3.4 describes how evidence goes stale in prose, not as a kind from 3.2, and 2.2 stores no attribute or window to test.",
+  "group": "06-evidence-age"
+ },
+ {
+  "id": "field-auditor-expiry-09",
+  "verdict": "real",
+  "severity": "serious",
+  "reason": "3.4 gives infra_resource two windows, and 2.2 has no attribute list that says which one applies.",
+  "group": "09-attribute-list"
+ },
+ {
+  "id": "field-auditor-expiry-10",
+  "verdict": "partly",
+  "severity": "minor",
+  "reason": "The common depends_on field in 1.2 can link evidence to rows and 3.2 anchors logs on recorded_at, but nothing requires evidence to list the cited rows.",
+  "group": "07-deletion"
+ },
+ {
+  "id": "field-auditor-expiry-11",
+  "verdict": "partly",
+  "severity": "minor",
+  "reason": "3.2 does not define \"change notice\"; \"observed later\" can only sensibly mean later than the record under test.",
+  "group": "11-small-corrections"
+ },
+ {
+  "id": "field-auditor-expiry-12",
+  "verdict": "real",
+  "severity": "minor",
+  "reason": "FR-17 and FR-23 say expires_at, while 1.3 and 2.2 of the register say ends_at.",
+  "group": "11-small-corrections"
+ },
+ {
+  "id": "field-auditor-gate-01",
+  "verdict": "false",
+  "severity": "none",
+  "reason": "3.1 to 3.3 define these as computed statuses, and the ground rule is that status is never stored.",
+  "group": "rejected"
+ },
+ {
+  "id": "field-auditor-gate-02",
+  "verdict": "partly",
+  "severity": "serious",
+  "reason": "For agent writes written_by in 1.2 can name the run, but G9 in 8.3 demands a run id from adapters too, and the common fields have none.",
+  "group": "11-small-corrections"
+ },
+ {
+  "id": "field-auditor-gate-03",
+  "verdict": "real",
+  "severity": "blocks",
+  "reason": "I17 in section 5 matches on the action's object key, which agent_action in 2.2 does not store.",
+  "group": "01-event-matching"
+ },
+ {
+  "id": "field-auditor-gate-04",
+  "verdict": "real",
+  "severity": "minor",
+  "reason": "I1 names the account's risk, but 2.2 has no such property on account.",
+  "group": "09-attribute-list"
+ },
+ {
+  "id": "field-auditor-gate-05",
+  "verdict": "real",
+  "severity": "serious",
+  "reason": "I6 needs a resource key and a failed or not-failed result, but run in 2.2 has neither a resource key nor a closed list of stop reasons.",
+  "group": "01-event-matching"
+ },
+ {
+  "id": "field-auditor-gate-06",
+  "verdict": "partly",
+  "severity": "serious",
+  "reason": "The common depends_on field in 1.2 could carry the link, but nothing in 2.2 requires an open_item to state what it waits on.",
+  "group": "01-event-matching"
+ },
+ {
+  "id": "field-auditor-gate-07",
+  "verdict": "false",
+  "severity": "none",
+  "reason": "source.locator and source.pin are common fields (1.2), and G4 reads exactly those.",
+  "group": "rejected"
+ },
+ {
+  "id": "field-auditor-gate-08",
+  "verdict": "partly",
+  "severity": "serious",
+  "reason": "Section 4 defines intended configuration as an attribute on purpose, but no property in 2.2 marks which records hold it.",
+  "group": "09-attribute-list"
+ },
+ {
+  "id": "field-auditor-gate-09",
+  "verdict": "partly",
+  "severity": "serious",
+  "reason": "6.1 says a retraction is a decision of kind \"retract\", but the decision fields in 2.2 cannot hold the kind or the target.",
+  "group": "03-operator-acts"
+ },
+ {
+  "id": "field-auditor-gate-10",
+  "verdict": "false",
+  "severity": "none",
+  "reason": "\"Ended\" is the truth status set by E6 (3.1, 3.2), and 9.3 step 4 shows it reaching the grant through depends_on.",
+  "group": "rejected"
+ },
+ {
+  "id": "simulator-one-01",
+  "verdict": "partly",
+  "severity": "serious",
+  "reason": "3.1 defines the four axes, so the test can be read; the real part is that a dependency merely replaced by a newer reading counts as failing.",
+  "group": "02-replacement-and-dependents"
+ },
+ {
+  "id": "simulator-one-02",
+  "verdict": "real",
+  "severity": "serious",
+  "reason": "E7 in 3.2 always sets in_doubt, while I5 and I21 set unchecked and I14 sets superseded.",
+  "group": "01-event-matching"
+ },
+ {
+  "id": "simulator-one-03",
+  "verdict": "false",
+  "severity": "none",
+  "reason": "The parameters are set per type in 3.4 and versioned as a system_rule (2.1 row 22); they need not be stored on each record.",
+  "group": "rejected"
+ },
+ {
+  "id": "simulator-one-04",
+  "verdict": "covered",
+  "severity": "serious",
+  "reason": "In 9.2 the audit record read after S2 would put S2 in doubt under E7; the report's E7 rewrite (use the event's activity time) repairs this.",
+  "group": "05-event-timing"
+ },
+ {
+  "id": "simulator-one-05",
+  "verdict": "partly",
+  "severity": "serious",
+  "reason": "1.2 and 2.1 define all of these fields except the list of keys a source_check saw.",
+  "group": "04-absence-and-completeness"
+ },
+ {
+  "id": "simulator-one-06",
+  "verdict": "real",
+  "severity": "serious",
+  "reason": "I4, I6, I10 and I16 name facts by English phrases, and 2.2 has no closed attribute list to match on.",
+  "group": "09-attribute-list"
+ },
+ {
+  "id": "simulator-one-07",
+  "verdict": "covered",
+  "severity": "serious",
+  "reason": "3.1 shows the axes side by side but gives no order inside the truth axis; the report's status precedence repairs it, and 6.1 already says who retracts.",
+  "group": "11-small-corrections"
+ },
+ {
+  "id": "simulator-one-08",
+  "verdict": "real",
+  "severity": "serious",
+  "reason": "1.3 gives derived facts no observed_at, yet E2 and E7 in 3.2 compare it.",
+  "group": "02-replacement-and-dependents"
+ },
+ {
+  "id": "simulator-one-09",
+  "verdict": "false",
+  "severity": "none",
+  "reason": "2.2 keeps \"ok\" and \"probe result\" apart, and section 7 says a failed probe sets view_complete, so I5 does not fire.",
+  "group": "rejected"
+ },
+ {
+  "id": "simulator-one-10",
+  "verdict": "partly",
+  "severity": "serious",
+  "reason": "review_by is defined in 2.2, but the closing event for work records and the way a hold names a record are not defined anywhere.",
+  "group": "07-deletion"
+ },
+ {
+  "id": "invalidation-breaker-01",
+  "verdict": "real",
+  "severity": "blocks",
+  "reason": "E7 in 3.2 uses storage time and has no read start time; the report fixes the first half (activity time) but not a change made during a read.",
+  "group": "05-event-timing"
+ },
+ {
+  "id": "invalidation-breaker-02",
+  "verdict": "real",
+  "severity": "blocks",
+  "reason": "3.2 and 6.1 allow a person's acceptance, but E7 has no exception for it and decision in 2.2 cannot name the record and event.",
+  "group": "03-operator-acts"
+ },
+ {
+  "id": "invalidation-breaker-03",
+  "verdict": "real",
+  "severity": "blocks",
+  "reason": "E7 matches only entity_keys, while I18, I19, I20 and I22 need a record id, an attribute or a grant link.",
+  "group": "01-event-matching"
+ },
+ {
+  "id": "invalidation-breaker-04",
+  "verdict": "real",
+  "severity": "blocks",
+  "reason": "I5 and I21 match on source:, which is provenance (1.2) and not one of a state record's entity keys.",
+  "group": "01-event-matching"
+ },
+ {
+  "id": "invalidation-breaker-05",
+  "verdict": "covered",
+  "severity": "serious",
+  "reason": "6.1 accepts any later reading; the report's section 4 step 8 (reading taken after activity time plus settle time, per alert episode) repairs it.",
+  "group": "05-event-timing"
+ },
+ {
+  "id": "invalidation-breaker-06",
+  "verdict": "false",
+  "severity": "none",
+  "reason": "FR-25 demands this effect on purpose, and newer readings are exempt because E7 compares times.",
+  "group": "rejected"
+ },
+ {
+  "id": "invalidation-breaker-07",
+  "verdict": "partly",
+  "severity": "serious",
+  "reason": "Matching either key is computable, but no section says which entity keys each type must carry, so reach depends on the adapter.",
+  "group": "01-event-matching"
+ },
+ {
+  "id": "invalidation-breaker-08",
+  "verdict": "partly",
+  "severity": "serious",
+  "reason": "Section 4 is the authority table and claims do carry a source pin (1.2); the real part is the missing attribute names for I18.",
+  "group": "09-attribute-list"
+ },
+ {
+  "id": "invalidation-breaker-09",
+  "verdict": "partly",
+  "severity": "serious",
+  "reason": "Role changes are covered by class \"right\" (I8); the real part is that category \"expiry\" has no row and an uncategorised alert has no default.",
+  "group": "01-event-matching"
+ },
+ {
+  "id": "invalidation-breaker-10",
+  "verdict": "real",
+  "severity": "serious",
+  "reason": "I7 and I17 match on a run and a written object that E7 cannot see in entity_keys, and I14 conflicts with E7.",
+  "group": "01-event-matching"
+ },
+ {
+  "id": "identity-critic-01",
+  "verdict": "covered",
+  "severity": "serious",
+  "reason": "1.4 gives person: no issuer or holder period; the report's FR-32 (issuer, reuse class, incarnation) repairs it.",
+  "group": "08-names-and-aliases"
+ },
+ {
+  "id": "identity-critic-02",
+  "verdict": "covered",
+  "severity": "serious",
+  "reason": "1.4 has an issuer but no holder period for accounts; the report's FR-32 repairs it.",
+  "group": "08-names-and-aliases"
+ },
+ {
+  "id": "identity-critic-03",
+  "verdict": "partly",
+  "severity": "serious",
+  "reason": "Clones do not share an asset id (2.1 row 26), but nothing joins one machine's ids across the three systems that own its attributes.",
+  "group": "08-names-and-aliases"
+ },
+ {
+  "id": "identity-critic-04",
+  "verdict": "covered",
+  "severity": "serious",
+  "reason": "1.4 gives app: no system although 2.1 row 27 names two authorities; the report's FR-32 issuer scope repairs it.",
+  "group": "08-names-and-aliases"
+ },
+ {
+  "id": "identity-critic-05",
+  "verdict": "covered",
+  "severity": "serious",
+  "reason": "1.4 gives task: no system although 2.1 row 16 names two stores; the report's FR-32 issuer scope repairs it.",
+  "group": "08-names-and-aliases"
+ },
+ {
+  "id": "identity-critic-06",
+  "verdict": "covered",
+  "severity": "serious",
+  "reason": "1.4 and G-09 admit there is no alias mechanism; the report's FR-32 dated alias repairs it, though nobody is named to own it.",
+  "group": "08-names-and-aliases"
+ },
+ {
+  "id": "identity-critic-07",
+  "verdict": "real",
+  "severity": "serious",
+  "reason": "1.4 keys documents by path, and 3.4 gives document no \"gone at source\" rule, so a moved or deleted page stays current.",
+  "group": "08-names-and-aliases"
+ },
+ {
+  "id": "identity-critic-08",
+  "verdict": "partly",
+  "severity": "minor",
+  "reason": "Links carry valid_from and accounts carry an owner key (2.2), so only identifier reuse remains, which FR-32 repairs.",
+  "group": "08-names-and-aliases"
+ },
+ {
+  "id": "identity-critic-09",
+  "verdict": "partly",
+  "severity": "minor",
+  "reason": "Grants and policies are single-register ids, but run: in 1.4 drops the system that 2.1 row 03 requires.",
+  "group": "08-names-and-aliases"
+ },
+ {
+  "id": "identity-critic-10",
+  "verdict": "partly",
+  "severity": "minor",
+  "reason": "There is one ERP and an upstream property (2.1 row 17), so only reissued identifiers remain, which FR-32 repairs.",
+  "group": "08-names-and-aliases"
+ },
+ {
+  "id": "expiry-breaker-01",
+  "verdict": "false",
+  "severity": "none",
+  "reason": "1.3 says ends_at exists only where the source has one, and a permanent right is not meant to end this way.",
+  "group": "rejected"
+ },
+ {
+  "id": "expiry-breaker-02",
+  "verdict": "false",
+  "severity": "none",
+  "reason": "source.system is a required field (1.2, FR-03), and G2 refuses a record without it.",
+  "group": "rejected"
+ },
+ {
+  "id": "expiry-breaker-03",
+  "verdict": "false",
+  "severity": "none",
+  "reason": "Not firing before N complete checks is the intended caution in E8 (3.2), and E1 still marks the record unchecked.",
+  "group": "rejected"
+ },
+ {
+  "id": "expiry-breaker-04",
+  "verdict": "false",
+  "severity": "none",
+  "reason": "The usual anchor, recorded_at, is on every record (1.3); the missing anchors are other cases, covered by field-auditor-expiry-06.",
+  "group": "rejected"
+ },
+ {
+  "id": "expiry-breaker-05",
+  "verdict": "false",
+  "severity": "none",
+  "reason": "G3 refuses unknown ids and FR-21 keeps a tombstone, so the dependency always resolves.",
+  "group": "rejected"
+ },
+ {
+  "id": "expiry-breaker-06",
+  "verdict": "partly",
+  "severity": "serious",
+  "reason": "entity_keys is required (1.2), but G5 in 8.3 can drop every key and leave a record no event can reach.",
+  "group": "08-names-and-aliases"
+ },
+ {
+  "id": "expiry-breaker-07",
+  "verdict": "false",
+  "severity": "none",
+  "reason": "3.4 uses E1 only on types read from a source, and those always carry observed_at (1.3).",
+  "group": "rejected"
+ },
+ {
+  "id": "expiry-breaker-08",
+  "verdict": "partly",
+  "severity": "minor",
+  "reason": "Rules and states carry valid_from (1.3); only message and approval lack it, as in field-auditor-expiry-03.",
+  "group": "03-operator-acts"
+ },
+ {
+  "id": "expiry-breaker-09",
+  "verdict": "false",
+  "severity": "none",
+  "reason": "FR-03 refuses a record with an empty pin, and a content hash is an allowed pin.",
+  "group": "rejected"
+ },
+ {
+  "id": "expiry-breaker-10",
+  "verdict": "false",
+  "severity": "none",
+  "reason": "E0 states on purpose that an event never stops being true (1.1, 3.4), and FR-07 requires every type to have an entry.",
+  "group": "rejected"
+ },
+ {
+  "id": "events-reconciler-01",
+  "verdict": "partly",
+  "severity": "serious",
+  "reason": "3.4 never applies E8 to alerts or logs; the sudden-empty-list risk is real for state records and the report's E8 rewrite with a direct get repairs it.",
+  "group": "04-absence-and-completeness"
+ },
+ {
+  "id": "events-reconciler-02",
+  "verdict": "false",
+  "severity": "none",
+  "reason": "3.4 gives sign-in, access and change events E0, so a later copy never supersedes them.",
+  "group": "rejected"
+ },
+ {
+  "id": "events-reconciler-03",
+  "verdict": "false",
+  "severity": "none",
+  "reason": "2.1 rows 08 and 09 define identity keys, 3.4 gives them E0, and no audit-daemon or cluster-audit source is mapped in 2.3.",
+  "group": "rejected"
+ },
+ {
+  "id": "events-reconciler-04",
+  "verdict": "covered",
+  "severity": "blocks",
+  "reason": "Section 7 uses one known-id probe, and section 11 admits the weakness; the report's coverage record and source_profile repair it.",
+  "group": "04-absence-and-completeness"
+ },
+ {
+  "id": "events-reconciler-05",
+  "verdict": "covered",
+  "severity": "serious",
+  "reason": "Section 7 has no lasting record of a gap in history; the report's gap_notice and coverage known gaps repair it.",
+  "group": "04-absence-and-completeness"
+ },
+ {
+  "id": "events-reconciler-06",
+  "verdict": "partly",
+  "severity": "minor",
+  "reason": "Harness logs have a sequence (2.1 row 08); only a server log without a request id has no defined key.",
+  "group": "11-small-corrections"
+ },
+ {
+  "id": "events-reconciler-07",
+  "verdict": "partly",
+  "severity": "serious",
+  "reason": "Events are never superseded (3.4), but 1.2 does not say which fields the content hash covers, so a retry may be stored twice.",
+  "group": "02-replacement-and-dependents"
+ },
+ {
+  "id": "events-reconciler-08",
+  "verdict": "partly",
+  "severity": "serious",
+  "reason": "1.2 refuses a record without a required time, so nothing is ambiguous, but an event of unknown time cannot be stored honestly.",
+  "group": "11-small-corrections"
+ },
+ {
+  "id": "events-reconciler-09",
+  "verdict": "partly",
+  "severity": "serious",
+  "reason": "1.2 already records the adapter and system; the real part is that a record refused by the gate does not make the read incomplete.",
+  "group": "04-absence-and-completeness"
+ },
+ {
+  "id": "events-reconciler-10",
+  "verdict": "partly",
+  "severity": "minor",
+  "reason": "Local access follows labels, not source access (6.3); the real part is that the alert's source status has no closed list in 2.2.",
+  "group": "11-small-corrections"
+ },
+ {
+  "id": "claims-reconciler-01",
+  "verdict": "partly",
+  "severity": "minor",
+  "reason": "G11 in 8.3 accepts retries rather than rejecting them; only one event id arriving with two different bodies is undefined.",
+  "group": "02-replacement-and-dependents"
+ },
+ {
+  "id": "claims-reconciler-02",
+  "verdict": "false",
+  "severity": "none",
+  "reason": "G3 checks cited ids and does not reject updates, and every reading is a new record (1.1).",
+  "group": "rejected"
+ },
+ {
+  "id": "claims-reconciler-03",
+  "verdict": "real",
+  "severity": "serious",
+  "reason": "No row in section 5 reopens a \"none found\" verdict when a late row lands in its window, and evidence in 2.2 stores no window; the report only delays the verdict.",
+  "group": "04-absence-and-completeness"
+ },
+ {
+  "id": "claims-reconciler-04",
+  "verdict": "false",
+  "severity": "none",
+  "reason": "Only a person may approve or accept (1.6, 8.2), so one agent cannot approve another's request.",
+  "group": "rejected"
+ },
+ {
+  "id": "claims-reconciler-05",
+  "verdict": "false",
+  "severity": "none",
+  "reason": "G2 checks the field set, not a revision number, and the register has no revision check.",
+  "group": "rejected"
+ },
+ {
+  "id": "claims-reconciler-06",
+  "verdict": "false",
+  "severity": "none",
+  "reason": "G4 compares the quote with the copy that is cited, so quoting the second copy and citing it passes.",
+  "group": "rejected"
+ },
+ {
+  "id": "claims-reconciler-07",
+  "verdict": "partly",
+  "severity": "serious",
+  "reason": "G5 keeps the claim and drops only the key, but as written it also drops the key of any object seen for the first time.",
+  "group": "08-names-and-aliases"
+ },
+ {
+  "id": "claims-reconciler-08",
+  "verdict": "false",
+  "severity": "none",
+  "reason": "G8 rejects nothing and guesses no year; it keeps a time found in text as claimed_time.",
+  "group": "rejected"
+ },
+ {
+  "id": "claims-reconciler-09",
+  "verdict": "false",
+  "severity": "none",
+  "reason": "A proposed label can only add restriction to the model's own record (8.1), and no \"public\" label exists (1.5).",
+  "group": "rejected"
+ },
+ {
+  "id": "claims-reconciler-10",
+  "verdict": "partly",
+  "severity": "serious",
+  "reason": "Refusing the value is required (NFR-07), but a refusal opens no item about the leak; the report's FR-28 covers only bodies already stored.",
+  "group": "11-small-corrections"
+ },
+ {
+  "id": "operator-advocate-01",
+  "verdict": "partly",
+  "severity": "serious",
+  "reason": "Marking all records is required (FR-12) and a program does the re-reads, but 3.3 queues one per record with no grouping by source.",
+  "group": "10-upkeep-and-queue"
+ },
+ {
+  "id": "operator-advocate-02",
+  "verdict": "false",
+  "severity": "none",
+  "reason": "6.3 and 9.3 step 9 require a live reading at the moment of use, which is the on-demand read requested.",
+  "group": "rejected"
+ },
+ {
+  "id": "operator-advocate-03",
+  "verdict": "false",
+  "severity": "none",
+  "reason": "6.1 lets a newer reading replace a doubtful record without a person, as 9.2 step 8 shows.",
+  "group": "rejected"
+ },
+ {
+  "id": "operator-advocate-04",
+  "verdict": "real",
+  "severity": "serious",
+  "reason": "3.3 puts every doubtful record first in line and tells every run, with no order of importance and no grouping.",
+  "group": "10-upkeep-and-queue"
+ },
+ {
+  "id": "operator-advocate-05",
+  "verdict": "partly",
+  "severity": "minor",
+  "reason": "3.4 does re-read uncited tickets hourly, but this is machine load and the window already awaits a decision (G-02).",
+  "group": "10-upkeep-and-queue"
+ },
+ {
+  "id": "operator-advocate-06",
+  "verdict": "false",
+  "severity": "none",
+  "reason": "The 26 h window is one nightly cycle plus two hours (3.4), so records are refreshed before they expire.",
+  "group": "rejected"
+ },
+ {
+  "id": "operator-advocate-07",
+  "verdict": "partly",
+  "severity": "minor",
+  "reason": "NFR-13 caps the daily list, but section 7 does not say that replaced or ended records leave the due list.",
+  "group": "10-upkeep-and-queue"
+ },
+ {
+  "id": "operator-advocate-08",
+  "verdict": "real",
+  "severity": "serious",
+  "reason": "Section 7 gives the sample and planted-event checks no schedule, no failure limit and no action.",
+  "group": "10-upkeep-and-queue"
+ },
+ {
+  "id": "operator-advocate-09",
+  "verdict": "false",
+  "severity": "none",
+  "reason": "FR-25 requires the whole type to read unchecked, because a changed layout may mis-map every record.",
+  "group": "rejected"
+ },
+ {
+  "id": "operator-advocate-10",
+  "verdict": "partly",
+  "severity": "minor",
+  "reason": "9.1 step 7 closes an item when its falsifier stops firing, but 2.2 requires a falsifier only for assumptions.",
+  "group": "10-upkeep-and-queue"
+ },
+ {
+  "id": "type-critic-01",
+  "verdict": "false",
+  "severity": "none",
+  "reason": "2.3 assigns the type by source object, and a source object with no row is not ingested.",
+  "group": "rejected"
+ },
+ {
+  "id": "type-critic-02",
+  "verdict": "partly",
+  "severity": "serious",
+  "reason": "Raw and parsed copies are intended (2.1), but nothing ties their deletion, and a raw copy defeats \"cited rows only\" in 3.4.",
+  "group": "07-deletion"
+ },
+ {
+  "id": "type-critic-03",
+  "verdict": "partly",
+  "severity": "minor",
+  "reason": "2.3 creates both records on purpose, but terminal_log in 2.2 has no link to its agent_action.",
+  "group": "11-small-corrections"
+ },
+ {
+  "id": "type-critic-04",
+  "verdict": "partly",
+  "severity": "minor",
+  "reason": "A routine read and a reading for a question are different things (2.1), but evidence has no link to the check that proved completeness; the report's coverage record supplies one.",
+  "group": "04-absence-and-completeness"
+ },
+ {
+  "id": "type-critic-05",
+  "verdict": "false",
+  "severity": "none",
+  "reason": "2.3 maps the rule-match entry, the mirrored alert and the rule row to one type each.",
+  "group": "rejected"
+ },
+ {
+  "id": "type-critic-06",
+  "verdict": "false",
+  "severity": "none",
+  "reason": "2.3 maps the role row and the audit entry separately, and an event about a change is not a second copy of the right (1.1).",
+  "group": "rejected"
+ },
+ {
+  "id": "type-critic-07",
+  "verdict": "partly",
+  "severity": "minor",
+  "reason": "2.3 decides by source object, but a cloud virtual machine fits both device and infra_resource and nothing links the two.",
+  "group": "08-names-and-aliases"
+ },
+ {
+  "id": "type-critic-08",
+  "verdict": "false",
+  "severity": "none",
+  "reason": "2.3 sends the sign-in policy row to enforced_rule and the written policy row to policy.",
+  "group": "rejected"
+ },
+ {
+  "id": "type-critic-09",
+  "verdict": "false",
+  "severity": "none",
+  "reason": "2.3 maps weaknesses to register_item and, on purpose, leaves unmapped sources out with an open item.",
+  "group": "rejected"
+ },
+ {
+  "id": "type-critic-10",
+  "verdict": "partly",
+  "severity": "serious",
+  "reason": "A 15-type slice already exists (2.1) and the proposed list is no better, but the slice omits run, agent_grant, decision and system_rule, which its own rules need.",
+  "group": "11-small-corrections"
+ },
+ {
+  "id": "simulator-two-01",
+  "verdict": "false",
+  "severity": "none",
+  "reason": "\"Any id\" in E5 (3.2) is per id, and 3.1 defines the four values.",
+  "group": "rejected"
+ },
+ {
+  "id": "simulator-two-02",
+  "verdict": "false",
+  "severity": "none",
+  "reason": "The last column of 2.1 defines the identity key for all 36 types.",
+  "group": "rejected"
+ },
+ {
+  "id": "simulator-two-03",
+  "verdict": "partly",
+  "severity": "serious",
+  "reason": "3.2 defines the anchor as a parameter, but most rows of 3.4 do not name one.",
+  "group": "07-deletion"
+ },
+ {
+  "id": "retention-critic-01",
+  "verdict": "false",
+  "severity": "none",
+  "reason": "FR-21 and 3.3 deliberately put dependents in doubt when the body that proves them is gone.",
+  "group": "rejected"
+ },
+ {
+  "id": "retention-critic-02",
+  "verdict": "partly",
+  "severity": "serious",
+  "reason": "3.2 already lets a hold block deletion; the missing part is how a hold names records, and the report's purge_event covers spills.",
+  "group": "03-operator-acts"
+ },
+ {
+  "id": "retention-critic-03",
+  "verdict": "partly",
+  "severity": "serious",
+  "reason": "E8 should not delete, but 3.4 deletes only superseded readings, so the last reading of a vanished account is kept for ever.",
+  "group": "07-deletion"
+ },
+ {
+  "id": "retention-critic-04",
+  "verdict": "real",
+  "severity": "serious",
+  "reason": "R in 3.2 makes a record \"deleted\" by the clock alone, even if the removal job never ran.",
+  "group": "07-deletion"
+ },
+ {
+  "id": "retention-critic-05",
+  "verdict": "covered",
+  "severity": "serious",
+  "reason": "3.2 has no unscheduled removal; the report's purge_event (FR-27) and FR-28 repair it.",
+  "group": "07-deletion"
+ },
+ {
+  "id": "retention-critic-06",
+  "verdict": "partly",
+  "severity": "minor",
+  "reason": "NFR-08 asks only that a whole body can be removed; for a raw page about many people that removes far more than needed.",
+  "group": "07-deletion"
+ },
+ {
+  "id": "retention-critic-07",
+  "verdict": "false",
+  "severity": "none",
+  "reason": "E5 (3.2) already sets in_doubt, not unchecked, when a dependency has ended.",
+  "group": "rejected"
+ },
+ {
+  "id": "attacker-01",
+  "verdict": "false",
+  "severity": "none",
+  "reason": "A verdict stays unaccepted until a person accepts it (8.2, 8.3), whatever it cites.",
+  "group": "rejected"
+ },
+ {
+  "id": "attacker-02",
+  "verdict": "partly",
+  "severity": "minor",
+  "reason": "The label hides rather than leaks, but G7 does accept \"restricted\" or \"secret\", which 1.5 says are never stored.",
+  "group": "11-small-corrections"
+ },
+ {
+  "id": "attacker-03",
+  "verdict": "false",
+  "severity": "none",
+  "reason": "Restricted records are not ingested (1.5), so G3 finds no such id to cite.",
+  "group": "rejected"
+ },
+ {
+  "id": "attacker-04",
+  "verdict": "false",
+  "severity": "none",
+  "reason": "claimed_time repeats a time already in the quoted text and carries the same labels (8.3 G7, G8).",
+  "group": "rejected"
+ },
+ {
+  "id": "attacker-05",
+  "verdict": "false",
+  "severity": "none",
+  "reason": "An id is a hash of the content (1.2) and G3 needs the cited id to exist first, so a cycle cannot be built.",
+  "group": "rejected"
+ },
+ {
+  "id": "attacker-06",
+  "verdict": "false",
+  "severity": "none",
+  "reason": "3.3 and FR-21 put dependents in doubt when a cited record is deleted later.",
+  "group": "rejected"
+ },
+ {
+  "id": "attacker-07",
+  "verdict": "false",
+  "severity": "none",
+  "reason": "Repeated claims add no weight: support comes only from an exact match with a usable fact (6.2).",
+  "group": "rejected"
+ },
+ {
+  "id": "attacker-08",
+  "verdict": "partly",
+  "severity": "minor",
+  "reason": "Such a verdict is never settled by itself (8.3), but the gate does not flag a verdict that cites only claims and no reading.",
+  "group": "11-small-corrections"
+ },
+ {
+  "id": "attacker-09",
+  "verdict": "false",
+  "severity": "none",
+  "reason": "Secret records are refused and never stored (1.5, G6), so there is no id to cite.",
+  "group": "rejected"
+ },
+ {
+  "id": "attacker-10",
+  "verdict": "false",
+  "severity": "none",
+  "reason": "An open item is only a proposal (8.1) and is not evidence for any claim (6.2).",
+  "group": "rejected"
+ },
+ {
+  "id": "consistency-auditor-01",
+  "verdict": "false",
+  "severity": "none",
+  "reason": "G11 is about storing a duplicate record; 3.4 and 9.3 step 10 refuse a second use of an approval.",
+  "group": "rejected"
+ },
+ {
+  "id": "consistency-auditor-02",
+  "verdict": "false",
+  "severity": "none",
+  "reason": "The harness, not the storage gate, writes one agent_action per tool call (1.6, 2.1 row 10).",
+  "group": "rejected"
+ },
+ {
+  "id": "consistency-auditor-03",
+  "verdict": "false",
+  "severity": "none",
+  "reason": "The due list in section 7 is the mechanism, so no new expiry kind is needed.",
+  "group": "rejected"
+ },
+ {
+  "id": "consistency-auditor-04",
+  "verdict": "false",
+  "severity": "none",
+  "reason": "6.3 requires every required earlier event to be stored before a change, and 9.3 step 7 shows the refusal.",
+  "group": "rejected"
+ },
+ {
+  "id": "consistency-auditor-05",
+  "verdict": "partly",
+  "severity": "minor",
+  "reason": "system_rule versions the rules (2.1 row 22) and derived facts store a version, but no field records the version used for a status that was served.",
+  "group": "11-small-corrections"
+ },
+ {
+  "id": "consistency-auditor-06",
+  "verdict": "false",
+  "severity": "none",
+  "reason": "A store that is down cannot run its own gate; NFR-11 puts this duty on the action path, and 6.3 cannot pass without the store.",
+  "group": "rejected"
+ },
+ {
+  "id": "consistency-auditor-07",
+  "verdict": "partly",
+  "severity": "serious",
+  "reason": "9.1 step 3 applies this inside one rule, but no general check in 8.3 stops a derived count from an incomplete view.",
+  "group": "04-absence-and-completeness"
+ },
+ {
+  "id": "consistency-auditor-08",
+  "verdict": "false",
+  "severity": "none",
+  "reason": "1.3 of the full register defines every time field.",
+  "group": "rejected"
+ },
+ {
+  "id": "consistency-auditor-09",
+  "verdict": "false",
+  "severity": "none",
+  "reason": "NFR-12 already states the duty, and 3.2 makes every status a test on stored fields that can be shown.",
+  "group": "rejected"
+ },
+ {
+  "id": "consistency-auditor-10",
+  "verdict": "false",
+  "severity": "none",
+  "reason": "3.1 defines clear as the opposite of in_doubt on the doubt axis.",
+  "group": "rejected"
+ },
+ {
+  "id": "consistency-auditor-11",
+  "verdict": "partly",
+  "severity": "serious",
+  "reason": "I5 handles a failed check, but nothing fires when the check is simply missing or older than the source's limit.",
+  "group": "04-absence-and-completeness"
+ },
+ {
+  "id": "consistency-auditor-12",
+  "verdict": "partly",
+  "severity": "serious",
+  "reason": "3.4 and 9.3 step 10 do refuse reuse, but the mark is a used_by field filled in later (2.2), which FR-04 forbids, and agent_action has no approval id.",
+  "group": "03-operator-acts"
+ },
+ {
+  "id": "consistency-auditor-13",
+  "verdict": "false",
+  "severity": "none",
+  "reason": "6.3 requires all earlier conditions, current included, and then clear as well.",
+  "group": "rejected"
+ },
+ {
+  "id": "consistency-auditor-14",
+  "verdict": "partly",
+  "severity": "serious",
+  "reason": "Same as consistency-auditor-07: the rule is shown in 9.1 step 3 but is not a general check in 8.3.",
+  "group": "04-absence-and-completeness"
+ }
+]
