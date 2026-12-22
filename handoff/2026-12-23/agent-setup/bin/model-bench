@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# Defaults for the installed model-bench (nix). The key file is read by the bench's bridge host only; this passes its PATH.
+# Remove once the bench defaults these itself (backlog D10).
+export MODEL_BENCH_OPENROUTER_KEY_FILE="${MODEL_BENCH_OPENROUTER_KEY_FILE:-$HOME/.config/model-bench/openrouter.env}"
+export MODEL_BENCH_SESSION="${MODEL_BENCH_SESSION:-$(date +%F)-work}"
+exec "$HOME/.nix-profile/bin/model-bench" "$@"

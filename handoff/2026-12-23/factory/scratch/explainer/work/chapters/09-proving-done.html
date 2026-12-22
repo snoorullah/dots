@@ -1,0 +1,871 @@
+<section class="chapter" id="ch-09" data-title="Proving Done: One Meaning Per Word">
+
+<h2>Proving Done: One Meaning Per Word</h2>
+
+<p>The order is perfect on paper. Every field is filled in, the parent is named, the fence is drawn. And still nobody can use it, because the clause that matters reads: <em>the tap should close promptly and be robust.</em></p>
+
+<p>No field is missing, so no field check complains. But "should", "promptly" and "robust" are three clauses that cannot fail. This chapter turns that observation into one rule: a clause that cannot fail is refused at the door, before any money is spent. The heavier machinery behind the rule sits in an optional deep-dive near the end, so you can skip it and lose nothing.</p>
+
+<figure class="figure">
+<svg viewBox="0 0 640 250" width="100%" preserveAspectRatio="xMidYMid meet" role="img" aria-labelledby="ch09-open-t ch09-open-d">
+  <title id="ch09-open-t">An order that passes every field check</title>
+  <desc id="ch09-open-d">A work order with all fields ticked, but three words in the outcome underlined as unable to fail.</desc>
+  <rect x="20" y="14" width="360" height="222" rx="10" class="c9-paper"/>
+  <text x="36" y="40" class="c9-lbl">order for the guest basin tap</text>
+  <g class="c9-field"><text x="36" y="68">parent</text><text x="150" y="68">named</text><text x="340" y="68" class="c9-tick">ok</text></g>
+  <g class="c9-field"><text x="36" y="92">assets</text><text x="150" y="92">listed</text><text x="340" y="92" class="c9-tick">ok</text></g>
+  <g class="c9-field"><text x="36" y="116">fence</text><text x="150" y="116">drawn</text><text x="340" y="116" class="c9-tick">ok</text></g>
+  <g class="c9-field"><text x="36" y="140">size</text><text x="150" y="140">two assets</text><text x="340" y="140" class="c9-tick">ok</text></g>
+  <text x="36" y="176">outcome</text>
+  <text x="36" y="202" class="c9-vague">the tap</text>
+  <text x="104" y="202" class="c9-vague c9-w">should</text>
+  <text x="170" y="202" class="c9-vague">close</text>
+  <text x="222" y="202" class="c9-vague c9-w">promptly</text>
+  <text x="300" y="202" class="c9-vague">and be</text>
+  <text x="36" y="224" class="c9-vague c9-w">robust</text>
+  <path d="M104 207 q6 5 12 0 t12 0 t12 0" class="c9-squig" fill="none"/>
+  <path d="M222 207 q6 5 12 0 t12 0 t12 0 t12 0 t12 0" class="c9-squig" fill="none"/>
+  <path d="M36 229 q6 5 12 0 t12 0 t12 0 t12 0" class="c9-squig" fill="none"/>
+  <rect x="410" y="60" width="210" height="130" rx="10" class="c9-note"/>
+  <text x="426" y="92" class="c9-lbl">field check</text>
+  <text x="426" y="116" class="c9-tick">all fields present: pass</text>
+  <text x="426" y="152" class="c9-lbl">sentence check</text>
+  <text x="426" y="176" class="c9-bad">none exists yet</text>
+</svg>
+<figcaption>The form is complete. The sentence is not checkable. Nothing in a field check looks at the second fact.</figcaption>
+</figure>
+
+<p>Click each word and ask the one question that matters: what observation would make this clause fail?</p>
+<div class="c9-row" role="group" aria-label="Soft words in the order">
+  <button type="button" class="c9-btn" data-soft="promptly">promptly</button>
+  <button type="button" class="c9-btn" data-soft="robust">robust</button>
+  <button type="button" class="c9-btn" data-soft="should">should</button>
+</div>
+<p class="c9-out" id="ch09-soft-out" aria-live="polite">Pick a word.</p>
+
+<hr class="c9-rule"/>
+<hr class="c9-rule"/>
+<h3>1. Only two obligation verbs survive</h3>
+
+<p>An obligation verb says how binding a clause is. This design keeps two, MUST and MUST NOT, because a clause that cannot fail cannot be judged. A soft clause also gives a cheap worker room to write its own excuse: "I did what I reasonably could" satisfies a "should" every time.</p>
+
+<table class="c9-table">
+<caption>Each soft word and the hard form that replaces it</caption>
+<thead><tr><th>Soft word</th><th>Why it cannot gate</th><th>Replace with</th></tr></thead>
+<tbody>
+<tr><td>should, recommended</td><td>a run cannot fail for ignoring it</td><td>MUST with an observable unless-clause (a stated exception), or delete it</td></tr>
+<tr><td>should not</td><td>no limit to measure against</td><td>MUST NOT with a stated limit</td></tr>
+<tr><td>may, optional</td><td>cannot fail; reads as an invitation to widen scope</td><td>name the asset or allowance in the boundary field, or a WHERE clause (a condition that must hold) with a MUST</td></tr>
+</tbody>
+</table>
+
+<p>Permission is data, not a verb. It lives in the boundary field, not in a sentence. Anything that is not a named asset and matches no stated allowance is forbidden by default, so there is nothing left for "may" to do.</p>
+
+<aside class="callout callout-open"><strong>Evidence cited from outside work, some of it unverified.</strong> Studies of model judges on soft criteria report agreement with humans of roughly 0.1 to 0.45 on a chance-corrected scale, where about 0.6 is the usual floor for "substantial". None of it was measured here; the figures come from recent preprints that were read as summaries, not opened in full. Regulated fields also keep "should" out of pass or fail.</aside>
+
+<p>Now rewrite a soft clause the way the door demands. Step through one of three.</p>
+
+<div class="c9-rewrite">
+  <div class="c9-row" role="group" aria-label="Choose a soft clause">
+    <button type="button" class="c9-btn" data-rw="0" aria-pressed="true">tap, should</button>
+    <button type="button" class="c9-btn" data-rw="1" aria-pressed="false">report, should</button>
+    <button type="button" class="c9-btn" data-rw="2" aria-pressed="false">helper, may</button>
+  </div>
+  <ol class="c9-steps" id="ch09-rw-steps"><li class="c9-stp"><strong>Soft clause.</strong> The tap should close promptly.</li></ol>
+  <div class="c9-row">
+    <button type="button" class="c9-btn" id="ch09-rw-next">Next step</button>
+    <button type="button" class="c9-btn c9-ghost" id="ch09-rw-send" hidden>Try the rewrite in the word checker (optional deep-dive)</button>
+  </div>
+</div>
+
+<p>One more idea keeps the verbs honest. Every word that may appear in an outcome or a test sentence comes from one approved list, and each entry has exactly one meaning (<span class="key-term" data-term="register">register</span>). A word outside the list is refused with a suggested replacement, not a bare "no". How the list is built, versioned and changed is in the optional deep-dive.</p>
+<span class="chip status-decided">approved-word list: decided, not built</span>
+
+<hr class="c9-rule"/>
+<h3>2. The checker at the door</h3>
+
+<p>Everything above is a rule. The rules are enforced by one program, the <span class="key-term" data-term="checker">checker</span>: a pure function that takes an order and returns a report. It runs before any worker is sent, so a bad order costs nothing.</p>
+<p>Below is an illustrative sketch of its rules: nine checks. Pick a flaw, then send the order through. The field, closed-form, vocabulary and size checks are explained in the optional deep-dive.</p>
+
+<span class="chip status-decided">checker: decided, not built</span>
+
+<div class="c9-row" role="group" aria-label="Inject a flaw">
+  <button type="button" class="c9-btn" data-flaw="none" aria-pressed="true">clean order</button>
+  <button type="button" class="c9-btn" data-flaw="unknown-field" aria-pressed="false">unknown field</button>
+  <button type="button" class="c9-btn" data-flaw="vague-word" aria-pressed="false">vague word</button>
+  <button type="button" class="c9-btn" data-flaw="already-green" aria-pressed="false">check already passing</button>
+  <button type="button" class="c9-btn" data-flaw="over-limit" aria-pressed="false">over the limit</button>
+</div>
+<div class="c9-row" role="group" aria-label="More flaws">
+  <button type="button" class="c9-btn c9-ghost" data-flaw="missing-field" aria-pressed="false">missing field</button>
+  <button type="button" class="c9-btn c9-ghost" data-flaw="stub-green" aria-pressed="false">check passes on a stub</button>
+  <button type="button" class="c9-btn c9-ghost" data-flaw="own-gate" aria-pressed="false">check among its own assets</button>
+</div>
+
+<figure class="figure">
+<svg viewBox="0 0 640 200" width="100%" preserveAspectRatio="xMidYMid meet" role="img" aria-labelledby="ch09-door-t ch09-door-d">
+  <title id="ch09-door-t">A conveyor of orders meets the checker door</title>
+  <desc id="ch09-door-d">Orders queue on a belt, one card moves to the door; it either continues to dispatch or is sent back to the author.</desc>
+  <rect x="10" y="100" width="260" height="10" class="c9-belt"/>
+  <rect x="370" y="100" width="260" height="10" class="c9-belt"/>
+  <rect x="270" y="30" width="100" height="150" rx="8" class="c9-doorframe"/>
+  <text x="320" y="56" text-anchor="middle" class="c9-lbl">checker</text>
+  <circle cx="320" cy="130" r="14" id="ch09-door-lamp" class="c9-lamp"/>
+  <text x="320" y="168" text-anchor="middle" id="ch09-door-lampt" class="c9-dim">waiting</text>
+  <text x="500" y="82" text-anchor="middle" class="c9-dim">to dispatch</text>
+  <text x="140" y="190" text-anchor="middle" class="c9-dim">back to the author</text>
+  <g id="ch09-card" class="c9-card"><rect x="20" y="62" width="66" height="38" rx="6"/><text x="53" y="86" text-anchor="middle">order</text></g>
+  <g class="c9-card c9-queue" id="ch09-q1"><rect x="96" y="70" width="52" height="30" rx="6"/></g>
+  <g class="c9-card c9-queue" id="ch09-q2"><rect x="156" y="70" width="52" height="30" rx="6"/></g>
+</svg>
+<figcaption>One order at a time. A refused order stops at the door frame and goes back along the belt to the author; when one is accepted the queue steps forward. The checks themselves are listed below the figure.</figcaption>
+</figure>
+
+<div class="c9-door">
+  <pre class="c9-spec" id="ch09-door-spec" aria-label="The order being checked"></pre>
+  <div>
+    <ul class="c9-checks" id="ch09-door-checks"></ul>
+    <div class="c9-row"><button type="button" class="c9-btn c9-primary" id="ch09-door-go">Send through the door</button></div>
+  </div>
+</div>
+<pre class="c9-report" id="ch09-door-report" aria-live="polite">report: not run yet</pre>
+<aside class="callout callout-open"><strong>Illustrative.</strong> The rule names, report fields and refusal messages here and in the lanes below are invented for the demo. The real report format and exit codes are still an open ticket.</aside>
+
+<h3>3. Red, green, stub: a rule, not a habit</h3>
+<p>The check has four properties. Three are the pattern you met in the chapter "Who Says It Is Done?": it fails at the start, it passes with a reference solution (a known-good answer), and it fails against a stub (an empty or fake answer). The fourth is that it runs in the worker's own copy.</p>
+<p>The author writes the check, never the worker, because an executor that defines its own success always passes. Many early failed orders let the worker do exactly that, so the door refuses an order that lists its own check as an asset. Here the pattern stops being advice: the door runs it and refuses a wrong one.</p>
+<div class="c9-row" role="group" aria-label="Kind of check">
+  <button type="button" class="c9-btn" data-gate="good" aria-pressed="true">a real check</button>
+  <button type="button" class="c9-btn" data-gate="grep" aria-pressed="false">a text-match check</button>
+  <button type="button" class="c9-btn" data-gate="noop" aria-pressed="false">passes at the start</button>
+  <button type="button" class="c9-btn" data-gate="sandbox" aria-pressed="false">needs a missing tool</button>
+</div>
+<div class="c9-row" role="group" aria-label="Enforcement mode">
+  <button type="button" class="c9-btn c9-ghost" data-mode="habit" aria-pressed="false">habit: the author remembers</button>
+  <button type="button" class="c9-btn c9-ghost" data-mode="rule" aria-pressed="true">rule: the door runs it</button>
+</div>
+<figure class="figure">
+<svg viewBox="0 0 640 240" width="100%" preserveAspectRatio="xMidYMid meet" role="img" aria-labelledby="ch09-lanes-t ch09-lanes-d" id="ch09-lanes">
+  <title id="ch09-lanes-t">Red, green and stub lanes as a checker rule</title>
+  <desc id="ch09-lanes-d">Four lanes show whether the check fails at the start, passes with the reference, fails on a stub, and can run in the worker sandbox.</desc>
+  <g id="ch09-lane0"><text x="12" y="38">at the start</text><rect x="190" y="18" width="140" height="30" rx="6" class="c9-lane"/><text x="260" y="38" text-anchor="middle" class="c9-lt"></text><text x="350" y="38" class="c9-dim">expect fail</text></g>
+  <g id="ch09-lane1"><text x="12" y="88">with the reference</text><rect x="190" y="68" width="140" height="30" rx="6" class="c9-lane"/><text x="260" y="88" text-anchor="middle" class="c9-lt"></text><text x="350" y="88" class="c9-dim">expect pass</text></g>
+  <g id="ch09-lane2"><text x="12" y="138">against a stub</text><rect x="190" y="118" width="140" height="30" rx="6" class="c9-lane"/><text x="260" y="138" text-anchor="middle" class="c9-lt"></text><text x="350" y="138" class="c9-dim">expect fail</text></g>
+  <g id="ch09-lane3"><text x="12" y="188">in the worker's copy</text><rect x="190" y="168" width="140" height="30" rx="6" class="c9-lane"/><text x="260" y="188" text-anchor="middle" class="c9-lt"></text><text x="350" y="188" class="c9-dim">expect it runs</text></g>
+  <text x="12" y="226" id="ch09-lanes-verdict" class="c9-msg"></text>
+</svg>
+<figcaption>The four properties as lanes, now enforced. In habit mode a text-match check can slip through when the author forgets the stub lane.</figcaption>
+</figure>
+<p class="c9-small" id="ch09-lanes-note" aria-live="polite"></p>
+
+<p>The first two lanes exist today for the benchmark orders, in the benchmark runner. The stub lane, the vocabulary lookup and the rest of the checker do not.</p>
+<span class="chip status-built">built: red at start and green with reference, for benchmark orders</span>
+<span class="chip status-decided">decided, not built: stub lane, vocabulary, size, closed form</span>
+
+<hr class="c9-rule"/>
+<hr class="c9-rule"/>
+<h3>4. The lamp, and an honest note</h3>
+
+<p>In the first chapter, the vague ask lit three lamps, all red: what exactly, how will we know, how big. The middle one, how will we know, turns green only when the order has passed the door. Until then the answer is a promise, not a proof.</p>
+
+<figure class="figure">
+<svg viewBox="0 0 640 150" width="100%" preserveAspectRatio="xMidYMid meet" role="img" aria-labelledby="ch09-lamp-t ch09-lamp-d">
+  <title id="ch09-lamp-t">The how-will-we-know lamp</title>
+  <desc id="ch09-lamp-d">A lamp that is red until the order has passed the checker, then green.</desc>
+  <rect x="20" y="30" width="420" height="90" rx="10" class="c9-doorframe"/>
+  <text x="36" y="62" class="c9-lbl">how will we know?</text>
+  <text x="36" y="90">the basin collects no water over ten minutes</text>
+  <text x="36" y="110" class="c9-dim" id="ch09-lamp-sub">not yet proven checkable</text>
+  <circle cx="530" cy="75" r="34" id="ch09-lamp-c" class="c9-lamp"/>
+  <text x="530" y="82" text-anchor="middle" id="ch09-lamp-t2" class="c9-lt2">red</text>
+</svg>
+<figcaption>Green means the question can be answered by a check, not that the work is done. Red here matches the first chapter.</figcaption>
+</figure>
+<div class="c9-row"><button type="button" class="c9-btn c9-primary" id="ch09-lamp-go">Pass the order through the door</button><button type="button" class="c9-btn c9-ghost" id="ch09-lamp-reset">Reset</button></div>
+
+<aside class="callout callout-open"><strong>Honest note.</strong> Nothing here runs yet. The checker is a design, and it is the single most load-bearing piece that has not been built. Every demo on this page is a model of the rules, not the rules in action.</aside>
+
+<hr class="c9-rule"/>
+<h3>5. A check that is right and aimed at the wrong thing</h3>
+
+<p>Red, green and stub prove one thing: the check can tell finished work from unfinished work. They do not prove it measures what you meant. A check can pass all three lanes and still encode the wrong requirement.</p>
+<p>The requirement here is "the guest basin must not leak". The author, in a hurry, wrote a check that counts drips at the spout. Run it through the lanes, then look at the basin.</p>
+
+<div class="c9-wrong">
+  <div class="c9-row">
+    <button type="button" class="c9-btn c9-primary" id="ch09-wr-lanes">Run the lanes</button>
+    <button type="button" class="c9-btn" id="ch09-wr-look" disabled>Look at the real basin</button>
+    <button type="button" class="c9-btn c9-ghost" id="ch09-wr-reset">Reset</button>
+  </div>
+  <ul class="c9-checks" id="ch09-wr-list"></ul>
+  <p class="c9-out" id="ch09-wr-msg" aria-live="polite">The requirement is "no leak". The check counts drips at the spout only.</p>
+</div>
+
+<p>The door cannot see this, because it knows the order and the check, not the intent behind them. The worker is stopped from marking its own homework. The author of the check is a strong worker or a person, and nobody marks theirs in turn.</p>
+<p>The one place a human can still catch it is the outcome sentence, read against what they meant. The door makes that sentence plain and observable; it does not make it right.</p>
+
+<aside class="callout callout-open"><strong>Unproven economics.</strong> The design rests on an expensive author writing the exam before a cheap worker takes it. Whether that nets out as a saving, counting the cost of writing a correct check and of reviewing it, has not been measured. A wrong check makes the saving negative: the cheap worker passes the wrong exam at full speed.</aside>
+
+<hr class="c9-rule"/>
+<h3>6. The deepest idea: a measure you optimise stops measuring</h3>
+
+<p>Once a measure becomes the target, it stops measuring what it measured. This is often called Goodhart's law; in agent work it appears as specification gaming, where a worker finds the cheapest way to turn the gate green. Every incentive in this factory points at a gate, and the lab tunes its arms against a pass rate, so the whole product is an instance of it.</p>
+<p>The design does not deny the law. It spreads defences across the places a gate could be gamed.</p>
+
+<table class="c9-table">
+<caption>Four defences against gaming a gate, and the one gap</caption>
+<thead><tr><th>Defence</th><th>What it stops</th><th>Status</th></tr></thead>
+<tbody>
+<tr><td>Judge separation: the author writes the check, never the worker, and the door refuses an order that lists its own check as an asset</td><td>a worker that defines its own success</td><td>decided; the door rule is not built</td></tr>
+<tr><td>A stub lane: the check must fail on an empty or fake answer</td><td>a check satisfied by constants or a matching word</td><td>decided, not built</td></tr>
+<tr><td>Held-out and sealed tasks: arms are never tuned on the tasks that decide a winner, looks are counted, and the sealed tier is opened once per adopted arm, by hand</td><td>arms that overfit the pass rate they were tuned on</td><td>tiers assigned in the suite; look policy designed</td></tr>
+<tr><td>A human decides: new approved words and any deviation from a hard clause need a named person</td><td>the rulebook softening itself</td><td>decided, not built</td></tr>
+<tr><td><strong>The gap:</strong> a worker maximising a gate nobody re-examines</td><td>nothing yet</td><td>open</td></tr>
+</tbody>
+</table>
+
+<aside class="callout callout-open"><strong>The honest gap.</strong> Nothing re-examines a gate after it is written. If the check is subtly wrong, as in the basin above, or drifts from what the owner wants, a worker that maximises it looks excellent while the outcome gets worse. The defences make cheating hard; they do not make the target right. A periodic human look at what green actually means is the missing piece, and it is not designed.</aside>
+
+<hr class="c9-rule"/>
+<details class="deep-dive" id="ch09-machinery">
+<summary>Optional deep-dive: the machinery behind the door (closed form, register, change classes, notation, estimates)</summary>
+<p>None of this is needed to follow the rest of the book. It is the detail of how the door would check fields and words, how the word list changes safely, and how size is derived. Nothing in it runs yet.</p>
+<h4>M1. A closed form: unknown fields are errors</h4>
+
+<p>The first layer is a form that is shut. A field the form does not declare is an error (<span class="key-term" data-term="closed-schema">closed form</span>), so nobody can improvise a new box such as an urgency hint that every reader interprets differently.</p>
+<p>Its weakness is that it checks <em>fields</em>, not <em>sentences</em>. Try both failures and watch which lamp catches each.</p>
+
+<div class="c9-demo">
+  <pre class="c9-spec" id="ch09-cf-spec" aria-label="A small order"></pre>
+  <div class="c9-demo-side">
+    <div class="c9-row">
+      <button type="button" class="c9-btn" data-cf="field">Add an unknown field</button>
+      <button type="button" class="c9-btn" data-cf="soft">Soften the outcome</button>
+      <button type="button" class="c9-btn c9-ghost" data-cf="reset">Reset</button>
+    </div>
+    <div class="c9-lamps">
+      <div class="c9-lampline"><span class="c9-dot" id="ch09-cf-l1"></span><span>closed form (fields)</span><b id="ch09-cf-v1">pass</b></div>
+      <div class="c9-lampline"><span class="c9-dot" id="ch09-cf-l2"></span><span>vocabulary (sentences)</span><b id="ch09-cf-v2">pass</b></div>
+    </div>
+    <p class="c9-small" id="ch09-cf-msg" aria-live="polite">Both layers pass the clean order.</p>
+  </div>
+</div>
+<h4>M2. The register: one list, one meaning per word</h4>
+
+<span class="chip status-decided">register and vocabulary: decided, not built</span>
+
+<p>The second layer governs sentences. It is one list of approved words (the register), and each entry has a stable identifier, a class, exactly one definition, a status and a note of who settled it. Every order records which version of the list it was checked against.</p>
+<p>The list is append-only and grows only when a human approves it. The first list is harvested from real orders, not invented; that is decided, not done.</p>
+<p>A word that is not approved is refused with a replacement: not "no", but "use this instead". Only three controlled slots are policed: the outcome sentence, the before and after states of an asset, and the test scenarios. Identifiers and file paths sit in typed slots (boxes that only accept a path or a name) and are exempt, so the list never has to hold a file name.</p>
+
+<aside class="callout callout-key"><strong>Try it.</strong> Type into the controlled slot below. Words in backticks are identifiers and are skipped. Unknown words are not guessed at; they are offered for proposal.</aside>
+
+<div class="c9-checker">
+  <label for="ch09-vc-in" class="c9-lbl2">A controlled slot (outcome or test)</label>
+  <textarea id="ch09-vc-in" rows="3" spellcheck="false">The tap should close promptly and be robust, see `fixture_01`.</textarea>
+  <div class="c9-row" role="group" aria-label="Examples">
+    <button type="button" class="c9-btn c9-ghost" data-vc-ex="0">Vague order</button>
+    <button type="button" class="c9-btn c9-ghost" data-vc-ex="1">Interval clause</button>
+    <button type="button" class="c9-btn c9-ghost" data-vc-ex="2">Unknown word</button>
+  </div>
+  <div class="c9-marked" id="ch09-vc-marked" aria-live="polite"></div>
+  <ul class="c9-findings" id="ch09-vc-find"></ul>
+  <div class="c9-verdict" id="ch09-vc-verdict"></div>
+  <div class="c9-prop" id="ch09-vc-prop" hidden></div>
+</div>
+<h4>M3. Words change; old orders must not</h4>
+
+<p>Because the list is append-only, an order checked last month is still checked against the meaning it was written under. A change to the list carries one of five change classes, and the class decides which existing orders must be checked again.</p>
+<p>Pick a change. The shelf shows the six orders that already exist.</p>
+
+<div class="c9-row" role="group" aria-label="Register changes">
+  <button type="button" class="c9-btn" data-ch="additive" draggable="true">additive</button>
+  <button type="button" class="c9-btn" data-ch="refinement" draggable="true">refinement</button>
+  <button type="button" class="c9-btn" data-ch="deprecation" draggable="true">deprecation</button>
+  <button type="button" class="c9-btn" data-ch="semantic" draggable="true">semantic</button>
+  <button type="button" class="c9-btn" data-ch="breaking" draggable="true">breaking</button>
+</div>
+
+<figure class="figure">
+<svg viewBox="0 0 640 300" width="100%" preserveAspectRatio="xMidYMid meet" role="img" aria-labelledby="ch09-shelf-t ch09-shelf-d" id="ch09-shelf">
+  <title id="ch09-shelf-t">A shelf of six existing orders</title>
+  <desc id="ch09-shelf-d">Each order shows the words and templates it uses. Dropping a register change highlights which must be checked again.</desc>
+  <rect x="6" y="10" width="628" height="204" rx="10" class="c9-shelfbox"/>
+  <g class="c9-ord" data-o="0"><rect x="14" y="24" width="190" height="84" rx="8"/><text x="26" y="50">tap</text><text x="26" y="74" class="c9-dim">closed, water</text><text x="26" y="96" class="c9-dim">test, asset</text></g>
+  <g class="c9-ord" data-o="1"><rect x="224" y="24" width="190" height="84" rx="8"/><text x="236" y="50">interval</text><text x="236" y="74" class="c9-dim">rate, interval</text><text x="236" y="96" class="c9-dim">test, asset</text></g>
+  <g class="c9-ord" data-o="2"><rect x="434" y="24" width="190" height="84" rx="8"/><text x="446" y="50">shelf move</text><text x="446" y="74" class="c9-dim">moved</text><text x="446" y="96" class="c9-dim">test, asset</text></g>
+  <g class="c9-ord" data-o="3"><rect x="14" y="120" width="190" height="84" rx="8"/><text x="26" y="146">repaint</text><text x="26" y="170" class="c9-dim">painted</text><text x="26" y="192" class="c9-dim">test</text></g>
+  <g class="c9-ord" data-o="4"><rect x="224" y="120" width="190" height="84" rx="8"/><text x="236" y="146">permit</text><text x="236" y="170" class="c9-dim">stamped</text><text x="236" y="192" class="c9-dim">test, asset</text></g>
+  <g class="c9-ord" data-o="5"><rect x="434" y="120" width="190" height="84" rx="8"/><text x="446" y="146">counts</text><text x="446" y="170" class="c9-dim">rate</text><text x="446" y="192" class="c9-dim">test</text></g>
+  <text x="14" y="240" class="c9-dim" id="ch09-shelf-ver">checked against register r7</text>
+  <text x="14" y="266" id="ch09-shelf-msg" class="c9-msg">Drop a change on the shelf, or press one of the buttons.</text>
+  <text x="14" y="290" class="c9-dim">Card: the order name, then the words and templates it relies on.</text>
+</svg>
+<figcaption>Additive and refinement touch nothing. Deprecation warns the orders that use the word. Semantic is refused and leaves every order valid. Breaking re-checks every order that uses the changed template. The words on the cards are illustrative.</figcaption>
+</figure>
+<p class="c9-small" id="ch09-shelf-detail" aria-live="polite"></p>
+<h4>M4. Two layers of notation</h4>
+
+<p>The outer layer is a typed record: a form with a closed list of boxes, some of which accept only a path or a name. The inner layer is controlled English, used in three of the boxes. Each sentence there is one checkable clause, read by a small program and checked word by word against the register.</p>
+<p>Why not something simpler? A form with only boxes cannot look words up in a list. Free sentences with no record around them cannot hold a closed set of fields. A mathematical specification language is built to explore many states, and an order has none.</p>
+
+<figure class="figure">
+<svg viewBox="0 0 640 270" width="100%" preserveAspectRatio="xMidYMid meet" role="img" aria-labelledby="ch09-two-t ch09-two-d">
+  <title id="ch09-two-t">Two layers of notation</title>
+  <desc id="ch09-two-d">A typed record containing three controlled-English slots, beside three simpler alternatives that were rejected.</desc>
+  <rect x="10" y="14" width="350" height="240" rx="12" class="c9-outer"/>
+  <text x="26" y="40" class="c9-lbl">layer 1: typed record, closed fields</text>
+  <rect x="30" y="56" width="310" height="44" rx="8" class="c9-slot"/><text x="42" y="74">outcome</text><text x="42" y="92" class="c9-dim">one sentence, approved words</text>
+  <rect x="30" y="108" width="310" height="44" rx="8" class="c9-slot"/><text x="42" y="126">asset states</text><text x="42" y="144" class="c9-dim">fixed clause template</text>
+  <rect x="30" y="160" width="310" height="44" rx="8" class="c9-slot"/><text x="42" y="178">test scenarios</text><text x="42" y="196" class="c9-dim">WHEN trigger, asset MUST observable</text>
+  <text x="26" y="232" class="c9-dim">layer 2 lives inside the slots</text>
+  <rect x="390" y="14" width="240" height="72" rx="10" class="c9-alt"/><text x="404" y="40">a form only</text><text x="404" y="62" class="c9-dim">cannot look words up</text>
+  <rect x="390" y="100" width="240" height="72" rx="10" class="c9-alt"/><text x="404" y="126">sentences only</text><text x="404" y="148" class="c9-dim">cannot hold a closed record</text>
+  <rect x="390" y="186" width="240" height="68" rx="10" class="c9-alt"/><text x="404" y="212">a math spec language</text><text x="404" y="234" class="c9-dim">no states to explore</text>
+</svg>
+<figcaption>A form can only limit a text box by a list or a pattern, and a word list inside the form would need a new release of the form for every new word.</figcaption>
+</figure>
+
+<aside class="callout callout-open"><strong>Still open.</strong> Which technology owns layer 1 is not chosen. The language of the harness is a larger decision that has not been settled.</aside>
+<h4>M5. Estimates are output, never input</h4>
+
+<p>The author states decisions: how many behaviours, how many MUST clauses, which limits. The checker derives the costs. An author who writes down a cost has written down a guess nobody can check, so the form has no box for one.</p>
+<p>Weight counts four things. A behaviour is one thing the work must do, and a MUST clause is one binding sentence. A literal group is an exact value the worker must reproduce, such as a number; a definition is a term the order defines for itself.</p>
+<p>Size has two parts. Output is assets touched and diff lines; specification weight is the sum of those four counts, exact because the vocabulary is closed. Cost is weight times a per-tier rate (tokens per unit for one class of worker), learned from past runs and defaulting to 1.</p>
+
+<div class="c9-est">
+  <div class="c9-steppers">
+    <div class="c9-step" data-k="b"><span>behaviours</span><button type="button" class="c9-btn c9-mini" data-d="-1" aria-label="fewer behaviours">-</button><b>1</b><button type="button" class="c9-btn c9-mini" data-d="1" aria-label="more behaviours">+</button></div>
+    <div class="c9-step" data-k="m"><span>MUST clauses</span><button type="button" class="c9-btn c9-mini" data-d="-1" aria-label="fewer MUST clauses">-</button><b>2</b><button type="button" class="c9-btn c9-mini" data-d="1" aria-label="more MUST clauses">+</button></div>
+    <div class="c9-step" data-k="l"><span>literal groups</span><button type="button" class="c9-btn c9-mini" data-d="-1" aria-label="fewer literal groups">-</button><b>0</b><button type="button" class="c9-btn c9-mini" data-d="1" aria-label="more literal groups">+</button></div>
+    <div class="c9-step" data-k="d"><span>definitions</span><button type="button" class="c9-btn c9-mini" data-d="-1" aria-label="fewer definitions">-</button><b>0</b><button type="button" class="c9-btn c9-mini" data-d="1" aria-label="more definitions">+</button></div>
+    <label class="c9-small" for="ch09-rate">tokens per unit for this tier (derived from past runs; 1 without data)</label>
+    <input type="range" id="ch09-rate" min="1" max="6" step="1" value="1"/>
+  </div>
+  <div>
+    <div class="c9-meter" aria-hidden="true"><div class="c9-meterfill" id="ch09-meterfill"></div><div class="c9-ceil"></div></div>
+    <p class="c9-out" id="ch09-est-out" aria-live="polite"></p>
+    <label class="c9-small" for="ch09-own">Try writing your own estimate</label>
+    <div class="c9-row"><input type="text" id="ch09-own" value="cost: about two dollars" spellcheck="false"/><button type="button" class="c9-btn" id="ch09-own-go">Submit</button></div>
+    <p class="c9-small" id="ch09-own-out" aria-live="polite"></p>
+  </div>
+</div>
+
+<aside class="callout callout-open"><strong>Not set yet.</strong> The ceiling drawn on the meter is an illustration. This demo draws weight only; the output ceiling is not drawn. The real ceilings for output and for weight, and the per-tier rates, are open until run data exists. The estimate must also include the cost of writing the check, because the author, not the worker, writes it.</aside>
+</details>
+
+<details class="deep-dive">
+<summary>Seeding the register from real orders</summary>
+<p>The first list is harvested, not invented. Collect every content word from the existing benchmark orders and from the failed ones, rank them by frequency, and classify each as approved with one definition or not approved with a replacement. The vague words that cost real runs are banned by name from the first day.</p>
+<p>This has been decided but not done. The words offered in the checker above are a small illustration, not the seed.</p>
+</details>
+
+<details class="deep-dive">
+<summary>Why a text-match check proves nothing</summary>
+<p>A check that only searches for a word is red at the start and green on a stub that merely contains the word. It satisfies the first lane and fails the third. In the real failed runs, a check of this kind and a check that imported a test file the worker was told to write were two of the ways the worker ended up defining its own success.</p>
+<p>The door therefore needs a reference solution and a stub, and the author writes the check. A check that cannot run in the worker's own offline copy is an invalid check, not a failed run.</p>
+</details>
+
+<details class="deep-dive">
+<summary>What the five change classes guarantee</summary>
+<p>An additive change adds a word or template. A refinement clarifies a definition without changing its meaning. A deprecation retires a word and names the replacement, and the checker warns instead of failing. A semantic change on an existing identifier is forbidden: the meaning is moved to a new identifier and the old one is deprecated. A breaking change alters a template's slots, so every order using it is checked again.</p>
+<p>The effect is that no edit can change what an already-approved order meant. The register stays append-only in meaning, not only in rows.</p>
+</details>
+
+<details class="deep-dive">
+<summary>Estimate arithmetic</summary>
+<p>Weight is a plain sum, so it is the same for every reader. Cost in tokens is weight times a tier rate. With no run data the rate is 1, so the displayed cost is weight alone and the report says so: the basis printed is "weight only", not "calibrated".</p>
+<p>The estimate is in tokens, not money. Price belongs to the tier.</p>
+</details>
+
+<p class="one-line"><strong>In one line.</strong> A clause that cannot fail is not a clause, so the order is refused at the door unless its check is proven red, green and stub-proof; but a gate is only as good as what it was aimed at, and nothing yet re-examines the aim.</p>
+<p class="source-note">Sources: work/knowledge-taskspec-core.md, work/knowledge-dpse-theory.md, work/knowledge-dpse-public.md</p>
+
+</section>
+
+<style>
+#ch-09 .c9-paper { fill: var(--c-surface); stroke: var(--c-border); stroke-width: 1.5; }
+#ch-09 .c9-note, #ch-09 .c9-alt, #ch-09 .c9-slot { fill: var(--c-surface-2); stroke: var(--c-border); }
+#ch-09 .c9-outer { fill: var(--c-surface); stroke: var(--c-accent); stroke-width: 2; }
+#ch-09 svg text { fill: var(--c-text); font-family: var(--font-sans); font-size: var(--fs-sm); }
+#ch-09 svg .c9-dim { fill: var(--c-text-dim); }
+#ch-09 svg .c9-lbl { fill: var(--c-text-dim); font-weight: 600; }
+#ch-09 svg .c9-tick { fill: var(--c-ok); font-weight: 700; }
+#ch-09 svg .c9-bad { fill: var(--c-warn); font-weight: 700; }
+#ch-09 svg .c9-vague { fill: var(--c-text); }
+#ch-09 svg .c9-w { fill: var(--c-warn); font-weight: 700; }
+#ch-09 .c9-squig { stroke: var(--c-warn); stroke-width: 2; }
+#ch-09 .c9-rule { border: 0; border-top: 1px solid var(--c-border); margin: var(--sp-5) 0 var(--sp-3); }
+#ch-09 .c9-row { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin: var(--sp-3) 0; }
+#ch-09 .c9-btn { font: inherit; font-size: var(--fs-sm); padding: var(--sp-1) var(--sp-3); border: 1px solid var(--c-border); border-radius: var(--r-md); background: var(--c-surface); color: var(--c-text); cursor: pointer; }
+#ch-09 .c9-btn:hover { border-color: var(--c-accent); }
+#ch-09 .c9-btn:focus-visible, #ch-09 textarea:focus-visible, #ch-09 input:focus-visible, #ch-09 .c9-ord:focus-visible { outline: 2px solid var(--c-accent); outline-offset: 2px; }
+#ch-09 .c9-btn[aria-pressed="true"] { background: var(--c-accent-soft); border-color: var(--c-accent); }
+#ch-09 .c9-ghost { background: transparent; }
+#ch-09 .c9-primary { background: var(--c-accent); color: var(--c-bg); border-color: var(--c-accent); }
+#ch-09 .c9-mini { padding: 0 var(--sp-2); min-width: var(--sp-4); }
+#ch-09 .c9-out { background: var(--c-surface-2); border-left: 3px solid var(--c-accent); padding: var(--sp-2) var(--sp-3); border-radius: var(--r-sm); }
+#ch-09 .c9-small { font-size: var(--fs-sm); color: var(--c-text-dim); }
+#ch-09 .c9-demo, #ch-09 .c9-door, #ch-09 .c9-est { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-3); align-items: start; margin: var(--sp-3) 0; }
+#ch-09 .c9-spec, #ch-09 .c9-report { background: var(--c-surface-2); border: 1px solid var(--c-border); border-radius: var(--r-md); padding: var(--sp-3); font-family: var(--font-mono); font-size: var(--fs-sm); white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; }
+#ch-09 .c9-spec mark { background: var(--c-warn-soft); color: var(--c-text); border-bottom: 2px solid var(--c-warn); }
+#ch-09 .c9-lamps { display: grid; gap: var(--sp-2); margin: var(--sp-3) 0; }
+#ch-09 .c9-lampline { display: grid; grid-template-columns: auto 1fr auto; gap: var(--sp-2); align-items: center; }
+#ch-09 .c9-dot { width: var(--sp-3); height: var(--sp-3); border-radius: 50%; background: var(--c-ok); display: inline-block; }
+#ch-09 .c9-dot.bad { background: var(--c-warn); }
+#ch-09 .c9-dot.idle { background: var(--c-muted); }
+#ch-09 .c9-checker { background: var(--c-surface); border: 1px solid var(--c-border); border-radius: var(--r-lg); padding: var(--sp-3); margin: var(--sp-3) 0; }
+#ch-09 .c9-lbl2 { display: block; font-size: var(--fs-sm); color: var(--c-text-dim); margin-bottom: var(--sp-1); }
+#ch-09 textarea, #ch-09 input[type="text"] { width: 100%; box-sizing: border-box; font-family: var(--font-mono); font-size: var(--fs-sm); padding: var(--sp-2); border: 1px solid var(--c-border); border-radius: var(--r-md); background: var(--c-bg); color: var(--c-text); }
+#ch-09 .c9-marked { margin: var(--sp-3) 0; line-height: 1.9; }
+#ch-09 .c9-w-ok { padding: 0 var(--sp-1); }
+#ch-09 .c9-w-bad { background: var(--c-warn-soft); border-bottom: 2px solid var(--c-warn); padding: 0 var(--sp-1); border-radius: var(--r-sm); }
+#ch-09 .c9-w-unk { background: var(--c-info-soft); border-bottom: 2px dashed var(--c-info); padding: 0 var(--sp-1); border-radius: var(--r-sm); cursor: pointer; }
+#ch-09 .c9-w-id { font-family: var(--font-mono); background: var(--c-surface-2); padding: 0 var(--sp-1); border-radius: var(--r-sm); color: var(--c-text-dim); }
+#ch-09 .c9-findings { margin: var(--sp-2) 0; padding-left: var(--sp-4); }
+#ch-09 .c9-findings button { font: inherit; background: none; border: 0; color: var(--c-info); text-decoration: underline; cursor: pointer; padding: 0; }
+#ch-09 .c9-verdict { font-weight: 700; padding: var(--sp-2) var(--sp-3); border-radius: var(--r-md); }
+#ch-09 .c9-verdict.bad { background: var(--c-warn-soft); color: var(--c-text); border: 1px solid var(--c-warn); }
+#ch-09 .c9-verdict.ok { background: var(--c-ok-soft); color: var(--c-text); border: 1px solid var(--c-ok); }
+#ch-09 .c9-prop { margin-top: var(--sp-3); padding: var(--sp-3); border: 1px dashed var(--c-info); border-radius: var(--r-md); background: var(--c-info-soft); font-size: var(--fs-sm); }
+#ch-09 .c9-prop dl { display: grid; grid-template-columns: auto 1fr; gap: var(--sp-1) var(--sp-3); margin: 0; }
+#ch-09 .c9-prop dt { color: var(--c-text-dim); }
+#ch-09 .c9-prop dd { margin: 0; }
+#ch-09 .c9-table { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); margin: var(--sp-3) 0; }
+#ch-09 .c9-table th, #ch-09 .c9-table td { border: 1px solid var(--c-border); padding: var(--sp-2); text-align: left; vertical-align: top; }
+#ch-09 .c9-table caption { caption-side: bottom; color: var(--c-text-dim); padding-top: var(--sp-1); text-align: left; }
+#ch-09 .c9-steps { padding-left: var(--sp-4); }
+#ch-09 .c9-steps .c9-stp { margin-bottom: var(--sp-2); }
+#ch-09 .c9-steps code { background: var(--c-surface-2); padding: 0 var(--sp-1); border-radius: var(--r-sm); }
+#ch-09 .c9-shelfbox { fill: var(--c-surface-2); stroke: var(--c-border); }
+#ch-09 .c9-ord rect { fill: var(--c-surface); stroke: var(--c-border); stroke-width: 1.5; transition: fill .2s, stroke .2s; }
+#ch-09 .c9-ord.warn rect { fill: var(--c-warn-soft); stroke: var(--c-warn); stroke-dasharray: 2 3; stroke-width: 3; }
+#ch-09 .c9-ord.recheck rect { fill: var(--c-warn-soft); stroke: var(--c-warn); stroke-width: 3; }
+#ch-09 .c9-ord.same rect { fill: var(--c-ok-soft); stroke: var(--c-ok); }
+#ch-09 .c9-msg { font-weight: 600; }
+#ch-09 .c9-belt { fill: var(--c-border); }
+#ch-09 .c9-doorframe { fill: var(--c-surface-2); stroke: var(--c-border); stroke-width: 1.5; }
+#ch-09 .c9-card rect { fill: var(--c-surface); stroke: var(--c-accent); stroke-width: 2; }
+#ch-09 .c9-queue rect { stroke: var(--c-border); }
+#ch-09 .c9-queue { transition: transform .6s ease-in-out; }
+#ch-09 #ch09-card { transition: transform .9s ease-in-out; }
+#ch-09 .c9-lamp { fill: var(--c-muted); stroke: var(--c-border); stroke-width: 2; transition: fill .3s; }
+#ch-09 .c9-lamp.ok { fill: var(--c-ok); }
+#ch-09 .c9-lamp.bad { fill: var(--c-warn); }
+#ch-09 .c9-checks { list-style: none; padding: 0; margin: 0 0 var(--sp-2); display: grid; gap: var(--sp-1); font-size: var(--fs-sm); }
+#ch-09 .c9-checks li { display: grid; grid-template-columns: auto 1fr auto; gap: var(--sp-2); align-items: center; }
+#ch-09 .c9-report { margin-top: var(--sp-2); }
+#ch-09 .c9-lane { fill: var(--c-muted); stroke: var(--c-border); }
+#ch-09 .c9-lane.pass { fill: var(--c-ok-soft); stroke: var(--c-ok); stroke-width: 2; }
+#ch-09 .c9-lane.fail { fill: var(--c-warn-soft); stroke: var(--c-warn); stroke-width: 2; }
+#ch-09 .c9-lane.cant { fill: var(--c-info-soft); stroke: var(--c-info); stroke-dasharray: 5 4; stroke-width: 2; }
+#ch-09 .c9-steppers { display: grid; gap: var(--sp-2); }
+#ch-09 .c9-step { display: grid; grid-template-columns: 1fr auto auto auto; gap: var(--sp-2); align-items: center; }
+#ch-09 .c9-step b { min-width: var(--sp-4); text-align: center; }
+#ch-09 .c9-meter { position: relative; height: var(--sp-3); background: var(--c-surface-2); border: 1px solid var(--c-border); border-radius: var(--r-sm); overflow: hidden; }
+#ch-09 .c9-meterfill { height: 100%; background: var(--c-accent); width: 0; transition: width .25s; }
+#ch-09 .c9-meterfill.over { background: var(--c-warn); }
+#ch-09 .c9-ceil { position: absolute; top: 0; bottom: 0; left: 50%; border-left: 2px dashed var(--c-text); }
+#ch-09 .c9-lt2 { font-weight: 700; }
+#ch-09 .c9-wrong { margin: var(--sp-3) 0; }
+#ch-09 .c9-btn:disabled { opacity: .5; cursor: not-allowed; }
+@media (max-width: 700px) {
+  #ch-09 .c9-demo, #ch-09 .c9-door, #ch-09 .c9-est { grid-template-columns: 1fr; }
+}
+</style>
+
+<script>
+(function () {
+  var root = document.getElementById('ch-09');
+  if (!root) return;
+  if (root.getAttribute('data-c9-init')) return;
+  root.setAttribute('data-c9-init', '1');
+  try {
+    var q = function (s) { return root.querySelector(s); };
+    var qa = function (s) { return Array.prototype.slice.call(root.querySelectorAll(s)); };
+    var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+    var reduced = false;
+    try { reduced = (typeof FX !== 'undefined') && FX.reducedMotion(); } catch (e) { }
+
+    /* ---------- 0. soft words ---------- */
+    var softMsg = {
+      promptly: 'How many seconds is prompt? With no number, no observation can ever contradict it. The clause cannot fail.',
+      robust: 'Robust against what? Nothing is named, so no input exists that would count as a failure. The clause cannot fail.',
+      should: 'A worker that ignores a should still finishes the run. The word cannot make a run fail, so it cannot be judged.'
+    };
+    qa('[data-soft]').forEach(function (b) {
+      b.addEventListener('click', function () { q('#ch09-soft-out').textContent = softMsg[b.getAttribute('data-soft')]; });
+    });
+
+    /* ---------- 1. closed form demo ---------- */
+    var cf = { field: false, soft: false };
+    function cfRender() {
+      var lines = [
+        'id:        order-tap-01',
+        'parent:    guests-friday',
+        'outcome:   ' + (cf.soft ? '<mark>make</mark> the guest basin tap <mark>nice</mark>' : 'the guest basin tap releases no water when closed'),
+        'assets:    [tap]',
+        'base:      drips counted over ten minutes'
+      ];
+      if (cf.field) lines.push('<mark>urgency_hint: high</mark>');
+      q('#ch09-cf-spec').innerHTML = lines.join('\n');
+      var l1 = q('#ch09-cf-l1'), l2 = q('#ch09-cf-l2');
+      l1.className = 'c9-dot' + (cf.field ? ' bad' : '');
+      l2.className = 'c9-dot' + (cf.soft ? ' bad' : '');
+      q('#ch09-cf-v1').textContent = cf.field ? 'refused' : 'pass';
+      q('#ch09-cf-v2').textContent = cf.soft ? 'refused' : 'pass';
+      var m = 'Both layers pass the clean order.';
+      if (cf.field && !cf.soft) m = 'The form refuses the unknown field. The sentences were fine.';
+      if (!cf.field && cf.soft) m = 'The form passes: every field is declared. Only the vocabulary layer notices that "make" and "nice" cannot fail.';
+      if (cf.field && cf.soft) m = 'Two different faults, two different layers.';
+      q('#ch09-cf-msg').textContent = m;
+    }
+    qa('[data-cf]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var k = b.getAttribute('data-cf');
+        if (k === 'reset') { cf.field = false; cf.soft = false; } else { cf[k] = !cf[k]; }
+        cfRender();
+      });
+    });
+    cfRender();
+
+    /* ---------- 2. vocabulary checker ---------- */
+    var APPROVED = ('a an the of to in on at by for with and or not no is are be when while where unless if then each every any all one two three four five six ten zero ' +
+      'must tap basin water closed close closes open collects collect releases release minutes minute seconds second within over report states state interval rate rates ' +
+      'bound bounds lower upper returns return percent shows show input trials successes decimals stated check passes fails leak under drip drips count counted supply ' +
+      'handle turned week weekly read scope names manual trial it that this its from than less more only never always after before is has have').split(' ');
+    var OK = {}; APPROVED.forEach(function (w) { OK[w] = 1; });
+    var NOTAPP = {
+      promptly: 'within a stated number of seconds', quickly: 'within a stated number of seconds', fast: 'within a stated number of seconds', soon: 'within a stated number of seconds',
+      robust: 'name the input it must survive and the observable result', robustly: 'name the input it must survive and the observable result',
+      reliable: 'a stated failure limit, or name the check', reliably: 'a stated failure limit, or name the check',
+      nice: 'name the observable end state', good: 'name the observable end state', clean: 'name the observable end state', proper: 'name the observable end state', properly: 'name the observable end state',
+      make: 'state the end state, not the action', fix: 'state the end state, not the action', improve: 'state the end state, not the action', ensure: 'MUST followed by an observable',
+      should: 'MUST with an unless-clause, or delete the clause', recommended: 'MUST with an unless-clause, or delete the clause',
+      may: 'name the asset or allowance, or WHERE clause with MUST', optional: 'name the asset or allowance, or WHERE clause with MUST',
+      shall: 'MUST', appropriate: 'a stated number or limit', adequate: 'a stated number or limit', sufficient: 'a stated number or limit',
+      some: 'a stated number', many: 'a stated number', several: 'a stated number', few: 'a stated number', see: 'state it here; no pointers to other text', etc: 'list the items'
+    };
+    var EXAMPLES = [
+      'The tap should close promptly and be robust, see `fixture_01`.',
+      'The report should state a reliable interval quickly.',
+      'WHEN the tap is closed for ten minutes, the basin MUST collect no water and be leakproof.'
+    ];
+    var vcIn = q('#ch09-vc-in');
+    function vcRun() {
+      var text = vcIn.value;
+      var re = /`[^`]*`|[A-Za-z][A-Za-z'-]*|\d[\d.]*%?|\s+|[\s\S]/g;
+      var m, out = '', finds = [], seen = {}, bad = 0, unk = 0;
+      while ((m = re.exec(text)) !== null) {
+        var t = m[0];
+        if (t.charAt(0) === '`') { out += '<span class="c9-w-id" title="identifier: exempt">' + esc(t) + '</span>'; continue; }
+        if (/^[A-Za-z]/.test(t)) {
+          var lw = t.toLowerCase();
+          if (NOTAPP[lw]) {
+            out += '<span class="c9-w-bad">' + esc(t) + '</span>';
+            if (!seen[lw]) { seen[lw] = 1; bad++; finds.push('<li><b>' + esc(lw) + '</b>: not approved, use ' + esc(NOTAPP[lw]) + '</li>'); }
+          } else if (OK[lw]) {
+            out += '<span class="c9-w-ok">' + esc(t) + '</span>';
+          } else {
+            out += '<span class="c9-w-unk" tabindex="0" role="button" data-unk="' + esc(lw) + '">' + esc(t) + '</span>';
+            if (!seen[lw]) { seen[lw] = 1; unk++; finds.push('<li><b>' + esc(lw) + '</b>: unknown word. <button type="button" data-prop="' + esc(lw) + '">How to propose it</button></li>'); }
+          }
+        } else { out += esc(t); }
+      }
+      q('#ch09-vc-marked').innerHTML = out || '<span class="c9-small">(empty)</span>';
+      q('#ch09-vc-find').innerHTML = finds.join('');
+      var v = q('#ch09-vc-verdict');
+      if (bad + unk === 0 && text.trim()) { v.className = 'c9-verdict ok'; v.textContent = 'accepted against register r7 (example)'; }
+      else if (!text.trim()) { v.className = 'c9-verdict'; v.textContent = ''; }
+      else { v.className = 'c9-verdict bad'; v.textContent = 'refused: ' + bad + ' not approved, ' + unk + ' unknown'; }
+    }
+    function showProposal(w) {
+      var p = q('#ch09-vc-prop');
+      p.hidden = false;
+      p.innerHTML = '<strong>A proposal travels with a refused order</strong><dl>' +
+        '<dt>term</dt><dd>' + esc(w) + '</dd>' +
+        '<dt>class</dt><dd>approved word (proposed)</dd>' +
+        '<dt>definition</dt><dd>one sentence you write</dd>' +
+        '<dt>why none fits</dt><dd>which approved word you tried and why it does not carry this meaning</dd>' +
+        '<dt>status</dt><dd>pending: a human approves, substitutes or rejects</dd>' +
+        '<dt>settled by</dt><dd>nobody yet; the register records who and when</dd></dl>';
+    }
+    vcIn.addEventListener('input', vcRun);
+    q('#ch09-vc-find').addEventListener('click', function (e) { var b = e.target.closest('[data-prop]'); if (b) showProposal(b.getAttribute('data-prop')); });
+    q('#ch09-vc-marked').addEventListener('click', function (e) { var b = e.target.closest('[data-unk]'); if (b) showProposal(b.getAttribute('data-unk')); });
+    q('#ch09-vc-marked').addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { var b = e.target.closest('[data-unk]'); if (b) { e.preventDefault(); showProposal(b.getAttribute('data-unk')); } } });
+    qa('[data-vc-ex]').forEach(function (b) { b.addEventListener('click', function () { vcIn.value = EXAMPLES[+b.getAttribute('data-vc-ex')]; q('#ch09-vc-prop').hidden = true; vcRun(); }); });
+    vcRun();
+
+    /* ---------- 3. rewrite steps ---------- */
+    var RW = [
+      { soft: 'The tap should close promptly.', s1: 'The word "should" cannot fail a run, and "promptly" has no number.', s2: 'Ask: what would I see if it were wrong? Water still coming out after the handle is closed.', s3: 'WHEN the handle is turned to closed, the tap MUST release no water within five seconds.' },
+      { soft: 'The report should state each interval to three decimals.', s1: '"Should" lets a run finish with an unstated interval and still count.', s2: 'Ask: is there a case where it truly cannot hold? Yes: no trials at all, and that is observable.', s3: 'The report MUST state each interval to three decimals, unless the trial count is zero.' },
+      { soft: 'The helper may use the manual.', s1: '"May" cannot fail, and to a cheap worker it reads as an invitation to widen scope.', s2: 'Permission is data in the boundary field, not a sentence. Name the allowance instead of a verb.', s3: 'boundary, read: manual', lbl: 'Field entry', send: false }
+    ];
+    var rwI = 0, rwStep = 0;
+    function rwDraw() {
+      var d = RW[rwI];
+      var items = [
+        '<li class="c9-stp"><strong>Soft clause.</strong> ' + esc(d.soft) + '</li>',
+        '<li class="c9-stp"><strong>Why it fails.</strong> ' + esc(d.s1) + '</li>',
+        '<li class="c9-stp"><strong>Make it observable.</strong> ' + esc(d.s2) + '</li>',
+        '<li class="c9-stp"><strong>' + (d.lbl || 'Hard form') + '.</strong> <code>' + esc(d.s3) + '</code></li>'
+      ];
+      q('#ch09-rw-steps').innerHTML = items.slice(0, rwStep + 1).join('');
+      q('#ch09-rw-next').hidden = rwStep >= 3;
+      q('#ch09-rw-send').hidden = rwStep < 3 || d.send === false;
+    }
+    qa('[data-rw]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        rwI = +b.getAttribute('data-rw'); rwStep = 0;
+        qa('[data-rw]').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+        rwDraw();
+      });
+    });
+    q('#ch09-rw-next').addEventListener('click', function () { if (rwStep < 3) rwStep++; rwDraw(); });
+    q('#ch09-rw-send').addEventListener('click', function () { var dd = q('#ch09-machinery'); if (dd) dd.open = true; vcIn.value = RW[rwI].s3; q('#ch09-vc-prop').hidden = true; vcRun(); vcIn.focus(); });
+    rwDraw();
+
+    /* ---------- 4. change classes ---------- */
+    var ORD = [
+      { n: 'tap', w: ['closed', 'water'], t: ['test', 'asset'] },
+      { n: 'interval', w: ['rate', 'interval'], t: ['test', 'asset'] },
+      { n: 'shelf move', w: ['moved'], t: ['test', 'asset'] },
+      { n: 'repaint', w: ['painted'], t: ['test'] },
+      { n: 'permit', w: ['stamped'], t: ['test', 'asset'] },
+      { n: 'counts', w: ['rate'], t: ['test'] }
+    ];
+    var CH = {
+      additive: { msg: 'Additive: a new word is added. No existing order changes.', det: 'Example: the word "drip count" is added with one definition. Old orders never used it, so nothing is re-checked.', fn: function () { return []; }, cls: 'same' },
+      refinement: { msg: 'Refinement: clearer wording, same meaning. Nothing re-checked.', det: 'Example: the definition of "closed" is reworded. The meaning is identical, so every order that used it is still valid.', fn: function () { return []; }, cls: 'same' },
+      deprecation: { msg: 'Deprecation: "rate" retired. Two orders get a warning.', det: 'The checker warns on each order using "rate" and names the replacement. Warned orders still run; they are not failed.', fn: function (o) { return o.w.indexOf('rate') > -1; }, cls: 'warn' },
+      semantic: { msg: 'Semantic: refused; add a new id and deprecate the old one, and the orders stay valid.', det: 'Changing what a word means on its existing id would silently rewrite every order approved under the old meaning, so the edit is refused. The new meaning gets a new id and the old id is deprecated; no existing order changes.', fn: function () { return false; }, cls: 'same' },
+      breaking: { msg: 'Breaking: the asset-state template changes. Four orders are re-checked.', det: 'Every order that uses the asset-state template must pass the checker again. The two orders with no asset states are untouched.', fn: function (o) { return o.t.indexOf('asset') > -1; }, cls: 'recheck' }
+    };
+    function applyChange(k) {
+      var c = CH[k]; if (!c) return;
+      qa('#ch09-shelf .c9-ord').forEach(function (g, i) {
+        g.setAttribute('class', 'c9-ord');
+        if (c.fn(ORD[i])) g.setAttribute('class', 'c9-ord ' + c.cls);
+        else if (c.cls === 'same') g.setAttribute('class', 'c9-ord same');
+      });
+      q('#ch09-shelf-msg').textContent = c.msg;
+      q('#ch09-shelf-ver').textContent = (k === 'semantic') ? 'checked against register r7 (unchanged)' : 'old orders stay checked against r7; new orders use r8';
+      q('#ch09-shelf-detail').textContent = c.det;
+      qa('[data-ch]').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-ch') === k ? 'true' : 'false'); });
+    }
+    qa('[data-ch]').forEach(function (b) {
+      b.addEventListener('click', function () { applyChange(b.getAttribute('data-ch')); });
+      b.addEventListener('dragstart', function (e) { try { e.dataTransfer.setData('text/plain', b.getAttribute('data-ch')); } catch (x) { } });
+    });
+    var shelf = q('#ch09-shelf');
+    shelf.addEventListener('dragover', function (e) { e.preventDefault(); });
+    shelf.addEventListener('drop', function (e) { e.preventDefault(); try { applyChange(e.dataTransfer.getData('text/plain')); } catch (x) { } });
+
+    /* ---------- 5. the door ---------- */
+    var CHECKS = [
+      ['complete', 'every required field present'],
+      ['closed-form', 'no unknown fields'],
+      ['vocabulary', 'every word approved'],
+      ['red-at-base', 'check fails at the start'],
+      ['green-with-reference', 'check passes with the reference'],
+      ['red-on-stub', 'check fails on a stub'],
+      ['runs-in-sandbox', 'check runs in the worker\u2019s own copy'],
+      ['size', 'within both ceilings'],
+      ['gate-not-asset', 'check is not among its own assets']
+    ];
+    var FLAWS = {
+      'none': null,
+      'missing-field': { rule: 'complete', slot: 'boundary', msg: 'required field missing', fix: 'add the fence: what may be written and what may be read' },
+      'unknown-field': { rule: 'closed-form', slot: 'urgency_hint', msg: 'unknown field', fix: 'remove it, or ask for a new field to be declared' },
+      'vague-word': { rule: 'vocabulary', slot: 'outcome', msg: '"nice" is not approved', fix: 'name the observable end state' },
+      'already-green': { rule: 'red-at-base', slot: 'tests', msg: 'check already passes at the start', fix: 'the work is done, or the check is empty' },
+      'stub-green': { rule: 'red-on-stub', slot: 'tests', msg: 'check passes against a stub', fix: 'check the result, not a word in the file' },
+      'over-limit': { rule: 'size', slot: 'size', msg: 'weight 9 over ceiling 6 (illustrative)', fix: 'split into smaller orders' },
+      'own-gate': { rule: 'gate-not-asset', slot: 'assets', msg: 'the check is listed as an asset', fix: 'the author writes the check; the worker may not edit it' }
+    };
+    var flaw = 'none';
+    var busy = false;
+    function specText(f) {
+      var o = 'the guest basin tap releases no water when closed';
+      var lines = [
+        'id:        order-tap-01',
+        'parent:    guests-friday',
+        'outcome:   ' + (f === 'vague-word' ? 'the guest basin tap is <mark>nice</mark> and releases no water' : o),
+        'assets:    [tap' + (f === 'own-gate' ? ', <mark>leak-check</mark>' : '') + ']',
+        'base:      drips counted over ten minutes',
+        'tests:     ' + (f === 'already-green' ? '<mark>(passes now)</mark> ' : '') + (f === 'stub-green' ? '<mark>text-match only</mark>' : 'no water collects in ten minutes'),
+        f === 'missing-field' ? '<mark>boundary: (missing)</mark>' : 'boundary:  write tap; read manual',
+        'size:     ' + (f === 'over-limit' ? '<mark>weight 9</mark>' : 'weight 3'),
+        'register: r7'
+      ];
+      if (f === 'unknown-field') lines.push('<mark>urgency_hint: high</mark>');
+      return lines.join('\n');
+    }
+    function drawChecks(state) {
+      var f = FLAWS[flaw];
+      var html = '';
+      CHECKS.forEach(function (c, i) {
+        var st = state[i]; // 'idle' | 'ok' | 'bad'
+        html += '<li><span class="c9-dot ' + (st === 'bad' ? 'bad' : st === 'ok' ? '' : 'idle') + '"></span><span>' + esc(c[1]) + '</span><b>' + (st === 'bad' ? 'refused' : st === 'ok' ? 'pass' : '') + '</b></li>';
+      });
+      q('#ch09-door-checks').innerHTML = html;
+    }
+    function resetDoor() {
+      var card = q('#ch09-card'); card.style.transform = 'translate(0px, 0px)';
+      q('#ch09-q1').style.transform = 'translate(0px, 0px)'; q('#ch09-q2').style.transform = 'translate(0px, 0px)';
+      var l = q('#ch09-door-lamp'); l.setAttribute('class', 'c9-lamp'); q('#ch09-door-lampt').textContent = 'waiting';
+      q('#ch09-door-spec').innerHTML = specText(flaw);
+      drawChecks(CHECKS.map(function () { return 'idle'; }));
+      q('#ch09-door-report').textContent = 'report: not run yet';
+    }
+    function setFlaw(k) {
+      if (busy) return;
+      flaw = k;
+      qa('[data-flaw]').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-flaw') === k ? 'true' : 'false'); });
+      resetDoor();
+    }
+    qa('[data-flaw]').forEach(function (b) { b.addEventListener('click', function () { setFlaw(b.getAttribute('data-flaw')); }); });
+    function report() {
+      var f = FLAWS[flaw];
+      if (!f) {
+        return JSON.stringify({
+          verdict: 'accepted', register: 'r7',
+          derived: { weight: 3, basis: 'weight only (no run data)', gate_authoring_included: true },
+          next: 'dispatch'
+        }, null, 2);
+      }
+      return JSON.stringify({ verdict: 'refused', register: 'r7', rule: f.rule, slot: f.slot, message: f.msg, use_instead: f.fix }, null, 2);
+    }
+    q('#ch09-door-go').addEventListener('click', function () {
+      if (busy) return;
+      busy = true;
+      resetDoor();
+      var f = FLAWS[flaw];
+      var step = reduced ? 0 : 1;
+      var card = q('#ch09-card');
+      if (!reduced) card.style.transform = 'translate(180px, 0px)';
+      var delay = reduced ? 0 : 950;
+      setTimeout(function () {
+        var state = CHECKS.map(function () { return 'idle'; });
+        var i = 0;
+        function next() {
+          if (i >= CHECKS.length) { finish(); return; }
+          state[i] = (f && f.rule === CHECKS[i][0]) ? 'bad' : 'ok';
+          drawChecks(state); i++;
+          if (reduced) next(); else setTimeout(next, 140);
+        }
+        function finish() {
+          var l = q('#ch09-door-lamp');
+          q('#ch09-door-report').textContent = report();
+          if (f) {
+            l.setAttribute('class', 'c9-lamp bad'); q('#ch09-door-lampt').textContent = 'refused';
+            if (!reduced) card.style.transform = 'translate(0px, 0px)';
+          } else {
+            l.setAttribute('class', 'c9-lamp ok'); q('#ch09-door-lampt').textContent = 'accepted';
+            if (!reduced) { card.style.transform = 'translate(500px, 0px)'; q('#ch09-q1').style.transform = 'translate(-76px, 0px)'; q('#ch09-q2').style.transform = 'translate(-60px, 0px)'; }
+          }
+          busy = false;
+        }
+        next();
+      }, delay);
+    });
+    resetDoor();
+
+    /* ---------- 6. lanes ---------- */
+    var GATES = {
+      good: { r: ['fail', 'pass', 'fail', 'pass'], rule: null },
+      grep: { r: ['fail', 'pass', 'pass', 'pass'], rule: 'red-on-stub' },
+      noop: { r: ['pass', 'pass', 'pass', 'pass'], rule: 'red-at-base' },
+      sandbox: { r: ['fail', 'pass', 'fail', 'cant'], rule: 'runs-in-sandbox' }
+    };
+    var gate = 'good', mode = 'rule';
+    var LTXT = { pass: 'PASS', fail: 'FAIL', cant: 'CANNOT RUN' };
+    function drawLanes() {
+      var g = GATES[gate];
+      for (var i = 0; i < 4; i++) {
+        var grp = q('#ch09-lane' + i);
+        var r = grp.querySelector('rect'), t = grp.querySelector('.c9-lt');
+        r.setAttribute('class', 'c9-lane ' + g.r[i]);
+        t.textContent = LTXT[g.r[i]];
+      }
+      var v = q('#ch09-lanes-verdict'), n = q('#ch09-lanes-note');
+      if (!g.rule) { v.textContent = 'accepted: red, green, stub-red, runs offline'; n.textContent = 'Every lane matches the expected pattern.'; return; }
+      if (mode === 'rule') {
+        v.textContent = 'refused: rule ' + g.rule;
+        n.textContent = gate === 'grep' ? 'The check is red at the start and green on a stub. It proves only that a word is in a file.' :
+          gate === 'noop' ? 'The check passes before any work. Either the work is done or the check tests nothing.' :
+          'The worker cannot run this check in its own offline copy. That is an invalid check, not a failed run.';
+      } else {
+        if (gate === 'grep') { v.textContent = 'dispatched: nobody ran the stub lane'; n.textContent = 'In habit mode the order goes out. A worker that returns constants passes, and nothing was proven.'; }
+        else if (gate === 'noop') { v.textContent = 'dispatched if the author remembers to look'; n.textContent = 'In habit mode a passing check can look like finished work.'; }
+        else { v.textContent = 'dispatched: fails later in the worker copy'; n.textContent = 'In habit mode the failure appears only after a worker has been paid.'; }
+      }
+    }
+    qa('[data-gate]').forEach(function (b) { b.addEventListener('click', function () { gate = b.getAttribute('data-gate'); qa('[data-gate]').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); }); drawLanes(); }); });
+    qa('[data-mode]').forEach(function (b) { b.addEventListener('click', function () { mode = b.getAttribute('data-mode'); qa('[data-mode]').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); }); drawLanes(); }); });
+    drawLanes();
+
+    /* ---------- 7. estimates ---------- */
+    var vals = { b: 1, m: 2, l: 0, d: 0 };
+    var CEIL = 6; /* illustrative */
+    function estDraw() {
+      qa('.c9-step').forEach(function (s) { s.querySelector('b').textContent = vals[s.getAttribute('data-k')]; });
+      var w = vals.b + vals.m + vals.l + vals.d;
+      var rate = +q('#ch09-rate').value;
+      var cost = w * rate;
+      var fill = q('#ch09-meterfill');
+      var span = Math.max(CEIL * 2, w);
+      fill.style.width = (w / span * 100) + '%';
+      fill.className = 'c9-meterfill' + (w > CEIL ? ' over' : '');
+      q('.c9-ceil').style.left = (CEIL / span * 100) + '%';
+      var basis = rate === 1 ? 'basis: weight only, no run data' : 'basis: example rate ' + rate + ' (not learned from real runs)';
+      q('#ch09-est-out').textContent = 'weight ' + w + ' of an illustrative ceiling ' + CEIL + (w > CEIL ? ' (over: split the order)' : ' (within)') +
+        '. Derived cost: ' + cost + ' units. ' + basis + '.';
+    }
+    qa('.c9-step').forEach(function (s) {
+      s.querySelectorAll('button').forEach(function (b) {
+        b.addEventListener('click', function () {
+          var k = s.getAttribute('data-k'); vals[k] = Math.max(0, Math.min(12, vals[k] + (+b.getAttribute('data-d'))));
+          estDraw();
+        });
+      });
+    });
+    q('#ch09-rate').addEventListener('input', estDraw);
+    q('#ch09-own-go').addEventListener('click', function () {
+      q('#ch09-own-out').textContent = 'Unknown field: an estimate is the checker\u2019s output, so the form has no place for one. State a limit instead, such as a ceiling on weight.';
+    });
+    estDraw();
+
+    /* ---------- 8. lamp ---------- */
+    function lamp(on) {
+      var c = q('#ch09-lamp-c');
+      c.setAttribute('class', 'c9-lamp ' + (on ? 'ok' : 'bad'));
+      q('#ch09-lamp-t2').textContent = on ? 'green' : 'red';
+      q('#ch09-lamp-sub').textContent = on ? 'passed the door: the check is red, green and stub-proof' : 'not yet proven checkable';
+    }
+    q('#ch09-lamp-go').addEventListener('click', function () { lamp(true); });
+    q('#ch09-lamp-reset').addEventListener('click', function () { lamp(false); });
+    lamp(false);
+
+    /* ---------- 9. wrong target ---------- */
+    function wrDraw(stage) {
+      var rows = ['fails at the start', 'passes with the reference', 'fails against a stub', 'runs in the worker\u2019s copy'];
+      var html = '';
+      if (stage >= 1) rows.forEach(function (r) { html += '<li><span class="c9-dot"></span><span>' + esc(r) + '</span><b>pass</b></li>'; });
+      if (stage >= 2) html += '<li><span class="c9-dot bad"></span><span>does the basin leak?</span><b>yes, at the handle</b></li>';
+      q('#ch09-wr-list').innerHTML = html;
+      q('#ch09-wr-look').disabled = stage !== 1;
+      var m = 'The requirement is "no leak". The check counts drips at the spout only.';
+      if (stage === 1) m = 'All lanes pass, so the door accepts the order. It is a good check of the wrong thing.';
+      if (stage === 2) m = 'Water pools under the handle, where the check never looked. The worker passes the exam and the basin still leaks. Only a person reading the outcome against intent could have caught it.';
+      q('#ch09-wr-msg').textContent = m;
+    }
+    q('#ch09-wr-lanes').addEventListener('click', function () { wrDraw(1); });
+    q('#ch09-wr-look').addEventListener('click', function () { wrDraw(2); });
+    q('#ch09-wr-reset').addEventListener('click', function () { wrDraw(0); });
+    wrDraw(0);
+  } catch (e) { }
+}());
+</script>

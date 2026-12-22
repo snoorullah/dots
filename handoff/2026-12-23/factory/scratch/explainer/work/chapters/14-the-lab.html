@@ -1,0 +1,637 @@
+<section class="chapter" id="ch-14" data-optional="true" data-title="The Lab: How the Project Distrusts Itself">
+
+<h1>The Lab: How the Project Distrusts Itself</h1>
+
+<aside class="callout callout-key"><strong>Optional, for the curious.</strong> The rest of the journey does not depend on this chapter. The main line has three ideas: a score is a sample, a placebo arm keeps wording honest, and the winner cannot peek at a sealed set. The arithmetic sits behind toggles marked "for the curious".</aside>
+
+<p>You rewrite the brief for the weekly-report job as a numbered checklist. Three cheap workers try it, more succeed than before, and you adopt it. Next week it does worse. What happened?</p>
+
+<p>Most likely, nothing. A model does not repeat itself, so the same brief, run twice, gives different results. Think of a household's weekly chores: one week the bins go out on time, the next they do not, with no change in the rota. One good week proves little.</p>
+
+<div class="lab-toy">
+  <div class="lab-controls">
+    <button type="button" class="lab-btn" id="ch14-coin-one">Run the week again</button>
+    <button type="button" class="lab-btn" id="ch14-coin-many">Run 100 weeks</button>
+  </div>
+  <div class="lab-coin" aria-live="polite">
+    <div class="lab-coin-row"><span class="lab-coin-name">Old free-text brief</span><span class="lab-coin-dots" id="ch14-coin-old"></span></div>
+    <div class="lab-coin-row"><span class="lab-coin-name">New checklist brief</span><span class="lab-coin-dots" id="ch14-coin-new"></span></div>
+  </div>
+  <p class="lab-readout" id="ch14-coin-out">Press a button. Both briefs are secretly identical: every run passes half the time.</p>
+  <p class="lab-cap">Two identical briefs. By plain arithmetic the checklist looks better in about a third of weeks, and by two or more passes in one week in nine.</p>
+</div>
+
+<aside class="callout callout-key">A score is a sample, not a fact. The lab refuses to believe a single good week, including its own.</aside>
+
+<h2>The cast: a baseline, an arm and a placebo</h2>
+
+<p>Every task keeps one facts file: the end state, the checks, the fence and the size. A plain program renders every order the workers see from it.</p>
+
+<table>
+  <caption>The three kinds of order in an experiment</caption>
+  <thead><tr><th>Name</th><th>What it is</th><th>What it answers</th></tr></thead>
+  <tbody>
+    <tr><td>Baseline</td><td>Today's free-text order, unchanged</td><td>Where we stand</td></tr>
+    <tr><td>Arm</td><td>The same facts plus exactly one idea</td><td>Does this mechanism help?</td></tr>
+    <tr><td>Placebo</td><td>The same facts, same length, other words</td><td>Does merely rewriting help?</td></tr>
+  </tbody>
+</table>
+
+<figure class="figure">
+<svg viewBox="0 0 640 250" width="100%" role="img" aria-labelledby="ch14-cast-t ch14-cast-d" preserveAspectRatio="xMidYMid meet">
+  <title id="ch14-cast-t">One facts file feeds three renderings</title>
+  <desc id="ch14-cast-d">A facts file on the left is rendered into a baseline, an arm and a placebo. All three are scored by the same judge on the right.</desc>
+  <defs><marker id="ch14-cast-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="currentColor"/></marker></defs>
+  <g class="lab-svg-t" style="color:var(--c-text-dim)">
+    <rect x="10" y="85" width="120" height="80" rx="8" fill="var(--c-surface-2)" stroke="var(--c-border)"/>
+    <text x="70" y="122" text-anchor="middle">facts file</text>
+    <text x="70" y="142" text-anchor="middle">one per task</text>
+    <path d="M130 125 L190 45" stroke="currentColor" fill="none" marker-end="url(#ch14-cast-ah)"/>
+    <path d="M130 125 L190 125" stroke="currentColor" fill="none" marker-end="url(#ch14-cast-ah)"/>
+    <path d="M130 125 L190 205" stroke="currentColor" fill="none" marker-end="url(#ch14-cast-ah)"/>
+    <rect x="195" y="15" width="230" height="60" rx="8" fill="var(--c-surface-2)" stroke="var(--c-border)"/>
+    <text x="310" y="42" text-anchor="middle">baseline</text>
+    <text x="310" y="62" text-anchor="middle">today's order, as is</text>
+    <rect x="195" y="95" width="230" height="60" rx="8" fill="var(--c-accent-soft)" stroke="var(--c-accent)"/>
+    <text x="310" y="122" text-anchor="middle">arm</text>
+    <text x="310" y="142" text-anchor="middle">one idea added</text>
+    <rect x="195" y="175" width="230" height="60" rx="8" fill="var(--c-info-soft)" stroke="var(--c-info)"/>
+    <text x="310" y="202" text-anchor="middle">placebo</text>
+    <text x="310" y="222" text-anchor="middle">same facts, new words</text>
+    <path d="M425 45 L490 115" stroke="currentColor" fill="none" marker-end="url(#ch14-cast-ah)"/>
+    <path d="M425 125 L490 125" stroke="currentColor" fill="none" marker-end="url(#ch14-cast-ah)"/>
+    <path d="M425 205 L490 135" stroke="currentColor" fill="none" marker-end="url(#ch14-cast-ah)"/>
+    <rect x="495" y="85" width="135" height="80" rx="8" fill="var(--c-ok-soft)" stroke="var(--c-ok)"/>
+    <text x="562" y="122" text-anchor="middle">same judge</text>
+    <text x="562" y="142" text-anchor="middle">same checks</text>
+  </g>
+</svg>
+<figcaption>A gift for prose cannot pass itself off as a mechanism.</figcaption>
+</figure>
+
+<p class="analogy"><span class="analogy-label">Like this</span> A drug trial gives some patients a sugar pill. Anyone given any pill tends to feel better, so only a drug that beats the sugar pill has shown anything.</p>
+
+<p>There are eight ideas for writing a better order, such as a fixed vocabulary, a fixed template or a check-and-repair loop. Each is tested alone, as its own arm; the earlier work-contract chapters describe them. <span class="chip status-decided">designed, not built</span></p>
+
+<figure class="figure">
+  <div class="lab-controls">
+    <label class="lab-lbl">Gain from rewording alone: <output id="ch14-pl-v">5</output> points
+      <input type="range" id="ch14-pl-p" min="0" max="10" step="1" value="5"></label>
+    <span class="lab-seg" role="group" aria-label="What to judge against">
+      <button type="button" class="lab-btn" id="ch14-pl-a" aria-pressed="true">Judge against the old order</button>
+      <button type="button" class="lab-btn" id="ch14-pl-b" aria-pressed="false">Judge against the placebo</button>
+    </span>
+  </div>
+  <svg viewBox="0 0 640 270" width="100%" role="img" aria-labelledby="ch14-pl-t ch14-pl-d" preserveAspectRatio="xMidYMid meet" id="ch14-pl-svg">
+    <title id="ch14-pl-t">Splitting three arms' gains into wording and mechanism</title>
+    <desc id="ch14-pl-d">Stacked bars for three invented arms. Judged against the old order, the whole bar counts. Judged against the placebo, only the mechanism part counts.</desc>
+  </svg>
+  <figcaption>Invented numbers. Arm Y clears the bar against the old order, but against the placebo part of its gain turns out to be wording, and it no longer clears the bar.</figcaption>
+</figure>
+
+<h2>Promise before you look</h2>
+
+<p>Writing the rules before any data exists, so nobody can tune them to the result, is called <span class="key-term" data-term="pre-registration">pre-registration</span>. The rules live on a hypothesis card, frozen by a hash. The harness refuses a card whose hash has changed. In household terms: you write down the pass mark on the family notice board before the exam, not after you have seen the results.</p>
+
+<ol class="step-reveal">
+  <li class="step"><strong>The claim.</strong> One sentence: this arm beats the baseline.</li>
+  <li class="step"><strong>The measure.</strong> The share of checks passed, on tasks nobody tuned on (the <span class="key-term" data-term="held-out">held-out</span> set).</li>
+  <li class="step"><strong>The smallest difference worth having.</strong> Ten points.</li>
+  <li class="step"><strong>The repeats.</strong> At least five per task per arm, because a model does not give the same answer twice.</li>
+  <li class="step"><strong>The stopping rule.</strong> How many times you may look at the held-out tasks, then stop. Three looks per task, then it is demoted (see the vaults below).</li>
+  <li class="step"><strong>The cost cap.</strong> A few dollars a round on the cloud broker. A nine-arm round of five repeats, about thirteen hundred small runs, is estimated near that cap. Local runs are free but slow.</li>
+</ol>
+
+<p>The card prints the smallest effect the suite can reliably see. Whoever proposes an arm cannot change the judge: the checks, tasks and analysis code are read-only to them.</p>
+
+<h2>The suite and the three vaults</h2>
+
+<p class="analogy"><span class="analogy-label">Like this</span> A child revises from practice papers (tune), sits mock exams you may count (held-out), and the final paper stays in a locked drawer until the day (sealed). Seeing the final paper early would make any score meaningless.</p>
+
+<p>The suite is up to sixty checked tasks: twenty of code, the rest runbooks, emails and admin sheets. Fifty-three are built and validated. Seven, the rewritten failures, are unwritten.</p>
+
+<figure class="figure">
+<svg viewBox="0 0 640 90" width="100%" role="img" aria-labelledby="ch14-suite-t ch14-suite-d" preserveAspectRatio="xMidYMid meet">
+  <title id="ch14-suite-t">Sixty slots, fifty-three built</title>
+  <desc id="ch14-suite-d">A row of sixty cells. Fifty-three are filled, seven at the end are dashed outlines for the unwritten private tasks.</desc>
+  <g id="ch14-suite-cells"></g>
+  <g class="lab-svg-t"><text x="10" y="76">53 built and validated</text><text x="630" y="76" text-anchor="end">7 unwritten</text></g>
+</svg>
+<figcaption>Until the seven exist, power figures must use fifty-three.</figcaption>
+</figure>
+
+<p>A hash of each task's name, ranked inside its kind of work, deals it to a vault: tune, held-out, tune, held-out, sealed. The real split is 27, 23 and 10.</p>
+
+<div class="lab-toy">
+  <div class="lab-controls">
+    <button type="button" class="lab-btn" id="ch14-v-look">Look at held-out</button>
+    <button type="button" class="lab-btn" id="ch14-v-adopt">An arm is adopted</button>
+    <button type="button" class="lab-btn" id="ch14-v-seal" disabled>Open sealed (adopt an arm first)</button>
+    <button type="button" class="lab-btn" id="ch14-v-salt">New suite version</button>
+  </div>
+  <p class="lab-hint">Ten toy tasks. Drag one onto a vault, or select it and press a vault's button. Every move is refused, on purpose.</p>
+  <div class="lab-vaults">
+    <div class="lab-vault" data-v="tune"><h3>Tune</h3><p class="lab-sub">open: arms are designed here</p><div class="lab-chips" data-chips="tune"></div><button type="button" class="lab-btn" data-put="tune">Put selected here</button></div>
+    <div class="lab-vault" data-v="heldout"><h3>Held-out</h3><p class="lab-sub" id="ch14-v-hsub">looks are counted</p><div class="lab-chips" data-chips="heldout"></div><button type="button" class="lab-btn" data-put="heldout">Put selected here</button></div>
+    <div class="lab-vault" data-v="sealed"><h3>Sealed</h3><p class="lab-sub" id="ch14-v-ssub">no key issued</p><div class="lab-chips" data-chips="sealed"></div><button type="button" class="lab-btn" data-put="sealed">Put selected here</button></div>
+  </div>
+  <p class="lab-readout" id="ch14-v-msg" aria-live="polite">Nothing moved yet.</p>
+  <p class="lab-cap">The vault comes from the hash, never from a flag.</p>
+</div>
+
+<p>Arm design reads tune only. A look at held-out releases only pass or not-pass plus the <span class="key-term" data-term="interval">interval</span>, never per-task scores, and a task looked at more than three times is demoted to tune. The sealed vault opens once per adopted arm, by hand. <span class="chip status-decided">decided, not built</span></p>
+
+<p>An interval is the range of gains the data could plausibly be hiding behind. If it excludes zero, luck alone is an unlikely explanation.</p>
+
+<aside class="callout callout-open">The thirty-three non-code tasks come in three families, each sharing one checker shape. So fifty-three overstates how independent the suite is, and subgroup results are exploratory only.</aside>
+
+<details class="deep-dive">
+  <summary>For the curious: the statistics behind the bar (ten terms, all optional)</summary>
+<p>Back to the household: these pages ask how many households you must survey, and how often, before a difference between two rotas is more than chance. Skip them freely; the bar below stands without them.</p>
+
+<h2>The task is the unit, not the run</h2>
+
+<p class="analogy"><span class="analogy-label">Like this</span> Thirty households, five interviews each. Households are tasks; interviews are repeats. Answers in a household tend to agree.</p>
+
+<p>Each task is run several times, then collapsed to one pass rate. The task is the unit, not the run. Counting all hundred and fifty interviews as independent is called <span class="key-term" data-term="pseudo-replication">pseudo-replication</span>: it makes the interval look tighter than the evidence allows.</p>
+
+<figure class="figure">
+  <div class="lab-controls">
+    <label class="lab-lbl">Share of households that answer the same way all five times: <output id="ch14-pr-v">60</output>%
+      <input type="range" id="ch14-pr-s" min="0" max="100" step="5" value="60"></label>
+    <span class="lab-seg" role="group" aria-label="What counts as one sample">
+      <button type="button" class="lab-btn" id="ch14-pr-a" aria-pressed="true">Every interview counts</button>
+      <button type="button" class="lab-btn" id="ch14-pr-b" aria-pressed="false">Every household counts</button>
+    </span>
+    <button type="button" class="lab-btn" id="ch14-pr-new">Draw new households</button>
+  </div>
+  <svg viewBox="0 0 640 250" width="100%" role="img" aria-labelledby="ch14-pr-t ch14-pr-d" preserveAspectRatio="xMidYMid meet" id="ch14-pr-svg">
+    <title id="ch14-pr-t">Thirty households, five interviews each</title>
+    <desc id="ch14-pr-d">A grid of one hundred and fifty answers in thirty columns. Below it, a number line shows a ninety-five percent interval around the pass rate, narrower when every interview is wrongly counted as independent.</desc>
+  </svg>
+  <p class="lab-readout" id="ch14-pr-out"></p>
+  <figcaption>The toggle changes the claim, not the data. Households are tasks; interviews are repeats.</figcaption>
+</figure>
+
+<h2>Five tools for reading a difference</h2>
+
+<table>
+  <caption>The analysis, in plain words</caption>
+  <thead><tr><th>Tool</th><th>The question it answers</th></tr></thead>
+  <tbody>
+    <tr><td>Paired comparison</td><td>On each task, did the arm beat the baseline? Then average those gaps.</td></tr>
+    <tr><td>Shuffle test</td><td>If the labels were swapped at random, how often would a gap this big appear?</td></tr>
+    <tr><td>Bootstrap over tasks</td><td>Redraw the tasks with replacement many times. How far does the answer wander?</td></tr>
+    <tr><td>Correction for many arms</td><td>Test eight arms and one looks good by chance. Raise the bar to match.</td></tr>
+    <tr><td>Band of no difference</td><td>Which range counts as "no practical difference"? Landing inside it is a real result.</td></tr>
+  </tbody>
+</table>
+
+<figure class="figure">
+<svg viewBox="0 0 640 230" width="100%" role="img" aria-labelledby="ch14-rope-t ch14-rope-d" preserveAspectRatio="xMidYMid meet">
+  <title id="ch14-rope-t">Three intervals against a band of no practical difference</title>
+  <desc id="ch14-rope-d">A number line from minus twenty to plus thirty points, drawn to one scale. A shaded band sits around zero and a dashed bar marks plus ten. One interval lies inside the band, one lies above both band and bar, and one is wide and straddles everything.</desc>
+  <g class="lab-svg-t">
+    <rect x="233" y="20" width="58" height="150" fill="var(--c-info-soft)"/>
+    <line x1="30" y1="175" x2="610" y2="175" stroke="var(--c-border)"/>
+    <line x1="262" y1="20" x2="262" y2="175" stroke="var(--c-border)" stroke-dasharray="4 4"/>
+    <line x1="378" y1="20" x2="378" y2="175" stroke="var(--c-accent)" stroke-dasharray="4 4"/>
+    <text x="262" y="196" text-anchor="middle">0</text>
+    <text x="378" y="196" text-anchor="middle" style="fill:var(--c-accent)">+10 bar</text>
+    <text x="30" y="196">-20</text><text x="610" y="196" text-anchor="end">+30</text>
+    <text x="262" y="14" text-anchor="middle" style="fill:var(--c-info)">band (width not set)</text>
+    <line x1="245" y1="55" x2="285" y2="55" stroke="var(--c-ok)" stroke-width="5"/><circle cx="265" cy="55" r="6" fill="var(--c-ok)"/>
+    <text x="221" y="51" text-anchor="end">inside the band:</text>
+    <text x="221" y="69" text-anchor="end">no practical difference</text>
+    <line x1="401" y1="105" x2="517" y2="105" stroke="var(--c-accent)" stroke-width="5"/><circle cx="459" cy="105" r="6" fill="var(--c-accent)"/>
+    <text x="529" y="110">a clear win</text>
+    <line x1="65" y1="150" x2="564" y2="150" stroke="var(--c-warn)" stroke-width="5"/><circle cx="314" cy="150" r="6" fill="var(--c-warn)"/>
+    <text x="40" y="140" style="fill:var(--c-warn)">too wide: cannot tell</text>
+  </g>
+</svg>
+<figcaption>Three honest outcomes. "Cannot tell" is not "no effect": it means the design was too blunt.</figcaption>
+</figure>
+
+<aside class="callout callout-open">The width of the band of no difference is not set.</aside>
+
+<h2>What the design can actually see</h2>
+
+<p>The design wants a ten-point win. At thirty tasks it can reliably see only about fourteen points, and worse after a correction for eight arms.</p>
+
+<p>These figures were computed for the earlier suite of about thirty tasks. For fifty-three or sixty tasks, and a twenty-three-task held-out set, they will be re-run.</p>
+
+<figure class="figure">
+  <div class="lab-controls lab-grid">
+    <label class="lab-lbl">True effect: +<output id="ch14-nz-ev">10</output> points <input type="range" id="ch14-nz-e" min="0" max="25" step="1" value="10"></label>
+    <label class="lab-lbl">Number of tasks: <output id="ch14-nz-nv">30</output> <input type="range" id="ch14-nz-n" min="10" max="60" step="1" value="30"></label>
+    <label class="lab-lbl">Spread between tasks: <output id="ch14-nz-sv">30</output> points <input type="range" id="ch14-nz-s" min="15" max="40" step="1" value="30"></label>
+    <label class="lab-lbl">Correction <select id="ch14-nz-c"><option value="none">none, one arm</option><option value="holm">for eight arms</option></select></label>
+    <button type="button" class="lab-btn" id="ch14-nz-go">Run 500 again</button>
+  </div>
+  <svg viewBox="0 0 640 270" width="100%" role="img" aria-labelledby="ch14-nz-t ch14-nz-d" preserveAspectRatio="xMidYMid meet" id="ch14-nz-svg">
+    <title id="ch14-nz-t">Five hundred simulated experiments</title>
+    <desc id="ch14-nz-d">A histogram of the gain each simulated experiment observed. Bars that clear the win bar are coloured as passes.</desc>
+  </svg>
+  <p class="lab-readout" id="ch14-nz-out"></p>
+  <figcaption>A win: observed gain of at least ten points and an interval above zero. This toy uses a one-sided cut for simplicity; the harness document uses two-sided 95 percent. Luck alone spreads the results.</figcaption>
+</figure>
+
+<table>
+  <caption>The project's own simulation, earlier thirty-task suite, all figures provisional</caption>
+  <thead><tr><th>Setting</th><th>Smallest effect seen (80% power)</th><th>Chance a real +10 clears the bar</th></tr></thead>
+  <tbody>
+    <tr><td>30 tasks, one arm</td><td>about 14 points</td><td>50 to 77%</td></tr>
+    <tr><td>30 tasks, eight arms corrected</td><td>about 18 points</td><td>20 to 53%</td></tr>
+    <tr><td>15 held-out tasks, eight arms corrected</td><td>about 26 points</td><td>10 to 31%</td></tr>
+  </tbody>
+</table>
+
+<p>The rule rarely crowns a false winner (under three percent in simulation). The bigger danger is missing a real win, or overstating the one it finds.</p>
+
+<aside class="callout callout-open">Every figure is a simulation under an assumed spread of thirty points, not a measurement, and the table describes the earlier suite. By the same formula, fifty-three tasks and one arm reach about ten points, but a twenty-three-task held-out set only about sixteen, and the held-out size governs the decision. The null-against-null run will replace the assumed spread.</aside>
+
+<p>So the first round is gated. The harness refuses to run until the null-against-null result, which measures the real spread, is on file. The plan lists four more conditions to meet before round 1: <span class="chip status-decided">decided, not built</span></p>
+<ol>
+  <li>A placebo arm is in the round.</li>
+  <li>Finish the last seven tasks. Sixty tasks brings the visible effect near ten points.</li>
+  <li>A limit on looks at the held-out set is fixed, with a sealed third vault.</li>
+  <li>The baseline is rerun on the rewritten failures, not compared with their old scores. The harness already refuses that old-score comparison.</li>
+</ol>
+
+<details class="deep-dive">
+  <summary>Why more repeats stop helping</summary>
+  <p>In the project's simulation, for a true fifteen-point effect at thirty tasks, detection was about 53% with one repeat, 93% with three, 99% with five and 100% with ten. After about five repeats the remaining noise is between tasks, and only more tasks reduces that. The formula behind the table is: smallest effect = (threshold + 0.84) x spread / square root of tasks. This chapter's playground uses a plain bell-curve interval, so its answers are close to, not equal to, the project's bootstrap figures.</p>
+</details>
+
+<h2>Three ways noise crowns a winner</h2>
+
+<h3>1. The best of eight do-nothing arms</h3>
+
+<p>Run eight arms that change nothing. One lands on top by luck. Crown it and you have crowned noise. This is the <span class="key-term" data-term="winner's curse">winner's curse</span>. On fresh tasks its gain vanishes.</p>
+
+<figure class="figure">
+  <div class="lab-controls lab-grid">
+    <label class="lab-lbl">Number of tasks: <output id="ch14-wc-nv">30</output> <input type="range" id="ch14-wc-n" min="15" max="60" step="5" value="30"></label>
+    <label class="lab-lbl">Spread between tasks: <output id="ch14-wc-sv">15</output> points <input type="range" id="ch14-wc-s" min="10" max="35" step="1" value="15"></label>
+    <button type="button" class="lab-btn" id="ch14-wc-one">Run one round</button>
+    <button type="button" class="lab-btn" id="ch14-wc-many">Run 200 rounds</button>
+  </div>
+  <svg viewBox="0 0 640 250" width="100%" role="img" aria-labelledby="ch14-wc-t ch14-wc-d" preserveAspectRatio="xMidYMid meet" id="ch14-wc-svg">
+    <title id="ch14-wc-t">Eight arms that all do nothing</title>
+    <desc id="ch14-wc-d">Eight bars of observed gain around a zero line. The tallest is highlighted, and a hollow bar beside it shows the same arm on fresh tasks.</desc>
+  </svg>
+  <p class="lab-readout" id="ch14-wc-out">Run a round.</p>
+  <figcaption>Every true gain is zero. The crowned arm always looks positive.</figcaption>
+</figure>
+
+<aside class="callout callout-open">The project's simulation reports about four points of phantom gain on average at thirty tasks, and eight or more one time in ten. This toy starts at a tighter spread of fifteen, so its average lands near four, but it does not reproduce the one-in-ten tail. At spread thirty the average roughly doubles.</aside>
+
+<h3>2. Tasks chosen because they failed</h3>
+
+<p>The seven rewritten failures were picked for failing. Rerun unchanged, they pass more often, because bad luck rarely repeats. This is <span class="key-term" data-term="regression to the mean">regression to the mean</span>. Comparing an arm with their old scores would credit the arm.</p>
+
+<figure class="figure">
+  <div class="lab-controls"><button type="button" class="lab-btn" id="ch14-rg-go">Draw a new suite</button></div>
+  <svg viewBox="0 0 640 250" width="100%" role="img" aria-labelledby="ch14-rg-t ch14-rg-d" preserveAspectRatio="xMidYMid meet" id="ch14-rg-svg">
+    <title id="ch14-rg-t">Seven failing tasks, rerun unchanged</title>
+    <desc id="ch14-rg-d">Seven lines each join a task's first pass rate on the left to its pass rate on a second identical run on the right. Most lines rise.</desc>
+  </svg>
+  <p class="lab-readout" id="ch14-rg-out"></p>
+  <figcaption>So the baseline reruns beside every arm on these tasks.</figcaption>
+</figure>
+
+<h3>3. Tasks that cannot move, and a loop that remembers</h3>
+
+<p>A task passed in both arms, or failed in both, says nothing about the difference. If a third of the suite is stuck that way, the real sample is nearer twenty than thirty.</p>
+
+<p>Last, a nightly loop tuning against one held-out set slowly learns its answers. No single look cheats; the sum does.</p>
+
+</details>
+
+<h2>The bar a winner must clear</h2>
+
+<ol>
+  <li>On tasks nobody tuned on, the pass rate is at least ten points above the baseline.</li>
+  <li>The interval on that gain (two-sided, 95 percent, fixed in the harness document) sits above zero, so luck alone is an unlikely cause.</li>
+  <li>Cost per pass is no more than a fifth worse.</li>
+  <li>The gain replicates on a second class of model.</li>
+</ol>
+
+<p>Every winner prints "arm N of M tried", so failures stay visible.</p>
+
+<aside class="callout callout-open">
+  <strong>Contradictions the project has not closed.</strong>
+  <ol>
+    <li>The plan still names a pairwise test that pools repeats and a halving schedule, both rejected since.</li>
+    <li>It is unreconciled whether decisions use the held-out set alone, as the plan says, or the pooled suite, as the harness treats as the single primary test.</li>
+    <li>The word "tier" means three things: a vault of tasks, a class of model, and a priority level from P0 to P4. Here: "vault" and "class of model".</li>
+    <li>The ratified decision left "the interval is above zero" undefined. The harness document later fixed it as a two-sided 95 percent interval, so that part is settled. Still open: whether the win bar reads zero or the edge of the band of no practical difference (the source does not state it). "Replicates" is also undefined.</li>
+  </ol>
+</aside>
+
+<aside class="callout callout-open">Nothing in the lab runs yet. The build is blocked on open decisions. Everything here is a design, and every number is provisional. <span class="chip status-open">open</span></aside>
+
+<p class="one-line"><strong>In one line.</strong> The lab is a promise to measure before believing: fixed rules, a placebo, one rate per task, and a vault the winner cannot peek into.</p>
+<p class="source-note">Sources: knowledge-taskspec-experiments.md, knowledge-taskspec-core.md</p>
+
+</section>
+<style>
+#ch-14 h1 { margin-bottom: var(--sp-3); }
+#ch-14 .lab-controls { display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-3); align-items: center; margin-bottom: var(--sp-2); }
+#ch-14 .lab-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
+#ch-14 .lab-btn { font: inherit; font-size: var(--fs-sm); padding: var(--sp-1) var(--sp-3); border: 1px solid var(--c-border); border-radius: var(--r-md); background: var(--c-surface); color: var(--c-text); cursor: pointer; }
+#ch-14 .lab-btn:hover { border-color: var(--c-accent); }
+#ch-14 .lab-btn:focus-visible, #ch-14 input:focus-visible, #ch-14 select:focus-visible, #ch-14 .lab-chip:focus-visible { outline: 2px solid var(--c-accent); outline-offset: 2px; }
+#ch-14 .lab-btn[aria-pressed="true"] { background: var(--c-accent-soft); border-color: var(--c-accent); }
+#ch-14 .lab-btn[disabled] { opacity: .5; cursor: default; }
+#ch-14 .lab-seg { display: inline-flex; gap: var(--sp-1); flex-wrap: wrap; }
+#ch-14 .lab-lbl { display: flex; flex-direction: column; gap: var(--sp-1); font-size: var(--fs-sm); color: var(--c-text-dim); }
+#ch-14 .lab-lbl input[type=range] { accent-color: var(--c-accent); width: 100%; }
+#ch-14 .lab-lbl select { font: inherit; font-size: var(--fs-sm); background: var(--c-surface); color: var(--c-text); border: 1px solid var(--c-border); border-radius: var(--r-sm); padding: var(--sp-1); }
+#ch-14 .lab-readout { font-size: var(--fs-sm); color: var(--c-text); background: var(--c-surface-2); border-radius: var(--r-md); padding: var(--sp-2) var(--sp-3); }
+#ch-14 .lab-hint, #ch-14 .lab-sub { font-size: var(--fs-sm); color: var(--c-text-dim); margin: 0 0 var(--sp-2); }
+#ch-14 svg text { font-family: var(--font-sans); font-size: var(--fs-sm); fill: var(--c-text); }
+#ch-14 .lab-svg-t text { fill: var(--c-text); }
+#ch-14 .lab-coin { display: grid; gap: var(--sp-2); margin: var(--sp-2) 0; }
+#ch-14 .lab-coin-row { display: flex; gap: var(--sp-3); align-items: center; flex-wrap: wrap; }
+#ch-14 .lab-coin-name { min-width: 10em; font-size: var(--fs-sm); }
+#ch-14 .lab-dot { display: inline-block; font-size: var(--fs-sm); padding: 0 var(--sp-2); border-radius: var(--r-sm); margin-right: var(--sp-1); }
+#ch-14 .lab-dot.p { background: var(--c-ok-soft); color: var(--c-ok); border: 1px solid var(--c-ok); }
+#ch-14 .lab-dot.f { background: var(--c-warn-soft); color: var(--c-warn); border: 1px solid var(--c-warn); }
+#ch-14 .lab-vaults { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sp-2); }
+#ch-14 .lab-vault { border: 1px solid var(--c-border); border-radius: var(--r-md); background: var(--c-surface); padding: var(--sp-2); display: flex; flex-direction: column; gap: var(--sp-1); }
+#ch-14 .lab-vault h3 { margin: 0; }
+#ch-14 .lab-vault.over { border-color: var(--c-accent); background: var(--c-accent-soft); }
+#ch-14 .lab-chips { display: flex; flex-wrap: wrap; gap: var(--sp-1); min-height: 4em; align-content: flex-start; }
+#ch-14 .lab-chip { font-size: var(--fs-xs); font-family: var(--font-mono); padding: var(--sp-1); border: 1px solid var(--c-border); border-radius: var(--r-sm); background: var(--c-surface-2); color: var(--c-text); cursor: grab; text-align: left; }
+#ch-14 .lab-chip[aria-pressed="true"] { border-color: var(--c-accent); background: var(--c-accent-soft); }
+#ch-14 .lab-chip.demoted { border-style: dashed; }
+#ch-14 .lab-toy { margin: var(--sp-3) 0; }
+#ch-14 .lab-cap { font-size: var(--fs-sm); color: var(--c-text-dim); margin: var(--sp-2) 0 0; }
+@media (max-width: 700px) { #ch-14 .lab-vaults { grid-template-columns: 1fr; } #ch-14 .lab-coin-name { min-width: 0; } #ch-14 .figure { overflow-x: auto; } #ch-14 .figure svg { min-width: 600px; } }
+</style>
+<script>
+(function () {
+  var root = document.getElementById('ch-14');
+  if (!root || root.getAttribute('data-ready')) return;
+  root.setAttribute('data-ready', '1');
+  var NS = (root.querySelector('svg') || {}).namespaceURI;
+  function $(s) { return root.querySelector(s); }
+  function mk(n, a, p, t) { var e = document.createElementNS(NS, n); for (var k in a) e.setAttribute(k, a[k]); if (t != null) e.textContent = t; if (p) p.appendChild(e); return e; }
+  function wipe(n) { while (n.lastChild && n.lastChild.nodeName !== 'title' && n.lastChild.nodeName !== 'desc') n.removeChild(n.lastChild); }
+  function rngLocal(seed) { var a = seed | 0; return function () { a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  function rng(seed) { try { if (typeof FX !== 'undefined' && FX.rng) { var g = FX.rng(seed); if (typeof g === 'function') return g; } } catch (e) { } return rngLocal(seed); }
+  function gauss(r) { var u = 0; while (!u) u = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * r()); }
+  function f(n, d) { return n.toFixed(d); }
+  function on(sel, ev, fn) { var e = $(sel); if (e) e.addEventListener(ev, fn); }
+  function pressed(a, b, first) { $(a).setAttribute('aria-pressed', first ? 'true' : 'false'); $(b).setAttribute('aria-pressed', first ? 'false' : 'true'); }
+
+  /* 1. coin */
+  try {
+    var cs = 11, cw = 0, c1 = 0, c2 = 0;
+    function bin3(r) { var k = 0; for (var i = 0; i < 3; i++) if (r() < 0.5) k++; return k; }
+    function dots(el, k) { el.innerHTML = ''; for (var i = 0; i < 3; i++) { var s = document.createElement('span'); var p = i < k; s.className = 'lab-dot ' + (p ? 'p' : 'f'); s.textContent = p ? 'pass' : 'fail'; el.appendChild(s); } }
+    function coinRun(n) {
+      var r = rng(cs++ * 977), a = 0, b = 0;
+      for (var i = 0; i < n; i++) { a = bin3(r); b = bin3(r); cw++; if (b > a) c1++; if (b - a >= 2) c2++; }
+      dots($('#ch14-coin-old'), a); dots($('#ch14-coin-new'), b);
+      $('#ch14-coin-out').textContent = 'Last week: old ' + a + ' of 3, checklist ' + b + ' of 3. Over ' + cw + ' week' + (cw > 1 ? 's' : '') + ' the checklist looked better in ' + c1 + ', and by two or more in ' + c2 + '. Neither brief is better.';
+    }
+    on('#ch14-coin-one', 'click', function () { coinRun(1); });
+    on('#ch14-coin-many', 'click', function () { coinRun(100); });
+  } catch (e) { }
+
+  /* 2. suite cells */
+  try {
+    var g = $('#ch14-suite-cells');
+    for (var i = 0; i < 60; i++) {
+      var built = i < 53;
+      mk('rect', { x: 10 + i * 10.2, y: 20, width: 8, height: 36, rx: 2, fill: built ? 'var(--c-ok)' : 'none', stroke: built ? 'var(--c-ok)' : 'var(--c-muted)', 'stroke-dasharray': built ? '' : '3 2' }, g);
+    }
+  } catch (e) { }
+
+  /* 3. placebo layers */
+  try {
+    var arms = [['X', 8], ['Y', 12], ['Z', 4]], plMode = 'old';
+    function drawPl() {
+      var P = +$('#ch14-pl-p').value, svg = $('#ch14-pl-svg'); wipe(svg);
+      $('#ch14-pl-v').textContent = P;
+      var zero = 200, k = 10, x0 = 60;
+      mk('line', { x1: 40, y1: zero, x2: 620, y2: zero, stroke: 'var(--c-border)' }, svg);
+      var barY = zero - 10 * k;
+      mk('line', { x1: 40, y1: barY, x2: 620, y2: barY, stroke: 'var(--c-accent)', 'stroke-dasharray': '5 4' }, svg);
+      mk('text', { x: 620, y: barY - 6, 'text-anchor': 'end' }, svg, '+10 bar');
+      arms.forEach(function (a, i) {
+        var tot = a[1], w = Math.min(P, tot), m = tot - P, x = x0 + i * 180, bw = 90;
+        if (plMode === 'old') {
+          mk('rect', { x: x, y: zero - w * k, width: bw, height: w * k, fill: 'var(--c-info-soft)', stroke: 'var(--c-info)', 'stroke-dasharray': '4 3' }, svg);
+          if (w * k >= 16) mk('text', { x: x + bw / 2, y: zero - w * k / 2 + 5, 'text-anchor': 'middle' }, svg, 'wording');
+          if (m > 0) mk('rect', { x: x, y: zero - (w + m) * k, width: bw, height: m * k, fill: 'var(--c-accent-soft)', stroke: 'var(--c-accent)' }, svg);
+          if (m * k >= 16) mk('text', { x: x + bw / 2, y: zero - w * k - m * k / 2 + 5, 'text-anchor': 'middle' }, svg, 'mechanism');
+          mk('text', { x: x + bw / 2, y: zero - tot * k - 6, 'text-anchor': 'middle' }, svg, '+' + tot + ' counted');
+        } else {
+          mk('rect', { x: x, y: zero - w * k, width: bw, height: w * k, fill: 'none', stroke: 'var(--c-muted)', 'stroke-dasharray': '4 3' }, svg);
+          if (w * k >= 16) mk('text', { x: x + bw / 2, y: zero - w * k + 16, 'text-anchor': 'middle' }, svg, 'wording');
+          if (m >= 0) mk('rect', { x: x + 20, y: zero - m * k, width: bw - 40, height: Math.max(m * k, 0), fill: 'var(--c-accent-soft)', stroke: 'var(--c-accent)' }, svg);
+          else mk('rect', { x: x + 20, y: zero, width: bw - 40, height: -m * k, fill: 'var(--c-warn-soft)', stroke: 'var(--c-warn)' }, svg);
+          mk('text', { x: x + bw / 2, y: zero - Math.max(m, 0) * k - 6, 'text-anchor': 'middle' }, svg, (m >= 0 ? '+' : '') + m + ' counted');
+        }
+        mk('text', { x: x + bw / 2, y: zero + 38, 'text-anchor': 'middle' }, svg, 'arm ' + a[0]);
+        var clears = plMode === 'old' ? tot >= 10 : m >= 10;
+        mk('text', { x: x + bw / 2, y: zero + 58, 'text-anchor': 'middle', style: 'fill:' + (clears ? 'var(--c-ok)' : 'var(--c-warn)') }, svg, clears ? 'clears' : 'does not clear');
+      });
+      mk('text', { x: 45, y: 22 }, svg, plMode === 'old' ? 'dashed: wording, solid: mechanism' : 'dashed: wording, discounted; solid: mechanism left');
+    }
+    on('#ch14-pl-p', 'input', drawPl);
+    on('#ch14-pl-a', 'click', function () { plMode = 'old'; pressed('#ch14-pl-a', '#ch14-pl-b', true); drawPl(); });
+    on('#ch14-pl-b', 'click', function () { plMode = 'placebo'; pressed('#ch14-pl-a', '#ch14-pl-b', false); drawPl(); });
+    drawPl();
+  } catch (e) { }
+
+  /* 4. vaults */
+  try {
+    var ids = []; for (var q = 1; q <= 10; q++) ids.push('ops-' + (q < 10 ? '0' : '') + q);
+    var focusId = null, salts = ['demo-a', 'demo-b', 'demo-c'], si = 0, T = {}, sel = null, keys = 0, sealedOpen = false, vmsg = $('#ch14-v-msg');
+    var pattern = ['tune', 'heldout', 'tune', 'heldout', 'sealed'];
+    function fnv(s) { var h = 0x811c9dc5; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h >>> 0; }
+    function deal() {
+      var arr = ids.map(function (id) { return { id: id, h: fnv(salts[si] + id) }; }).sort(function (a, b) { return a.h - b.h; });
+      T = {}; arr.forEach(function (o, i) { T[o.id] = { id: o.id, h: o.h, rank: i + 1, tier: pattern[i % 5], looks: 0, demoted: false }; });
+      sel = null; keys = 0; sealedOpen = false;
+    }
+    function say(t) { vmsg.textContent = t; }
+    function drawV() {
+      ['tune', 'heldout', 'sealed'].forEach(function (v) {
+        var box = root.querySelector('[data-chips="' + v + '"]'); box.innerHTML = '';
+        ids.forEach(function (id) {
+          var t = T[id]; if (t.tier !== v) return;
+          var b = document.createElement('button'); b.type = 'button'; b.draggable = true; b.setAttribute('data-id', id);
+          b.className = 'lab-chip' + (t.demoted ? ' demoted' : ''); b.setAttribute('aria-pressed', sel === id ? 'true' : 'false');
+          b.textContent = id + ' #' + t.h.toString(16).slice(-4) + (v === 'heldout' ? ' looks ' + t.looks : '');
+          b.addEventListener('click', function () { sel = id; say(id + ' selected: hash rank ' + t.rank + ' of 10, which puts it in ' + t.tier + '.'); focusId = id; drawV(); });
+          b.addEventListener('dragstart', function (ev) { sel = id; try { ev.dataTransfer.setData('text/plain', id); } catch (e) { } });
+          box.appendChild(b);
+        });
+      });
+      $('#ch14-v-hsub').textContent = 'looks are counted, 3 allowed';
+      $('#ch14-v-ssub').textContent = keys > 0 ? 'one key issued' : (sealedOpen ? 'opened, key spent' : 'no key issued');
+      var sb = $('#ch14-v-seal'); sb.disabled = keys < 1;
+      sb.textContent = keys < 1 ? 'Open sealed (adopt an arm first)' : 'Open sealed';
+      if (keys < 1) sb.title = 'adopt an arm first'; else sb.removeAttribute('title');
+      if (focusId) { var fb = root.querySelector('.lab-chip[data-id="' + focusId + '"]'); if (fb) fb.focus(); focusId = null; }
+    }
+    function tryMove(id, v) {
+      if (!id || !T[id]) { say('Select a task first.'); return; }
+      var t = T[id];
+      if (t.tier === v) { say(id + ' is already in ' + v + ', and that is where its hash put it.'); return; }
+      say('Refused. ' + id + ' has hash rank ' + t.rank + ' of 10, and rank ' + t.rank + ' means ' + t.tier + '. No flag, no argument and no wish moves it.' + (t.demoted ? ' (It was demoted by too many looks.)' : ''));
+    }
+    root.querySelectorAll('.lab-vault').forEach(function (v) {
+      v.addEventListener('dragover', function (ev) { ev.preventDefault(); v.classList.add('over'); });
+      v.addEventListener('dragleave', function () { v.classList.remove('over'); });
+      v.addEventListener('drop', function (ev) { ev.preventDefault(); v.classList.remove('over'); tryMove(sel, v.getAttribute('data-v')); });
+    });
+    root.querySelectorAll('[data-put]').forEach(function (b) { b.addEventListener('click', function () { tryMove(sel, b.getAttribute('data-put')); }); });
+    on('#ch14-v-look', 'click', function () {
+      var moved = [];
+      ids.forEach(function (id) { var t = T[id]; if (t.tier !== 'heldout') return; t.looks++; if (t.looks > 3) { t.tier = 'tune'; t.demoted = true; moved.push(id); } });
+      say(moved.length ? 'Look counted. ' + moved.join(', ') + ' were looked at more than three times and moved to tune, now spent as test data.' : 'Look counted. Only pass or not-pass came back, not per-task scores.');
+      drawV();
+    });
+    on('#ch14-v-adopt', 'click', function () { keys++; say('An arm is adopted: one key to the sealed vault is issued.'); drawV(); });
+    on('#ch14-v-seal', 'click', function () { if (keys < 1) return; keys--; sealedOpen = true; say('Sealed vault opened once, by hand, for that arm. The key is spent.'); drawV(); });
+    on('#ch14-v-salt', 'click', function () { si = (si + 1) % salts.length; deal(); say('New salt, so a new suite version: tasks were dealt again, and earlier results do not carry over.'); drawV(); });
+    deal(); drawV();
+  } catch (e) { }
+
+  /* 5. pseudo-replication */
+  try {
+    var HH = 30, RR = 5, prSeed = 5, prMode = 'int', U = [];
+    function prDraw() { var r = rng(prSeed++ * 131); U = []; for (var h = 0; h < HH; h++) { var row = { a: r(), b: r(), c: [] }; for (var j = 0; j < RR; j++) row.c.push(r()); U.push(row); } }
+    function prRender() {
+      var s = +$('#ch14-pr-s').value / 100, svg = $('#ch14-pr-svg'); wipe(svg);
+      $('#ch14-pr-v').textContent = Math.round(s * 100);
+      var tot = 0, means = [];
+      U.forEach(function (row, h) {
+        var p = row.a < s ? (row.b < 0.5 ? 0 : 1) : 0.5, m = 0;
+        row.c.forEach(function (u, j) { var pass = p === 1 ? true : (p === 0 ? false : u < 0.5); if (pass) { m++; tot++; } mk('rect', { x: 14 + h * 20, y: 10 + j * 22, width: 16, height: 18, rx: 3, fill: pass ? 'var(--c-ok-soft)' : 'var(--c-warn-soft)', stroke: pass ? 'var(--c-ok)' : 'var(--c-warn)' }, svg); });
+        means.push(m / RR);
+      });
+      var p = tot / (HH * RR), seP = Math.sqrt(p * (1 - p) / (HH * RR)), mu = means.reduce(function (a, b) { return a + b; }, 0) / HH;
+      var v = means.reduce(function (a, b) { return a + (b - mu) * (b - mu); }, 0) / (HH - 1), seH = Math.sqrt(v / HH);
+      var ax = function (x) { return 40 + Math.max(0, Math.min(1, x)) * 560; };
+      mk('line', { x1: 40, y1: 215, x2: 600, y2: 215, stroke: 'var(--c-border)' }, svg);
+      [0, 0.25, 0.5, 0.75, 1].forEach(function (t) { mk('text', { x: ax(t), y: 242, 'text-anchor': 'middle' }, svg, Math.round(t * 100) + '%'); });
+      function ci(se, y, solid, label) { var lo = p - 1.96 * se, hi = p + 1.96 * se; mk('line', { x1: ax(lo), y1: y, x2: ax(hi), y2: y, stroke: solid ? 'var(--c-accent)' : 'var(--c-muted)', 'stroke-width': solid ? 6 : 3, 'stroke-dasharray': solid ? '' : '5 4' }, svg); if (ax(hi) > 420) mk('text', { x: ax(lo) - 8, y: y + 5, 'text-anchor': 'end' }, svg, label); else mk('text', { x: ax(hi) + 8, y: y + 5 }, svg, label); }
+      ci(seP, 150, prMode === 'int', 'treated as 150 independent answers');
+      ci(seH, 180, prMode === 'hh', 'treated as 30 households');
+      mk('circle', { cx: ax(p), cy: 165, r: 5, fill: 'var(--c-text)' }, svg);
+      var claim = prMode === 'int' ? seP : seH;
+      $('#ch14-pr-out').textContent = 'Pass rate ' + f(p * 100, 0) + '%. The claimed 95% interval is plus or minus ' + f(claim * 196, 1) + ' points. The honest one is plus or minus ' + f(seH * 196, 1) + (prMode === 'int' ? ', so the claim is ' + f(seH / seP, 1) + ' times too narrow.' : '.');
+    }
+    on('#ch14-pr-s', 'input', prRender);
+    on('#ch14-pr-a', 'click', function () { prMode = 'int'; pressed('#ch14-pr-a', '#ch14-pr-b', true); prRender(); });
+    on('#ch14-pr-b', 'click', function () { prMode = 'hh'; pressed('#ch14-pr-a', '#ch14-pr-b', false); prRender(); });
+    on('#ch14-pr-new', 'click', function () { prDraw(); prRender(); });
+    prDraw(); prRender();
+  } catch (e) { }
+
+  /* 6. noise playground */
+  try {
+    var nzSeed = 3;
+    function nzRun() {
+      var eff = +$('#ch14-nz-e').value / 100, n = +$('#ch14-nz-n').value, sd = +$('#ch14-nz-s').value / 100, z = $('#ch14-nz-c').value === 'holm' ? 2.5 : 1.645;
+      $('#ch14-nz-ev').textContent = Math.round(eff * 100); $('#ch14-nz-nv').textContent = n; $('#ch14-nz-sv').textContent = Math.round(sd * 100);
+      var r = rng(nzSeed * 7919 + 1), N = 500, B = 36, hit = [], miss = [], clears = 0, i, j;
+      for (i = 0; i < B; i++) { hit.push(0); miss.push(0); }
+      for (i = 0; i < N; i++) {
+        var s1 = 0, s2 = 0;
+        for (j = 0; j < n; j++) { var d = eff + sd * gauss(r); s1 += d; s2 += d * d; }
+        var m = s1 / n, v = (s2 - n * m * m) / (n - 1), lo = m - z * Math.sqrt(Math.max(v, 0) / n), ok = m >= 0.1 && lo > 0;
+        var b = Math.max(0, Math.min(B - 1, Math.floor((m + 0.4) / 0.025)));
+        if (ok) { hit[b]++; clears++; } else miss[b]++;
+      }
+      var svg = $('#ch14-nz-svg'); wipe(svg);
+      var mx = 1; for (i = 0; i < B; i++) mx = Math.max(mx, hit[i] + miss[i]);
+      var x0 = 30, W = 590, bw = W / B, base = 215, H = 170;
+      var X = function (pts) { return x0 + (pts / 100 + 0.4) / 0.9 * W; };
+      for (i = 0; i < B; i++) {
+        var hm = miss[i] / mx * H, hh = hit[i] / mx * H;
+        if (miss[i]) mk('rect', { x: x0 + i * bw + 1, y: base - hm, width: bw - 2, height: hm, fill: 'var(--c-muted)' }, svg);
+        if (hit[i]) mk('rect', { x: x0 + i * bw + 1, y: base - hm - hh, width: bw - 2, height: hh, fill: 'var(--c-ok)' }, svg);
+      }
+      mk('line', { x1: x0, y1: base, x2: x0 + W, y2: base, stroke: 'var(--c-border)' }, svg);
+      [-40, -20, 0, 20, 40].forEach(function (t) { mk('text', { x: X(t), y: base + 20, 'text-anchor': 'middle' }, svg, (t > 0 ? '+' : '') + t); });
+      mk('text', { x: x0 + W / 2, y: base + 44, 'text-anchor': 'middle' }, svg, 'observed gain over the baseline (points)');
+      mk('line', { x1: X(10), y1: 20, x2: X(10), y2: base, stroke: 'var(--c-accent)', 'stroke-dasharray': '5 4' }, svg);
+      mk('text', { x: X(10) + 4, y: 18 }, svg, 'bar +10');
+      var tx = X(eff * 100); mk('line', { x1: tx, y1: 30, x2: tx, y2: base, stroke: 'var(--c-text)' }, svg);
+      mk('text', { x: tx - 4, y: 44, 'text-anchor': eff > 0.2 ? 'end' : 'end' }, svg, 'true effect');
+      var mde = (z + 0.84) * sd / Math.sqrt(n) * 100;
+      $('#ch14-nz-out').textContent = clears + ' of 500 experiments clear the bar (' + f(clears / 5, 0) + '%). The smallest effect this design reliably sees is about ' + f(mde, 0) + ' points. Spread is an assumption, not a measurement.';
+    }
+    ['#ch14-nz-e', '#ch14-nz-n', '#ch14-nz-s'].forEach(function (s) { on(s, 'input', nzRun); });
+    on('#ch14-nz-c', 'change', nzRun);
+    on('#ch14-nz-go', 'click', function () { nzSeed++; nzRun(); });
+    nzRun();
+  } catch (e) { }
+
+  /* 7. winner's curse */
+  try {
+    var wcSeed = 9, wcN = 0, wcBest = 0, wcRep = 0, wcBig = 0, last = null;
+    function wcRound() {
+      var n = +$('#ch14-wc-n').value, sd = +$('#ch14-wc-s').value / 100, se = sd / Math.sqrt(n) * 100, r = rng(wcSeed++ * 104729), obs = [], b = 0, i;
+      for (i = 0; i < 8; i++) { obs.push(se * gauss(r)); if (obs[i] > obs[b]) b = i; }
+      var rep = se * gauss(r);
+      wcN++; wcBest += obs[b]; wcRep += rep; if (obs[b] >= 8) wcBig++;
+      last = { obs: obs, b: b, rep: rep };
+    }
+    function wcDraw() {
+      $('#ch14-wc-nv').textContent = $('#ch14-wc-n').value; $('#ch14-wc-sv').textContent = $('#ch14-wc-s').value;
+      var svg = $('#ch14-wc-svg'); wipe(svg); var zero = 125, k = 5;
+      mk('line', { x1: 20, y1: zero, x2: 620, y2: zero, stroke: 'var(--c-border)' }, svg);
+      mk('text', { x: 22, y: zero - 6 }, svg, '0');
+      if (!last) { mk('text', { x: 320, y: 125, 'text-anchor': 'middle' }, svg, 'no round yet'); return; }
+      last.obs.forEach(function (v, i) {
+        var x = 40 + i * 72, h = Math.max(-120, Math.min(120, v * k)), best = i === last.b;
+        mk('rect', { x: x, y: h >= 0 ? zero - h : zero, width: 36, height: Math.abs(h), fill: best ? 'var(--c-accent)' : 'var(--c-muted)' }, svg);
+        mk('text', { x: x + 18, y: 238, 'text-anchor': 'middle' }, svg, 'arm ' + (i + 1));
+        if (best) {
+          var rh = Math.max(-120, Math.min(120, last.rep * k));
+          mk('rect', { x: x + 38, y: rh >= 0 ? zero - rh : zero, width: 18, height: Math.abs(rh), fill: 'none', stroke: 'var(--c-accent)', 'stroke-dasharray': '4 3' }, svg);
+          mk('text', { x: x + 18, y: (h >= 0 ? zero - h : zero) - 6, 'text-anchor': 'middle' }, svg, 'crowned ' + (v >= 0 ? '+' : '') + f(v, 1));
+          mk('text', { x: x + 47, y: 20, 'text-anchor': 'middle' }, svg, 'fresh tasks');
+        }
+      });
+    }
+    function wcOut() {
+      $('#ch14-wc-out').textContent = wcN ? 'Over ' + wcN + ' round' + (wcN > 1 ? 's' : '') + ': the crowned arm averaged +' + f(wcBest / wcN, 1) + ' points; on fresh tasks the same arms averaged ' + f(wcRep / wcN, 1) + '. It looked like +8 or more in ' + wcBig + ' of them. True gain: zero.' : 'Run a round.';
+    }
+    function wcReset() { wcN = 0; wcBest = 0; wcRep = 0; wcBig = 0; last = null; wcDraw(); wcOut(); }
+    on('#ch14-wc-one', 'click', function () { wcRound(); wcDraw(); wcOut(); });
+    on('#ch14-wc-many', 'click', function () { for (var i = 0; i < 200; i++) wcRound(); wcDraw(); wcOut(); });
+    on('#ch14-wc-n', 'input', wcReset); on('#ch14-wc-s', 'input', wcReset);
+    wcDraw();
+  } catch (e) { }
+
+  /* 8. regression to the mean */
+  try {
+    var rgSeed = 21;
+    function rgRun() {
+      var r = rng(rgSeed++ * 6007), T2 = [], i, j;
+      for (i = 0; i < 30; i++) { var p = 0.15 + 0.7 * r(); var a = 0, b = 0; for (j = 0; j < 5; j++) { if (r() < p) a++; if (r() < p) b++; } T2.push({ a: a / 5, b: b / 5, t: r() }); }
+      T2.sort(function (x, y) { return x.a - y.a || x.t - y.t; });
+      var w = T2.slice(0, 7), svg = $('#ch14-rg-svg'); wipe(svg);
+      var y = function (v) { return 215 - v * 190; };
+      mk('line', { x1: 160, y1: 20, x2: 160, y2: 215, stroke: 'var(--c-border)' }, svg); mk('line', { x1: 480, y1: 20, x2: 480, y2: 215, stroke: 'var(--c-border)' }, svg);
+      mk('text', { x: 160, y: 240, 'text-anchor': 'middle' }, svg, 'first run (chosen for failing)'); mk('text', { x: 480, y: 240, 'text-anchor': 'middle' }, svg, 'second run, nothing changed');
+      var sa = 0, sb = 0;
+      w.forEach(function (o, i) { sa += o.a; sb += o.b; var dy = (i - 3) * 3; mk('line', { x1: 160, y1: y(o.a) + dy, x2: 480, y2: y(o.b) + dy, stroke: o.b > o.a ? 'var(--c-ok)' : (o.b < o.a ? 'var(--c-warn)' : 'var(--c-muted)'), 'stroke-width': 2 }, svg); mk('circle', { cx: 160, cy: y(o.a) + dy, r: 4, fill: 'var(--c-text)' }, svg); mk('circle', { cx: 480, cy: y(o.b) + dy, r: 4, fill: 'var(--c-text)' }, svg); });
+      mk('text', { x: 150, y: 16, 'text-anchor': 'end' }, svg, 'pass rate 100%'); mk('text', { x: 150, y: 215, 'text-anchor': 'end' }, svg, '0%');
+      $('#ch14-rg-out').textContent = 'The seven worst of thirty averaged ' + f(sa / 7 * 100, 0) + '% the first time and ' + f(sb / 7 * 100, 0) + '% on an identical rerun. No arm was involved.';
+    }
+    on('#ch14-rg-go', 'click', rgRun);
+    rgRun();
+  } catch (e) { }
+}());
+</script>

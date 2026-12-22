@@ -1,0 +1,19 @@
+Decompose the request below into typed units. Return ONLY a JSON array, no prose, no code fence.
+Each element is {"text_span": "...", "type": "..."}.
+Rules:
+- text_span MUST be copied verbatim from the request (exact characters). Do not paraphrase.
+- Each unit is one self-contained statement or clause. Cover every substantive statement; skip filler.
+- type MUST be exactly one of:
+  goal            - an outcome the requester wants to achieve
+  constraint      - a limit the solution or work must respect (budget, deadline, scope limit, must / must not)
+  observation     - a stated fact or measurement about the present situation
+  assumption      - something believed or taken as true but not verified
+  proposed_solution - a specific action or approach the requester suggests
+  causal_claim    - a claim that X causes or explains Y
+  unknown         - something the requester says they do not know, or a question to be answered
+  non_goal        - something explicitly out of scope or not wanted
+
+Request:
+"""
+{{REQUEST}}
+"""

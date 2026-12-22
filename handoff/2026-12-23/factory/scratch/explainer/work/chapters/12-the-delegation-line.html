@@ -1,0 +1,618 @@
+<section class="chapter" id="ch-12" data-title="The Delegation Line">
+
+<p>You hand a helper a house key, a prepaid card and a list, then leave for the night. Three things may have gone wrong by morning. This chapter follows one attempt, from a saved snapshot (a commit) to a reviewed diff, the list of exactly what changed.</p>
+
+<aside class="callout callout-key"><strong>This part runs today.</strong> Much of this book describes designs. The pipeline here is built and in use, and you can read it without the earlier chapters. A chip marks any piece that is only decided or planned.</aside>
+
+<h2>1. Three nightmares</h2>
+
+<p>In the factory the helper is a cheap AI model that runs unattended. Each guard answers one of these:</p>
+
+<ol>
+  <li><strong>It overspends.</strong> A loop that never stops, on a card that never declines.</li>
+  <li><strong>It leaks something.</strong> A key, a private paper, or a person's details sent somewhere they should not go.</li>
+  <li><strong>Its workspace comes back booby-trapped.</strong> The returned folder is built so that merely opening it runs something.</li>
+</ol>
+
+<h2>2. What one run looks like</h2>
+
+<p>You write an order in three parts: the files to touch, the behaviour you want, and a command that checks it. You commit what it needs, then run one command.</p>
+
+<pre><code>delegate --repo . --prompt-file order.md --gate "run the tests"
+  ...the worker edits its own copy; the checks run on a second one...
+diff.patch   runs/&lt;id&gt;/diff.patch
+apply        git apply runs/&lt;id&gt;/diff.patch</code></pre>
+
+<p>The last two lines are the whole result. You read the patch, run your own check, and only then run the second line.</p>
+
+<aside class="callout callout-open"><strong>What it costs you is unmeasured.</strong> A small cloud task costs a fraction of a cent (measured in late 2026). Your own costs are not recorded: writing the order and its check by hand, and reading the diff. The sources also hold no comparison against doing the job yourself.</aside>
+
+<details class="deep-dive">
+  <summary>The five exit codes</summary>
+  <ul>
+    <li><strong>0.</strong> The worker finished, the diff is not empty, and the checks passed.</li>
+    <li><strong>1.</strong> The worker failed, changed nothing or timed out, or the checks failed. A failed check keeps the diff but prints no apply line.</li>
+    <li><strong>2.</strong> Bad usage: a repository, commit, order or model that does not exist.</li>
+    <li><strong>3.</strong> Refused before running, with the reason printed.</li>
+    <li><strong>4.</strong> The spending ledger is halted.</li>
+  </ul>
+</details>
+
+<h2>3. The pipeline, one guard per step</h2>
+
+<p>The command takes a written order and returns a change for you to read. It never applies or publishes anything. Success means three things: the worker finished, the change is not empty, and the checks (the gate) passed. <span class="chip status-built">built and in use</span></p>
+
+<table>
+  <caption>One delegated attempt, with the guard at each step.</caption>
+  <thead><tr><th>Step</th><th>What happens</th><th>Guard</th></tr></thead>
+  <tbody>
+    <tr><td>1. Commit</td><td>Save a snapshot of what the order needs.</td><td>The worker sees only saved work.</td></tr>
+    <tr><td>2. Copy</td><td>A fresh copy of the project at that commit.</td><td>No remote, no credentials, history borrowed read-only.</td></tr>
+    <tr><td>3. Route</td><td>Your own machine if idle (free), else the same model in the cloud.</td><td>The twin is the same model; routing is recorded.</td></tr>
+    <tr><td>4. Work</td><td>The worker edits its copy in a sealed room.</td><td>Isolation, plus the ledger when money moves.</td></tr>
+    <tr><td>5. Take back</td><td>A diff, a list of exactly what changed, is computed from the copy.</td><td>The returned folder is treated as hostile.</td></tr>
+    <tr><td>6. Check</td><td>The checks run on a second clean copy.</td><td>No network at all; the worker cannot grade itself.</td></tr>
+    <tr><td>7. Exit reason</td><td>One printed reason and a status code.</td><td>Success is three conditions.</td></tr>
+    <tr><td>8. Human</td><td>You read every changed path, then apply.</td><td>Nothing applies itself.</td></tr>
+  </tbody>
+</table>
+
+<div class="ch12-ctl" id="ch12-pipe-ctl">
+  <label><input type="checkbox" id="ch12-busy"> Local machine busy</label>
+  <label><input type="checkbox" id="ch12-unsaved"> Unsaved changes</label>
+  <button type="button" id="ch12-prev">Previous</button>
+  <button type="button" id="ch12-next">Next</button>
+  <button type="button" id="ch12-reset">Restart</button>
+</div>
+
+<figure class="figure">
+<svg viewBox="0 0 720 330" width="100%" role="img" preserveAspectRatio="xMidYMid meet" aria-labelledby="ch12-pipe-t ch12-pipe-d" id="ch12-pipe">
+  <title id="ch12-pipe-t">The delegate pipeline</title>
+  <desc id="ch12-pipe-d">Ten boxes, numbered as the eight steps above, in three rows: your edits, commit, copy, route, a local or cloud worker, sealed room, diff, second clean check, exit reason and a human. Toggles reroute the worker and show an unsaved edit left behind.</desc>
+  <defs>
+    <marker id="ch12-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ch12-arrowhead"/></marker>
+  </defs>
+  <g class="ch12-edges">
+    <path d="M158 42H188" marker-end="url(#ch12-arr)"/>
+    <path d="M338 42H368" marker-end="url(#ch12-arr)"/>
+    <path d="M518 42H548" marker-end="url(#ch12-arr)"/>
+    <path d="M623 68V118" marker-end="url(#ch12-arr)"/>
+    <path d="M690 68L712 92V188H698" marker-end="url(#ch12-arr)"/>
+    <path d="M548 140H518" marker-end="url(#ch12-arr)"/>
+    <path d="M548 190C530 190 534 168 518 168" marker-end="url(#ch12-arr)"/>
+    <path d="M368 156H338" marker-end="url(#ch12-arr)"/>
+    <path d="M188 156H158" marker-end="url(#ch12-arr)"/>
+    <path d="M83 182V250" marker-end="url(#ch12-arr)"/>
+    <path d="M158 276H188" marker-end="url(#ch12-arr)"/>
+  </g>
+  <g class="ch12-note" id="ch12-note"><rect x="8" y="84" width="150" height="34" rx="6"/><text x="83" y="106" text-anchor="middle">unsaved edit</text></g>
+  <g class="ch12-node" data-i="0" tabindex="0" role="button" aria-label="Step 1: your working folder"><rect x="8" y="16" width="150" height="52" rx="8"/><text x="83" y="46" text-anchor="middle">Your folder</text></g>
+  <g class="ch12-node" data-i="1" tabindex="0" role="button" aria-label="Step 1: commit"><rect x="188" y="16" width="150" height="52" rx="8"/><text x="263" y="46" text-anchor="middle">Commit</text></g>
+  <g class="ch12-node" data-i="2" tabindex="0" role="button" aria-label="Step 2: copy at the commit"><rect x="368" y="16" width="150" height="52" rx="8"/><text x="443" y="46" text-anchor="middle">Copy at commit</text></g>
+  <g class="ch12-node" data-i="3" tabindex="0" role="button" aria-label="Step 3: route"><rect x="548" y="16" width="150" height="52" rx="8"/><text x="623" y="46" text-anchor="middle">Route</text></g>
+  <g class="ch12-node ch12-loc" data-i="4" tabindex="0" role="button" aria-label="Step 4: free local worker"><rect x="548" y="118" width="150" height="40" rx="8"/><text x="623" y="143" text-anchor="middle">Local machine, free</text></g>
+  <g class="ch12-node ch12-cld" data-i="4" tabindex="0" role="button" aria-label="Step 4: cloud twin"><rect x="548" y="168" width="150" height="40" rx="8"/><text x="623" y="193" text-anchor="middle">Cloud twin</text></g>
+  <g class="ch12-node" data-i="5" tabindex="0" role="button" aria-label="Step 4: sealed room"><rect x="368" y="130" width="150" height="52" rx="8"/><text x="443" y="160" text-anchor="middle">Sealed room</text></g>
+  <g class="ch12-node" data-i="6" tabindex="0" role="button" aria-label="Step 5: diff"><rect x="188" y="130" width="150" height="52" rx="8"/><text x="263" y="160" text-anchor="middle">Diff</text></g>
+  <g class="ch12-node" data-i="7" tabindex="0" role="button" aria-label="Step 6: clean offline check"><rect x="8" y="130" width="150" height="52" rx="8"/><text x="83" y="153" text-anchor="middle">Clean copy,</text><text x="83" y="170" text-anchor="middle">offline check</text></g>
+  <g class="ch12-node" data-i="8" tabindex="0" role="button" aria-label="Step 7: exit reason"><rect x="8" y="250" width="150" height="52" rx="8"/><text x="83" y="280" text-anchor="middle">Exit reason</text></g>
+  <g class="ch12-node" data-i="9" tabindex="0" role="button" aria-label="Step 8: a person reads and applies"><rect x="188" y="250" width="150" height="52" rx="8"/><text x="263" y="280" text-anchor="middle">A person decides</text></g>
+</svg>
+<figcaption>The path of one attempt, numbered as in the table.</figcaption>
+</figure>
+
+<div class="ch12-panel" id="ch12-pipe-panel" aria-live="polite"><strong id="ch12-pipe-h"></strong><p id="ch12-pipe-p"></p></div>
+
+<aside class="callout callout-warn"><strong>The unsaved-edit trap.</strong> A real failed run was told two pieces were already there. Both existed only in the author's uncommitted folder, so the worker's copy had neither.</aside>
+
+<h2>4. The sealed room</h2>
+
+<p>The worker runs model-written commands, so it is untrusted. It works in a <span class="key-term" data-term="sandbox">sealed room</span> that is always on, with no switch to turn it off. Four rules build the room:</p>
+
+<ol>
+  <li>Everything is read-only except the worker's own copy.</li>
+  <li>The home folder and other private places are replaced by empty ones.</li>
+  <li>The environment is cleared, so no secret rides in a variable.</li>
+  <li>One narrow pipe leads to the model. It forwards only listed request types and refuses, and logs, the rest.</li>
+</ol>
+
+<p>Tap, hover or focus an arrow to see what the worker meets. Dashed is blocked; solid is allowed.</p>
+
+<figure class="figure">
+<svg viewBox="0 0 720 330" width="100%" role="img" preserveAspectRatio="xMidYMid meet" aria-labelledby="ch12-room-t ch12-room-d" id="ch12-room">
+  <title id="ch12-room-t">The sealed room</title>
+  <desc id="ch12-room-d">A dashed room holding the worker and its working copy. Four forbidden arrows lead to the home folder, secrets, the internet and publishing. One allowed pipe leads to the model.</desc>
+  <defs><marker id="ch12-arr2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="ch12-arrowhead-ok"/></marker></defs>
+  <rect class="ch12-roombox" x="250" y="40" width="220" height="250" rx="14"/>
+  <text x="360" y="64" text-anchor="middle" class="ch12-dim">sealed room</text>
+  <circle class="ch12-worker" cx="360" cy="125" r="28"/><text x="360" y="130" text-anchor="middle">worker</text>
+  <rect class="ch12-copy" x="300" y="190" width="120" height="56" rx="8"/><text x="360" y="215" text-anchor="middle">working</text><text x="360" y="232" text-anchor="middle">copy</text>
+  <g class="ch12-arrow" data-k="home" tabindex="0" role="button" aria-label="Worker reaches for the home folder"><line x1="250" y1="90" x2="150" y2="60"/><text class="ch12-blk" x="200" y="68" text-anchor="middle">x blocked</text><rect x="10" y="30" width="140" height="44" rx="8"/><text x="80" y="58" text-anchor="middle">Home folder</text></g>
+  <g class="ch12-arrow" data-k="secrets" tabindex="0" role="button" aria-label="Worker reaches for secrets"><line x1="250" y1="160" x2="150" y2="150"/><text class="ch12-blk" x="200" y="146" text-anchor="middle">x blocked</text><rect x="10" y="128" width="140" height="44" rx="8"/><text x="80" y="156" text-anchor="middle">Secrets, keys</text></g>
+  <g class="ch12-arrow" data-k="net" tabindex="0" role="button" aria-label="Worker reaches for the internet"><line x1="250" y1="230" x2="150" y2="250"/><text class="ch12-blk" x="200" y="232" text-anchor="middle">x blocked</text><rect x="10" y="228" width="140" height="44" rx="8"/><text x="80" y="256" text-anchor="middle">The internet</text></g>
+  <g class="ch12-arrow" data-k="push" tabindex="0" role="button" aria-label="Worker tries to publish"><line x1="470" y1="90" x2="570" y2="60"/><text class="ch12-blk" x="520" y="68" text-anchor="middle">x blocked</text><rect x="570" y="30" width="140" height="44" rx="8"/><text x="640" y="58" text-anchor="middle">Publishing</text></g>
+  <g class="ch12-arrow ch12-ok" data-k="pipe" tabindex="0" role="button" aria-label="The one allowed pipe to the model"><line x1="470" y1="200" x2="570" y2="200" marker-end="url(#ch12-arr2)"/><text class="ch12-okt" x="520" y="192" text-anchor="middle">allowed</text><rect x="570" y="178" width="140" height="44" rx="8"/><text x="640" y="206" text-anchor="middle">Model pipe</text></g>
+</svg>
+<figcaption>Four doors lead nowhere. One pipe leads to the model, and the key sits beyond it.</figcaption>
+</figure>
+
+<div class="ch12-panel" id="ch12-room-panel" aria-live="polite"><strong id="ch12-room-h">Home folder</strong><p id="ch12-room-p">Tap or focus an arrow to see what the worker finds behind it.</p></div>
+
+<aside class="callout callout-open"><strong>Accepted gaps, not closed.</strong> World-readable system files are visible inside the room, and the worker can send any body to an allowed route. A kernel-level escape defeats it: this is isolation, not a virtual machine.</aside>
+
+<h2>5. The returned folder is hostile data</h2>
+
+<p>Looking at the worker's folder can run code, because settings and small self-firing scripts can be planted to run on inspection. So the harness copies the project's version-control folder (its record of history and settings) to a private place before the worker starts. Afterwards it compares the two, refuses the run if anything moved, and takes the diff in a hardened environment (<span class="key-term" data-term="hostile-checkout">hostile checkout</span>). A sneaky file link, or a hidden repository, never reaches the checks.</p>
+
+<details class="deep-dive">
+  <summary>The five steps of the checkout defence</summary>
+  <ol>
+    <li>The version-control folder is read-only inside the room: inspect, but not edit, rename or replace.</li>
+    <li>Before the worker starts, a private copy is made with minimal settings and no hooks.</li>
+    <li>After the worker exits, the run is refused as tampered unless the original has the same identity, settings and hooks.</li>
+    <li>The diff is taken against the private copy, with a private index and no system or user config, pager, external diff or attribute files.</li>
+    <li>Sneaky file links and hidden repositories count as scope violations.</li>
+  </ol>
+</details>
+
+<aside class="callout callout-open"><strong>No harm has been recorded.</strong> Every real failure so far was a worker doing too little. These guards are written against harm nobody has yet seen. A benchmark task can also name the paths a worker may touch and cap its diff size.</aside>
+
+<h2>6. The spending ledger</h2>
+
+<p>The cloud twin costs money, and money needs a cashier. The <span class="key-term" data-term="ledger">ledger</span> is an append-only file every dispatcher shares. Before a request is sent, its worst case is written down; the real cost replaces it. <span class="chip status-built">built and in use</span></p>
+
+<p>A request that would pass any cap is refused before it leaves. The caps nest:</p>
+
+<ul>
+  <li><strong>Per attempt.</strong> About three times the expected cost of the task, with a floor of half a cent, and zero for free models.</li>
+  <li><strong>Per session, per week, in total.</strong> Each a wider ring.</li>
+  <li><strong>Request count.</strong> Thirty per attempt, retries included.</li>
+  <li><strong>Key limit.</strong> A paid run is refused unless the key itself has a close spending limit, so a bypassed ledger still cannot overspend.</li>
+</ul>
+
+<p>A payment error, or a refusal that names a limit, halts every dispatcher until a human clears it with a reason.</p>
+
+<p>A token is a word-sized chunk a model reads or writes.</p>
+
+<div class="ch12-ctl" id="ch12-led-ctl">
+  <label>Max tokens <input type="range" id="ch12-mt" min="1000" max="16000" step="1000" value="4000"> <output id="ch12-mt-o">4000</output></label>
+  <label><input type="checkbox" id="ch12-cut"> Cut off the next request</label>
+  <button type="button" id="ch12-send">Send a request</button>
+  <button type="button" id="ch12-recon">Reconcile</button>
+  <button type="button" id="ch12-halt">Payment error or limit refusal</button>
+  <button type="button" id="ch12-clear">Human clears halt</button>
+  <button type="button" id="ch12-lreset">Reset</button>
+</div>
+
+<figure class="figure">
+<svg viewBox="0 0 720 250" width="100%" role="img" preserveAspectRatio="xMidYMid meet" aria-labelledby="ch12-led-t ch12-led-d" id="ch12-led">
+  <title id="ch12-led-t">Nested spending caps</title>
+  <desc id="ch12-led-d">Four bars: per attempt, per session, per week and in total. Each bar starts with money already spent, then shows this attempt's requests, hatched while reserved and solid once settled.</desc>
+  <defs>
+    <pattern id="ch12-hatch" width="7" height="7" patternUnits="userSpaceOnUse"><rect width="7" height="7" class="ch12-h-bg"/><path d="M0 7L7 0" class="ch12-h-ln"/></pattern>
+    <pattern id="ch12-hatchw" width="7" height="7" patternUnits="userSpaceOnUse"><rect width="7" height="7" class="ch12-hw-bg"/><path d="M0 7L7 0" class="ch12-hw-ln"/></pattern>
+  </defs>
+  <g id="ch12-led-g"></g>
+</svg>
+<figcaption>Illustrative units. Hatched is reserved at worst case; solid is settled; red hatch is cut off and still charged.</figcaption>
+</figure>
+
+<div class="ch12-panel" id="ch12-led-panel" aria-live="polite"><strong id="ch12-led-h">Ready.</strong><p id="ch12-led-p">Push the slider to the right and send twice. The second request is refused before it is sent.</p></div>
+
+<p>The worker never sees the key, the price or the balance, so a tricked worker cannot leak what it never held.</p>
+
+<h3>Data lanes</h3>
+
+<p>The local worker keeps everything on your computer. The cloud twin does not: your order, and the files the worker reads, travel to a hosted model. So every order travels in a <span class="key-term" data-term="lane">lane</span>.</p>
+
+<p>The default lane allows only endpoints that promise to keep nothing, with data collection denied and no looser fallback. The public lane, for public code only, may use any endpoint, including free ones.</p>
+
+<aside class="callout callout-warn"><strong>The lane is your promise.</strong> The tool cannot tell a public project from a private one, so a private project sent down the public lane is not caught. Never put a secret or personal details in an order.</aside>
+
+<aside class="callout callout-open"><strong>Unaudited label.</strong> An endpoint counts as keep-nothing because it is listed that way. The sources describe no independent check of that claim.</aside>
+
+<h2>7. Price, allowance, money</h2>
+
+<table>
+  <caption>Three things people call "cost".</caption>
+  <thead><tr><th>Word</th><th>It answers</th><th>Decided from</th></tr></thead>
+  <tbody>
+    <tr><td><strong>Price</strong></td><td>What does a token cost on this tier?</td><td>The tier itself.</td></tr>
+    <tr><td><strong>Allowance</strong></td><td>How many tokens does this work deserve?</td><td>Worth, danger and deadline.</td></tr>
+    <tr><td><strong>Money</strong></td><td>What was actually spent?</td><td>The ledger, afterwards.</td></tr>
+  </tbody>
+</table>
+
+<p>The <span class="key-term" data-term="allowance">allowance</span> will be a size class, S to XL, read from a declared table of the task's worth, risk and deadline, counted in tokens the same on every tier. Think of a plumber: the rate is the price, the agreed hours the allowance, the invoice the money. <span class="chip status-decided">decided, not built</span></p>
+
+<details class="deep-dive">
+  <summary>How the allowance is read off</summary>
+  <p>The class is to map to a multiple of the typical size from comparable past runs: 1 times, 1.5 times, 2.5 times and 4 times for S, M, L and XL. Where there is no such estimate, each class maps to a fixed token ceiling instead, and the output says which path it took.</p>
+  <p>Higher risk buys a bigger allowance, never a higher place in the queue. Work with nothing to cite, such as a cosmetic repaint, skips the table and takes a fixed appetite: it ships within that or is dropped. Work owed to an outside party sits in its own lane and is not a tier.</p>
+</details>
+
+<h2>8. Estimates, and why "insufficient data" is an answer</h2>
+
+<p>Models estimate their own success badly: in one outside study, agents that passed about a fifth of the time predicted they would pass most of the time (not re-checked here). So the factory computes one instead.</p>
+
+<p>Hard rules run first: a check that already passes on a stub (a fake that returns constants), a lint finding, or an order too heavy for the tier makes the order unfit. Then a lookup over comparable past runs, a <span class="key-term" data-term="reference-class">reference class</span>, returns an honest label for how much support backs the answer. <span class="chip status-decided">decided, not built</span></p>
+
+<p>Drag the order around the cloud of synthetic dots.</p>
+
+<div class="ch12-ctl" id="ch12-ref-ctl">
+  <label>Behaviours <input type="range" id="ch12-bx" min="1" max="30" value="5"> <output id="ch12-bx-o">5</output></label>
+  <label>Diff lines <input type="range" id="ch12-by" min="5" max="300" step="5" value="50"> <output id="ch12-by-o">50</output></label>
+  <label>Past runs kept <input type="range" id="ch12-bn" min="0" max="30" step="1" value="30"> <output id="ch12-bn-o">30</output></label>
+  <label>Tier <select id="ch12-bt"><option value="cheap">cheap</option><option value="mid">stronger</option></select></label>
+  <label><input type="checkbox" id="ch12-stub"> The check also passes on a stub</label>
+</div>
+
+<figure class="figure">
+<svg viewBox="0 0 720 340" width="100%" role="img" preserveAspectRatio="xMidYMid meet" aria-labelledby="ch12-ref-t ch12-ref-d" id="ch12-ref">
+  <title id="ch12-ref-t">Past runs and where the new order lands</title>
+  <desc id="ch12-ref-d">A scatter of past runs by number of behaviours and diff lines, clustered in a small corner. A diamond marks the new order, with a shaded neighbourhood around it.</desc>
+  <line class="ch12-axis" x1="60" y1="290" x2="700" y2="290"/><line class="ch12-axis" x1="60" y1="20" x2="60" y2="290"/>
+  <text x="380" y="328" text-anchor="middle" class="ch12-dim">behaviours the order states (0 to 30)</text>
+  <text x="14" y="160" text-anchor="middle" class="ch12-dim" transform="rotate(-90 14 160)">diff lines (0 to 300)</text>
+  <g id="ch12-dots"></g>
+  <ellipse id="ch12-hood" class="ch12-hood" cx="0" cy="0" rx="64" ry="27"/>
+  <path id="ch12-mark" class="ch12-mark" d="M0 -9L9 0L0 9L-9 0z"/>
+</svg>
+<figcaption>Circles are cheap-tier runs, squares stronger-tier; filled means passed. The real record is about twenty tasks, so this picture is generous. The interval maths is a demo choice.</figcaption>
+</figure>
+
+<div class="ch12-panel" id="ch12-ref-panel" aria-live="polite"><span class="ch12-label" id="ch12-ref-l"></span><p id="ch12-ref-p"></p></div>
+
+<p>A wrong number is worse than none, because the allowance feeds spend. With no estimate the allowance falls back to a fixed token ceiling, and the output says so. Unattended dispatch outside the known range is refused, not guessed.</p>
+
+<aside class="callout callout-open"><strong>Not set yet.</strong> The cutoffs of 5 and 15 comparable runs are starting values, to be set by a hold-out check (testing on records the estimator never saw). The local record is about twenty small tasks, none over 90 changed lines, so it cannot fit an estimator yet.</aside>
+
+<h2>9. The whole run, end to end</h2>
+
+<p>An illustrative run, assembled from real failure patterns, not a recording. The order asks for a weekly report that states an interval for each rate.</p>
+
+<ol class="step-reveal">
+  <li class="step"><strong>Commit the order.</strong> One function must change, and a read-only reference test is committed with it.</li>
+  <li class="step"><strong>Make the check honest.</strong> A definitions slot holds the interval formula, because a real run once looped for want of one. The check must be red now, green with the reference, red against a stub. <span class="chip status-decided">definitions slot: decided, not built</span></li>
+  <li class="step"><strong>Route.</strong> The local machine is busy, so the cheap worker runs as its cloud twin on a keep-nothing endpoint, with the ledger reserving each worst case.</li>
+  <li class="step"><strong>First attempt stops on a length stop.</strong> One reply was nearly all hidden reasoning and hit its size limit. Nothing changed, so the command exits non-zero and offers no diff. <span class="chip status-decided">naming it: decided, not built</span></li>
+  <li class="step"><strong>Escalate one rung.</strong> One real failure justifies one tier up, not two.</li>
+  <li class="step"><strong>Second attempt passes.</strong> The diff is taken safely, applied to a second clean copy and checked offline. Exit zero.</li>
+  <li class="step"><strong>A person reads and applies.</strong> You read every changed path, check, then apply.</li>
+  <li class="step"><strong>Afterwards.</strong> That "done" stays amber as drift until the owning record agrees (see <em>Many Hands, One Truth</em>). The escalation is meant to become a bench task <span class="chip status-aspirational">planned, not built</span>.</li>
+</ol>
+
+<aside class="callout callout-open"><strong>Two things still open.</strong> One provider ignored the cap on hidden thinking, and no field in the work contract addresses that yet. The runner today does not separate a length stop from other failures.</aside>
+
+<details class="deep-dive">
+  <summary>Everything the command refuses before it starts</summary>
+  <ul>
+    <li>No working sandbox, or a key file the sandbox could see.</li>
+    <li>Company lane with an endpoint not on the keep-nothing list, or with a free model.</li>
+    <li>A live price too far from the pinned price, a halted ledger, spend the ledger did not see, or any cap the run would pass.</li>
+    <li>A paid run whose key has no spending limit of its own.</li>
+    <li>An explicit local choice while the graphics chip, memory, disk or processor is busy. The automatic choice goes to the cloud instead.</li>
+    <li>An order over a size limit, or a diff holding a sneaky file link or a hidden repository.</li>
+    <li>A reserve model, unless the main provider's weekly limit is nearly spent.</li>
+  </ul>
+</details>
+
+<p class="one-line"><strong>In one line.</strong> Each step of delegation has one guard, the worker holds no key and sees no price, a human closes the loop, and when the history is too thin the honest estimate will be "insufficient data".</p>
+<p class="source-note">Sources: work/knowledge-delegation.md, docs/work-factory/delegate.md, nix/pkgs/model-bench/README.md, docs/taskspec/research/14-why-delegates-failed.md, docs/taskspec/research/16-estimating-agent-work.md, docs/taskspec/issues/09-impact-risk-priority.md, docs/taskspec/GLOSSARY.md</p>
+</section>
+
+<style>
+#ch-12 .ch12-ctl { display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-3); align-items: center; margin: var(--sp-3) 0; font-size: var(--fs-sm); }
+#ch-12 .ch12-ctl button { font: inherit; padding: var(--sp-1) var(--sp-2); border: 1px solid var(--c-border); background: var(--c-surface-2); color: var(--c-text); border-radius: var(--r-sm); cursor: pointer; }
+#ch-12 .ch12-ctl button:hover { border-color: var(--c-accent); }
+#ch-12 .ch12-ctl button:disabled { opacity: .45; cursor: not-allowed; }
+#ch-12 .ch12-ctl select { font: inherit; background: var(--c-surface-2); color: var(--c-text); border: 1px solid var(--c-border); border-radius: var(--r-sm); }
+#ch-12 .ch12-panel { background: var(--c-surface); border: 1px solid var(--c-border); border-radius: var(--r-md); padding: var(--sp-2) var(--sp-3); margin: var(--sp-3) 0; }
+#ch-12 .ch12-panel p { margin: var(--sp-1) 0 0; }
+#ch-12 .ch12-label { display: inline-block; padding: var(--sp-1) var(--sp-2); border-radius: var(--r-sm); font-weight: 700; font-size: var(--fs-sm); background: var(--c-surface-2); color: var(--c-text); border: 2px solid var(--c-muted); }
+#ch-12 .ch12-label.is-ok { background: var(--c-ok-soft); border-color: var(--c-ok); }
+#ch-12 .ch12-label.is-thin { background: var(--c-info-soft); border-color: var(--c-info); }
+#ch-12 .ch12-label.is-low { background: var(--c-warn-soft); border-color: var(--c-warn); }
+#ch-12 svg text { font-size: var(--fs-sm); fill: var(--c-text); font-family: var(--font-sans); }
+#ch-12 svg .ch12-dim { fill: var(--c-text-dim); }
+#ch-12 .ch12-edges path { fill: none; stroke: var(--c-text-dim); stroke-width: 1.5; }
+#ch-12 .ch12-arrowhead { fill: var(--c-text-dim); }
+#ch-12 .ch12-arrowhead-ok { fill: var(--c-ok); }
+#ch-12 svg .ch12-blk { fill: var(--c-warn); font-size: var(--fs-xs, 11px); font-weight: 700; }
+#ch-12 svg .ch12-okt { fill: var(--c-ok); font-size: var(--fs-xs, 11px); font-weight: 700; }
+#ch-12 .ch12-node { cursor: pointer; outline: none; }
+#ch-12 .ch12-node rect { fill: var(--c-surface-2); stroke: var(--c-border); stroke-width: 1.5; }
+#ch-12 .ch12-node.is-past rect { stroke: var(--c-ok); }
+#ch-12 .ch12-node.is-on rect { fill: var(--c-accent-soft); stroke: var(--c-accent); stroke-width: 3; }
+#ch-12 .ch12-node.is-off { opacity: .35; }
+#ch-12 .ch12-node:focus-visible rect { stroke: var(--c-accent); stroke-width: 3; }
+#ch-12 .ch12-note { display: none; }
+#ch-12 .ch12-note.is-shown { display: block; }
+#ch-12 .ch12-note rect { fill: var(--c-warn-soft); stroke: var(--c-warn); stroke-dasharray: 5 4; stroke-width: 1.5; }
+#ch-12 .ch12-note.is-left text { text-decoration: line-through; }
+#ch-12 .ch12-roombox { fill: var(--c-surface); stroke: var(--c-border); stroke-width: 2; stroke-dasharray: 8 6; }
+#ch-12 .ch12-worker { fill: var(--c-accent-soft); stroke: var(--c-accent); stroke-width: 2; }
+#ch-12 .ch12-copy { fill: var(--c-surface-2); stroke: var(--c-border); stroke-width: 1.5; }
+#ch-12 .ch12-arrow { cursor: pointer; outline: none; }
+#ch-12 .ch12-arrow line { stroke: var(--c-warn); stroke-width: 3; stroke-dasharray: 6 5; }
+#ch-12 .ch12-arrow rect { fill: var(--c-warn-soft); stroke: var(--c-warn); stroke-width: 1.5; }
+#ch-12 .ch12-arrow.ch12-ok line { stroke: var(--c-ok); stroke-dasharray: none; }
+#ch-12 .ch12-arrow.ch12-ok rect { fill: var(--c-ok-soft); stroke: var(--c-ok); }
+#ch-12 .ch12-arrow:hover rect, #ch-12 .ch12-arrow.is-on rect, #ch-12 .ch12-arrow:focus-visible rect { stroke-width: 4; }
+#ch-12 .ch12-h-bg { fill: var(--c-accent-soft); }
+#ch-12 .ch12-h-ln { stroke: var(--c-accent); stroke-width: 2; }
+#ch-12 .ch12-hw-bg { fill: var(--c-warn-soft); }
+#ch-12 .ch12-hw-ln { stroke: var(--c-warn); stroke-width: 2; }
+#ch-12 .ch12-bar { fill: var(--c-surface-2); stroke: var(--c-border); stroke-width: 1.5; }
+#ch-12 .ch12-base { fill: var(--c-muted); opacity: .55; }
+#ch-12 .ch12-seg-res { fill: url(#ch12-hatch); stroke: var(--c-accent); stroke-width: 1; }
+#ch-12 .ch12-seg-open { fill: url(#ch12-hatchw); stroke: var(--c-warn); stroke-width: 1; }
+#ch-12 .ch12-seg-set { fill: var(--c-ok); stroke: var(--c-bg); stroke-width: 1; }
+#ch-12 .ch12-frozen .ch12-bar { stroke: var(--c-warn); stroke-width: 3; }
+#ch-12 .ch12-axis { stroke: var(--c-border); stroke-width: 1.5; }
+#ch-12 .ch12-dot { stroke: var(--c-text-dim); stroke-width: 1; }
+#ch-12 .ch12-dot.is-pass { fill: var(--c-ok); }
+#ch-12 .ch12-dot.is-fail { fill: var(--c-bg); }
+#ch-12 .ch12-hood { fill: var(--c-accent-soft); stroke: var(--c-accent); stroke-dasharray: 4 3; opacity: .6; }
+#ch-12 .ch12-mark { fill: var(--c-accent); stroke: var(--c-text); stroke-width: 1.5; }
+@media (max-width: 700px) { #ch-12 .ch12-ctl { gap: var(--sp-2); } }
+</style>
+
+<script>
+(function () {
+  var root = document.getElementById('ch-12');
+  if (!root || root.getAttribute('data-ch12-init')) return;
+  root.setAttribute('data-ch12-init', '1');
+  var timers = [];
+  function q(s) { return root.querySelector(s); }
+  function qa(s) { return Array.prototype.slice.call(root.querySelectorAll(s)); }
+  function reduced() { try { return typeof FX !== 'undefined' && FX.reducedMotion(); } catch (e) { return false; } }
+  function later(fn, ms) { var t = setTimeout(fn, ms); timers.push(t); }
+  function onKey(el, fn) { el.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fn(); } }); }
+  var NS = q('#ch12-pipe').namespaceURI;
+  function mk(name, attrs) { var e = document.createElementNS(NS, name); for (var k in attrs) e.setAttribute(k, attrs[k]); return e; }
+
+  /* ---------- 1. pipeline ---------- */
+  try {
+    var nodes = qa('#ch12-pipe .ch12-node');
+    var busy = q('#ch12-busy'), unsaved = q('#ch12-unsaved'), note = q('#ch12-note');
+    var cur = 0;
+    var heads = ['Your working folder', 'Commit what the order needs', 'Copy the project at that commit', 'Route the order', 'The worker', 'The sealed room', 'Take back a diff', 'Check on a second clean copy', 'Print an exit reason', 'A person reads and applies'];
+    var stepNo = [1, 1, 2, 3, 4, 4, 5, 6, 7, 8];
+    function body(i) {
+      var b = busy.checked, u = unsaved.checked;
+      switch (i) {
+        case 0: return u ? 'You have an edit you have not committed. It lives only here, and the worker will never see it.' : 'Everything the order needs is committed. Nothing is waiting in the folder.';
+        case 1: return 'The order names a commit as its only starting point. Anything the spec calls "already there" must be true at that commit.';
+        case 2: return u ? 'The copy is made from the commit, so your unsaved edit is left behind. If the order relies on it, the worker hunts for something that is not there.' : 'A fresh copy at that commit, with no remote and no credentials. Its history is borrowed read-only.';
+        case 3: return b ? 'The local machine is busy, so the order goes to the same model hosted in the cloud, with the reason recorded. An explicit choice of tier never falls back by itself.' : 'The local machine is idle right now, so the order goes to the free local worker. Only an infrastructure failure triggers one retry, in the cloud.';
+        case 4: return b ? 'The cloud twin: the lane is checked, the live price is compared with the pinned price, and the ledger reserves the worst case before every request.' : 'The local worker. No money moves, but the same sealed room and the same checks apply.';
+        case 5: return 'The worker may run any command it likes, inside the room. Everything but its copy is read-only, and nothing secret is in sight.';
+        case 6: return 'The harness computes the diff using its own untouched bookkeeping. A sneaky file link or a hidden repository refuses the run.';
+        case 7: return 'The diff is applied to a second clean copy and the checks run there with no network at all. The worker cannot mark its own homework.';
+        case 8: return 'Zero only if the worker finished, the diff is not empty and the checks passed. Otherwise a reason is printed: failed, bad usage, refused before running, or ledger halted.';
+        default: return 'You read every changed path and run your own check. Only then do you apply it. The command never does.';
+      }
+    }
+    function renderPipe() {
+      var b = busy.checked;
+      nodes.forEach(function (n) {
+        var i = +n.getAttribute('data-i');
+        var isLoc = n.classList.contains('ch12-loc'), isCld = n.classList.contains('ch12-cld');
+        n.classList.toggle('is-on', i === cur);
+        n.classList.toggle('is-past', i < cur);
+        n.classList.toggle('is-off', (isLoc && b) || (isCld && !b));
+      });
+      note.classList.toggle('is-shown', unsaved.checked);
+      note.classList.toggle('is-left', unsaved.checked && cur >= 2);
+      q('#ch12-pipe-h').textContent = 'Step ' + stepNo[cur] + ': ' + heads[cur];
+      q('#ch12-pipe-p').textContent = body(cur);
+      q('#ch12-prev').disabled = cur === 0;
+      q('#ch12-next').disabled = cur === 9;
+    }
+    nodes.forEach(function (n) {
+      var go = function () { cur = +n.getAttribute('data-i'); renderPipe(); };
+      n.addEventListener('click', go); onKey(n, go);
+    });
+    busy.addEventListener('change', renderPipe);
+    unsaved.addEventListener('change', renderPipe);
+    q('#ch12-prev').addEventListener('click', function () { if (cur > 0) { cur--; renderPipe(); } });
+    q('#ch12-next').addEventListener('click', function () { if (cur < 9) { cur++; renderPipe(); } });
+    q('#ch12-reset').addEventListener('click', function () { cur = 0; renderPipe(); });
+    renderPipe();
+  } catch (e) { }
+
+  /* ---------- 2. sealed room ---------- */
+  try {
+    var R = {
+      home: ['Home folder', 'The worker lists its home folder and finds it empty. Home, runtime sockets and every other private top-level place are blanked out.', 'ls ~   ->   (empty)'],
+      secrets: ['Secrets and keys', 'The environment is cleared, so no secret rides in a variable. Credential stores are hidden. The key is held only by the host end of the pipe.', 'env   ->   (nothing inherited)'],
+      net: ['The internet', 'The room has an empty network space of its own. Any attempt to reach out fails at once. The only way off the island is the pipe.', 'connect   ->   unreachable'],
+      push: ['Publishing', 'The copy has no remote and no credentials, so a push has nowhere to go. Its bookkeeping folder is read-only, so even saving a commit fails.', 'push   ->   no remote, no credentials'],
+      pipe: ['The model pipe (allowed)', 'A forwarder on the host reads each request and passes on only listed request types. Anything else gets a refusal and a log line; bodies are never logged.', 'listed request   ->   forwarded\nanything else   ->   403, logged']
+    };
+    var arrows = qa('#ch12-room .ch12-arrow');
+    function showRoom(k) {
+      arrows.forEach(function (a) { a.classList.toggle('is-on', a.getAttribute('data-k') === k); });
+      q('#ch12-room-h').textContent = R[k][0];
+      q('#ch12-room-p').innerHTML = '';
+      var p = q('#ch12-room-p');
+      p.appendChild(document.createTextNode(R[k][1]));
+      var pre = document.createElement('pre'), c = document.createElement('code');
+      c.textContent = R[k][2]; pre.appendChild(c); p.appendChild(pre);
+    }
+    showRoom('home');
+    arrows.forEach(function (a) {
+      var k = a.getAttribute('data-k');
+      a.addEventListener('mouseenter', function () { showRoom(k); });
+      a.addEventListener('focus', function () { showRoom(k); });
+      a.addEventListener('click', function () { showRoom(k); });
+      onKey(a, function () { showRoom(k); });
+    });
+  } catch (e) { }
+
+  /* ---------- 3. ledger ---------- */
+  try {
+    var CAP = { att: 100, ses: 300, wk: 1000, tot: 2000 };
+    var BASE = { att: 0, ses: 180, wk: 700, tot: 1500 };
+    var NAMES = { att: 'Per attempt', ses: 'Per session', wk: 'Per week', tot: 'In total' };
+    var KEYS = ['att', 'ses', 'wk', 'tot'];
+    var REQMAX = 30;
+    var reqs = [], halted = false, seed = 7;
+    function rnd() { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; }
+    var g = q('#ch12-led-g');
+    var mt = q('#ch12-mt'), sendB = q('#ch12-send');
+    function amt(r) { return r.state === 'settled' ? r.actual : r.reserve; }
+    function live() { return reqs.filter(function (r) { return r.state !== 'refused'; }); }
+    function spent(key) { var s = BASE[key]; live().forEach(function (r) { s += amt(r); }); return s; }
+    function renderLed() {
+      while (g.firstChild) g.removeChild(g.firstChild);
+      g.setAttribute('class', halted ? 'ch12-frozen' : '');
+      var X = 150, W = 470;
+      KEYS.forEach(function (k, i) {
+        var y = 14 + i * 58;
+        var t = mk('text', { x: 0, y: y + 18 }); t.textContent = NAMES[k]; g.appendChild(t);
+        g.appendChild(mk('rect', { x: X, y: y, width: W, height: 26, rx: 4, 'class': 'ch12-bar' }));
+        var x = X + BASE[k] / CAP[k] * W;
+        if (BASE[k] > 0) g.appendChild(mk('rect', { x: X, y: y, width: BASE[k] / CAP[k] * W, height: 26, rx: 4, 'class': 'ch12-base' }));
+        live().forEach(function (r) {
+          var w = amt(r) / CAP[k] * W;
+          var cls = r.state === 'settled' ? 'ch12-seg-set' : (r.state === 'open' ? 'ch12-seg-open' : 'ch12-seg-res');
+          g.appendChild(mk('rect', { x: Math.min(x, X + W), y: y, width: Math.max(0, Math.min(w, X + W - x)), height: 26, 'class': cls }));
+          x += w;
+        });
+        var v = mk('text', { x: X + W + 10, y: y + 18 }); v.textContent = FXfmt(spent(k)) + ' / ' + CAP[k]; g.appendChild(v);
+      });
+      var n = live().length;
+      var c = mk('text', { x: 0, y: 246, 'class': 'ch12-dim' }); c.textContent = 'Requests this attempt: ' + n + ' of ' + REQMAX + (halted ? '   |   HALTED' : ''); g.appendChild(c);
+      sendB.disabled = halted;
+      q('#ch12-clear').disabled = !halted;
+      q('#ch12-halt').disabled = halted;
+    }
+    function FXfmt(n) { try { return typeof FX !== 'undefined' ? FX.fmt(n, 1) : String(Math.round(n * 10) / 10); } catch (e) { return String(Math.round(n * 10) / 10); } }
+    function clearT() { timers.forEach(clearTimeout); timers = []; }
+    function say(h, p) { q('#ch12-led-h').textContent = h; q('#ch12-led-p').textContent = p; }
+    function reserveFor(tokens) { return Math.round((tokens / 1000 * 4 + 6) * 1.1 * 10) / 10; }
+    function send() {
+      if (halted) return;
+      var tokens = +mt.value, res = reserveFor(tokens);
+      if (live().length >= REQMAX) { reqs.push({ state: 'refused' }); say('Refused before sending', 'The attempt already used its request count (' + REQMAX + ').'); renderLed(); return; }
+      for (var i = 0; i < KEYS.length; i++) {
+        var k = KEYS[i];
+        if (spent(k) + res > CAP[k]) {
+          reqs.push({ state: 'refused' });
+          say('Refused before sending', 'Worst case ' + FXfmt(res) + ' would pass the ' + NAMES[k].toLowerCase() + ' cap (' + FXfmt(spent(k)) + ' already counted of ' + CAP[k] + '). Nothing left the machine.');
+          renderLed(); return;
+        }
+      }
+      var cut = q('#ch12-cut').checked;
+      var r = { state: 'reserved', reserve: res, actual: Math.round(res * (0.35 + 0.3 * rnd()) * 10) / 10 };
+      reqs.push(r);
+      say('Reserved ' + FXfmt(res), 'Written to the ledger at worst case, then sent' + (cut ? '. This one will be cut off.' : '. Settling at the real cost next.'));
+      renderLed();
+      var done = function () {
+        if (reqs.indexOf(r) < 0) return;
+        if (halted) { if (r.state === 'reserved') r.state = 'open'; renderLed(); return; }
+        if (cut) { r.state = 'open'; say('Cut off', 'No cost came back, so it stays charged at ' + FXfmt(res) + ' until a reconcile reads the true charge.'); }
+        else { r.state = 'settled'; say('Settled at ' + FXfmt(r.actual), 'The real cost replaced the reservation of ' + FXfmt(res) + '. The difference is free again.'); }
+        renderLed();
+      };
+      if (reduced()) done(); else later(done, 900);
+    }
+    sendB.addEventListener('click', send);
+    mt.addEventListener('input', function () { q('#ch12-mt-o').textContent = mt.value; });
+    q('#ch12-recon').addEventListener('click', function () {
+      clearT();
+      var n = 0; reqs.forEach(function (r) { if (r.state === 'open' || r.state === 'reserved') { r.state = 'settled'; n++; } });
+      say('Reconciled', n ? n + ' open reservation(s) settled at the true charge, read from the provider with the key on the host side.' : 'Nothing was open.'); renderLed();
+    });
+    q('#ch12-halt').addEventListener('click', function () {
+      clearT();
+      halted = true; reqs.forEach(function (r) { if (r.state === 'reserved') r.state = 'open'; });
+      say('Halted', 'A payment error (or a refusal naming a limit) writes a halt for every dispatcher. Nothing sends until a human clears it with a reason.'); renderLed();
+    });
+    q('#ch12-clear').addEventListener('click', function () { halted = false; say('Cleared by a human', 'The reason is on record. Open reservations stay charged until reconciled.'); renderLed(); });
+    q('#ch12-lreset').addEventListener('click', function () { clearT(); reqs = []; halted = false; seed = 7; say('Ready.', 'Push the slider to the right and send twice. The second request is refused before it is sent.'); renderLed(); });
+    renderLed();
+  } catch (e) { }
+
+  /* ---------- 4. reference class ---------- */
+  try {
+    var s2 = 12345;
+    function r2() { s2 = (s2 * 1664525 + 1013904223) % 4294967296; return s2 / 4294967296; }
+    var dots = [];
+    for (var i = 0; i < 30; i++) {
+      var x = 1 + Math.floor(r2() * 9);
+      var y = Math.round(8 + (x / 9) * 30 + r2() * 52);
+      var tier = r2() < 0.65 ? 'cheap' : 'mid';
+      var pp = (tier === 'cheap' ? 0.9 : 0.97) - (y / 90) * 0.35 - (x / 9) * 0.1;
+      dots.push({ x: x, y: y, t: tier, pass: r2() < pp, turns: 3 + Math.floor(y / 9 + r2() * 6) });
+    }
+    var PX = function (v) { return 60 + v / 30 * 640; }, PY = function (v) { return 290 - v / 300 * 270; };
+    var gd = q('#ch12-dots'), bx = q('#ch12-bx'), by = q('#ch12-by'), bn = q('#ch12-bn'), bt = q('#ch12-bt'), stub = q('#ch12-stub');
+    function z2(n, k, z) {
+      var p = k / n, d = 1 + z * z / n, c = p + z * z / (2 * n), m = z * Math.sqrt(p * (1 - p) / n + z * z / (4 * n * n));
+      return [Math.max(0, (c - m) / d), Math.min(1, (c + m) / d)];
+    }
+    function pct(v) { return Math.round(v * 100) + '%'; }
+    function quant(a, p) { var s = a.slice().sort(function (u, v) { return u - v; }); return s[Math.min(s.length - 1, Math.floor(p * (s.length - 1) + 0.5))]; }
+    function renderRef() {
+      var ox = +bx.value, oy = +by.value, N = +bn.value, tier = bt.value;
+      q('#ch12-bx-o').textContent = ox; q('#ch12-by-o').textContent = oy; q('#ch12-bn-o').textContent = N;
+      while (gd.firstChild) gd.removeChild(gd.firstChild);
+      var shown = dots.slice(0, N);
+      shown.forEach(function (d) {
+        var on = d.t === tier, cls = 'ch12-dot ' + (d.pass ? 'is-pass' : 'is-fail');
+        var el = d.t === 'cheap' ? mk('circle', { cx: PX(d.x), cy: PY(d.y), r: 5, 'class': cls }) : mk('rect', { x: PX(d.x) - 5, y: PY(d.y) - 5, width: 10, height: 10, 'class': cls });
+        if (!on) el.setAttribute('opacity', '0.25');
+        gd.appendChild(el);
+      });
+      var mark = q('#ch12-mark'), hood = q('#ch12-hood');
+      mark.setAttribute('transform', 'translate(' + PX(ox) + ' ' + PY(oy) + ')');
+      hood.setAttribute('cx', PX(ox)); hood.setAttribute('cy', PY(oy));
+      var pool = shown.filter(function (d) { return d.t === tier; });
+      var label, cls2, text;
+      if (stub.checked) {
+        label = 'unfit'; cls2 = 'is-low';
+        text = 'A hard rule fired before any lookup: the check passes on a stub that returns constants, so it proves nothing. The order is sent back to be fixed. No past run is consulted.';
+      } else if (!pool.length) {
+        label = 'no estimate'; cls2 = '';
+        text = 'There are no past runs on this tier. Nothing is printed. The advice is to run a small probe order, or to split this one down to a size that has history.';
+      } else {
+        var xs = pool.map(function (d) { return d.x; }), ys = pool.map(function (d) { return d.y; });
+        var outside = ox < Math.min.apply(null, xs) || ox > Math.max.apply(null, xs) || oy < Math.min.apply(null, ys) || oy > Math.max.apply(null, ys);
+        var mnx = Math.min.apply(null, xs), mxx = Math.max.apply(null, xs), mny = Math.min.apply(null, ys), mxy = Math.max.apply(null, ys), fy = 0.1 * (mxy - mny);
+        var edge = ox <= mnx || ox >= mxx || oy - mny <= fy || mxy - oy <= fy;
+        var nb = pool.filter(function (d) { return Math.abs(d.x - ox) <= 3 && Math.abs(d.y - oy) <= 30; });
+        var n = nb.length, k = nb.filter(function (d) { return d.pass; }).length;
+        if (outside) {
+          label = 'insufficient data'; cls2 = 'is-low';
+          text = 'This order sits outside everything the records cover. No quantiles and no success rate are printed. Only upper bounds that come from the ceilings (turn limit, time limit, run caps) are shown, with the missing coverage named.';
+        } else if (n === 0) {
+          label = 'no estimate'; cls2 = '';
+          text = 'Inside the cloud, but no comparable run is near. Nothing is printed. Run a probe order or split.';
+        } else if (n <= 4) {
+          label = 'insufficient data'; cls2 = 'is-low';
+          text = 'Only ' + n + ' comparable run' + (n === 1 ? '' : 's') + '. Too few to quote a range. Only ceiling-derived upper bounds are printed.';
+        } else if (n < 15 || edge) {
+          var w = z2(n, k, 2);
+          label = 'thin'; cls2 = 'is-thin';
+          text = k + ' passes of ' + n + ' comparable runs' + (n >= 15 ? ', but one feature sits at the edge of the observed range' : '') + '. Widened interval ' + pct(w[0]) + ' to ' + pct(w[1]) + ' (the widening here is a demo choice). No cost point is given.';
+        } else {
+          var w2 = z2(n, k, 1.28), tu = nb.map(function (d) { return d.turns; });
+          label = 'calibrated'; cls2 = 'is-ok';
+          text = k + ' passes of ' + n + ' comparable runs, 80% interval (demo maths) ' + pct(w2[0]) + ' to ' + pct(w2[1]) + '. Turns, low to high: ' + quant(tu, 0.1) + ', ' + quant(tu, 0.5) + ', ' + quant(tu, 0.9) + '.';
+        }
+      }
+      var l = q('#ch12-ref-l'); l.textContent = label; l.className = 'ch12-label ' + cls2;
+      q('#ch12-ref-p').textContent = text;
+    }
+    [bx, by, bn, bt, stub].forEach(function (el) { el.addEventListener('input', renderRef); el.addEventListener('change', renderRef); });
+    renderRef();
+  } catch (e) { }
+
+  try {
+    if (typeof FX !== 'undefined') FX.onLeave('ch-12', function () { timers.forEach(clearTimeout); timers = []; });
+  } catch (e) { }
+}());
+</script>

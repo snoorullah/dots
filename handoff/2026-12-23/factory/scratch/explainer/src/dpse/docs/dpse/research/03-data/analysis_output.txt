@@ -1,0 +1,197 @@
+QUALITY
+  qwen2.5:7b-instruct-q6_K {'calls': 60, 'units': 290}
+  qwen3-coder:30b {'calls': 120, 'units': 721, 'unaligned_span': 9}
+  qwen3-coder:30b@T0 {'calls': 36, 'units': 216, 'unaligned_span': 3}
+  qwen3-coder:30b@T1 {'calls': 60, 'units': 357, 'unaligned_span': 5}
+  qwen3.6:27b-coding {'calls': 60, 'units': 364}
+
+== qwen2.5:7b-instruct-q6_K runs/req=[5] units/run=4.8 sd_count=0.00
+  span_f1_iou50 1.00 CI ('1.00', '1.00')
+  span_f1_iou80 1.00 CI ('1.00', '1.00')
+  char alpha membership 0.96  typed 0.98
+  type raw agree 0.99 CI ('0.97', '1.00')  alpha 0.99 CI ('0.96', '1.00')
+   goal               cond-agree 1.00 n=  320 CI ('1.00', '1.00')  char-alpha 1.00
+   constraint         cond-agree 1.00 n=  320 CI ('1.00', '1.00')  char-alpha 1.00
+   observation        cond-agree 0.98 n=  288 CI ('0.93', '1.00')  char-alpha 0.96
+   assumption         cond-agree 0.92 n=   72 CI ('0.68', '1.00')  char-alpha 0.90
+   proposed_solution  cond-agree 1.00 n=   40 CI ('1.00', '1.00')  char-alpha 1.00
+   causal_claim       cond-agree n/a n=    0 CI ('n/a', 'n/a')  char-alpha n/a
+   unknown            cond-agree 1.00 n=  100 CI ('1.00', '1.00')  char-alpha 1.00
+   non_goal           cond-agree 1.00 n=   20 CI ('1.00', '1.00')  char-alpha 1.00
+  top confusions: [('assumption->observation', 4), ('observation->assumption', 2)]
+
+== qwen3-coder:30b runs/req=[10] units/run=6.0 sd_count=0.03
+  span_f1_iou50 1.00 CI ('1.00', '1.00')
+  span_f1_iou80 1.00 CI ('1.00', '1.00')
+  char alpha membership 0.98  typed 0.97
+  type raw agree 0.98 CI ('0.97', '1.00')  alpha 0.98 CI ('0.95', '1.00')
+   goal               cond-agree 1.00 n= 1881 CI ('0.99', '1.00')  char-alpha 0.99
+   constraint         cond-agree 1.00 n= 1620 CI ('1.00', '1.00')  char-alpha 1.00
+   observation        cond-agree 0.99 n= 1521 CI ('0.98', '1.00')  char-alpha 0.99
+   assumption         cond-agree 0.94 n=  639 CI ('0.81', '1.00')  char-alpha 0.93
+   proposed_solution  cond-agree 0.92 n=  297 CI ('0.09', '1.00')  char-alpha 0.88
+   causal_claim       cond-agree 0.86 n=  153 CI ('0.67', '1.00')  char-alpha 0.91
+   unknown            cond-agree 0.97 n=  279 CI ('0.77', '1.00')  char-alpha 0.96
+   non_goal           cond-agree 1.00 n=   90 CI ('1.00', '1.00')  char-alpha 0.99
+  top confusions: [('assumption->proposed_solution', 14), ('causal_claim->assumption', 12), ('assumption->causal_claim', 9), ('goal->proposed_solution', 8), ('observation->unknown', 5), ('unknown->observation', 4)]
+
+== qwen3-coder:30b@T0 runs/req=[3] units/run=6.0 sd_count=0.00
+  span_f1_iou50 1.00 CI ('1.00', '1.00')
+  span_f1_iou80 1.00 CI ('1.00', '1.00')
+  char alpha membership 1.00  typed 0.97
+  type raw agree 0.97 CI ('0.94', '1.00')  alpha 0.96 CI ('0.93', '1.00')
+   goal               cond-agree 0.98 n=  122 CI ('0.95', '1.00')  char-alpha 0.97
+   constraint         cond-agree 1.00 n=  108 CI ('1.00', '1.00')  char-alpha 1.00
+   observation        cond-agree 0.98 n=  100 CI ('0.93', '1.00')  char-alpha 0.98
+   assumption         cond-agree 0.95 n=   44 CI ('0.80', '1.00')  char-alpha 0.96
+   proposed_solution  cond-agree 0.91 n=   22 CI ('0.64', '1.00')  char-alpha 0.89
+   causal_claim       cond-agree 0.80 n=   10 CI ('0.50', '1.00')  char-alpha 0.88
+   unknown            cond-agree 0.90 n=   20 CI ('0.50', '1.00')  char-alpha 0.89
+   non_goal           cond-agree 1.00 n=    6 CI ('1.00', '1.00')  char-alpha 1.00
+  top confusions: [('assumption->causal_claim', 2), ('goal->proposed_solution', 2), ('unknown->observation', 2)]
+
+== qwen3-coder:30b@T1 runs/req=[5] units/run=6.0 sd_count=0.05
+  span_f1_iou50 1.00 CI ('0.99', '1.00')
+  span_f1_iou80 0.99 CI ('0.96', '1.00')
+  char alpha membership 1.00  typed 0.94
+  type raw agree 0.96 CI ('0.94', '0.99')  alpha 0.95 CI ('0.92', '0.98')
+   goal               cond-agree 0.99 n=  404 CI ('0.97', '1.00')  char-alpha 0.97
+   constraint         cond-agree 1.00 n=  342 CI ('1.00', '1.00')  char-alpha 0.98
+   observation        cond-agree 0.97 n=  324 CI ('0.92', '1.00')  char-alpha 0.96
+   assumption         cond-agree 0.91 n=  140 CI ('0.72', '1.00')  char-alpha 0.88
+   proposed_solution  cond-agree 0.89 n=   88 CI ('0.67', '1.00')  char-alpha 0.85
+   causal_claim       cond-agree 0.79 n=   28 CI ('0.25', '1.00')  char-alpha 0.88
+   unknown            cond-agree 0.87 n=   76 CI ('0.43', '1.00')  char-alpha 0.86
+   non_goal           cond-agree 1.00 n=   20 CI ('1.00', '1.00')  char-alpha 1.00
+  top confusions: [('observation->unknown', 5), ('unknown->observation', 5), ('assumption->causal_claim', 4), ('assumption->proposed_solution', 3), ('proposed_solution->assumption', 3), ('causal_claim->assumption', 2)]
+
+== qwen3.6:27b-coding runs/req=[5] units/run=6.1 sd_count=0.17
+  span_f1_iou50 0.98 CI ('0.97', '1.00')
+  span_f1_iou80 0.95 CI ('0.90', '1.00')
+  char alpha membership 0.95  typed 0.98
+  type raw agree 0.99 CI ('0.98', '1.00')  alpha 0.99 CI ('0.98', '1.00')
+   goal               cond-agree 1.00 n=  406 CI ('1.00', '1.00')  char-alpha 1.00
+   constraint         cond-agree 1.00 n=  420 CI ('1.00', '1.00')  char-alpha 1.00
+   observation        cond-agree 1.00 n=  286 CI ('1.00', '1.00')  char-alpha 0.99
+   assumption         cond-agree 0.97 n=  156 CI ('0.91', '1.00')  char-alpha 0.92
+   proposed_solution  cond-agree 1.00 n=   60 CI ('1.00', '1.00')  char-alpha 1.00
+   causal_claim       cond-agree 0.83 n=   24 CI ('0.00', '1.00')  char-alpha 0.90
+   unknown            cond-agree 1.00 n=   62 CI ('1.00', '1.00')  char-alpha 0.93
+   non_goal           cond-agree 1.00 n=   20 CI ('1.00', '1.00')  char-alpha 0.98
+  top confusions: [('assumption->causal_claim', 3), ('causal_claim->assumption', 1)]
+
+BETWEEN {
+ "qwen3-coder:30b vs qwen2.5:7b-instruct-q6_K": {
+  "f1": 0.7993850883935434,
+  "type_raw": 0.8538461538461538,
+  "type_alpha": 0.81320752041072,
+  "per_type": {
+   "goal": 0.8996763754045307,
+   "constraint": 0.9285714285714286,
+   "observation": 0.8450704225352113,
+   "assumption": 0.723404255319149,
+   "proposed_solution": 0.9302325581395349,
+   "causal_claim": 0.0,
+   "unknown": 0.5915492957746479,
+   "non_goal": 1.0
+  }
+ },
+ "qwen3-coder:30b vs qwen3-coder:30b@T0": {
+  "f1": 0.9993060374739764,
+  "type_raw": 0.9773148148148149,
+  "type_alpha": 0.9711469231324016,
+  "per_type": {
+   "goal": 0.98464025869038,
+   "constraint": 1.0,
+   "observation": 0.9890764647467726,
+   "assumption": 0.9561200923787528,
+   "proposed_solution": 0.8803827751196173,
+   "causal_claim": 0.8712871287128713,
+   "unknown": 0.9430051813471503,
+   "non_goal": 1.0
+  }
+ },
+ "qwen3-coder:30b vs qwen3-coder:30b@T1": {
+  "f1": 0.9951219512195122,
+  "type_raw": 0.9633053221288516,
+  "type_alpha": 0.9534625226881703,
+  "per_type": {
+   "goal": 0.9819951338199513,
+   "constraint": 1.0,
+   "observation": 0.9764350453172206,
+   "assumption": 0.9219858156028369,
+   "proposed_solution": 0.8311688311688312,
+   "causal_claim": 0.8258064516129032,
+   "unknown": 0.8869565217391304,
+   "non_goal": 1.0
+  }
+ },
+ "qwen3-coder:30b vs qwen3.6:27b-coding": {
+  "f1": 0.9206349206349207,
+  "type_raw": 0.9400299850074962,
+  "type_alpha": 0.9231877819161878,
+  "per_type": {
+   "goal": 0.9516539440203562,
+   "constraint": 0.9714285714285714,
+   "observation": 0.9347079037800687,
+   "assumption": 0.9261744966442953,
+   "proposed_solution": 0.9302325581395349,
+   "causal_claim": 0.6896551724137931,
+   "unknown": 0.847457627118644,
+   "non_goal": 1.0
+  }
+ }
+}
+
+PER KIND F1 {
+ "qwen2.5:7b-instruct-q6_K": {
+  "software": 1.0,
+  "it_ops": 1.0,
+  "security": 1.0,
+  "research": 1.0,
+  "marketing": 1.0,
+  "sales": 1.0,
+  "accounts": 1.0,
+  "personal_admin": 1.0
+ },
+ "qwen3-coder:30b": {
+  "software": 1.0,
+  "it_ops": 1.0,
+  "security": 1.0,
+  "research": 1.0,
+  "marketing": 1.0,
+  "sales": 1.0,
+  "accounts": 1.0,
+  "personal_admin": 0.9923664122137404
+ },
+ "qwen3-coder:30b@T0": {
+  "software": 1.0,
+  "it_ops": 1.0,
+  "security": 1.0,
+  "research": 1.0,
+  "marketing": 1.0,
+  "sales": 1.0,
+  "accounts": 1.0,
+  "personal_admin": 1.0
+ },
+ "qwen3-coder:30b@T1": {
+  "software": 1.0,
+  "it_ops": 0.9711538461538461,
+  "security": 1.0,
+  "research": 1.0,
+  "marketing": 1.0,
+  "sales": 1.0,
+  "accounts": 1.0,
+  "personal_admin": 1.0
+ },
+ "qwen3.6:27b-coding": {
+  "software": 0.9758064516129032,
+  "it_ops": 1.0,
+  "security": 0.9803921568627452,
+  "research": 1.0,
+  "marketing": 1.0,
+  "sales": 0.9032258064516129,
+  "accounts": 1.0,
+  "personal_admin": 1.0
+ }
+}

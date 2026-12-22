@@ -1,0 +1,585 @@
+<section class="chapter" id="ch-08" data-title="Anatomy of a Work Contract">
+
+<h2>Anatomy of a Work Contract</h2>
+
+<p>Someone hands a helper an order for the guest basin. It reads "see below", it defines "dry" two different ways, and it says the new washer "already exists". The washer sits only on the author's desk, and the last line says the helper "should" check the result.</p>
+
+<p>Every line looks fine on its own. Together they repeat the failures you met earlier. This chapter rebuilds the order one required field at a time, each introduced by the failure it prevents.</p>
+
+<h3>1. Three nouns, not one</h3>
+
+<p>Most trouble starts because "task" means three different things in one sentence. The factory keeps them apart.</p>
+
+<p>The <em>job</em> is the smallest outcome that can be checked on its own and is worth something. It has exactly one named parent, and it keeps its identity while its contract is revised.</p>
+
+<p>The <em>contract</em> is the written order for the job. An <em>attempt</em> is one visit by one worker under one budget.</p>
+
+<p>If an outcome splits into two parts you can check separately, it is two jobs.</p>
+
+<p>The formal words are <span class="key-term" data-term="task">task</span> for the job and <span class="key-term" data-term="run">run</span> for the attempt.</p>
+
+<figure class="figure">
+<svg viewBox="0 0 720 300" width="100%" role="img" preserveAspectRatio="xMidYMid meet" aria-labelledby="ch08-tri-t ch08-tri-d">
+  <title id="ch08-tri-t">Job, contract and attempts</title>
+  <desc id="ch08-tri-d">One job has one contract. Beside them, two attempt tickets for the tap job: visit one stamped no change, visit two stamped passed.</desc>
+  <rect class="tri-card" x="10" y="20" width="200" height="250" rx="10"/>
+  <text class="tri-h" x="110" y="52" text-anchor="middle">The job</text>
+  <text class="tri-s" x="110" y="84" text-anchor="middle">The tap holds</text>
+  <text class="tri-s" x="110" y="106" text-anchor="middle">water back when</text>
+  <text class="tri-s" x="110" y="128" text-anchor="middle">closed</text>
+  <line x1="40" y1="150" x2="180" y2="150" stroke="var(--c-border)"/>
+  <text class="tri-d" x="110" y="178" text-anchor="middle">one named parent:</text>
+  <text class="tri-d" x="110" y="200" text-anchor="middle">ready for guests</text>
+  <text class="tri-d" x="110" y="232" text-anchor="middle">keeps its identity while</text>
+  <text class="tri-d" x="110" y="252" text-anchor="middle">its contract is revised</text>
+  <path d="M215 145 H245" stroke="var(--c-text-dim)" stroke-width="2"/>
+  <rect class="tri-card tri-mid" x="250" y="20" width="200" height="250" rx="10"/>
+  <text class="tri-h" x="350" y="52" text-anchor="middle">The contract</text>
+  <g class="tri-lines">
+    <rect x="280" y="78" width="140" height="8" rx="4"/><rect x="280" y="100" width="110" height="8" rx="4"/>
+    <rect x="280" y="122" width="140" height="8" rx="4"/><rect x="280" y="144" width="90" height="8" rx="4"/>
+    <rect x="280" y="166" width="130" height="8" rx="4"/><rect x="280" y="188" width="100" height="8" rx="4"/>
+  </g>
+  <text class="tri-d" x="350" y="238" text-anchor="middle">eight required fields</text>
+  <path d="M455 145 H485" stroke="var(--c-text-dim)" stroke-width="2"/>
+  <text class="tri-h" x="590" y="52" text-anchor="middle">Attempts</text>
+  <g>
+    <rect class="tkt-r s-no_change" x="500" y="70" width="180" height="48" rx="6"/>
+    <text class="tri-s" x="590" y="99" text-anchor="middle">&#9675; visit 1: no_change</text>
+  </g>
+  <g>
+    <rect class="tkt-r s-passed" x="500" y="130" width="180" height="48" rx="6"/>
+    <text class="tri-s" x="590" y="159" text-anchor="middle">&#9679; visit 2: passed</text>
+  </g>
+  <text class="tri-d" x="590" y="215" text-anchor="middle">stamped, then stacked</text>
+  <text class="tri-d" x="590" y="290" text-anchor="middle">many visits, one contract</text>
+</svg>
+<figcaption>One job, one contract, as many attempts as it takes. The right column shows the two visits to the tap job, each stamped with how it stopped. The table below explains all eight stamps.</figcaption>
+</figure>
+
+<p>An attempt ends in one of eight typed stop reasons, never free text. Each stamp has a shape as well as a colour.</p>
+
+<table class="tbl stops" id="ch08-keys">
+<caption>The eight stop reasons (tap a row to mark it)</caption>
+<thead><tr><th>Stamp</th><th>What it means</th></tr></thead>
+<tbody>
+<tr class="stp s-passed"><td class="stn">&#9679; passed</td><td>The check went green. The job is done locally.</td></tr>
+<tr class="stp s-gate_failed"><td class="stn">&#9650; gate_failed</td><td>The visit changed something, but the check is still red.</td></tr>
+<tr class="stp s-cost_cap"><td class="stn">&#9632; cost_cap</td><td>The money or token budget ran out. A token is a small chunk of text the worker reads or writes.</td></tr>
+<tr class="stp s-time_cap"><td class="stn">&#9670; time_cap</td><td>The clock ran out before the visit finished.</td></tr>
+<tr class="stp s-length_stop"><td class="stn">&#9660; length_stop</td><td>One reply hit its length ceiling, often because most was hidden reasoning (thinking before answering).</td></tr>
+<tr class="stp s-no_change"><td class="stn">&#9675; no_change</td><td>The visit ended with nothing changed, so there was nothing to check. Tap visit 1 ended this way.</td></tr>
+<tr class="stp s-refused"><td class="stn">&#8856; refused</td><td>The runner refused to start the visit, for example because the machine or sandbox was not fit. Work never began.</td></tr>
+<tr class="stp s-infra_error"><td class="stn">&#10005; infra_error</td><td>The machinery broke, not the work. Not the worker's fault, not the order's.</td></tr>
+</tbody>
+</table>
+
+<p>The tap job had two visits. The first helper left without touching anything and was stamped <em>no_change</em>. The second replaced the right part and was stamped <em>passed</em>.</p>
+
+<h3>2. The eight fields, and what each one prevents</h3>
+
+<p>Each field exists because an earlier chapter showed a failure. Read the list first.</p>
+
+<ol class="prevents">
+<li><strong>Identifier.</strong> Two helpers can work from slightly different copies of one order, a cousin of the metric defined twice in <em>The Problem Day</em>.</li>
+<li><strong>Parent.</strong> In <em>Make It Nice for Friday</em>, three helpers returned three different houses because nothing said what the job was for.</li>
+<li><strong>Outcome.</strong> In <em>Buy the Bigger Hammer</em>, work began before anyone said what end state would count.</li>
+<li><strong>What changes.</strong> A before and an after show early when the blamed part is not the faulty one.</li>
+<li><strong>Recorded start.</strong> In <em>The Problem Day</em>, the washer sat on the author's desk and the clean copy never saw it.</li>
+<li><strong>Checks.</strong> In <em>Who Says It Is Done?</em>, a towel round the tap passed a glance.</li>
+<li><strong>Fence.</strong> In <em>Renovate the Whole House</em>, a helper wandered every room to find the manual, and the bill grew.</li>
+<li><strong>Size.</strong> The same chapter, and an order with about 25 rules in two files, show a job too big to land.</li>
+</ol>
+
+<p>Here is the tap order on one page. Tap a field to replay its failure. Then use the break-it buttons to see how the order would be refused.</p>
+
+<div class="contract" id="ch08-contract">
+  <div class="c-head">
+    <span class="c-title">Work order: guest basin tap</span>
+    <span class="c-id" id="ch08-hdr">revision 2 &middot; fingerprint of the exact text</span>
+  </div>
+  <button type="button" class="fld" data-f="id"><span class="fl">1. Identifier</span><span class="fv">TAP-01, revision 2, plus a fingerprint: a short code computed from the exact text</span></button>
+  <button type="button" class="fld" data-f="parent" id="ch08-f-parent"><span class="fl">2. Parent</span><span class="fv" id="ch08-v-parent">Guests can use the home on Friday</span></button>
+  <button type="button" class="fld" data-f="outcome" id="ch08-f-outcome"><span class="fl">3. Outcome</span><span class="fv" id="ch08-v-outcome">The guest basin tap releases no water when closed</span></button>
+  <button type="button" class="fld" data-f="changes"><span class="fl">4. What changes</span><span class="fv">The tap. Before: drips when closed. After: no drip when closed</span></button>
+  <button type="button" class="fld" data-f="start"><span class="fl">5. Recorded start</span><span class="fv">Drips counted over ten minutes, written down before anything is touched</span></button>
+  <button type="button" class="fld" data-f="checks"><span class="fl">6. Checks</span><span class="fv">When the tap has been closed for ten minutes, the basin must hold no water. Red at the start, green when fixed, red if only a towel is added. Held by the neighbour</span></button>
+  <button type="button" class="fld" data-f="fence" id="ch08-f-fence"><span class="fl">7. Fence</span><span class="fv" id="ch08-v-fence">May change: the tap and the washer. May read: the manual. Forbidden: everything not named, such as the main isolation valve</span></button>
+  <button type="button" class="fld" data-f="size"><span class="fl">8. Size</span><span class="fv">Output limit (how much may be touched): one part. Weight limit (how many things must be true): one behaviour</span></button>
+</div>
+
+<div class="breakbar">
+  <button type="button" class="btn" id="ch08-b-parent">Remove the parent</button>
+  <button type="button" class="btn" id="ch08-b-fence">Widen the fence onto the checklist</button>
+  <button type="button" class="btn" id="ch08-b-outcome">State an action as the outcome</button>
+  <button type="button" class="btn btn-ghost" id="ch08-b-reset">Reset</button>
+</div>
+<div class="verdict" id="ch08-verdict" aria-live="polite"></div>
+
+<div class="replay" id="ch08-replay" aria-live="polite">
+  <p class="replay-h" id="ch08-replay-h">Tap a field to replay its failure.</p>
+  <ol class="replay-steps" id="ch08-replay-steps"></ol>
+</div>
+
+<p class="open-line"><span class="chip status-decided">decided, not built</span> The eight-field set is ratified in writing. The set itself is a starting point, to be confirmed by experiment.</p>
+
+<aside class="callout callout-open">
+<p>The size numbers are not set yet.</p>
+</aside>
+
+<aside class="callout callout-open">
+<p>The refusals above show the designed validator, not a running one, and the messages are written for this page. One related check exists today: the bench's own tasks must be red before the fix and green with the known-good answer.</p>
+</aside>
+
+<h3>3. The outcome is a state, never an action</h3>
+
+<p>"Fix the tap" is rejected. It names something to do, and a worker can do it and still leave the problem standing. "The tap releases no water when closed" is accepted, because anyone can look and say yes or no.</p>
+
+<aside class="callout callout-key">
+<p>An outcome is a subject plus a state you can observe. If you only have a verb of effort, you have not found it yet.</p>
+</aside>
+
+<h3>4. Pointers: a citation with the exact edition</h3>
+
+<p>When a contract points at something outside itself, such as the manual, it uses three parts: what kind of thing it is, where it lives, and a pin that can never move (the formal name is <span class="key-term" data-term="ref">ref</span>). Think of a library citation that names the exact edition. A moving branch is not a pin, because it silently becomes a different book.</p>
+
+<figure class="figure">
+<svg viewBox="0 0 720 250" width="100%" role="img" preserveAspectRatio="xMidYMid meet" aria-labelledby="ch08-pin-t ch08-pin-d">
+  <title id="ch08-pin-t">A branch pin drifting beside a commit pin</title>
+  <desc id="ch08-pin-d">Two cards for the same manual. The branch card is a name that points somewhere new as days pass. The commit card stays fixed and shows when a newer edition exists.</desc>
+  <rect class="pn-card" x="20" y="20" width="320" height="200" rx="10"/>
+  <text class="pn-h" x="40" y="52">Branch pin: "latest"</text>
+  <text class="pn-d" x="40" y="80">Points today at:</text>
+  <text class="pn-m" id="ch08-br-hash" x="40" y="116">c41e9a2</text>
+  <text class="pn-d" id="ch08-br-txt" x="40" y="150">manual, first edition</text>
+  <text class="pn-w" id="ch08-br-warn" x="40" y="196"></text>
+  <rect class="pn-card" x="380" y="20" width="320" height="200" rx="10"/>
+  <text class="pn-h" x="400" y="52">Commit pin: exact edition</text>
+  <text class="pn-d" x="400" y="80">The pin itself:</text>
+  <text class="pn-m" x="400" y="116">c41e9a2</text>
+  <text class="pn-d" x="400" y="150">manual, first edition</text>
+  <text class="pn-i" id="ch08-cm-note" x="400" y="196"></text>
+</svg>
+<figcaption>Slide the days. The left card is only a name, so what it points at changes with no warning. The right card never changes, and never says something newer exists. The edition changes are made up.</figcaption>
+</figure>
+
+<div class="sliderrow">
+  <label for="ch08-days">Days since the order was written (illustrative): <strong id="ch08-days-out">0</strong></label>
+  <input type="range" id="ch08-days" min="0" max="30" step="1" value="0">
+</div>
+
+<aside class="callout callout-warn">
+<p>A commit is a dated, frozen copy of all the files, and its short code (here <code>c41e9a2</code>) is a hash: a short code computed from text, so any edit changes it. Pinning to a commit means pointing at one frozen copy. A pin gives you immutability, not freshness. To learn something newer exists, look it up again and compare.</p>
+</aside>
+
+<h3>5. The fence is default-deny</h3>
+
+<p>Default-deny means anything the contract does not name is off limits. The fence keeps two lists: what may be written, and what may be read.</p>
+
+<p>Naming what may be read is a saving. Without it a worker wanders every room for the manual, the expense in <em>Renovate the Whole House</em>.</p>
+
+<p>One rule is absolute: the checks that judge the job are never among the things the worker may change. You play the author here. Drag the write zone, or use the arrow buttons below, and see which placements the fence refuses.</p>
+
+<figure class="figure">
+<svg viewBox="0 0 640 310" width="100%" role="img" preserveAspectRatio="xMidYMid meet" aria-labelledby="ch08-fn-t ch08-fn-d">
+  <title id="ch08-fn-t">A file map with a draggable write scope inside a larger read scope</title>
+  <desc id="ch08-fn-d">A grid of items. A read zone covers four columns. A two by one write zone starts on the tap and washer and can be moved inside the read zone. It is refused on read-only items, on the checklist, and outside the read zone, where the main valve sits.</desc>
+  <g id="ch08-cells"><rect class="fn-cell fn-cell-ro" x="40" y="20" width="90" height="90"/>
+    <text class="fn-t" x="85" y="76" text-anchor="middle">manual</text>
+    <text class="fn-tag" x="85" y="96" text-anchor="middle">read only</text>
+    <rect class="fn-cell" x="130" y="20" width="90" height="90"/>
+    <text class="fn-t" x="175" y="70" text-anchor="middle">tap</text>
+    <rect class="fn-cell" x="220" y="20" width="90" height="90"/>
+    <text class="fn-t" x="265" y="70" text-anchor="middle">washer</text>
+    <rect class="fn-cell" x="310" y="20" width="90" height="90"/>
+    <text class="fn-t" x="355" y="70" text-anchor="middle">spout</text>
+    <rect class="fn-cell fn-cell-forb" x="400" y="20" width="90" height="90"/>
+    <text class="fn-t" x="445" y="76" text-anchor="middle">main valve</text>
+    <text class="fn-tag" x="445" y="96" text-anchor="middle">forbidden</text>
+    <rect class="fn-cell" x="490" y="20" width="90" height="90"/>
+    <text class="fn-t" x="535" y="70" text-anchor="middle">shelf</text>
+    <rect class="fn-cell fn-cell-ro" x="40" y="110" width="90" height="90"/>
+    <text class="fn-t" x="85" y="166" text-anchor="middle">guide</text>
+    <text class="fn-tag" x="85" y="186" text-anchor="middle">read only</text>
+    <rect class="fn-cell" x="130" y="110" width="90" height="90"/>
+    <text class="fn-t" x="175" y="160" text-anchor="middle">basin</text>
+    <rect class="fn-cell" x="220" y="110" width="90" height="90"/>
+    <text class="fn-t" x="265" y="160" text-anchor="middle">pipe</text>
+    <rect class="fn-cell" x="310" y="110" width="90" height="90"/>
+    <text class="fn-t" x="355" y="160" text-anchor="middle">seal</text>
+    <rect class="fn-cell" x="400" y="110" width="90" height="90"/>
+    <text class="fn-t" x="445" y="160" text-anchor="middle">bin</text>
+    <rect class="fn-cell" x="490" y="110" width="90" height="90"/>
+    <text class="fn-t" x="535" y="160" text-anchor="middle">paint</text>
+    <rect class="fn-cell fn-cell-ro" x="40" y="200" width="90" height="90"/>
+    <text class="fn-t" x="85" y="256" text-anchor="middle">notes</text>
+    <text class="fn-tag" x="85" y="276" text-anchor="middle">read only</text>
+    <rect class="fn-cell" x="130" y="200" width="90" height="90"/>
+    <text class="fn-t" x="175" y="250" text-anchor="middle">cabinet</text>
+    <rect class="fn-cell fn-cell-check" x="220" y="200" width="90" height="90"/>
+    <text class="fn-t" x="265" y="256" text-anchor="middle">checklist</text>
+    <text class="fn-tag" x="265" y="276" text-anchor="middle">judge</text>
+    <rect class="fn-cell" x="310" y="200" width="90" height="90"/>
+    <text class="fn-t" x="355" y="250" text-anchor="middle">cloth</text>
+    <rect class="fn-cell" x="400" y="200" width="90" height="90"/>
+    <text class="fn-t" x="445" y="250" text-anchor="middle">hall</text>
+    <rect class="fn-cell" x="490" y="200" width="90" height="90"/>
+    <text class="fn-t" x="535" y="250" text-anchor="middle">lamp</text></g>
+  <rect id="ch08-read" class="fn-read" x="40" y="20" width="360" height="270" rx="6" fill="none"/>
+  <text class="fn-lbl fn-lbl-r" x="46" y="14">read zone</text>
+  <g id="ch08-write" class="fn-write" tabindex="0" role="application" aria-label="Write zone. Arrow keys move it.">
+    <rect id="ch08-write-r" x="130" y="20" width="180" height="90" rx="6"/>
+    <text class="fn-lbl fn-lbl-w" id="ch08-write-t" x="140" y="42">write zone</text>
+  </g>
+</svg>
+<figcaption>The write zone slides anywhere inside the read zone, except onto a read-only item or the checklist. Outside the read zone nothing is named, so the main valve stays forbidden.</figcaption>
+</figure>
+
+<ul class="legend" aria-label="Legend">
+  <li><span class="sw sw-read"></span>read zone: may be read</li>
+  <li><span class="sw sw-write"></span>write zone: may be changed</li>
+  <li><span class="sw sw-ro"></span>read only: never written</li>
+  <li><span class="sw sw-check"></span>checklist: judges the job</li>
+  <li><span class="sw sw-forb"></span>forbidden: not named</li>
+</ul>
+
+<div class="padrow" role="group" aria-label="Move the write zone">
+  <button type="button" class="btn btn-ghost pad" id="ch08-pad-l" aria-label="Move write zone left">&larr;</button>
+  <button type="button" class="btn btn-ghost pad" id="ch08-pad-u" aria-label="Move write zone up">&uarr;</button>
+  <button type="button" class="btn btn-ghost pad" id="ch08-pad-d" aria-label="Move write zone down">&darr;</button>
+  <button type="button" class="btn btn-ghost pad" id="ch08-pad-r" aria-label="Move write zone right">&rarr;</button>
+</div>
+<p class="tkt-note" id="ch08-fn-msg" aria-live="polite">Start: the write zone covers the tap and the washer. Drag it or use the arrows.</p>
+
+<h3>6. Limits belong to the contract, budgets to the attempt</h3>
+
+<table class="tbl">
+<caption>Who owns which ceiling</caption>
+<thead><tr><th>Kind</th><th>Example</th><th>Lives on</th></tr></thead>
+<tbody>
+<tr><td>Output limit</td><td>parts touched, lines changed</td><td>the contract</td></tr>
+<tr><td>Weight limit</td><td>behaviours, rules the worker must obey</td><td>the contract</td></tr>
+<tr><td>Time budget</td><td>how long this visit may run</td><td>the attempt</td></tr>
+<tr><td>Token budget</td><td>how many tokens a worker may read and write in all</td><td>the attempt</td></tr>
+<tr><td>Per-reply cap</td><td>how long one reply may be, hidden reasoning included</td><td>the attempt</td></tr>
+</tbody>
+</table>
+
+<p>A reply that hits the per-reply cap ends the attempt as <em>length_stop</em>. Job size does not depend on who is hired. Spending does.</p>
+
+<p>Why two limits? In one failure run, a spec touching two files with a long list of rules stayed within every output ceiling and still failed.</p>
+
+<aside class="callout callout-open">
+<p>The weight-limit example rests on a single run: a hint, not a measured rule.</p>
+</aside>
+
+<h3>7. Optional: what a human must do</h3>
+
+<p>Some jobs need a person: to approve, supply a secret, act in the physical world, or decide. Each need says when it blocks: before, during or at the check. A job that needs a person mid-way may not be sent out unattended.</p>
+
+<p>A candidate ninth slot would hold definitions. One real run looped for want of a formula the order never gave, and a formula says what, not how.</p>
+
+<aside class="callout callout-open">
+<p>The ninth slot is a candidate, added only if an experiment says it earns its place.</p>
+</aside>
+
+<h3>8. Two rules that cross fields</h3>
+
+<aside class="callout callout-open margin-note">
+<p><strong>Still open, kept in the margin:</strong> how non-code jobs are classified, who writes and approves a contract, how the checker is built, and where a job's state and history live.</p>
+</aside>
+
+<aside class="callout callout-key">
+<p>A contract may not list, among the things it changes, the checks that judge it. The judge and the judged stay apart.</p>
+</aside>
+
+<p>The other rule: authors never write estimates. They state limits, which are decisions, and the system works out the cost.</p>
+
+<h3>Side panel: the same anatomy for the weekly report</h3>
+
+<aside class="sidepanel">
+<p class="sp-h">Report order: the weekly report states a 95 percent interval for each rate</p>
+<p>An interval is a range the true rate probably sits in.</p>
+<table class="tbl">
+<caption>The eight fields, report version</caption>
+<thead><tr><th>Field</th><th>Report job</th></tr></thead>
+<tbody>
+<tr><td>Identifier</td><td>REPORT-01, revision 1, with fingerprint</td></tr>
+<tr><td>Parent</td><td>The weekly report is trustworthy</td></tr>
+<tr><td>Outcome</td><td>Each rate in the report carries a 95 percent interval</td></tr>
+<tr><td>Changes</td><td>One function. Before: no interval. After: an interval</td></tr>
+<tr><td>Start</td><td>A pinned commit with no interval in the output</td></tr>
+<tr><td>Checks</td><td>Red at the start, green with the known-good answer, red against a stub (a fake that only looks right, returning the same constants every time)</td></tr>
+<tr><td>Fence</td><td>Write: that one function. Read: the reference test. Check files never writable</td></tr>
+<tr><td>Size</td><td>One output limit and one weight limit</td></tr>
+</tbody>
+</table>
+<p>The definitions slot would hold the formula. A worked check: forty trials, ten successes, bounds stated to three decimals.</p>
+<p>A version asking for five behaviours at once fails the weight limit and splits into several jobs. The story continues in <em>The Delegation Line</em>.</p>
+</aside>
+
+<p>Next, <em>Proving Done: One Meaning Per Word</em> shows how the words inside these fields are kept honest.</p>
+
+<details class="deep-dive">
+<summary>Deep dive: why identifiers carry both a fingerprint and a revision</summary>
+<p>The fingerprint is a hash (a short code computed from text, so any edit changes it) of the canonical text, one fixed way of writing the order out. It changes whenever the exact text changes, so two workers can prove they hold identical text.</p>
+<p>The human revision number sits beside it because people need to say "revision two" aloud. The design treats the canonical text as the truth and the number as a courtesy.</p>
+</details>
+
+<details class="deep-dive">
+<summary>Deep dive: why "should" is not allowed</summary>
+<p>The wording in a contract is cut to obligations that can fail. A soft word cannot be checked, so it either collapses into a hard rule or becomes a waiver the worker writes for itself. The chapter on one meaning per word covers the full vocabulary.</p>
+</details>
+
+<p class="one-line"><strong>In one line.</strong> A job is only sendable when its contract names one parent, an end state, what changes, where it starts, the checks, a default-deny fence, and two size limits, with the checks never inside the fence's write side.</p>
+<p class="source-note">Sources: knowledge-taskspec-core.md, knowledge-taskspec-systems.md, knowledge-taskspec-value.md</p>
+
+</section>
+
+<style>
+#ch-08 .tri-card { fill: var(--c-surface-2); stroke: var(--c-border); stroke-width: 1.5; }
+#ch-08 .tri-mid { stroke: var(--c-accent); }
+#ch-08 .tri-h { fill: var(--c-text); font: 600 var(--fs-base) var(--font-sans); }
+#ch-08 .tri-s { fill: var(--c-text); font: var(--fs-sm) var(--font-sans); }
+#ch-08 .tri-d { fill: var(--c-text-dim); font: var(--fs-sm) var(--font-sans); }
+#ch-08 .tri-lines rect { fill: var(--c-border); }
+#ch-08 .tkt-r { fill: var(--c-surface-2); stroke: var(--tc); stroke-width: 3; }
+#ch-08 .s-passed { --tc: var(--c-ok); }
+#ch-08 .s-gate_failed { --tc: var(--c-warn); }
+#ch-08 .s-cost_cap { --tc: var(--c-accent); }
+#ch-08 .s-time_cap { --tc: var(--c-info); }
+#ch-08 .s-length_stop { --tc: var(--c-warn); }
+#ch-08 .s-no_change { --tc: var(--c-muted); }
+#ch-08 .s-refused { --tc: var(--c-warn); }
+#ch-08 .s-infra_error { --tc: var(--c-muted); }
+#ch-08 .stops .stp td { border-left: 1px solid var(--c-border); }
+#ch-08 .stops .stp .stn { border-left: 8px solid var(--tc); font-family: var(--font-mono); white-space: nowrap; }
+#ch-08 .stops .stp { cursor: pointer; }
+#ch-08 .stops .stp.sel td { background: var(--c-accent-soft); }
+#ch-08 .stops .stp:focus { outline: 2px solid var(--tc); }
+#ch-08 .prevents li { margin-bottom: var(--sp-1); }
+#ch-08 .tkt-note { color: var(--c-text-dim); font-size: var(--fs-sm); min-height: 2.5em; }
+#ch-08 .contract { background: var(--c-surface); border: 1px solid var(--c-border); border-radius: var(--r-lg); padding: var(--sp-3); display: grid; gap: var(--sp-2); box-shadow: var(--shadow-1); }
+#ch-08 .c-head { display: flex; justify-content: space-between; flex-wrap: wrap; gap: var(--sp-2); border-bottom: 1px solid var(--c-border); padding-bottom: var(--sp-2); }
+#ch-08 .c-title { font-weight: 600; }
+#ch-08 .c-id { color: var(--c-text-dim); font: var(--fs-xs) var(--font-mono); }
+#ch-08 .fld { display: grid; grid-template-columns: 9.5em 1fr; gap: var(--sp-2); text-align: left; padding: var(--sp-2); border-radius: var(--r-md); border: 1px solid var(--c-accent); background: var(--c-accent-soft); color: var(--c-text); font: var(--fs-sm) var(--font-sans); cursor: pointer; }
+#ch-08 .fl { font-weight: 600; }
+#ch-08 .fld[aria-pressed="true"] { outline: 2px solid var(--c-accent); }
+#ch-08 .fld.bad { border-color: var(--c-warn); background: var(--c-warn-soft); }
+#ch-08 .fld.bad .fv { text-decoration: line-through; text-decoration-color: var(--c-warn); }
+@media (prefers-reduced-motion: no-preference) {
+  #ch-08:not(.calm) .fld:not(.bad) { animation: ch08glow 3.2s ease-in-out 2; }
+  @keyframes ch08glow { 0%,100% { box-shadow: 0 0 0 0 transparent; } 50% { box-shadow: 0 0 8px 1px var(--c-accent); } }
+}
+@media (max-width: 600px) { #ch-08 .fld { grid-template-columns: 1fr; } }
+#ch-08 .breakbar { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin: var(--sp-3) 0; }
+#ch-08 .btn { padding: var(--sp-2) var(--sp-3); border-radius: var(--r-md); border: 1px solid var(--c-warn); background: var(--c-warn-soft); color: var(--c-text); font: var(--fs-sm) var(--font-sans); cursor: pointer; }
+#ch-08 .btn-ghost { border-color: var(--c-border); background: var(--c-surface); }
+#ch-08 .verdict { border-radius: var(--r-md); padding: var(--sp-2) var(--sp-3); border: 1px solid var(--c-ok); background: var(--c-ok-soft); font-size: var(--fs-sm); min-height: 2.4em; }
+#ch-08 .verdict.refuse { border-color: var(--c-warn); background: var(--c-warn-soft); }
+#ch-08 .verdict p { margin: 0 0 var(--sp-1); }
+#ch-08 .replay { border-left: 4px solid var(--c-info); background: var(--c-info-soft); padding: var(--sp-2) var(--sp-3); border-radius: var(--r-md); margin: var(--sp-3) 0; }
+#ch-08 .replay-h { font-weight: 600; margin: 0 0 var(--sp-1); }
+#ch-08 .replay-steps { margin: 0; padding-left: var(--sp-4); font-size: var(--fs-sm); }
+#ch-08 .replay-steps li { margin-bottom: var(--sp-1); opacity: 0; transition: opacity .3s; }
+#ch-08 .replay-steps li.on { opacity: 1; }
+#ch-08 .pn-card { fill: var(--c-surface-2); stroke: var(--c-border); stroke-width: 1.5; }
+#ch-08 .pn-h { fill: var(--c-text); font: 600 var(--fs-base) var(--font-sans); }
+#ch-08 .pn-d { fill: var(--c-text-dim); font: var(--fs-sm) var(--font-sans); }
+#ch-08 .pn-m { fill: var(--c-accent); font: var(--fs-lg) var(--font-mono); }
+#ch-08 .pn-w { fill: var(--c-warn); font: 600 var(--fs-sm) var(--font-sans); }
+#ch-08 .pn-i { fill: var(--c-info); font: 600 var(--fs-sm) var(--font-sans); }
+#ch-08 .sliderrow { display: grid; gap: var(--sp-1); margin: var(--sp-2) 0 var(--sp-3); }
+#ch-08 .sliderrow input { width: 100%; }
+#ch-08 .fn-cell { fill: var(--c-surface-2); stroke: var(--c-border); }
+#ch-08 .fn-cell-ro { fill: var(--c-surface); stroke: var(--c-info); stroke-width: 1.5; stroke-dasharray: 2 3; }
+#ch-08 .fn-cell-check { fill: var(--c-info-soft); stroke: var(--c-info); stroke-width: 2; }
+#ch-08 .fn-cell-forb { fill: var(--c-warn-soft); stroke: var(--c-warn); stroke-width: 2; }
+#ch-08 .fn-t { fill: var(--c-text); font: var(--fs-sm) var(--font-sans); pointer-events: none; }
+#ch-08 .fn-tag { fill: var(--c-text-dim); font: var(--fs-xs) var(--font-sans); pointer-events: none; }
+#ch-08 .fn-read { stroke: var(--c-info); stroke-width: 2.5; stroke-dasharray: 8 5; }
+#ch-08 .fn-write { touch-action: none; }
+#ch-08 .fn-write rect { fill: var(--c-accent-soft); fill-opacity: .55; stroke: var(--c-accent); stroke-width: 3; cursor: grab; }
+#ch-08 .fn-write.refused rect { stroke: var(--c-warn); fill: var(--c-warn-soft); }
+#ch-08 .fn-write:focus rect { stroke-width: 5; }
+#ch-08 .fn-lbl { font: 600 var(--fs-sm) var(--font-sans); pointer-events: none; }
+#ch-08 .fn-lbl-r { fill: var(--c-info); }
+#ch-08 .fn-lbl-w { fill: var(--c-accent); }
+#ch-08 .legend { list-style: none; display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-3); padding: 0; margin: var(--sp-2) 0; font-size: var(--fs-sm); }
+#ch-08 .legend li { display: flex; align-items: center; gap: var(--sp-1); }
+#ch-08 .sw { display: inline-block; width: 1.2em; height: 1.2em; border-radius: 3px; border: 2px solid var(--c-border); }
+#ch-08 .sw-read { border: 2px dashed var(--c-info); background: transparent; }
+#ch-08 .sw-write { border-color: var(--c-accent); background: var(--c-accent-soft); }
+#ch-08 .sw-ro { border: 2px dotted var(--c-info); background: var(--c-surface); }
+#ch-08 .sw-check { border-color: var(--c-info); background: var(--c-info-soft); }
+#ch-08 .sw-forb { border-color: var(--c-warn); background: var(--c-warn-soft); }
+#ch-08 .padrow { display: flex; gap: var(--sp-2); margin: var(--sp-2) 0; }
+#ch-08 .pad { min-width: 2.75em; border-color: var(--c-border); }
+#ch-08 .tbl { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); margin: var(--sp-3) 0; }
+#ch-08 .tbl th, #ch-08 .tbl td { border: 1px solid var(--c-border); padding: var(--sp-1) var(--sp-2); text-align: left; }
+#ch-08 .tbl caption { text-align: left; color: var(--c-text-dim); padding-bottom: var(--sp-1); }
+#ch-08 .tbl tbody tr:nth-child(even) { background: var(--c-surface-2); }
+#ch-08 .margin-note { border-left: 6px solid var(--c-warn); }
+#ch-08 .sidepanel { border: 1px dashed var(--c-accent); background: var(--c-surface); border-radius: var(--r-lg); padding: var(--sp-3); margin: var(--sp-3) 0; }
+#ch-08 .sp-h { font-weight: 600; margin-top: 0; }
+#ch-08 .open-line { font-size: var(--fs-sm); }
+</style>
+
+<script>
+(function () {
+  var root = document.getElementById('ch-08');
+  if (!root) return;
+  try {
+    var NS = root.querySelector('svg').namespaceURI;
+    var reduced = (typeof FX !== 'undefined' && FX.reducedMotion) ? FX.reducedMotion() : false;
+    if (reduced) root.classList.add('calm');
+    function $(id) { return root.querySelector('#' + id); }
+
+    /* ---- stop reasons: highlight only; the table is static ---- */
+    var rows = root.querySelectorAll('.stops .stp');
+    Array.prototype.forEach.call(rows, function (tr) {
+      tr.setAttribute('tabindex', '0');
+      function pick() {
+        var was = tr.classList.contains('sel');
+        Array.prototype.forEach.call(rows, function (x) { x.classList.remove('sel'); x.removeAttribute('aria-current'); });
+        if (!was) { tr.classList.add('sel'); tr.setAttribute('aria-current', 'true'); }
+      }
+      tr.addEventListener('click', pick);
+      tr.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); pick(); } });
+    });
+
+    /* ---- contract ---- */
+    var FAIL = {
+      id: ['Two helpers hold slightly different copies of the same order.', 'Each follows its own copy and returns a different result.', 'A fingerprint of the exact text lets anyone prove they hold the same order. The revision number is for people.'],
+      parent: ['Three helpers are told to make the place nice, with no reason cited.', 'Each guesses, and three different houses appear. Nobody can rank the job or drop it.', 'Exactly one named parent claims the value from above. Without it the job is refused.'],
+      outcome: ['The order says "fix the tap". The helper swaps a fitting and calls it done.', 'The basin still drips, because the blamed part was wrong.', 'An end state can be looked at. An action can be done without the problem going away.'],
+      changes: ['The order names a part but not what it should look like afterwards.', 'The blamed part is not the faulty one, and nobody notices until the end.', 'Naming the thing with a before and an after lets the starting claim be checked early.'],
+      start: ['The order says the new washer "already exists".', 'It exists only on the author\u2019s desk, so the clean copy has no washer. Nobody counted the drips first, either.', 'The starting point is recorded and complete, and an unsaved workspace is refused.'],
+      checks: ['The helper writes its own checklist and ticks it.', 'A towel wrapped round the tap hides the drip and passes.', 'The checks are written by someone else, red now, and the towel is rejected. The neighbour holds them.'],
+      fence: ['A helper shuts the main valve to be safe.', 'The whole house goes dry, and the helper wandered every room to find the manual.', 'Default-deny with a named read list. The checks are never writable.'],
+      size: ['One order asks for five behaviours and a long list of rules.', 'It lands half done, or loops until the clock runs out.', 'Two separate limits: how much is touched, and how many things must be true. Over either, the job splits.']
+    };
+    var NAMES = { id: 'Identifier', parent: 'Parent', outcome: 'Outcome', changes: 'What changes', start: 'Recorded start', checks: 'Checks', fence: 'Fence', size: 'Size' };
+    var steps = $('ch08-replay-steps'), rh = $('ch08-replay-h'), timers = [];
+    function clearT() { timers.forEach(clearTimeout); timers = []; }
+    Array.prototype.forEach.call(root.querySelectorAll('.fld'), function (b) {
+      b.setAttribute('aria-pressed', 'false');
+      b.addEventListener('click', function () {
+        Array.prototype.forEach.call(root.querySelectorAll('.fld'), function (x) { x.setAttribute('aria-pressed', 'false'); });
+        b.setAttribute('aria-pressed', 'true');
+        var f = b.getAttribute('data-f'); clearT();
+        rh.textContent = NAMES[f] + ': the failure it prevents';
+        steps.innerHTML = '';
+        FAIL[f].forEach(function (txt, i) {
+          var li = document.createElement('li'); li.textContent = txt; steps.appendChild(li);
+          if (reduced) li.className = 'on'; else timers.push(setTimeout(function () { li.className = 'on'; }, 500 * i + 50));
+        });
+      });
+    });
+    if (typeof FX !== 'undefined' && FX.onLeave) FX.onLeave('ch-08', clearT);
+
+    var st = { parent: true, fence: false, outcome: false };
+    var vP = $('ch08-v-parent'), vO = $('ch08-v-outcome'), vF = $('ch08-v-fence'), verdict = $('ch08-verdict');
+    function render() {
+      vP.textContent = st.parent ? 'Guests can use the home on Friday' : '(none)';
+      vO.textContent = st.outcome ? 'Fix the tap' : 'The guest basin tap releases no water when closed';
+      vF.textContent = st.fence ? 'May change: the tap, the washer and the checklist. May read: the manual. Forbidden: everything not named, such as the main isolation valve' : 'May change: the tap and the washer. May read: the manual. Forbidden: everything not named, such as the main isolation valve';
+      $('ch08-f-parent').classList.toggle('bad', !st.parent);
+      $('ch08-f-outcome').classList.toggle('bad', st.outcome);
+      $('ch08-f-fence').classList.toggle('bad', st.fence);
+      var errs = [];
+      if (!st.parent) errs.push('Parent: exactly one named parent is required, and none was found.');
+      if (st.outcome) errs.push('Outcome: "fix the tap" names an action, not an end state. Write what is true afterwards.');
+      if (st.fence) errs.push('Fence: the checklist is listed among the things changed. A contract may not list the checks that judge it.');
+      verdict.className = 'verdict' + (errs.length ? ' refuse' : '');
+      verdict.innerHTML = '';
+      if (!errs.length) { var p = document.createElement('p'); p.textContent = 'Would be accepted: all eight fields pass, so the job could be sent out. (Designed behaviour, not a running validator.)'; verdict.appendChild(p); }
+      else {
+        var h = document.createElement('p'); h.innerHTML = '<strong>Would be refused, not sent out.</strong> (Designed behaviour. Wording written for this page.)'; verdict.appendChild(h);
+        errs.forEach(function (e) { var p = document.createElement('p'); p.textContent = e; verdict.appendChild(p); });
+      }
+    }
+    $('ch08-b-parent').addEventListener('click', function () { st.parent = false; render(); });
+    $('ch08-b-fence').addEventListener('click', function () { st.fence = true; render(); });
+    $('ch08-b-outcome').addEventListener('click', function () { st.outcome = true; render(); });
+    $('ch08-b-reset').addEventListener('click', function () { st.parent = true; st.fence = false; st.outcome = false; render(); });
+    render();
+
+    /* ---- pointer toggle (illustrative editions) ---- */
+    var HASH = ['c41e9a2', '7b03d5f', 'e8a17c4', '2f6d90b'];
+    var TXT = ['manual, first edition', 'manual, second edition', 'manual, third edition', 'manual, fourth edition'];
+    var days = $('ch08-days');
+    function pin() {
+      var d = +days.value, k = d >= 23 ? 3 : d >= 15 ? 2 : d >= 7 ? 1 : 0;
+      $('ch08-days-out').textContent = d;
+      $('ch08-br-hash').textContent = HASH[k];
+      $('ch08-br-txt').textContent = TXT[k];
+      $('ch08-br-warn').textContent = k ? 'Changed ' + k + (k === 1 ? ' time' : ' times') + ' since writing' : '';
+      $('ch08-cm-note').textContent = k ? 'Exact, but ' + k + ' newer ' + (k === 1 ? 'one exists' : 'exist') : '';
+    }
+    days.addEventListener('input', pin); pin();
+
+    /* ---- fence ---- */
+    /* kinds: '' plain, 'ro' read only, 'check' checklist, 'forb' forbidden (outside the read zone) */
+    var CELLS = [
+      ['manual', 'ro'], ['tap', ''], ['washer', ''], ['spout', ''], ['main valve', 'forb'], ['shelf', ''],
+      ['guide', 'ro'], ['basin', ''], ['pipe', ''], ['seal', ''], ['bin', ''], ['paint', ''],
+      ['notes', 'ro'], ['cabinet', ''], ['checklist', 'check'], ['cloth', ''], ['hall', ''], ['lamp', '']
+    ];
+    var CW = 90, CH = 90, OX = 40, OY = 20, COLS = 6, ROWS = 3, READC = 4;
+    var wg = $('ch08-write'), wr = $('ch08-write-r'), wt = $('ch08-write-t'), msg = $('ch08-fn-msg');
+    var pos = { c: 1, r: 0 }, W = 2, H = 1;
+    function cellName(c, r) { return CELLS[r * COLS + c][0]; }
+    function legal(c, r) {
+      if (c < 0 || r < 0 || c + W > READC || r + H > ROWS) {
+        for (var a = 0; a < W; a++) for (var b = 0; b < H; b++) {
+          var cc = c + a, rr = r + b;
+          if (cc >= 0 && cc < COLS && rr >= 0 && rr < ROWS && CELLS[rr * COLS + cc][1] === 'forb') return 'Refused: the main valve is outside the read zone and not named, so it is forbidden.';
+        }
+        return 'Refused: the write zone must stay inside the read zone. Nothing outside it is named.';
+      }
+      for (var a2 = 0; a2 < W; a2++) for (var b2 = 0; b2 < H; b2++) {
+        var cell = CELLS[(r + b2) * COLS + c + a2];
+        if (cell[1] === 'check') return 'Refused: the checklist judges the job, so it can never be written.';
+        if (cell[1] === 'ro') return 'Refused: the ' + cell[0] + ' is read only. It may be read, never changed.';
+      }
+      return '';
+    }
+    function draw() {
+      wr.setAttribute('x', OX + pos.c * CW); wr.setAttribute('y', OY + pos.r * CH);
+      wr.setAttribute('width', W * CW); wr.setAttribute('height', H * CH);
+      wt.setAttribute('x', OX + pos.c * CW + 10); wt.setAttribute('y', OY + pos.r * CH + 22);
+    }
+    function tryMove(c, r) {
+      var e = legal(c, r);
+      if (e) { msg.textContent = e; wg.classList.add('refused'); setTimeout(function () { wg.classList.remove('refused'); }, 600); return false; }
+      pos.c = c; pos.r = r; draw();
+      var names = []; for (var a = 0; a < W; a++) for (var b = 0; b < H; b++) names.push(cellName(c + a, r + b));
+      msg.textContent = 'May write: ' + names.join(', ') + '.'; return true;
+    }
+    draw();
+    var svg = wg.ownerSVGElement, drag = null;
+    function toSvg(ev) { var p = svg.createSVGPoint(); p.x = ev.clientX; p.y = ev.clientY; return p.matrixTransform(svg.getScreenCTM().inverse()); }
+    wg.addEventListener('pointerdown', function (ev) {
+      var p = toSvg(ev); drag = { dx: p.x - (OX + pos.c * CW), dy: p.y - (OY + pos.r * CH) };
+      try { wg.setPointerCapture(ev.pointerId); } catch (e) { }
+      ev.preventDefault();
+    });
+    wg.addEventListener('pointermove', function (ev) {
+      if (!drag) return;
+      var p = toSvg(ev), c = Math.round((p.x - drag.dx - OX) / CW), r = Math.round((p.y - drag.dy - OY) / CH);
+      if (c !== pos.c || r !== pos.r) tryMove(c, r);
+    });
+    function up() { drag = null; }
+    wg.addEventListener('pointerup', up); wg.addEventListener('pointercancel', up);
+    wg.addEventListener('keydown', function (ev) {
+      var d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[ev.key];
+      if (!d) return; ev.preventDefault(); tryMove(pos.c + d[0], pos.r + d[1]);
+    });
+    [['l', -1, 0], ['r', 1, 0], ['u', 0, -1], ['d', 0, 1]].forEach(function (p) {
+      $('ch08-pad-' + p[0]).addEventListener('click', function () { tryMove(pos.c + p[1], pos.r + p[2]); });
+    });
+  } catch (e) { }
+}());
+</script>

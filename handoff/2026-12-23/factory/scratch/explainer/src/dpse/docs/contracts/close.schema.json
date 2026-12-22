@@ -1,0 +1,153 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "dots-overview close",
+  "description": "What blocks a month from being closed (docs/contracts/close-json.md). Private: the month's hours. Written by `timetrack close --refresh`; state is derived on every write and never stored. A missing source omits its key; nothing is guessed.",
+  "type": "object",
+  "properties": {
+    "v": {
+      "const": 1
+    },
+    "ts": {
+      "type": "integer"
+    },
+    "today": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "month": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^\\d{4}-\\d{2}$"
+    },
+    "state": {
+      "type": "string",
+      "enum": [
+        "open",
+        "ready",
+        "frozen"
+      ]
+    },
+    "figure": {
+      "type": "object",
+      "properties": {
+        "workedMin": {
+          "type": "integer"
+        },
+        "targetMin": {
+          "type": "integer"
+        },
+        "deltaMin": {
+          "type": "integer"
+        },
+        "basis": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "workedMin",
+        "targetMin",
+        "deltaMin"
+      ],
+      "additionalProperties": false
+    },
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "gap",
+              "day_kind",
+              "attest",
+              "invariant"
+            ]
+          },
+          "day": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "ref": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "blocking": {
+            "type": "boolean"
+          },
+          "choices": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "key",
+                "label"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "fix": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "day",
+          "ref",
+          "summary",
+          "blocking",
+          "choices"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "counts": {
+      "type": "object",
+      "properties": {
+        "gap": {
+          "type": "integer"
+        },
+        "day_kind": {
+          "type": "integer"
+        },
+        "attest": {
+          "type": "integer"
+        },
+        "invariant": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "gap",
+        "day_kind",
+        "attest",
+        "invariant"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "v",
+    "ts",
+    "today",
+    "month",
+    "items",
+    "counts"
+  ],
+  "additionalProperties": false
+}

@@ -1,0 +1,13 @@
+[
+  {
+    "pane_id": "w1H:p3",
+    "tab_id": "w1H:t1",
+    "workspace_id": "w1H",
+    "name": "hpc-factory",
+    "agent": "claude",
+    "agent_status": "working",
+    "state_change_seq": 995,
+    "pair_since": "2026-12-22T21:09:03Z",
+    "agent_session": "8fffb6db-9901-47e4-99a5-8e12c578f0b1"
+  }
+]

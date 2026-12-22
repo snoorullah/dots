@@ -1,0 +1,424 @@
+# Suite split. Written once, before any arm. Do not edit; a change is a new suite version.
+version = "v1"
+salt = "taskspec-suite-v1"
+looks_before_demotion = 3
+
+[[task]]
+id = "js-fmt-daylabel-invalid"
+stratum = "code-js"
+tier = "sealed"
+visibility = "public"
+selected = false
+
+[[task]]
+id = "js-fmt-hms"
+stratum = "code-js"
+tier = "heldout"
+visibility = "public"
+selected = false
+
+[[task]]
+id = "js-parse-gpu-zero-total"
+stratum = "code-js"
+tier = "tune"
+visibility = "public"
+selected = false
+
+[[task]]
+id = "js-profiles-split-comms"
+stratum = "code-js"
+tier = "tune"
+visibility = "public"
+selected = false
+
+[[task]]
+id = "js-waiting-review-category"
+stratum = "code-js"
+tier = "heldout"
+visibility = "public"
+selected = false
+
+[[task]]
+id = "json-attention-schema"
+stratum = "code-other"
+tier = "heldout"
+visibility = "public"
+selected = false
+
+[[task]]
+id = "nc-admin-01"
+stratum = "nc-admin"
+tier = "heldout"
+visibility = "public"
+selected = false
+
+[[task]]
+id = "nc-admin-02"
+stratum = "nc-admin"
+tier = "heldout"
+visibility = "public"
+selected = false
+
+[[task]]
+id = "nc-admin-03"
+stratum = "nc-admin"
+tier = "sealed"
+visibility = "public"
+selected = false
+
+[[task]]
+id = "nc-admin-04"
+stratum = "nc-admin"
+tier = "tune"
+visibility = "public"
+selected = false
+
+[[task]]
+id = "nc-admin-05"
+stratum = "nc-admin"
+tier = "tune"
+visibility = "public"
+selected = false
+
+[[task]]
+id = "nc-admin-06"
+stratum = "nc-admin"
+tier = "tune"
+visibility = "public"
+selected = false
+
+[[task]]
+id = "nc-admin-07"
+stratum = "nc-admin"
+tier = "sealed"
+visibility = "public"
+selected = false
+
+[[task]]
+id = "nc-admin-08"
+stratum = "nc-admin"
+tier = "tune"
+visibility = "public"
+selected = false
+
+[[task]]
+id = "nc-admin-09"
+stratum = "nc-admin"
+tier = "heldout"
+visibility = "public"
+selected = false
+
+[[task]]
+id = "nc-admin-10"
+stratum = "nc-admin"
+tier = "tune"
+visibility = "public"
+selected = false
+
+[[task]]
+id = "nc-admin-11"
+stratum = "nc-admin"
+tier = "heldout"
+visibility = "public"
+selected = false
+
+[[task]]
+id = "nc-ops-01"
+stratum = "nc-ops"
+tier = "tune"
+visibility = "public"
+selected = false
+
+[[task]]
+id = "nc-ops-02"
+stratum = "nc-ops"
+tier = "tune"
+visibility = "public"
+selected = false
+
+[[task]]
+id = "nc-ops-03"
+stratum = "nc-ops"
+tier = "tune"
+visibility = "public"
+selected = false
+
+[[task]]
+id = "nc-ops-04"
+stratum = "nc-ops"
+tier = "heldout"
+visibility = "public"
+selected = false
+
+[[task]]
+id = "nc-ops-05"
+stratum = "nc-ops"
+tier = "sealed"
+visibility = "public"
+selected = false
+
+[[task]]
+id = "nc-ops-06"
+stratum = "nc-ops"
+tier = "heldout"
+visibility = "public"
+selected = false
+
+[[task]]
+id = "nc-ops-07"
+stratum = "nc-ops"
+tier = "heldout"
+visibility = "public"
+selected = false
+
+[[task]]
+id = "nc-ops-08"
+stratum = "nc-ops"
+tier = "sealed"
+visibility = "public"
+selected = false
+
+[[task]]
+id = "nc-ops-09"
+stratum = "nc-ops"
+tier = "heldout"
+visibility = "public"
+selected = false
+
+[[task]]
+id = "nc-ops-10"
+stratum = "nc-ops"
+tier = "tune"
+visibility = "public"
+selected = false
+
+[[task]]
+id = "nc-ops-11"
+stratum = "nc-ops"
+tier = "tune"
+visibility = "public"
+selected = false
+
+[[task]]
+id = "nc-sales-01"
+stratum = "nc-sales"
+tier = "heldout"
+visibility = "public"
+selected = false
+
+[[task]]
+id = "nc-sales-02"
+stratum = "nc-sales"
+tier = "heldout"
+visibility = "public"
+selected = false
+
+[[task]]
+id = "nc-sales-03"
+stratum = "nc-sales"
+tier = "heldout"
+visibility = "public"
+selected = false
+
+[[task]]
+id = "nc-sales-04"
+stratum = "nc-sales"
+tier = "tune"
+visibility = "public"
+selected = false
+
+[[task]]
+id = "nc-sales-05"
+stratum = "nc-sales"
+tier = "tune"
+visibility = "public"
+selected = false
+
+[[task]]
+id = "nc-sales-06"
+stratum = "nc-sales"
+tier = "tune"
+visibility = "public"
+selected = false
+
+[[task]]
+id = "nc-sales-07"
+stratum = "nc-sales"
+tier = "tune"
+visibility = "public"
+selected = false
+
+[[task]]
+id = "nc-sales-08"
+stratum = "nc-sales"
+tier = "heldout"
+visibility = "public"
+selected = false
+
+[[task]]
+id = "nc-sales-09"
+stratum = "nc-sales"
+tier = "sealed"
+visibility = "public"
+selected = false
+
+[[task]]
+id = "nc-sales-10"
+stratum = "nc-sales"
+tier = "sealed"
+visibility = "public"
+selected = false
+
+[[task]]
+id = "nc-sales-11"
+stratum = "nc-sales"
+tier = "tune"
+visibility = "public"
+selected = false
+
+[[task]]
+id = "nix-adhanpy-meta"
+stratum = "code-other"
+tier = "tune"
+visibility = "public"
+selected = false
+
+[[task]]
+id = "priv-01"
+stratum = "priv"
+tier = "tune"
+visibility = "private"
+selected = true
+
+[[task]]
+id = "priv-02"
+stratum = "priv"
+tier = "heldout"
+visibility = "private"
+selected = true
+
+[[task]]
+id = "priv-03"
+stratum = "priv"
+tier = "sealed"
+visibility = "private"
+selected = true
+
+[[task]]
+id = "priv-04"
+stratum = "priv"
+tier = "tune"
+visibility = "private"
+selected = true
+
+[[task]]
+id = "priv-05"
+stratum = "priv"
+tier = "heldout"
+visibility = "private"
+selected = true
+
+[[task]]
+id = "priv-06"
+stratum = "priv"
+tier = "heldout"
+visibility = "private"
+selected = true
+
+[[task]]
+id = "priv-07"
+stratum = "priv"
+tier = "tune"
+visibility = "private"
+selected = true
+
+[[task]]
+id = "py-bench-glob-semantics"
+stratum = "code-py"
+tier = "tune"
+visibility = "public"
+selected = false
+
+[[task]]
+id = "py-calendar-working-days"
+stratum = "code-py"
+tier = "sealed"
+visibility = "public"
+selected = false
+
+[[task]]
+id = "py-categorize-tests"
+stratum = "code-py"
+tier = "tune"
+visibility = "public"
+selected = false
+
+[[task]]
+id = "py-inbox-one-stale-window"
+stratum = "code-py"
+tier = "heldout"
+visibility = "public"
+selected = false
+
+[[task]]
+id = "py-intervals-total"
+stratum = "code-py"
+tier = "tune"
+visibility = "public"
+selected = false
+
+[[task]]
+id = "py-launcher-math-plural"
+stratum = "code-py"
+tier = "tune"
+visibility = "public"
+selected = false
+
+[[task]]
+id = "py-launcher-recents-limit"
+stratum = "code-py"
+tier = "heldout"
+visibility = "public"
+selected = false
+
+[[task]]
+id = "py-overview-ticket-cap"
+stratum = "code-py"
+tier = "heldout"
+visibility = "public"
+selected = false
+
+[[task]]
+id = "sh-ops-human-bytes"
+stratum = "code-sh"
+tier = "tune"
+visibility = "public"
+selected = false
+
+[[task]]
+id = "sh-ops-human-secs"
+stratum = "code-sh"
+tier = "tune"
+visibility = "public"
+selected = false
+
+[[task]]
+id = "sh-ops-ran-within-future"
+stratum = "code-sh"
+tier = "sealed"
+visibility = "public"
+selected = false
+
+[[task]]
+id = "sh-ops-snooze-duration"
+stratum = "code-sh"
+tier = "heldout"
+visibility = "public"
+selected = false
+
+[[task]]
+id = "sh-ops-waybar-tests"
+stratum = "code-sh"
+tier = "heldout"
+visibility = "public"
+selected = false

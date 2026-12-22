@@ -1,0 +1,970 @@
+<section class="chapter" id="ch-10" data-title="Where Work Sits, and Why Effort Is Not Progress">
+
+<p>It is Wednesday night and the Friday goal has a dozen loose jobs hanging off it. Three of them are quietly wrong, and nothing on the board says which.</p>
+
+<figure class="figure">
+<svg viewBox="0 0 660 250" width="100%" role="img" preserveAspectRatio="xMidYMid meet" aria-labelledby="ch10-open-t ch10-open-d">
+  <title id="ch10-open-t">Twelve loose jobs, three of them broken</title>
+  <desc id="ch10-open-d">A grid of twelve job chips. Two neighbours point at each other in a loop, one has a dashed outline with no parent, and one carries a bar that is eighty percent full.</desc>
+  <defs>
+    <marker id="ch10-open-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="var(--c-warn)"/>
+    </marker>
+  </defs>
+  <g class="ch10-chips">
+    <rect x="10"  y="20"  width="140" height="46" rx="8"/><text x="80"  y="48">Move the shelf</text>
+    <rect x="190" y="20"  width="140" height="46" rx="8"/><text x="260" y="48">Clear the hall</text>
+    <rect x="350" y="20"  width="140" height="46" rx="8"/><text x="420" y="48">Fix the tap</text>
+    <rect x="510" y="20"  width="140" height="46" rx="8"/><text x="580" y="48">Repaint hall</text>
+
+    <rect x="10"  y="100" width="140" height="46" rx="8"/><text x="80"  y="128">Renew permit</text>
+    <rect x="190" y="100" width="140" height="46" rx="8" class="ch10-orphan"/><text x="260" y="128">Buy towels</text>
+    <rect x="350" y="100" width="140" height="46" rx="8"/><text x="420" y="128">Guest room</text>
+    <rect x="510" y="100" width="140" height="46" rx="8"/><text x="580" y="128">Spare bed</text>
+
+    <rect x="10"  y="180" width="140" height="46" rx="8"/><text x="80"  y="208">Hot water test</text>
+    <rect x="190" y="180" width="140" height="46" rx="8"/><text x="260" y="208">Order soap</text>
+    <rect x="350" y="180" width="140" height="46" rx="8"/><text x="420" y="208">Dust the lamps</text>
+    <rect x="510" y="180" width="140" height="46" rx="8"/><text x="580" y="200">Rewire lamp</text>
+  </g>
+  <path d="M150,34 C165,22 175,22 190,34" class="ch10-lp" marker-end="url(#ch10-open-arrow)"/>
+  <path d="M190,52 C175,64 165,64 150,52" class="ch10-lp" marker-end="url(#ch10-open-arrow)"/>
+  <rect x="525" y="210" width="110" height="8" rx="4" class="ch10-track"/>
+  <rect x="525" y="210" width="88"  height="8" rx="4" class="ch10-fill"/>
+  <g class="ch10-badge"><circle cx="170" cy="14" r="11"/><text x="170" y="19">1</text></g>
+  <g class="ch10-badge"><circle cx="190" cy="100" r="11"/><text x="190" y="105">2</text></g>
+  <g class="ch10-badge"><circle cx="650" cy="180" r="11"/><text x="650" y="185">3</text></g>
+</svg>
+<figcaption>A flat board hides three faults. The numbers match the list below.</figcaption>
+</figure>
+
+<ol class="ch10-faults">
+  <li><strong>A loop.</strong> The shelf cannot move until the hall is clear, and the hall cannot be cleared until the shelf has moved. Neither can ever start.</li>
+  <li><strong>An orphan.</strong> Nobody can say which goal the towels serve, so nobody can say whether they matter.</li>
+  <li><strong>Eighty percent done.</strong> It is eighty percent of the typing. The part that proves it works has not started.</li>
+</ol>
+
+<p>This chapter is about the structure that makes all three visible or refused: loops fail validation, unparented jobs are refused, and shares are derived and labelled. It covers where a job sits, how jobs relate to each other, and why the numbers shown about them need care. The fields inside one job are in <em>Anatomy of a Work Contract</em>, and what "done" means is in <em>Proving Done: One Meaning Per Word</em>.</p>
+
+<p>The design below is settled but not built: the checker does not exist yet, so read every "refused" as "designed to be refused".</p>
+
+<hr>
+
+<h3>1. Above a job, the same contract</h3>
+
+<p>A job is the smallest piece of work that has its own contract. Everything above a job carries a contract of the same shape: a goal (the outcome), a sprint (a time-boxed bundle of jobs) or a project. The only difference is that it has children and is never handed to a worker.</p>
+
+<ol class="step-reveal">
+  <li class="step">A goal states its outcome as an end state: "the home is ready for guests on Friday".</li>
+  <li class="step">It states its tests, the things that must be observably true, each one checkable.</li>
+  <li class="step">It names its boundary and its one parent, just as a job does.</li>
+  <li class="step">Only the leaf jobs (jobs with nothing under them) are ever sent out. So "is this goal done?" becomes a check over its tests, not a mood. One validator (the automatic checker) and one vocabulary read every level.</li>
+</ol>
+
+<p class="analogy"><span class="analogy-label">Like this</span> A whole-house plan, a room plan and a joiner's cut list all follow one drawing legend. Only the cut list goes to the workshop.</p>
+
+<hr>
+
+<h3>2. One tree, not a ladder</h3>
+
+<p><span class="chip status-decided">decided, not built</span></p>
+
+<p>There are two ways to arrange the levels. A <em>ladder</em> has fixed named rungs (company, domain, project, sprint and so on) and every item must sit on one. A <em>recursive tree</em> has one kind of node that can contain nodes of the same kind, each carrying a type.</p>
+
+<p>The design picks the tree, with four guard rails. A closed list of types, so a node cannot invent its own. An <span class="key-term" data-term="allowed-parent table">allowed-parent table</span> saying which types may sit under which. A depth cap, which starts at six. And permitted roots, with the unparented count reported. The ladder survives as a table the validator reads, not as the shape of storage.</p>
+
+<p>Try the toy below. Three rows start red on purpose; fix them. It uses a small teaching table (a sprint or a job may sit under a goal or a sprint; a job is always a leaf), not the real one. Fix every red row, then try to add a <code>blocks</code> edge that closes a loop.</p>
+
+<div class="ch10-builder" id="ch10-builder">
+  <p class="ch10-fallback">With scripting off: picture a goal, a sprint under it, and jobs under the sprint. A job under another job, a job with no parent, or a tree deeper than the cap would each be refused.</p>
+</div>
+
+<aside class="callout callout-open">
+  <p><strong>Unreconciled, flagged as my inference.</strong> One source says every job has exactly one resolving parent. Another permits root items and only counts the unparented ones. The likeliest reading is that roots apply to levels above a job. No source states it. The builder follows that reading: an unparented job is refused, an unparented sprint is counted.</p>
+</aside>
+
+<p>Work nests to any depth, so the design stores it as a tree with a depth cap of six. The evidence behind that choice is in the fold below.</p>
+
+<details class="deep-dive">
+  <summary>The evidence for a tree, for the curious</summary>
+  <p>In a local sample of sixty real open items, forty (67%) needed an escape hatch under a fixed ladder, and only four (7%) needed true recursion a ladder could not give. So that percentage is not the argument. The case rests on maintenance cost and cheap reversal: adding a ladder later is a check over type and parent, while going recursive later means migrating storage, validator and reports.</p>
+  <p>Outside practice points the same way, though it is not a measurement of this system. Popular trackers ended with a configurable top level or plain nesting with a cap, and work-breakdown practice is recursive by nature.</p>
+  <p>Locally, the existing data already expressed hierarchy in five different ways at once. About one item in five sat on no rung at all, and stored depth never passed four. The repository's own documents ran three different ladders of eight, four and two levels.</p>
+  <p>Caveat: the sample is one person's infrastructure-heavy work, sorted by one reviewer, and no public rate exists to quote.</p>
+  <p>One more finding forced a change: 21 of the 60 sampled items sat in two groupings at once, a project and a wave. A single parent cannot hold that under either model. That is where the second relationship type in the next section came from.</p>
+</details>
+
+<hr>
+
+<h3>3. Six relationships, one of which orders work</h3>
+
+<p><span class="chip status-decided">decided, not built</span></p>
+
+<p>A tree gives each item one parent. Real work also relates sideways, across the tree. The design allows exactly six kinds of relationship, a closed set, each with its own rule.</p>
+
+<table>
+  <caption>The six relationships, in plain words and in the contract's own terms.</caption>
+  <thead><tr><th>Plain words</th><th>Written as</th><th>Many per job? (replaces and duplicates point at one target)</th><th>Orders work?</th></tr></thead>
+  <tbody>
+    <tr><td>blocks</td><td><code>blocks</code></td><td>yes</td><td><strong>yes</strong></td></tr>
+    <tr><td>replaces</td><td><code>supersedes</code></td><td>no</td><td>no</td></tr>
+    <tr><td>duplicates</td><td><code>duplicates</code></td><td>no</td><td>no</td></tr>
+    <tr><td>relates to</td><td><code>relates-to</code></td><td>yes</td><td>no</td></tr>
+    <tr><td>also belongs to</td><td><code>member-of</code></td><td>yes</td><td>no</td></tr>
+    <tr><td>derived from</td><td><code>derived-from</code></td><td>yes</td><td>no</td></tr>
+  </tbody>
+</table>
+
+<p>Pick a card to drop it between two jobs. Watch the waiting list, not the arrow.</p>
+
+<div class="ch10-zoo" id="ch10-zoo">
+  <p class="ch10-fallback">With scripting off: only <code>blocks</code> puts one job behind another. The other five close, group, link or pin, and leave the order alone.</p>
+</div>
+
+<p>No relationship carries impact; worth comes from impact and risk. Only <code>blocks</code> feeds the waiting list, the longest chain and the "what does this unblock" number. And a <code>blocks</code> map must have no loops. A loop fails validation, because nothing inside it can ever start.</p>
+
+<p><strong>Also belongs to</strong> gives a job a second home, such as a project and a wave. It grants no inherited worth: sitting in an important grouping does not make a job important. <strong>Derived from</strong> pins the source item and the exact revision. When the source later changes in meaning, every dependant is marked stale and must be re-validated before its next attempt. Nothing is deleted, and the old revision stays readable.</p>
+
+<details class="deep-dive">
+  <summary>Honest drift, in the documents themselves</summary>
+  <p>The set started as four types and grew to six after the sample showed real items in two groupings. One older summary line in the project map still says four. I treat that as a stale summary, not a second design, but a written map lags the decisions under it.</p>
+</details>
+
+<h3>The loop is not theoretical</h3>
+
+<p>The project's own map grew a loop in a single day. One decision, what it means for the system to give the same answer twice, waited on a set of experiments. The experiments waited on that decision.</p>
+
+<p>Play with it. Break the loop and watch what changes. This chapter does not claim which fix the project chose.</p>
+
+<div class="ch10-loop" id="ch10-loop">
+  <p class="ch10-fallback">With scripting off: two jobs that each wait on the other can never start. Cutting one wait, or splitting the decision into a part that can come first, gives an order.</p>
+</div>
+
+<hr>
+
+<h3>4. Two derived numbers</h3>
+
+<p>A job never states "I am 30 percent of the goal". The validator computes shares from sizes and from <code>blocks</code> edges. Each job has a size, counted in points; section 7 shows how. A subtree is a job's whole branch. Two shares are shown, and they answer different questions.</p>
+
+<ol>
+  <li><strong>Share of effort</strong> is a job's size divided by the size of its ancestor's whole subtree (the whole branch above it).</li>
+  <li><strong>Share of what it unblocks</strong> is the size of everything that waits on the job, directly or through a chain, over the same denominator.</li>
+</ol>
+
+<p>Take a goal of 16 points. Sprint one holds job T1 (3 points) and job T2 (5). Sprint two holds job T3 (8), which waits on T2.</p>
+
+<p>Both shares below are <span class="chip status-decided">decided, not built</span>.</p>
+
+<figure class="figure">
+<svg viewBox="0 0 660 330" width="100%" role="img" preserveAspectRatio="xMidYMid meet" aria-labelledby="ch10-bars-t ch10-bars-d" id="ch10-bars-svg">
+  <title id="ch10-bars-t">Effort share versus unblocked share for three jobs</title>
+  <desc id="ch10-bars-d">Under the banner effort, not progress, each of three jobs has two bars. T2 has a modest effort bar of thirty-one percent but an unblocked bar of fifty percent. T3 has fifty percent effort and unblocks nothing.</desc>
+  <defs>
+    <marker id="ch10-bars-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="var(--c-info)"/>
+    </marker>
+  </defs>
+  <rect x="10" y="8" width="640" height="34" rx="8" class="ch10-banner"/>
+  <text x="330" y="31" class="ch10-banner-t">effort, not progress</text>
+  <g class="ch10-axis">
+    <line x1="190" y1="58" x2="190" y2="310"/>
+    <text x="190" y="324" text-anchor="middle">0</text>
+    <text x="490" y="324" text-anchor="middle">100%</text>
+  </g>
+  <g>
+    <text x="10" y="94" class="ch10-lbl">T1 repaint (3)</text>
+    <rect x="190" y="70" width="56" height="20" id="ch10-b-e1" class="ch10-eff"/>
+    <text x="251" y="85" id="ch10-b-et1" class="ch10-val">19%</text>
+    <rect x="190" y="94" width="0" height="20" id="ch10-b-u1" class="ch10-unb"/>
+    <text x="195" y="109" id="ch10-b-ut1" class="ch10-val">0%</text>
+
+    <text x="10" y="184" class="ch10-lbl">T2 shelf (5)</text>
+    <rect x="190" y="160" width="94" height="20" id="ch10-b-e2" class="ch10-eff"/>
+    <text x="289" y="175" id="ch10-b-et2" class="ch10-val">31%</text>
+    <rect x="190" y="184" width="150" height="20" id="ch10-b-u2" class="ch10-unb"/>
+    <text x="345" y="199" id="ch10-b-ut2" class="ch10-val">50%</text>
+    <text x="195" y="199" id="ch10-b-sn" class="ch10-val" display="none">Unblocked bars hidden: only meaningful against the goal.</text>
+
+    <text x="10" y="274" class="ch10-lbl">T3 room (8)</text>
+    <rect x="190" y="250" width="150" height="20" id="ch10-b-e3" class="ch10-eff"/>
+    <text x="345" y="265" id="ch10-b-et3" class="ch10-val">50%</text>
+    <rect x="190" y="274" width="0" height="20" id="ch10-b-u3" class="ch10-unb"/>
+    <text x="195" y="289" id="ch10-b-ut3" class="ch10-val">0%</text>
+  </g>
+  <path d="M170,196 C150,225 150,250 168,262" class="ch10-dep" marker-end="url(#ch10-bars-arrow)"/>
+  <text x="120" y="232" class="ch10-dep-t">blocks</text>
+</svg>
+<figcaption>Solid bars are share of effort; pale outlined bars are share of what a job unblocks. T2 looks modest on effort and carries half the goal behind it.</figcaption>
+</figure>
+
+<div class="ch10-controls" role="group" aria-label="Divide by which ancestor">
+  <span>Divide effort by</span>
+  <button type="button" class="ch10-btn" id="ch10-bars-goal" aria-pressed="true">the whole goal (16)</button>
+  <button type="button" class="ch10-btn" id="ch10-bars-sprint" aria-pressed="false">each job's own sprint (8 and 8)</button>
+</div>
+<p class="ch10-live" id="ch10-bars-note" aria-live="polite">Against the goal: 19%, 31% and 50%. T2 also gates a further 50%.</p>
+
+<p>The toggle shows the catch. Divide by each job's own sprint and T3 jumps to 100% while T1 sits at 38%. A share of effort is only comparable among jobs that share an ancestor. The unblocked number reads <code>blocks</code> edges, so it does not claim to measure progress. It still uses the same sizes, so a wrong size still shifts it.</p>
+
+<details class="deep-dive">
+  <summary>How "unblocked" counts, and why shares are derived</summary>
+  <p>Unblocked share follows <code>blocks</code> edges through a chain. If T3 in turn blocked a fourth job, that job's size would count toward T2 as well. The denominator is the same subtree total used for effort.</p>
+  <p>Shares are derived because an author-stated percentage is an unverifiable claim and drifts as work is added. A derived number can be recomputed, shown with its basis, and improved as run data arrives. Cost is counted in tokens, never money, and the number that sizes work is the same one that feeds the "how big" check at the end of this chapter.</p>
+</details>
+
+<hr>
+
+<h3>5. Effort is not progress</h3>
+
+<p>Share of effort says how much of the typing a job is. It does not say how much of the goal it is. A three-point job can be the whole point of a goal, and a hundred-point pile can matter less than one brick.</p>
+
+<p>Lay the wall below one brick at a time. The last brick is a rounding error of the effort, yet only with it does the wall stand.</p>
+
+<div class="ch10-wall" id="ch10-wall">
+  <p class="ch10-fallback">With scripting off: a wall of forty bricks is ninety-seven and a half percent laid with the last brick missing, and it still does not stand.</p>
+</div>
+
+<aside class="callout callout-key">
+  <p>Effort may be shown as effort. It must never be called progress, and it must never decide what to do first. What a job is worth comes from impact and risk, covered in <em>Everything Is Priority One</em>. Whether it is done comes from its check, in <em>Proving Done: One Meaning Per Word</em>.</p>
+</aside>
+
+<hr>
+
+<h3>6. Three honesty rules for any displayed number</h3>
+
+<ol>
+  <li><strong>Print what it rests on.</strong> A share computed from measured weight with no run history is not the same as one calibrated on past runs. The label says which.</li>
+  <li><strong>Print how much of the goal is broken down.</strong> Shares are over the known siblings only. "G is 60% decomposed" belongs next to the number.</li>
+  <li><strong>Never blend cost with elapsed time.</strong> A small job on the longest chain delays the finish more than a large job off it. Keep two numbers, always apart.</li>
+</ol>
+
+<div class="ch10-honest" id="ch10-honest">
+  <p class="ch10-fallback">With scripting off: a label such as "31% of G as specified (weight basis, no data), G is 60% decomposed" is the intended form.</p>
+</div>
+
+<details class="deep-dive">
+  <summary>The support labels, and the arithmetic in the slider</summary>
+  <p>The labels come from the estimating research: calibrated, thin, insufficient data, and no estimate. With no data the cost multiplier is simply one, so sizes fall back to pure weight and nothing breaks.</p>
+  <p>The slider's "whole goal" figure is plain division: if 16 points are 60% of the goal, the goal is about 27 points and a 5-point job is about 19% of it. That assumes the missing work is similar in kind. It is arithmetic for illustration, not a measurement.</p>
+</details>
+
+<hr>
+
+<h3>7. The "how big" lamp</h3>
+
+<p>One more check reads a job's size: is it small enough to send out? Size is the weight of the contract, counted from its behaviours, its <code>MUST</code> clauses, its literal groups and its definitions.</p>
+
+<p>Set a trial limit of your own and the lamp goes green when the job fits. Empty, it stays dark.</p>
+
+<div class="ch10-lamp" id="ch10-lamp">
+  <p class="ch10-fallback">With scripting off: the lamp is dark because no limit has been set, and that is also the real state.</p>
+</div>
+
+<aside class="callout callout-open">
+  <p><strong>The limit numbers are still unset.</strong> The ticket that sets the output and specification-weight ceilings, and whether they differ per model tier, is open. The lamp above is a toy with your number in it.</p>
+</aside>
+
+<aside class="callout callout-open">
+  <p><strong>Not yet specified.</strong> A job's state and history are not yet specified. The three statuses introduced in Formulate Before You Solve (verified, validated, accepted) appear only in a list of unresolved questions. This chapter covers where work sits, not how it moves.</p>
+</aside>
+
+<p class="one-line"><strong>In one line.</strong> Work lives in one recursive tree with six closed relationship types, only <code>blocks</code> orders it, and any share you are shown is effort, printed with its basis and its coverage, never progress.</p>
+<p class="source-note">Sources: knowledge-taskspec-core.md, knowledge-taskspec-value.md</p>
+
+</section>
+
+<style>
+#ch-10 .ch10-chips rect { fill: var(--c-surface-2); stroke: var(--c-border); stroke-width: 1.5; }
+#ch-10 .ch10-chips rect.ch10-orphan { stroke: var(--c-warn); stroke-dasharray: 5 4; fill: var(--c-warn-soft); }
+#ch-10 .ch10-chips text { fill: var(--c-text); font: var(--fs-sm) var(--font-sans); text-anchor: middle; }
+#ch-10 .ch10-lp { fill: none; stroke: var(--c-warn); stroke-width: 2.5; }
+#ch-10 .ch10-track { fill: var(--c-border); }
+#ch-10 .ch10-fill { fill: var(--c-accent); }
+#ch-10 .ch10-badge circle { fill: var(--c-warn); }
+#ch-10 .ch10-badge text { fill: var(--c-bg); font: var(--fs-sm) var(--font-sans); font-weight: 700; text-anchor: middle; }
+#ch-10 .ch10-faults { padding-left: var(--sp-4); }
+#ch-10 .ch10-fallback { color: var(--c-text-dim); font-size: var(--fs-sm); }
+#ch-10 .ch10-live { color: var(--c-text-dim); font-size: var(--fs-sm); min-height: 1.5em; }
+
+#ch-10 .ch10-builder, #ch-10 .ch10-zoo, #ch-10 .ch10-loop, #ch-10 .ch10-wall, #ch-10 .ch10-honest, #ch-10 .ch10-lamp {
+  background: var(--c-surface); border: 1px solid var(--c-border); border-radius: var(--r-md);
+  padding: var(--sp-3); margin: var(--sp-3) 0;
+}
+#ch-10 .ch10-btn {
+  font: inherit; font-size: var(--fs-sm); color: var(--c-text); background: var(--c-surface-2);
+  border: 1px solid var(--c-border); border-radius: var(--r-sm); padding: var(--sp-1) var(--sp-2); cursor: pointer; margin: 0 var(--sp-1) var(--sp-1) 0;
+}
+#ch-10 .ch10-btn:hover { border-color: var(--c-accent); }
+#ch-10 .ch10-btn:focus-visible, #ch-10 select:focus-visible, #ch-10 input:focus-visible, #ch-10 [tabindex]:focus-visible { outline: 2px solid var(--c-accent); outline-offset: 2px; }
+#ch-10 .ch10-btn[aria-pressed="true"] { background: var(--c-accent-soft); border-color: var(--c-accent); }
+#ch-10 .ch10-controls { display: flex; flex-wrap: wrap; gap: var(--sp-1); align-items: center; font-size: var(--fs-sm); }
+#ch-10 .ch10-controls > span { margin-right: var(--sp-1); }
+
+#ch-10 .ch10-row { display: grid; grid-template-columns: 1.3fr 0.6fr 1.2fr 1.6fr; gap: var(--sp-2); align-items: center; padding: var(--sp-1) 0; border-bottom: 1px solid var(--c-border); font-size: var(--fs-sm); }
+#ch-10 .ch10-row select { font: inherit; font-size: var(--fs-sm); color: var(--c-text); background: var(--c-surface-2); border: 1px solid var(--c-border); border-radius: var(--r-sm); padding: var(--sp-1); width: 100%; }
+#ch-10 .ch10-ty { color: var(--c-text-dim); }
+#ch-10 .ch10-ok { color: var(--c-ok); }
+#ch-10 .ch10-bad { color: var(--c-warn); font-weight: 600; }
+#ch-10 .ch10-amber { color: var(--c-info); font-weight: 600; }
+#ch-10 .ch10-bar-ctl { display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: center; margin: var(--sp-2) 0; font-size: var(--fs-sm); }
+#ch-10 .ch10-bar-ctl select, #ch-10 .ch10-bar-ctl input[type="number"] { font: inherit; color: var(--c-text); background: var(--c-surface-2); border: 1px solid var(--c-border); border-radius: var(--r-sm); padding: var(--sp-1); }
+#ch-10 .ch10-bar-ctl input[type="number"] { width: 5em; }
+#ch-10 .ch10-status { font-size: var(--fs-sm); margin: var(--sp-2) 0 0; min-height: 3em; }
+
+#ch-10 .ch10-t-node { fill: var(--c-surface-2); stroke: var(--c-border); stroke-width: 1.5; }
+#ch-10 .ch10-t-node.bad { stroke: var(--c-warn); fill: var(--c-warn-soft); }
+#ch-10 .ch10-t-node.amber { stroke: var(--c-info); fill: var(--c-info-soft); }
+#ch-10 .ch10-t-node.ok { stroke: var(--c-ok); }
+#ch-10 .ch10-t-txt { fill: var(--c-text); font: var(--fs-sm) var(--font-sans); }
+#ch-10 .ch10-t-sub { fill: var(--c-text-dim); font: var(--fs-xs) var(--font-sans); }
+#ch-10 .ch10-t-edge { fill: none; stroke: var(--c-border); stroke-width: 1.5; }
+#ch-10 .ch10-t-blk { fill: none; stroke: var(--c-info); stroke-width: 2; stroke-dasharray: 6 4; }
+#ch-10 .ch10-t-cyc { fill: none; stroke: var(--c-warn); stroke-width: 3; }
+
+#ch-10 .ch10-zcards { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5em, 1fr)); gap: var(--sp-2); margin-bottom: var(--sp-2); }
+#ch-10 .ch10-zc { text-align: left; font: inherit; font-size: var(--fs-sm); color: var(--c-text); background: var(--c-surface-2); border: 1px solid var(--c-border); border-radius: var(--r-sm); padding: var(--sp-2); cursor: pointer; }
+#ch-10 .ch10-zc strong { display: block; }
+#ch-10 .ch10-zc[aria-pressed="true"] { background: var(--c-accent-soft); border-color: var(--c-accent); }
+#ch-10 .ch10-zc:focus-visible { outline: 2px solid var(--c-accent); outline-offset: 2px; }
+#ch-10 .ch10-queue { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sp-2); font-size: var(--fs-sm); margin-top: var(--sp-2); }
+#ch-10 .ch10-queue > div { background: var(--c-surface-2); border: 1px solid var(--c-border); border-radius: var(--r-sm); padding: var(--sp-2); min-height: 4em; }
+#ch-10 .ch10-queue h4 { margin: 0 0 var(--sp-1); font-size: var(--fs-xs); color: var(--c-text-dim); text-transform: uppercase; }
+#ch-10 .ch10-pill { display: inline-block; border: 1px solid var(--c-border); border-radius: var(--r-sm); padding: 0 var(--sp-1); margin: 0 var(--sp-1) var(--sp-1) 0; }
+#ch-10 .ch10-pill.stale { border-color: var(--c-warn); color: var(--c-warn); }
+#ch-10 .ch10-verdict { font-size: var(--fs-sm); margin: var(--sp-2) 0 0; }
+
+#ch-10 .ch10-banner { fill: var(--c-warn-soft); stroke: var(--c-warn); stroke-width: 1.5; }
+#ch-10 .ch10-banner-t { fill: var(--c-warn); font: var(--fs-base) var(--font-sans); font-weight: 700; text-anchor: middle; }
+#ch-10 .ch10-axis line { stroke: var(--c-border); stroke-width: 1.5; }
+#ch-10 .ch10-axis text, #ch-10 .ch10-lbl { fill: var(--c-text); font: var(--fs-sm) var(--font-sans); }
+#ch-10 .ch10-axis text { fill: var(--c-text-dim); }
+#ch-10 .ch10-val { fill: var(--c-text); font: var(--fs-sm) var(--font-sans); }
+#ch-10 .ch10-eff { fill: var(--c-accent); }
+#ch-10 .ch10-unb { fill: var(--c-info-soft); stroke: var(--c-info); stroke-width: 1.5; }
+#ch-10 .ch10-dep { fill: none; stroke: var(--c-info); stroke-width: 2; }
+#ch-10 .ch10-dep-t { fill: var(--c-info); font: var(--fs-sm) var(--font-sans); }
+
+#ch-10 .ch10-brick { fill: var(--c-accent-soft); stroke: var(--c-accent); stroke-width: 1.5; }
+#ch-10 .ch10-brick.empty { fill: none; stroke: var(--c-border); stroke-dasharray: 4 3; }
+#ch-10 .ch10-brick.key { fill: var(--c-warn-soft); stroke: var(--c-warn); }
+#ch-10 .ch10-brick.key.empty { fill: none; stroke: var(--c-warn); }
+#ch-10 .ch10-wall-t { fill: var(--c-text); font: var(--fs-sm) var(--font-sans); }
+#ch-10 .ch10-wall-t.dim { fill: var(--c-text-dim); }
+#ch-10 input[type="range"] { width: 100%; accent-color: var(--c-accent); }
+#ch-10 .ch10-sample { font-family: var(--font-mono); font-size: var(--fs-sm); background: var(--c-surface-2); border: 1px solid var(--c-border); border-radius: var(--r-sm); padding: var(--sp-2); }
+
+#ch-10 .ch10-lamp-wrap { display: flex; gap: var(--sp-3); align-items: center; flex-wrap: wrap; }
+#ch-10 .ch10-lampc { fill: var(--c-surface-2); stroke: var(--c-border); stroke-width: 2; }
+#ch-10 .ch10-lampc.green { fill: var(--c-ok); stroke: var(--c-ok); }
+#ch-10 .ch10-lampc.red { fill: var(--c-warn); stroke: var(--c-warn); }
+#ch-10 .ch10-legend { color: var(--c-text-dim); font-size: var(--fs-sm); }
+#ch-10 #ch10-cap, #ch-10 #ch10-hc { max-width: 12em; }
+#ch-10 .ch10-lamp-left { flex: 1 1 16em; }
+#ch-10 .ch10-lamp-right { flex: 0 1 8em; text-align: center; }
+#ch-10 .ch10-lamp-right svg { max-width: 6em; }
+#ch-10 .ch10-sl { display: grid; grid-template-columns: 9em 1fr 2em; gap: var(--sp-2); align-items: center; font-size: var(--fs-sm); }
+
+@media (max-width: 700px) {
+  #ch-10 .ch10-row { grid-template-columns: 1fr 1fr; }
+  #ch-10 .ch10-queue { grid-template-columns: 1fr; }
+  #ch-10 .ch10-sl { grid-template-columns: 7em 1fr 2em; }
+}
+</style>
+
+<script>
+(function () {
+  var root = document.getElementById('ch-10');
+  if (!root || root.getAttribute('data-ch10-init') === '1') return;
+  root.setAttribute('data-ch10-init', '1');
+  var NS = (root.querySelector('svg') || {}).namespaceURI;
+
+  function el(tag, attrs, text) {
+    var e = document.createElementNS(NS, tag);
+    if (attrs) for (var k in attrs) if (Object.prototype.hasOwnProperty.call(attrs, k)) e.setAttribute(k, attrs[k]);
+    if (text != null) e.textContent = text;
+    return e;
+  }
+  function h(tag, attrs, text) {
+    var e = document.createElement(tag);
+    if (attrs) for (var k in attrs) if (Object.prototype.hasOwnProperty.call(attrs, k)) e.setAttribute(k, attrs[k]);
+    if (text != null) e.textContent = text;
+    return e;
+  }
+  function clear(n) { while (n.firstChild) n.removeChild(n.firstChild); }
+  function q(sel) { return root.querySelector(sel); }
+
+  /* shared: find a path from a to b over adjacency {id:[ids]} */
+  function findPath(adj, a, b) {
+    var seen = {}, stack = [[a]];
+    while (stack.length) {
+      var p = stack.pop(), last = p[p.length - 1];
+      if (last === b) return p;
+      if (seen[last]) continue;
+      seen[last] = true;
+      (adj[last] || []).forEach(function (n) { stack.push(p.concat([n])); });
+    }
+    return null;
+  }
+
+  /* ---------- 1. hierarchy builder ---------- */
+  try {
+    (function () {
+      var host = q('#ch10-builder');
+      if (!host) return;
+      var ALLOWED = { sprint: ['goal', 'sprint'], task: ['goal', 'sprint'] };
+      var TYPENAME = { goal: 'goal', sprint: 'sprint', task: 'job' };
+      var START = [
+        { id: 'g',  label: 'Home ready Friday', type: 'goal',   parent: null },
+        { id: 's1', label: 'Water sorted',      type: 'sprint', parent: 'g' },
+        { id: 't1', label: 'Guest tap holds',   type: 'task',   parent: 's1' },
+        { id: 't2', label: 'Move the shelf',    type: 'task',   parent: 's1' },
+        { id: 't3', label: 'Repaint hall',      type: 'task',   parent: 'g' },
+        { id: 't4', label: 'Buy towels',        type: 'task',   parent: null },
+        { id: 's2', label: 'Guest room',        type: 'sprint', parent: 't3' },
+        { id: 't5', label: 'Make the bed',      type: 'task',   parent: 's2' }
+      ];
+      var nodes, blocks, cap, refused;
+      function reset() {
+        nodes = START.map(function (n) { return { id: n.id, label: n.label, type: n.type, parent: n.parent }; });
+        blocks = [['t2', 't1']];
+        cap = 3; refused = null;
+      }
+      reset();
+      function byId(id) { for (var i = 0; i < nodes.length; i++) if (nodes[i].id === id) return nodes[i]; return null; }
+      function kids(id) { return nodes.filter(function (n) { return n.parent === id; }); }
+      function desc(id) { var out = [], st = [id]; while (st.length) { var c = st.pop(); kids(c).forEach(function (k) { out.push(k.id); st.push(k.id); }); } return out; }
+      function depth(id) { var d = 1, n = byId(id), g = 0; while (n && n.parent && g++ < 20) { d++; n = byId(n.parent); } return d; }
+      function check(n) {
+        if (n.type === 'goal') return n.parent ? { k: 'bad', m: 'A goal has no parent in this table.' } : { k: 'ok', m: 'Root goal. Fine.' };
+        if (!n.parent) {
+          return n.type === 'task' ? { k: 'bad', m: 'Refused: a job needs exactly one parent.' } : { k: 'amber', m: 'Unparented: allowed, but counted.' };
+        }
+        var p = byId(n.parent);
+        if (ALLOWED[n.type].indexOf(p.type) < 0) return { k: 'bad', m: 'Wrong parent: a ' + TYPENAME[n.type] + ' may not sit under a ' + TYPENAME[p.type] + '.' };
+        if (depth(n.id) > cap) return { k: 'bad', m: 'Too deep: level ' + depth(n.id) + ' is past the cap of ' + cap + '.' };
+        return { k: 'ok', m: 'Level ' + depth(n.id) + '. Fine.' };
+      }
+
+      var intro = h('p', null, 'Change a parent from the lists. Three rows start red on purpose. Fix them. A tree of four levels or more will hit the cap unless you raise it.');
+      var legend = h('p', { 'class': 'ch10-legend' }, 'Allowed parents here: a goal has none. A sprint sits under a goal or a sprint. A job sits under a goal or a sprint, and is never a parent.');
+      var rowsEl = h('div', { role: 'group', 'aria-label': 'Jobs and their parents' });
+      var capCtl = h('div', { 'class': 'ch10-bar-ctl' });
+      var capLab = h('label', { 'for': 'ch10-cap' }, 'Depth cap (the real one starts at 6): ');
+      var capIn = h('input', { type: 'range', id: 'ch10-cap', min: '2', max: '6', step: '1', value: '3' });
+      var capVal = h('strong', null, '3');
+      capCtl.appendChild(capLab); capCtl.appendChild(capIn); capCtl.appendChild(capVal);
+
+      var svgWrap = h('div');
+      var edgeCtl = h('div', { 'class': 'ch10-bar-ctl' });
+      var selA = h('select', { id: 'ch10-ba', 'aria-label': 'First job' });
+      var selB = h('select', { id: 'ch10-bb', 'aria-label': 'Second job' });
+      var addBtn = h('button', { type: 'button', 'class': 'ch10-btn' }, 'Add edge');
+      var rstBtn = h('button', { type: 'button', 'class': 'ch10-btn' }, 'Reset');
+      edgeCtl.appendChild(selA); edgeCtl.appendChild(h('span', null, 'blocks')); edgeCtl.appendChild(selB);
+      edgeCtl.appendChild(addBtn); edgeCtl.appendChild(rstBtn);
+      var edgeList = h('div', { 'class': 'ch10-bar-ctl' });
+      var status = h('p', { 'class': 'ch10-status', 'aria-live': 'polite' });
+      clear(host);
+      [intro, legend, rowsEl, capCtl, svgWrap, edgeCtl, edgeList, status].forEach(function (x) { host.appendChild(x); });
+
+      var jobs = function () { return nodes; };
+      function fillEdgeSel() {
+        [selA, selB].forEach(function (s, i) {
+          var keep = s.value;
+          clear(s);
+          jobs().forEach(function (n) { var o = h('option', { value: n.id }, n.label); s.appendChild(o); });
+          s.value = keep || (i === 0 ? 't1' : 't2');
+        });
+      }
+
+      function buildRows() {
+        clear(rowsEl);
+        nodes.forEach(function (n) {
+          var row = h('div', { 'class': 'ch10-row', 'data-id': n.id });
+          row.appendChild(h('strong', null, n.label));
+          row.appendChild(h('span', { 'class': 'ch10-ty' }, TYPENAME[n.type]));
+          var sel = h('select', { 'aria-label': 'Parent of ' + n.label });
+          if (n.type === 'goal') sel.disabled = true;
+          sel.addEventListener('change', function () {
+            n.parent = sel.value === '' ? null : sel.value;
+            refused = null; render();
+          });
+          row.appendChild(sel);
+          row.appendChild(h('span', { 'class': 'ch10-msg' }));
+          rowsEl.appendChild(row);
+        });
+      }
+      function updateRows() {
+        var rows = rowsEl.children;
+        for (var i = 0; i < nodes.length; i++) {
+          var n = nodes[i], row = rows[i], sel = row.querySelector('select');
+          var bad = desc(n.id).concat([n.id]);
+          clear(sel);
+          sel.appendChild(h('option', { value: '' }, '(no parent)'));
+          nodes.forEach(function (c) { if (bad.indexOf(c.id) < 0) sel.appendChild(h('option', { value: c.id }, c.label)); });
+          sel.value = n.parent || '';
+          var r = check(n), m = row.querySelector('.ch10-msg');
+          m.textContent = r.m;
+          m.className = 'ch10-msg ' + (r.k === 'ok' ? 'ch10-ok' : r.k === 'bad' ? 'ch10-bad' : 'ch10-amber');
+        }
+      }
+
+      function layout() {
+        var pos = {}, row = 0;
+        function walk(id, d) { pos[id] = { d: d, r: row++ }; kids(id).forEach(function (k) { walk(k.id, d + 1); }); }
+        nodes.filter(function (n) { return !n.parent; }).forEach(function (n) { walk(n.id, 1); });
+        return pos;
+      }
+      function drawTree() {
+        var pos = layout(), W = 680, rows = nodes.length, H = rows * 38 + 12;
+        var NW = 190, NH = 28, COL = 52;
+        var svg = el('svg', { viewBox: '0 0 ' + W + ' ' + H, width: '100%', role: 'img', preserveAspectRatio: 'xMidYMid meet', 'aria-labelledby': 'ch10-bt ch10-bd' });
+        svg.appendChild(el('title', { id: 'ch10-bt' }, 'The tree you are building'));
+        svg.appendChild(el('desc', { id: 'ch10-bd' }, 'Boxes for each job, joined by lines to their parents, with dashed arrows for blocks edges on the right. A refused loop is drawn in the warning colour.'));
+        var defs = el('defs');
+        [['ch10-ma', 'var(--c-info)'], ['ch10-mb', 'var(--c-warn)']].forEach(function (m) {
+          var mk = el('marker', { id: m[0], viewBox: '0 0 10 10', refX: '9', refY: '5', markerWidth: '7', markerHeight: '7', orient: 'auto-start-reverse' });
+          mk.appendChild(el('path', { d: 'M0,0 L10,5 L0,10 z', fill: m[1] }));
+          defs.appendChild(mk);
+        });
+        svg.appendChild(defs);
+        function X(id) { return 4 + (Math.min(pos[id].d, 9) - 1) * COL; }
+        function Y(id) { return 6 + pos[id].r * 38; }
+        nodes.forEach(function (n) {
+          if (n.parent) {
+            var x1 = X(n.parent) + NW, y1 = Y(n.parent) + NH / 2, x2 = X(n.id), y2 = Y(n.id) + NH / 2;
+            var mx = x1 + 3;
+            svg.appendChild(el('path', { d: 'M' + x1 + ',' + y1 + ' H' + mx + ' V' + y2 + ' H' + x2, 'class': 'ch10-t-edge' }));
+          }
+        });
+        nodes.forEach(function (n) {
+          var r = check(n);
+          var g = el('g');
+          g.appendChild(el('rect', { x: X(n.id), y: Y(n.id), width: NW, height: NH, rx: 6, 'class': 'ch10-t-node ' + r.k }));
+          g.appendChild(el('text', { x: X(n.id) + 6, y: Y(n.id) + 19, 'class': 'ch10-t-txt' }, n.label));
+          svg.appendChild(g);
+        });
+        var adj = {};
+        blocks.forEach(function (e) { (adj[e[0]] = adj[e[0]] || []).push(e[1]); });
+        var rail = W - 10;
+        function rx(i) { return rail - 10 * (i % 6); }
+        function railPath(a, b, rx) {
+          var ay = Y(a) + NH / 2, by = Y(b) + NH / 2;
+          return 'M' + (X(a) + NW) + ',' + ay + ' H' + rx + ' V' + by + ' H' + (X(b) + NW + 2);
+        }
+        blocks.forEach(function (e, i) {
+          svg.appendChild(el('path', { d: railPath(e[0], e[1], rx(i)), 'class': 'ch10-t-blk', 'marker-end': 'url(#ch10-ma)' }));
+        });
+        if (refused) {
+          var cyc = refused.cycle; // node ids, last -> first closes
+          for (var i = 0; i < cyc.length; i++) {
+            var a = cyc[i], b = cyc[(i + 1) % cyc.length];
+            svg.appendChild(el('path', { d: railPath(a, b, rx(blocks.length + i)), 'class': 'ch10-t-cyc', 'marker-end': 'url(#ch10-mb)' }));
+          }
+        }
+        clear(svgWrap); svgWrap.appendChild(svg);
+      }
+
+      function drawEdgeList() {
+        clear(edgeList);
+        edgeList.appendChild(h('span', null, 'Edges:'));
+        if (!blocks.length) edgeList.appendChild(h('span', null, 'none'));
+        blocks.forEach(function (e, i) {
+          var b = h('button', { type: 'button', 'class': 'ch10-btn', 'aria-label': 'Remove: ' + byId(e[0]).label + ' blocks ' + byId(e[1]).label }, byId(e[0]).label + ' blocks ' + byId(e[1]).label + ' (remove)');
+          b.addEventListener('click', function () { blocks.splice(i, 1); refused = null; render(); });
+          edgeList.appendChild(b);
+        });
+      }
+      function summary() {
+        var bad = 0, amb = 0, maxd = 1;
+        nodes.forEach(function (n) { var r = check(n); if (r.k === 'bad') bad++; if (r.k === 'amber') amb++; maxd = Math.max(maxd, depth(n.id)); });
+        var s = bad ? (bad + ' problem' + (bad > 1 ? 's' : '') + ' to fix. ') : 'Every row passes. ';
+        s += 'Deepest level: ' + maxd + ' of ' + cap + '. Unparented non-jobs counted: ' + amb + '.';
+        if (refused) s = 'Refused. That edge would close a loop: ' + refused.names.join(' blocks ') + '. ' + s;
+        status.textContent = s;
+      }
+      function render() { updateRows(); drawTree(); drawEdgeList(); summary(); }
+
+      capIn.addEventListener('input', function () { cap = parseInt(capIn.value, 10); capVal.textContent = String(cap); render(); });
+      addBtn.addEventListener('click', function () {
+        var a = selA.value, b = selB.value;
+        if (a === b) { refused = { cycle: [a], names: [byId(a).label, byId(a).label] }; render(); return; }
+        if (blocks.some(function (e) { return e[0] === a && e[1] === b; })) { refused = null; render(); return; }
+        var adj = {};
+        blocks.forEach(function (e) { (adj[e[0]] = adj[e[0]] || []).push(e[1]); });
+        var back = findPath(adj, b, a);
+        if (back) {
+          refused = { cycle: back, names: back.map(function (id) { return byId(id).label; }).concat([byId(back[0]).label]) };
+        } else {
+          blocks.push([a, b]); refused = null;
+        }
+        render();
+      });
+      rstBtn.addEventListener('click', function () {
+        reset(); capIn.value = '3'; capVal.textContent = '3'; refused = null; render();
+      });
+      buildRows(); fillEdgeSel(); render();
+    }());
+  } catch (e) { }
+
+  /* ---------- 2. edge zoo ---------- */
+  try {
+    (function () {
+      var host = q('#ch10-zoo');
+      if (!host) return;
+      var CARDS = [
+        { k: 'blocks',  t: 'blocks',          s: 'A must finish before B starts', arrow: 'A>B', lbl: 'A blocks B',
+          ready: ['A'], wait: ['B (waits for A)'], closed: [], moves: true,  v: 'Moves the queue: B cannot start until A is finished. The only card that does.' },
+        { k: 'sup',     t: 'replaces',        s: 'B replaces A', arrow: 'B>A', lbl: 'B replaces A',
+          ready: ['B'], wait: [], closed: ['A (closed, not done)'], moves: false, v: 'A closes without counting as done. Nothing is put in order.' },
+        { k: 'dup',     t: 'duplicates',      s: 'A and B are the same work', arrow: 'B>A', lbl: 'B duplicates A',
+          ready: ['A'], wait: [], closed: ['B (closed against its twin)'], moves: false, v: 'The duplicate closes against its twin. Nothing is put in order.' },
+        { k: 'rel',     t: 'relates to',      s: 'A link, nothing more', arrow: 'A>B', lbl: 'A relates to B',
+          ready: ['A', 'B'], wait: [], closed: [], moves: false, v: 'Association only. Both jobs stay exactly where they were.' },
+        { k: 'mem',     t: 'also belongs to', s: 'A second grouping', arrow: 'B>A', lbl: 'B also belongs to A\u2019s group',
+          ready: ['A', 'B'], wait: [], closed: [], moves: false, v: 'A second home, such as a wave. No order, and no worth passed down from it.' },
+        { k: 'der',     t: 'derived from',    s: 'B is pinned to a revision of A', arrow: 'B>A', lbl: 'B derived from A (revision 1)',
+          ready: ['A', 'B'], wait: [], closed: [], moves: false, v: 'B records which revision of A it came from. No order, until A changes meaning.' }
+      ];
+      var cur = -1, changed = false;
+      clear(host);
+      var intro = h('p', { 'class': 'ch10-live' }, 'Two jobs, A and B. Pick a card to put that relationship between them.');
+      var cards = h('div', { 'class': 'ch10-zcards', role: 'group', 'aria-label': 'Relationship cards' });
+      var btns = CARDS.map(function (c, i) {
+        var b = h('button', { type: 'button', 'class': 'ch10-zc', 'aria-pressed': 'false' });
+        b.appendChild(h('strong', null, c.t)); b.appendChild(document.createTextNode(c.s));
+        b.addEventListener('click', function () { cur = i; changed = false; draw(); });
+        cards.appendChild(b); return b;
+      });
+      var svgWrap = h('div');
+      var queue = h('div', { 'class': 'ch10-queue', 'aria-live': 'polite' });
+      var verdict = h('p', { 'class': 'ch10-verdict', 'aria-live': 'polite' });
+      var chg = h('button', { type: 'button', 'class': 'ch10-btn' }, 'A changes meaning');
+      chg.style.display = 'none';
+      chg.addEventListener('click', function () { changed = true; draw(); });
+      [intro, cards, svgWrap, queue, verdict, chg].forEach(function (x) { host.appendChild(x); });
+
+      function pills(list, cls) {
+        var d = document.createDocumentFragment();
+        if (!list.length) d.appendChild(h('span', { 'class': 'ch10-t-sub' }, 'nobody'));
+        list.forEach(function (t) { d.appendChild(h('span', { 'class': 'ch10-pill ' + (cls || '') }, t)); });
+        return d;
+      }
+      function draw() {
+        var c = cur >= 0 ? CARDS[cur] : null;
+        btns.forEach(function (b, i) { b.setAttribute('aria-pressed', i === cur ? 'true' : 'false'); });
+        var svg = el('svg', { viewBox: '0 0 640 170', width: '100%', role: 'img', preserveAspectRatio: 'xMidYMid meet', 'aria-labelledby': 'ch10-zt ch10-zd' });
+        svg.appendChild(el('title', { id: 'ch10-zt' }, 'Two jobs and the relationship between them'));
+        svg.appendChild(el('desc', { id: 'ch10-zd' }, 'Job A on the left, job B on the right, with an arrow for the chosen relationship.'));
+        var defs = el('defs'), mk = el('marker', { id: 'ch10-zm', viewBox: '0 0 10 10', refX: '9', refY: '5', markerWidth: '7', markerHeight: '7', orient: 'auto-start-reverse' });
+        mk.appendChild(el('path', { d: 'M0,0 L10,5 L0,10 z', fill: 'var(--c-info)' })); defs.appendChild(mk); svg.appendChild(defs);
+        var staleB = c && c.k === 'der' && changed;
+        svg.appendChild(el('rect', { x: 30, y: 55, width: 170, height: 60, rx: 8, 'class': 'ch10-t-node' }));
+        svg.appendChild(el('text', { x: 115, y: 90, 'text-anchor': 'middle', 'class': 'ch10-t-txt' }, 'Job A'));
+        svg.appendChild(el('rect', { x: 440, y: 55, width: 170, height: 60, rx: 8, 'class': 'ch10-t-node' + (staleB ? ' bad' : '') }));
+        svg.appendChild(el('text', { x: 525, y: 90, 'text-anchor': 'middle', 'class': 'ch10-t-txt' }, 'Job B'));
+        if (c) {
+          var fwd = c.arrow === 'A>B';
+          var x1 = fwd ? 200 : 440, x2 = fwd ? 440 : 200;
+          svg.appendChild(el('path', { d: 'M' + x1 + ',85 H' + x2, 'class': 'ch10-t-blk', 'marker-end': 'url(#ch10-zm)' }));
+          svg.appendChild(el('text', { x: 320, y: 72, 'text-anchor': 'middle', 'class': 'ch10-t-txt' }, c.lbl));
+          if (c.k === 'sup') svg.appendChild(el('text', { x: 115, y: 140, 'text-anchor': 'middle', 'class': 'ch10-t-sub' }, 'closed, not done'));
+          if (c.k === 'dup') svg.appendChild(el('text', { x: 525, y: 140, 'text-anchor': 'middle', 'class': 'ch10-t-sub' }, 'closed against A'));
+          if (staleB) svg.appendChild(el('text', { x: 525, y: 140, 'text-anchor': 'middle', 'class': 'ch10-t-sub' }, 'stale: re-validate before next run'));
+        }
+        clear(svgWrap); svgWrap.appendChild(svg);
+        clear(queue);
+        var cols = [['Ready now', c ? c.ready : ['A', 'B']], ['Waiting', c ? c.wait : []], ['Closed', c ? c.closed : []]];
+        cols.forEach(function (col) {
+          var d = h('div'); d.appendChild(h('h4', null, col[0]));
+          var cls = col[0] === 'Closed' ? '' : '';
+          d.appendChild(pills(col[1], cls));
+          if (staleB && col[0] === 'Waiting') { clear(d); d.appendChild(h('h4', null, 'Waiting')); d.appendChild(h('span', { 'class': 'ch10-pill stale' }, 'B (stale)')); }
+          queue.appendChild(d);
+        });
+        verdict.textContent = c ? (staleB ? 'A changed meaning, so B is marked stale and must be re-validated. Nothing is deleted.' : c.v) : '';
+        chg.style.display = c && c.k === 'der' && !changed ? '' : 'none';
+      }
+      draw();
+    }());
+  } catch (e) { }
+
+  /* ---------- 3. loop puzzle ---------- */
+  try {
+    (function () {
+      var host = q('#ch10-loop');
+      if (!host) return;
+      var split = false;
+      var m1 = 'blocks', m2 = 'blocks'; // m1: experiments wait on decision (D>E); m2: decision waits on experiments (E>D)
+      clear(host);
+      var ctl = h('div', { 'class': 'ch10-bar-ctl' });
+      function mk(label, id) {
+        var s = h('select', { id: id, 'aria-label': label });
+        [['blocks', 'blocks'], ['relates', 'just related (no order)'], ['cut', 'remove']].forEach(function (o) { s.appendChild(h('option', { value: o[0] }, o[1])); });
+        return s;
+      }
+      var s1 = mk('The experiments wait on the decision', 'ch10-l1'), s2 = mk('The decision waits on the experiments', 'ch10-l2');
+      var lab1 = h('label', { 'for': 'ch10-l1' }, 'Experiments wait on the decision: ');
+      var lab2 = h('label', { 'for': 'ch10-l2' }, 'Decision waits on the experiments: ');
+      var splitBtn = h('button', { type: 'button', 'class': 'ch10-btn' }, 'Split the decision in two');
+      var rst = h('button', { type: 'button', 'class': 'ch10-btn' }, 'Reset');
+      var ctlA = h('div', { 'class': 'ch10-bar-ctl' });
+      [lab1, s1, lab2, s2].forEach(function (x) { ctlA.appendChild(x); });
+      ctl.appendChild(splitBtn); ctl.appendChild(rst);
+      var svgWrap = h('div'), status = h('p', { 'class': 'ch10-status', 'aria-live': 'polite' });
+      [ctlA, ctl, svgWrap, status].forEach(function (x) { host.appendChild(x); });
+
+      function model() {
+        if (!split) {
+          return {
+            nodes: [
+              { id: 'D', t: 'Decide "same answer"', x: 20, y: 90, w: 200 },
+              { id: 'E', t: 'Run the experiments', x: 420, y: 90, w: 200 },
+              { id: 'F', t: 'Write up the map', x: 220, y: 215, w: 200 }
+            ],
+            edges: [
+              { f: 'D', t: 'E', d: 'M220,100 C280,60 360,60 420,100', mode: m1 },
+              { f: 'E', t: 'D', d: 'M420,128 C360,168 280,168 220,128', mode: m2 },
+              { f: 'D', t: 'F', d: 'M120,146 C120,190 160,230 220,238', mode: 'blocks' },
+              { f: 'E', t: 'F', d: 'M520,146 C520,190 480,230 420,238', mode: 'blocks' }
+            ]
+          };
+        }
+        return {
+          nodes: [
+            { id: 'D1', t: 'Decide the narrow part', x: 10, y: 90, w: 190 },
+            { id: 'E', t: 'Run the experiments', x: 225, y: 90, w: 190 },
+            { id: 'D2', t: 'Decide the rest', x: 440, y: 90, w: 190 },
+            { id: 'F', t: 'Write up the map', x: 225, y: 215, w: 190 }
+          ],
+          edges: [
+            { f: 'D1', t: 'E', d: 'M200,118 H225', mode: 'blocks' },
+            { f: 'E', t: 'D2', d: 'M415,118 H440', mode: 'blocks' },
+            { f: 'E', t: 'F', d: 'M320,146 V215', mode: 'blocks' },
+            { f: 'D2', t: 'F', d: 'M535,146 C535,190 480,230 415,238', mode: 'blocks' }
+          ]
+        };
+      }
+      function render() {
+        var M = model(), adj = {}, indeg = {};
+        M.nodes.forEach(function (n) { indeg[n.id] = 0; });
+        M.edges.forEach(function (e) { if (e.mode === 'blocks') { (adj[e.f] = adj[e.f] || []).push(e.t); indeg[e.t]++; } });
+        // find cycle
+        var cycle = null;
+        M.nodes.forEach(function (n) {
+          if (cycle) return;
+          (adj[n.id] || []).forEach(function (nx) { if (cycle) return; var p = findPath(adj, nx, n.id); if (p) cycle = p; });
+        });
+        var inCyc = {};
+        if (cycle) for (var i = 0; i < cycle.length; i++) inCyc[cycle[i] + '>' + cycle[(i + 1) % cycle.length]] = true;
+        var svg = el('svg', { viewBox: '0 0 640 270', width: '100%', role: 'img', preserveAspectRatio: 'xMidYMid meet', 'aria-labelledby': 'ch10-lt ch10-ld' });
+        svg.appendChild(el('title', { id: 'ch10-lt' }, 'A decision and its experiments waiting on each other'));
+        svg.appendChild(el('desc', { id: 'ch10-ld' }, 'Boxes for the decision, the experiments and a write-up. Arrows show waits. A loop is drawn in the warning colour.'));
+        var defs = el('defs');
+        [['ch10-lm1', 'var(--c-info)'], ['ch10-lm2', 'var(--c-warn)']].forEach(function (m) {
+          var k = el('marker', { id: m[0], viewBox: '0 0 10 10', refX: '9', refY: '5', markerWidth: '7', markerHeight: '7', orient: 'auto-start-reverse' });
+          k.appendChild(el('path', { d: 'M0,0 L10,5 L0,10 z', fill: m[1] })); defs.appendChild(k);
+        });
+        svg.appendChild(defs);
+        M.edges.forEach(function (e) {
+          if (e.mode === 'cut') return;
+          var cls = e.mode === 'relates' ? 'ch10-t-edge' : (inCyc[e.f + '>' + e.t] ? 'ch10-t-cyc' : 'ch10-t-blk');
+          var a = { d: e.d, 'class': cls };
+          if (e.mode === 'blocks') a['marker-end'] = inCyc[e.f + '>' + e.t] ? 'url(#ch10-lm2)' : 'url(#ch10-lm1)';
+          svg.appendChild(el('path', a));
+        });
+        M.nodes.forEach(function (n) {
+          var inC = cycle && cycle.indexOf(n.id) >= 0;
+          svg.appendChild(el('rect', { x: n.x, y: n.y, width: n.w, height: 56, rx: 8, 'class': 'ch10-t-node' + (inC ? ' bad' : '') }));
+          svg.appendChild(el('text', { x: n.x + n.w / 2, y: n.y + 33, 'text-anchor': 'middle', 'class': 'ch10-t-txt' }, n.t));
+        });
+        clear(svgWrap); svgWrap.appendChild(svg);
+        var names = {};
+        M.nodes.forEach(function (n) { names[n.id] = n.t; });
+        if (cycle) {
+          status.className = 'ch10-status ch10-bad';
+          status.textContent = 'Loop: ' + cycle.map(function (id) { return names[id]; }).concat([names[cycle[0]]]).join(' blocks ') + '. Nothing inside it can start, so the validator refuses this map.';
+        } else {
+          // Kahn
+          var deg = {}, order = [], ready = [];
+          M.nodes.forEach(function (n) { deg[n.id] = indeg[n.id]; if (!deg[n.id]) ready.push(n.id); });
+          while (ready.length) {
+            var c = ready.shift(); order.push(c);
+            (adj[c] || []).forEach(function (t) { if (--deg[t] === 0) ready.push(t); });
+          }
+          status.className = 'ch10-status ch10-ok';
+          status.textContent = 'An order exists: ' + order.map(function (id) { return names[id]; }).join(', then ') + '.';
+        }
+      }
+      function setMode() {
+        ctlA.style.display = split ? 'none' : '';
+        splitBtn.textContent = split ? 'Go back to one decision' : 'Split the decision in two';
+        render();
+      }
+      s1.addEventListener('change', function () { m1 = s1.value; render(); });
+      s2.addEventListener('change', function () { m2 = s2.value; render(); });
+      splitBtn.addEventListener('click', function () { split = !split; setMode(); });
+      rst.addEventListener('click', function () { split = false; m1 = m2 = 'blocks'; s1.value = s2.value = 'blocks'; setMode(); });
+      setMode();
+    }());
+  } catch (e) { }
+
+  /* ---------- 4. effort versus unblocked bars ---------- */
+  try {
+    (function () {
+      var gBtn = q('#ch10-bars-goal'), sBtn = q('#ch10-bars-sprint'), note = q('#ch10-bars-note');
+      if (!gBtn || !sBtn) return;
+      var SC = 300; // px per 100%
+      var DATA = {
+        goal:   { e: [3 / 16, 5 / 16, 8 / 16], u: [0, 8 / 16, 0] },
+        sprint: { e: [3 / 8, 5 / 8, 8 / 8],   u: [null, null, null] }
+      };
+      function set(mode) {
+        var d = DATA[mode];
+        for (var i = 0; i < 3; i++) {
+          var n = i + 1;
+          var e = q('#ch10-b-e' + n), et = q('#ch10-b-et' + n), u = q('#ch10-b-u' + n), ut = q('#ch10-b-ut' + n);
+          e.setAttribute('width', String(Math.round(d.e[i] * SC)));
+          et.setAttribute('x', String(195 + Math.round(d.e[i] * SC)));
+          et.textContent = FXfmt(d.e[i] * 100) + '%';
+          if (d.u[i] === null) {
+            u.setAttribute('width', '0'); u.setAttribute('display', 'none'); ut.setAttribute('display', 'none');
+          } else {
+            u.removeAttribute('display'); ut.removeAttribute('display');
+            u.setAttribute('width', String(Math.round(d.u[i] * SC)));
+            ut.setAttribute('x', String(195 + Math.round(d.u[i] * SC)));
+            ut.textContent = FXfmt(d.u[i] * 100) + '%';
+          }
+        }
+        var sn = q('#ch10-b-sn');
+        if (sn) { if (mode === 'goal') sn.setAttribute('display', 'none'); else sn.removeAttribute('display'); }
+        gBtn.setAttribute('aria-pressed', mode === 'goal' ? 'true' : 'false');
+        sBtn.setAttribute('aria-pressed', mode === 'sprint' ? 'true' : 'false');
+        note.textContent = mode === 'goal'
+          ? 'Against the goal: 19%, 31% and 50%. T2 also gates a further 50%.'
+          : 'Against each job\u2019s own sprint: 38%, 63% and 100%. The three numbers are no longer comparable, and the unblocked bar only means something against the goal.';
+      }
+      function FXfmt(n) { return String(Math.round(n)); }
+      gBtn.addEventListener('click', function () { set('goal'); });
+      sBtn.addEventListener('click', function () { set('sprint'); });
+      set('goal');
+    }());
+  } catch (e) { }
+
+  /* ---------- 5. the wall ---------- */
+  try {
+    (function () {
+      var host = q('#ch10-wall');
+      if (!host) return;
+      var COLS = 10, ROWS = 4, BW = 56, BH = 26, GAP = 4, N = COLS * ROWS;
+      var order = [], keyPos = { c: 4, r: 0 }; // top row, middle: the brick that holds the arch
+      for (var r = ROWS - 1; r >= 0; r--) for (var c = 0; c < COLS; c++) if (!(r === keyPos.r && c === keyPos.c)) order.push({ c: c, r: r });
+      order.push({ c: keyPos.c, r: keyPos.r, key: true });
+      clear(host);
+      var lab = h('label', { 'for': 'ch10-wall-in' }, 'Bricks laid: ');
+      var inp = h('input', { type: 'range', id: 'ch10-wall-in', min: '0', max: String(N), step: '1', value: '36' });
+      var out = h('strong', null, '36');
+      var svgWrap = h('div'), stat = h('p', { 'class': 'ch10-status', 'aria-live': 'polite' });
+      var ctl = h('div', { 'class': 'ch10-bar-ctl' }); ctl.appendChild(lab); ctl.appendChild(out);
+      [ctl, inp, svgWrap, stat].forEach(function (x) { host.appendChild(x); });
+      function draw() {
+        var n = parseInt(inp.value, 10); out.textContent = String(n);
+        var W = COLS * (BW + GAP) + 20, H = ROWS * (BH + GAP) + 50;
+        var svg = el('svg', { viewBox: '0 0 ' + W + ' ' + H, width: '100%', role: 'img', preserveAspectRatio: 'xMidYMid meet', 'aria-labelledby': 'ch10-wt ch10-wd' });
+        svg.appendChild(el('title', { id: 'ch10-wt' }, 'A wall of forty bricks'));
+        svg.appendChild(el('desc', { id: 'ch10-wd' }, 'Bricks are laid from the bottom row up. One highlighted brick at the top holds the arch, and is laid last.'));
+        order.forEach(function (b, i) {
+          var cls = 'ch10-brick' + (b.key ? ' key' : '') + (i >= n ? ' empty' : '');
+          svg.appendChild(el('rect', { x: 10 + b.c * (BW + GAP), y: 10 + b.r * (BH + GAP), width: BW, height: BH, rx: 3, 'class': cls }));
+        });
+        svg.appendChild(el('text', { x: 10, y: H - 12, 'class': 'ch10-wall-t dim' }, 'The highlighted brick holds the arch. It is laid last.'));
+        clear(svgWrap); svgWrap.appendChild(svg);
+        var pct = (n / N) * 100;
+        var stands = n === N;
+        stat.className = 'ch10-status ' + (stands ? 'ch10-ok' : (n === N - 1 ? 'ch10-bad' : ''));
+        stat.textContent = 'Effort laid: ' + (Math.round(pct * 10) / 10) + '%. The wall stands: ' + (stands ? 'yes.' : 'no.') +
+          (n === N - 1 ? ' One brick, 2.5% of the effort, is all that separates "almost" from "standing".' : '');
+      }
+      inp.addEventListener('input', draw);
+      draw();
+    }());
+  } catch (e) { }
+
+  /* ---------- 6. honesty rules ---------- */
+  try {
+    (function () {
+      var host = q('#ch10-honest');
+      if (!host) return;
+      clear(host);
+      var ctl = h('div', { 'class': 'ch10-bar-ctl' });
+      var bl = h('label', { 'for': 'ch10-hb' }, 'Basis: ');
+      var bs = h('select', { id: 'ch10-hb' });
+      [['weight basis, no data', 'weight, no data'], ['cost basis, insufficient data', 'cost, insufficient data'], ['cost basis, thin', 'cost, thin'], ['cost basis, calibrated', 'cost, calibrated']].forEach(function (o) { bs.appendChild(h('option', { value: o[0] }, o[1])); });
+      var cl = h('label', { 'for': 'ch10-hc' }, 'Goal broken down: ');
+      var cs = h('input', { type: 'range', id: 'ch10-hc', min: '20', max: '100', step: '10', value: '60' });
+      var cv = h('strong', null, '60%');
+      [bl, bs, cl, cs, cv].forEach(function (x) { ctl.appendChild(x); });
+      var line = h('p', { 'class': 'ch10-sample', 'aria-live': 'polite' });
+      var rest = h('p', { 'class': 'ch10-status', 'aria-live': 'polite' });
+      var two = h('p', { 'class': 'ch10-status' });
+      two.textContent = 'Third rule, shown as two numbers: T2 costs 5 points of size, and sits on the longest chain, so its delay to Friday is longer than its size suggests. Keep size and elapsed time side by side, never added into one score.';
+      [ctl, line, rest, two].forEach(function (x) { host.appendChild(x); });
+      function upd() {
+        var c = parseInt(cs.value, 10); cv.textContent = c + '%';
+        line.textContent = '31% of G as specified (' + bs.value + '). G is ' + c + '% decomposed.';
+        var whole = 5 / (16 / (c / 100));
+        rest.textContent = 'Illustrative arithmetic: if 16 points are ' + c + '% of the goal, T2 is about ' + Math.round(whole * 100) + '% of the whole goal, not 31%.';
+      }
+      bs.addEventListener('change', upd); cs.addEventListener('input', upd);
+      upd();
+    }());
+  } catch (e) { }
+
+  /* ---------- 7. the lamp ---------- */
+  try {
+    (function () {
+      var host = q('#ch10-lamp');
+      if (!host) return;
+      clear(host);
+      var defs = [['Behaviours', 2], ['MUST clauses', 3], ['Literal groups', 1], ['Definitions', 0]];
+      var inputs = [], vals = [];
+      var wrap = h('div', { 'class': 'ch10-lamp-wrap' });
+      var left = h('div', { 'class': 'ch10-lamp-left' });
+      defs.forEach(function (d, i) {
+        var row = h('div', { 'class': 'ch10-sl' });
+        var id = 'ch10-ls' + i;
+        row.appendChild(h('label', { 'for': id }, d[0]));
+        var r = h('input', { type: 'range', id: id, min: '0', max: '12', step: '1', value: String(d[1]) });
+        var v = h('strong', null, String(d[1]));
+        row.appendChild(r); row.appendChild(v); left.appendChild(row);
+        inputs.push(r); vals.push(v);
+      });
+      var lim = h('div', { 'class': 'ch10-bar-ctl' });
+      var ll = h('label', { 'for': 'ch10-lim' }, 'Your trial limit: ');
+      var li = h('input', { type: 'number', id: 'ch10-lim', min: '0', max: '99', placeholder: 'unset' });
+      lim.appendChild(ll); lim.appendChild(li); left.appendChild(lim);
+      var right = h('div', { 'class': 'ch10-lamp-right' });
+      var svg = el('svg', { viewBox: '0 0 100 100', width: '100%', role: 'img', preserveAspectRatio: 'xMidYMid meet', 'aria-labelledby': 'ch10-lat ch10-lad' });
+      svg.appendChild(el('title', { id: 'ch10-lat' }, 'The how-big lamp'));
+      svg.appendChild(el('desc', { id: 'ch10-lad' }, 'A round lamp: dark with no limit, green when the job fits, red when it is over.'));
+      var lamp = el('circle', { cx: 50, cy: 50, r: 36, 'class': 'ch10-lampc' });
+      svg.appendChild(lamp); right.appendChild(svg);
+      var msg = h('p', { 'class': 'ch10-status', 'aria-live': 'polite' });
+      right.appendChild(msg);
+      wrap.appendChild(left); wrap.appendChild(right); host.appendChild(wrap);
+      function upd() {
+        var sum = 0;
+        inputs.forEach(function (r, i) { var n = parseInt(r.value, 10); vals[i].textContent = String(n); sum += n; });
+        var raw = li.value;
+        if (raw === '') { lamp.setAttribute('class', 'ch10-lampc'); msg.textContent = 'Weight ' + sum + '. Dark: no limit is set to test against.'; return; }
+        var L = parseInt(raw, 10);
+        if (sum <= L) { lamp.setAttribute('class', 'ch10-lampc green'); msg.textContent = 'Weight ' + sum + ' fits your limit of ' + L + '. Green.'; }
+        else { lamp.setAttribute('class', 'ch10-lampc red'); msg.textContent = 'Weight ' + sum + ' is over your limit of ' + L + '. Split the job.'; }
+      }
+      inputs.forEach(function (r) { r.addEventListener('input', upd); });
+      li.addEventListener('input', upd);
+      upd();
+    }());
+  } catch (e) { }
+}());
+</script>

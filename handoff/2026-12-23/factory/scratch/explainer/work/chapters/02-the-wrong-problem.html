@@ -1,0 +1,666 @@
+<section class="chapter" id="ch-02" data-title="Buy the Bigger Hammer">
+
+<h2>Buy the Bigger Hammer</h2>
+<p><em>The request is rarely the problem. And the honest answer is often "unknown".</em></p>
+
+<h3>1. The bill that was never the problem</h3>
+
+<p>"The energy bill is huge, so we should buy solar panels." You hear that on Monday. By Wednesday you have a roof plan and three quotes.</p>
+<p>On Thursday the meter data arrives. An old fridge and a night-time tariff explain the bill. Panels would have fixed neither. (A made-up household, invented to teach with.)</p>
+
+<ol class="step-reveal">
+  <li class="step"><strong>You take the sentence at face value.</strong> It sounds like a goal with a plan attached, so you start on the plan.</li>
+  <li class="step"><strong>You execute well.</strong> The roof survey is careful. The quotes are fair. Nothing in your work is sloppy.</li>
+  <li class="step"><strong>The meter data lands.</strong> It shows where the power really goes and when it is expensive.</li>
+  <li class="step"><strong>The plan falls over.</strong> Not because it was badly made, but because it answered a question nobody had checked.</li>
+</ol>
+
+<figure class="figure">
+  <svg class="ch02-road" id="ch02-road" data-meter="0" viewBox="0 0 600 230" width="100%" role="img"
+       aria-labelledby="ch02-road-t ch02-road-d" preserveAspectRatio="xMidYMid meet">
+    <title id="ch02-road-t">Two roads from a huge bill</title>
+    <desc id="ch02-road-d">One road leads to solar panels. The other leads to a real cause that is unknown until the meter is read. Reading the meter shows an old fridge and a tariff, and that the panel road was a guess.</desc>
+    <rect x="10" y="85" width="130" height="60" rx="10" class="ch02-node ch02-n-warn"/>
+    <text x="75" y="120" text-anchor="middle" class="ch02-t">Huge bill</text>
+    <path class="ch02-p-plan" d="M140 105 C 260 105, 280 55, 400 55" fill="none" stroke-width="4"/>
+    <rect x="400" y="25" width="190" height="60" rx="10" class="ch02-node ch02-n-plan"/>
+    <text x="495" y="60" text-anchor="middle" class="ch02-t">Buy panels</text>
+    <text x="495" y="20" text-anchor="middle" class="ch02-t ch02-p-planlabel">wrong problem</text>
+    <path class="ch02-p-true" d="M140 125 C 260 125, 280 175, 400 175" fill="none" stroke-width="4"/>
+    <rect x="400" y="145" width="190" height="60" rx="10" class="ch02-node ch02-n-true"/>
+    <text x="495" y="172" text-anchor="middle" class="ch02-t" id="ch02-road-l1">The real cause</text>
+    <text x="495" y="192" text-anchor="middle" class="ch02-t" id="ch02-road-l2">(not yet known)</text>
+  </svg>
+  <figcaption>Before the meter is read, you cannot tell which road is real. After, one of them was a guess all along.</figcaption>
+</figure>
+<p><button type="button" class="ch02-btn" id="ch02-road-btn" aria-pressed="false">Read the meter</button></p>
+
+<h3>2. Five kinds of statement hiding in one sentence</h3>
+
+<p>Read the sentence again. It carries five kinds of statement, but here only two are spoken: the measurement and the proposed fix. A chattier request can speak four or five, as the unpacker below shows.</p>
+
+<figure class="figure">
+  <svg viewBox="0 0 620 250" width="100%" role="img" aria-labelledby="ch02-five-t ch02-five-d" preserveAspectRatio="xMidYMid meet">
+    <title id="ch02-five-t">One sentence, five kinds of statement</title>
+    <desc id="ch02-five-d">Two chips are spoken: the measurement and the proposed fix. Three dashed chips are unspoken: the goal, the cause guess and the limit.</desc>
+    <rect x="10" y="20" width="270" height="56" rx="10" class="ch02-chip ch02-r-m"/>
+    <text x="145" y="53" text-anchor="middle" class="ch02-t">"The bill is huge"</text>
+    <rect x="340" y="20" width="270" height="56" rx="10" class="ch02-chip ch02-r-f"/>
+    <text x="475" y="53" text-anchor="middle" class="ch02-t">"buy panels"</text>
+    <text x="145" y="98" text-anchor="middle" class="ch02-t ch02-dim">measurement</text>
+    <text x="475" y="98" text-anchor="middle" class="ch02-t ch02-dim">proposed fix</text>
+    <rect x="10" y="140" width="190" height="56" rx="10" class="ch02-chip ch02-ghost ch02-r-g"/>
+    <text x="105" y="173" text-anchor="middle" class="ch02-t">lower it?</text>
+    <rect x="215" y="140" width="190" height="56" rx="10" class="ch02-chip ch02-ghost ch02-r-c"/>
+    <text x="310" y="173" text-anchor="middle" class="ch02-t">daytime use?</text>
+    <rect x="420" y="140" width="190" height="56" rx="10" class="ch02-chip ch02-ghost ch02-r-l"/>
+    <text x="515" y="173" text-anchor="middle" class="ch02-t">budget? timing?</text>
+    <text x="105" y="218" text-anchor="middle" class="ch02-t ch02-dim">goal</text>
+    <text x="310" y="218" text-anchor="middle" class="ch02-t ch02-dim">cause guess</text>
+    <text x="515" y="218" text-anchor="middle" class="ch02-t ch02-dim">unstated limit</text>
+    <text x="310" y="244" text-anchor="middle" class="ch02-t ch02-dim">dashed = assumed, never said</text>
+  </svg>
+  <figcaption>Solid chips are spoken. Dashed chips are what the speaker took for granted.</figcaption>
+</figure>
+
+<p>In everyday words: the need is the goal, the symptom is the measurement, and the request is the proposed fix. A guess about cause and a limit complete the five. People hand over a fix as if it were the goal.</p>
+
+<aside class="callout callout-key"><strong>A proposed fix is a hypothesis.</strong> It only becomes a requirement when someone with authority to decide says so. Until then it is one candidate answer among several.</aside>
+
+<h4>Try it: the request unpacker</h4>
+<p>Pick a request. Click a phrase, then click the bin it belongs in. Reveal the expert split when you are done.</p>
+
+<div class="ch02-widget" id="ch02-unp">
+  <div class="ch02-row" id="ch02-unp-tabs" role="group" aria-label="Choose a request"></div>
+  <p class="ch02-sentence" id="ch02-unp-sentence" aria-live="polite"></p>
+  <div class="ch02-row" role="group" aria-label="Bins">
+    <button type="button" class="ch02-btn ch02-r-g" data-role="g">the goal</button>
+    <button type="button" class="ch02-btn ch02-r-m" data-role="m">the measurement</button>
+    <button type="button" class="ch02-btn ch02-r-c" data-role="c">the cause guess</button>
+    <button type="button" class="ch02-btn ch02-r-f" data-role="f">the proposed fix</button>
+    <button type="button" class="ch02-btn ch02-r-l" data-role="l">the limit</button>
+  </div>
+  <p class="ch02-row"><button type="button" class="ch02-btn ch02-primary" id="ch02-unp-reveal">Reveal the expert split</button>
+  <button type="button" class="ch02-btn" id="ch02-unp-reset">Start over</button></p>
+  <div id="ch02-unp-out" class="ch02-out" aria-live="polite"></div>
+</div>
+
+<aside class="callout callout-open"><strong>How reliable is this split?</strong> In a small pilot by the project this series describes (a design for turning vague requests into work that can be handed on), a model split twelve invented requests, from one writer and one model family, almost identically on a rerun. Different models agreed less, the weakest boundary was cause guess against assumption, and the pilot used more kinds than these five bins. A pilot with no human-labelled answers, not a verdict.</aside>
+
+<h3>3. The picture hook</h3>
+
+<p>Someone asks you for a bigger hammer. You could search every shop for the biggest one. Their aim was to hang a picture.</p>
+
+<figure class="figure">
+  <svg viewBox="0 0 560 330" width="100%" role="img" aria-labelledby="ch02-ham-t ch02-ham-d" preserveAspectRatio="xMidYMid meet">
+    <title id="ch02-ham-t">Four layers behind a request for a bigger hammer</title>
+    <desc id="ch02-ham-d">From the top: the ask, the guess, the observation and the aim. Peeling the layers shows the aim at the bottom.</desc>
+    <g class="ch02-layer" data-layer="0"><rect x="20" y="10" width="520" height="62" rx="10" class="ch02-chip ch02-r-f"/><text x="280" y="47" text-anchor="middle" class="ch02-t">Asked: a bigger hammer</text></g>
+    <g class="ch02-layer" data-layer="1"><rect x="20" y="92" width="520" height="62" rx="10" class="ch02-chip ch02-r-c"/><text x="280" y="129" text-anchor="middle" class="ch02-t">Guessed: this hammer is too light</text></g>
+    <g class="ch02-layer" data-layer="2"><rect x="20" y="174" width="520" height="62" rx="10" class="ch02-chip ch02-r-m"/><text x="280" y="211" text-anchor="middle" class="ch02-t">Seen: the nail keeps bending</text></g>
+    <g class="ch02-layer" data-layer="3"><rect x="20" y="256" width="520" height="62" rx="10" class="ch02-chip ch02-r-g"/><text x="280" y="293" text-anchor="middle" class="ch02-t">Wanted: a picture on the wall</text></g>
+  </svg>
+  <figcaption>Each layer rests on the one below. The person handed you the top one.</figcaption>
+</figure>
+<p class="ch02-row"><button type="button" class="ch02-btn ch02-primary" id="ch02-ham-btn">Peel one layer</button>
+<button type="button" class="ch02-btn" id="ch02-ham-reset">Reset</button></p>
+<p id="ch02-ham-note" class="ch02-out" aria-live="polite">Start at the top: what was asked.</p>
+
+<p class="analogy"><span class="analogy-label">Like this</span> "Give me a stronger painkiller" is not the same sentence as "why does my knee hurt?". The first one asks for a fix. The second one asks for the problem.</p>
+
+<h3>4. The frame is the ceiling</h3>
+
+<p>However well you execute, you cannot beat the quality of the problem you chose. A flawless panel install on a house whose bill is a fridge is a flawless answer to the wrong question.</p>
+
+<figure class="figure">
+  <svg viewBox="0 0 560 300" width="100%" role="img" aria-labelledby="ch02-ceil-t ch02-ceil-d" preserveAspectRatio="xMidYMid meet">
+    <title id="ch02-ceil-t">Execution under a ceiling</title>
+    <desc id="ch02-ceil-d">A tall dashed column shows perfect execution. A solid fill rises only as far as the ceiling, which moves with the slider for how well the problem was chosen.</desc>
+    <rect x="80" y="30" width="160" height="240" class="ch02-perfect"/>
+    <rect id="ch02-ceil-fill" x="80" y="150" width="160" height="120" class="ch02-fill"/>
+    <line id="ch02-ceil-line" x1="40" y1="150" x2="520" y2="150" class="ch02-ceilline"/>
+    <text x="160" y="20" text-anchor="middle" class="ch02-t ch02-dim">perfect execution</text>
+    <text id="ch02-ceil-lab" x="260" y="140" class="ch02-t">the problem you chose</text>
+    <text x="160" y="292" text-anchor="middle" class="ch02-t ch02-dim">what you deliver</text>
+  </svg>
+  <figcaption>Polishing above the line adds nothing. Only moving the line helps.</figcaption>
+</figure>
+<p><label for="ch02-ceil-range">How well was the problem chosen?</label>
+<input type="range" id="ch02-ceil-range" min="0" max="100" value="40" step="1">
+<span id="ch02-ceil-read" class="ch02-out" aria-live="polite"></span></p>
+
+<aside class="callout callout-open"><strong>A picture, not a measurement: there is no unit on that axis.</strong> In the project's review of seven delegated jobs that failed, "wrong problem entirely" explained none, but all seven were implementation jobs written after the problem was chosen, so the review could hardly have caught one. The costly faults it did find were false assumptions and unlisted unknowns, and seven runs are too few to rank causes; Formulate Before You Solve has the figures.</aside>
+
+<h3>5. A claim is more than its words</h3>
+
+<p>Once a request is split into statements, each one still needs a hedge. Only one part of that hedge is a gauge: how well the claim is backed, from "unknown" up to "confirmed". Everything else is a tag with no low or high. A tag says what kind of claim it is, where it came from, when it holds, or who may say it.</p>
+
+<figure class="figure">
+  <svg viewBox="0 0 600 170" width="100%" role="img" aria-labelledby="ch02-gt-t ch02-gt-d" preserveAspectRatio="xMidYMid meet">
+    <title id="ch02-gt-t">One gauge and four tags on a claim</title>
+    <desc id="ch02-gt-d">A claim in the middle. Above it, one gauge for how well it is backed, running from unknown to confirmed. Below it, four plain tags: its kind, its source, when it holds, and who may say it. The tags have no order.</desc>
+    <rect class="ch02-gt-claim" x="130" y="62" width="340" height="46" rx="8"/>
+    <text class="ch02-t" x="300" y="90" text-anchor="middle">"The old fridge uses most of our power."</text>
+    <path class="ch02-arc" d="M215 50 A85 85 0 0 1 385 50"/>
+    <line class="ch02-needle" x1="300" y1="50" x2="345" y2="22"/>
+    <text class="ch02-t" x="185" y="46" text-anchor="middle">unknown</text>
+    <text class="ch02-t" x="415" y="46" text-anchor="middle">confirmed</text>
+    <text class="ch02-t" x="300" y="14" text-anchor="middle">how well backed</text>
+    <g class="ch02-gt-tag"><rect x="20" y="128" width="125" height="28" rx="14"/><text x="82" y="146" text-anchor="middle">kind: cause guess</text></g>
+    <g class="ch02-gt-tag"><rect x="157" y="128" width="135" height="28" rx="14"/><text x="224" y="146" text-anchor="middle">source: a report</text></g>
+    <g class="ch02-gt-tag"><rect x="304" y="128" width="150" height="28" rx="14"/><text x="379" y="146" text-anchor="middle">time: while it is old</text></g>
+    <g class="ch02-gt-tag"><rect x="466" y="128" width="115" height="28" rx="14"/><text x="523" y="146" text-anchor="middle">who: household</text></g>
+  </svg>
+  <figcaption>One gauge, four tags. Only the backing has a low and a high. Moving one of them leaves the others where they were.</figcaption>
+</figure>
+
+<p>Why keep them apart, and not squeeze them into one score? That is the library-card idea, and Chapter 13 introduces it where typed statements are actually used. Here the point is smaller: a claim and how well it is backed are two different things.</p>
+
+<p><span class="key-term" data-term="open-world">Silence is not a "no"</span>: when nothing is recorded about a statement, the label is "unknown", not "false". Evidence attached to a claim does not make the claim true either. A work contract (a written order for a job, met in Anatomy of a Work Contract) treats a missing slot as an error. That is a different job.</p>
+
+<h3>6. The same sentence, changing job</h3>
+
+<p>"The washer is the cause of the drip." Those words never change. What changes is the job they are doing in the room.</p>
+
+<div class="ch02-widget" id="ch02-roles">
+  <p class="ch02-sentence ch02-fixed">The washer is the cause of the drip.</p>
+  <div class="ch02-row" role="group" aria-label="Choose a room">
+    <button type="button" class="ch02-btn" data-role="h" aria-pressed="true">In your head</button>
+    <button type="button" class="ch02-btn" data-role="a" aria-pressed="false">In someone's quote</button>
+    <button type="button" class="ch02-btn" data-role="k" aria-pressed="false">In a report</button>
+  </div>
+  <div id="ch02-roles-out" class="ch02-out" aria-live="polite"></div>
+</div>
+
+<p>One sentence can hold several jobs at once, like a person who is an employee, a parent and a volunteer. Four exclusive boxes (claim, evidence, assumption, conclusion) broke the first time one sentence played three of them.</p>
+
+<h3>7. Assumption laundering</h3>
+
+<p>Nobody lies on the way from hunch to budget. At each hop, someone drops one small word. The name for this is <span class="key-term" data-term="assumption-laundering">assumption laundering</span>.</p>
+
+<div class="ch02-widget" id="ch02-wash" data-state="laundered">
+  <ol class="ch02-strip">
+    <li class="ch02-panel"><span class="ch02-who">Hunch, kitchen chat</span><span class="ch02-quote">It is <span class="ch02-hedge" data-lvl="1">probably</span> the washer.</span></li>
+    <li class="ch02-panel"><span class="ch02-who">Note to self</span><span class="ch02-quote">Washer <span class="ch02-hedge" data-lvl="2">likely</span> the cause.</span></li>
+    <li class="ch02-panel"><span class="ch02-who">Proposal</span><span class="ch02-quote">Cause: the washer <span class="ch02-hedge" data-lvl="3">(unconfirmed)</span>.</span></li>
+    <li class="ch02-panel ch02-budget"><span class="ch02-who">Budget line</span><span class="ch02-quote">Replace the washer set. <span class="ch02-hedge" data-lvl="4">Resting on an unchecked guess.</span></span></li>
+  </ol>
+  <p class="ch02-row"><button type="button" class="ch02-btn ch02-primary" id="ch02-wash-btn">Restore the hedge</button>
+  <button type="button" class="ch02-btn" id="ch02-wash-replay">Replay the hops</button></p>
+  <p id="ch02-wash-out" class="ch02-out" aria-live="polite">As it travelled, every hedge was dropped. The budget line now reads like a fact.</p>
+</div>
+
+<p>The cure is bookkeeping, not suspicion. The hedge travels with the claim. If a guess later fails, everything that leaned on it is flagged "reassess". It is never deleted, because a second support path may still hold it up.</p>
+
+<div class="ch02-widget" id="ch02-ko" data-state="in">
+  <ol class="ch02-strip">
+    <li class="ch02-panel ch02-ko-guess"><span class="ch02-who">The guess</span><span class="ch02-quote">The washer is the cause.</span><span class="ch02-ko-flag" aria-hidden="true">refuted</span></li>
+    <li class="ch02-panel ch02-ko-a"><span class="ch02-who">Budget line, one support path</span><span class="ch02-quote">Replace the washer set.</span><span class="ch02-ko-flag" aria-hidden="true">reassess</span></li>
+    <li class="ch02-panel ch02-ko-b"><span class="ch02-who">Plumber visit, two support paths</span><span class="ch02-quote">Book a visit. It leans on the guess and on a drip seen at the tap.</span><span class="ch02-ko-flag" aria-hidden="true">still holds</span></li>
+  </ol>
+  <p class="ch02-row"><button type="button" class="ch02-btn" id="ch02-ko-btn" aria-pressed="false">Knock out the guess</button></p>
+  <p id="ch02-ko-out" class="ch02-out" aria-live="polite">Both lines lean on the guess. Nothing has failed yet.</p>
+</div>
+
+<h3>8. Unknowns, ranked by what they could change</h3>
+
+<p>Not knowing is allowed. Not ranking what you do not know is the mistake. A <span class="key-term" data-term="gap">gap</span> is a hole that matters, and holes come in three sizes.</p>
+
+<ol>
+  <li><strong>Blocking.</strong> It could flip the whole decision. You find out before going further, or you knowingly accept the risk.</li>
+  <li><strong>Material.</strong> It could change the choice. Work may proceed, with the risk named and carried.</li>
+  <li><strong>Optional.</strong> It would not change the decision. It can wait.</li>
+</ol>
+
+<h4>Try it: the gap-ranking game</h4>
+<p>Five unknowns about the panel plan. Click one, then click a zone, and check your ranking. Then give each gap that matters an owner and a way to find out. An unknown with no owner is only a worry.</p>
+
+<div class="ch02-widget" id="ch02-gap">
+  <div class="ch02-pool" id="ch02-gap-pool" role="group" aria-label="Unplaced unknowns"></div>
+  <div class="ch02-zones" id="ch02-gap-zones"></div>
+  <div id="ch02-gap-own" hidden></div>
+  <p class="ch02-row"><button type="button" class="ch02-btn" id="ch02-gap-check">Check my ranking</button>
+  <button type="button" class="ch02-btn" id="ch02-gap-resolve" hidden disabled>Close the blocking gap: read the meter</button>
+  <button type="button" class="ch02-btn ch02-primary" id="ch02-gap-next" disabled>Next: hand the request on</button>
+  <button type="button" class="ch02-btn" id="ch02-gap-reset">Start over</button></p>
+  <p id="ch02-gap-status" class="ch02-out" aria-live="polite"></p>
+</div>
+
+<p>The overall verdict is then a list per next step: Blocked, Conditional (go ahead, with named risks travelling) or Ready. Readiness is relative to the next step. You may be ready to ask for quotes and not ready to sign a loan.</p>
+
+<aside class="callout callout-open"><strong>A ranking formula in conflict with a settled rule.</strong> The early theory ranks gaps by impact times uncertainty times dependency, over the cost of finding out, and calls this only a heuristic. The project has also banned multiplying guessed rating scales, and that ban covers this formula. The conflict is unresolved: nobody has chosen a replacement. Ordering by the value of the information is one named candidate on the shelf of methods, not a scheduled fix. Until it is settled, use the three classes.</aside>
+
+<h3>9. Two ideas to carry forward</h3>
+
+<p>Two ideas from this chapter are worth carrying into the rest of the series. Later chapters build on them.</p>
+
+<div class="ch02-atoms">
+  <div class="ch02-atom ch02-r-c"><strong>Idea A: a claim you could be wrong about.</strong> A typed statement: a claim with its kind, how well it is backed, and its current job. Test it by asking what observation would prove it false.</div>
+  <div class="ch02-atom ch02-r-m"><strong>Idea B: an honest unknown with an owner.</strong> What is missing, what it blocks, how to find out, and who will. An unknown nobody owns is a worry, not a gap.</div>
+</div>
+
+<table class="ch02-table">
+  <caption>Where the chapter's ideas stand</caption>
+  <thead><tr><th>Idea</th><th>Status</th></tr></thead>
+  <tbody>
+    <tr><td>Backing kept apart from the claim, never one score</td><td><span class="chip status-decided">decided, not built</span></td></tr>
+    <tr><td>Unrecorded means unknown</td><td><span class="chip status-decided">decided, not built</span></td></tr>
+    <tr><td>Splitting text into typed statements</td><td><span class="chip status-experimental">pilot, awaiting a fair test</span></td></tr>
+    <tr><td>Three gap classes</td><td><span class="chip status-decided">decided, not built</span></td></tr>
+    <tr><td>The gap-ranking formula</td><td><span class="chip status-open">open: conflicts with a ban, no replacement chosen</span></td></tr>
+  </tbody>
+</table>
+
+<details class="deep-dive">
+  <summary>Why a single confidence number destroys information</summary>
+  <p>Take two statements, both "reported", both scoring 3 of 5 on one confidence scale. One is a cause guess overheard from a neighbour, true while the fridge is old. The other is a measurement quoted by a supplier, true this season. A single score cannot tell you which one to test first, who may sign it off, or when it stops being true.</p>
+  <p>Averaging them is worse. Kind has no order, so there is nothing to average. Chapter 13 shows the full set of labels.</p>
+</details>
+
+<details class="deep-dive">
+  <summary>What an assumption must carry</summary>
+  <p>In the design, an assumption is explicit, scoped, owned, states what breaks if it is false, and has a review trigger or expiry. That is five obligations on a guess that used to be free. Laundering is what happens when none of them is recorded.</p>
+</details>
+
+<details class="deep-dive">
+  <summary>Where the problem-framing work could be wasted</summary>
+  <p>The project's review of seven delegated jobs that failed concluded that the evidence supports a thin check, not a heavy layer. Weighted across all seven, mechanics took about 40%, the framing of the problem about 26%, the environment about 18% and the worker's limits about 16%. Framing was a main cause in two jobs, a contributing one in three and marginal in two; one rater, one day, so treat it as a sketch.</p>
+</details>
+
+<p class="one-line"><strong>In one line.</strong> Split every request into typed statements, keep the backing apart from the claim, keep the hedge on every guess, and rank what you do not know by how much it could change the decision.</p>
+<p class="source-note">Sources: knowledge-dpse-theory.md, knowledge-dpse-public.md, knowledge-taskspec-value.md</p>
+
+</section>
+
+<style>
+#ch-02 .ch02-btn { font: inherit; font-size: var(--fs-sm); color: var(--c-text); background: var(--c-surface); border: 2px solid var(--c-border); border-radius: var(--r-sm); padding: var(--sp-1) var(--sp-3); margin: 0 var(--sp-1) var(--sp-1) 0; cursor: pointer; }
+#ch-02 .ch02-btn:hover { border-color: var(--c-accent); }
+#ch-02 .ch02-btn:focus-visible, #ch-02 .ch02-span:focus-visible, #ch-02 .ch02-gapcard:focus-visible { outline: 3px solid var(--c-accent); outline-offset: 2px; }
+#ch-02 .ch02-btn[aria-pressed="true"] { background: var(--c-accent-soft); border-color: var(--c-accent); }
+#ch-02 .ch02-btn:disabled { opacity: .5; cursor: not-allowed; }
+#ch-02 .ch02-primary { border-color: var(--c-accent); }
+#ch-02 .ch02-widget { background: var(--c-surface); border: 1px solid var(--c-border); border-radius: var(--r-md); padding: var(--sp-3); margin: var(--sp-3) 0; }
+#ch-02 .ch02-row { display: flex; flex-wrap: wrap; gap: var(--sp-1); align-items: center; }
+#ch-02 .ch02-sentence { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin: var(--sp-3) 0; }
+#ch-02 .ch02-fixed { font-size: var(--fs-lg); background: var(--c-surface-2); border-radius: var(--r-sm); padding: var(--sp-2) var(--sp-3); display: block; }
+#ch-02 .ch02-out { color: var(--c-text-dim); font-size: var(--fs-sm); }
+#ch-02 .ch02-span { font: inherit; color: var(--c-text); background: var(--c-surface-2); border: 2px solid var(--c-border); border-radius: var(--r-sm); padding: var(--sp-1) var(--sp-2); cursor: pointer; }
+#ch-02 .ch02-span[aria-pressed="true"] { border-color: var(--c-accent); box-shadow: var(--shadow-1); }
+#ch-02 .ch02-span small { display: block; color: var(--c-text-dim); font-size: var(--fs-xs); }
+#ch-02 .ch02-r-g { background: var(--c-ok-soft); border-color: var(--c-ok); }
+#ch-02 .ch02-r-m { background: var(--c-info-soft); border-color: var(--c-info); }
+#ch-02 .ch02-r-c { background: var(--c-warn-soft); border-color: var(--c-warn); }
+#ch-02 .ch02-r-f { background: var(--c-accent-soft); border-color: var(--c-accent); }
+#ch-02 .ch02-r-l { background: var(--c-surface-2); border-color: var(--c-muted); }
+#ch-02 svg .ch02-r-g { fill: var(--c-ok-soft); stroke: var(--c-ok); }
+#ch-02 svg .ch02-r-m { fill: var(--c-info-soft); stroke: var(--c-info); }
+#ch-02 svg .ch02-r-c { fill: var(--c-warn-soft); stroke: var(--c-warn); }
+#ch-02 svg .ch02-r-f { fill: var(--c-accent-soft); stroke: var(--c-accent); }
+#ch-02 svg .ch02-r-l { fill: var(--c-surface-2); stroke: var(--c-muted); }
+#ch-02 svg .ch02-r-g, #ch-02 svg .ch02-r-m, #ch-02 svg .ch02-r-c, #ch-02 svg .ch02-r-f, #ch-02 svg .ch02-r-l { stroke-width: 2; }
+#ch-02 .ch02-miss { outline: 3px dashed var(--c-warn); }
+#ch-02 .ch02-hit { outline: 3px solid var(--c-ok); }
+#ch-02 .ch02-t { fill: var(--c-text); font-family: var(--font-sans); font-size: var(--fs-sm); }
+#ch-02 .ch02-dim { fill: var(--c-text-dim); }
+#ch-02 .ch02-chip { fill: var(--c-surface-2); stroke: var(--c-border); stroke-width: 2; }
+#ch-02 svg .ch02-ghost { stroke-dasharray: 7 5; fill: var(--c-surface); }
+#ch-02 .ch02-node { fill: var(--c-surface-2); stroke: var(--c-border); stroke-width: 2; }
+#ch-02 .ch02-n-warn { stroke: var(--c-warn); }
+#ch-02 .ch02-p-plan { stroke: var(--c-accent); transition: opacity .4s; }
+#ch-02 .ch02-p-true { stroke: var(--c-border); stroke-dasharray: 8 6; transition: opacity .4s; }
+#ch-02 .ch02-road[data-meter="1"] .ch02-p-plan { stroke: var(--c-warn); stroke-dasharray: 8 6; opacity: .5; }
+#ch-02 .ch02-road[data-meter="1"] .ch02-p-true { stroke: var(--c-ok); stroke-dasharray: none; }
+#ch-02 .ch02-road[data-meter="1"] .ch02-n-plan { stroke: var(--c-warn); }
+#ch-02 .ch02-road[data-meter="1"] .ch02-n-true { stroke: var(--c-ok); fill: var(--c-ok-soft); }
+#ch-02 .ch02-p-planlabel { opacity: 0; }
+#ch-02 .ch02-road[data-meter="1"] .ch02-p-planlabel { opacity: 1; fill: var(--c-warn); }
+#ch-02 .ch02-layer { transition: opacity .3s; }
+#ch-02 .ch02-layer.ch02-off { opacity: .25; }
+#ch-02 .ch02-perfect { fill: none; stroke: var(--c-muted); stroke-dasharray: 8 6; stroke-width: 2; }
+#ch-02 .ch02-fill { fill: var(--c-accent-soft); stroke: var(--c-accent); stroke-width: 2; }
+#ch-02 .ch02-ceilline { stroke: var(--c-warn); stroke-width: 4; }
+#ch-02 input[type="range"] { width: 100%; accent-color: var(--c-accent); }
+#ch-02 .ch02-gt-claim { fill: var(--c-surface-2); stroke: var(--c-border); stroke-width: 2; }
+#ch-02 .ch02-gt-tag rect { fill: none; stroke: var(--c-border); stroke-width: 2; stroke-dasharray: 4 3; }
+#ch-02 .ch02-gt-tag text { fill: var(--c-text); font-size: 12px; }
+#ch-02 .ch02-needle { transition: transform .3s; stroke: var(--c-accent); stroke-width: 4; stroke-linecap: round; }
+#ch-02 .ch02-cat { fill: none; stroke: var(--c-border); stroke-width: 2; }
+#ch-02 .ch02-cat-on { fill: var(--c-accent); stroke: var(--c-accent); }
+#ch-02 .ch02-arc { fill: none; stroke: var(--c-border); stroke-width: 4; }
+#ch-02 .ch02-strip { list-style: none; padding: 0; margin: 0 0 var(--sp-3); display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: var(--sp-2); }
+#ch-02 .ch02-panel { background: var(--c-surface-2); border: 2px solid var(--c-border); border-radius: var(--r-md); padding: var(--sp-2); }
+#ch-02 .ch02-who { display: block; font-size: var(--fs-xs); color: var(--c-text-dim); margin-bottom: var(--sp-1); }
+#ch-02 .ch02-hedge { transition: opacity .5s; color: var(--c-warn); font-style: italic; }
+#ch-02 [data-state="laundered"] .ch02-hedge[data-lvl="1"] { opacity: .85; }
+#ch-02 [data-state="laundered"] .ch02-hedge[data-lvl="2"] { opacity: .5; }
+#ch-02 [data-state="laundered"] .ch02-hedge[data-lvl="3"] { opacity: .2; }
+#ch-02 [data-state="laundered"] .ch02-hedge[data-lvl="4"] { opacity: 0; }
+#ch-02 [data-state="restored"] .ch02-hedge { opacity: 1; }
+#ch-02 [data-state="restored"] .ch02-budget { background: var(--c-warn-soft); border-color: var(--c-warn); }
+#ch-02 .ch02-ko-flag { display: none; font-size: var(--fs-xs); margin-top: var(--sp-1); }
+#ch-02 [data-state="out"] .ch02-ko-flag { display: block; }
+#ch-02 [data-state="out"] .ch02-ko-guess { border-color: var(--c-warn); text-decoration: line-through; }
+#ch-02 [data-state="out"] .ch02-ko-guess .ch02-ko-flag { text-decoration: none; color: var(--c-warn); }
+#ch-02 [data-state="out"] .ch02-ko-a { border-color: var(--c-warn); background: var(--c-warn-soft); }
+#ch-02 [data-state="out"] .ch02-ko-b { border-color: var(--c-ok); background: var(--c-ok-soft); }
+#ch-02 .ch02-gaprow { display: grid; grid-template-columns: 1fr; gap: var(--sp-1); margin: var(--sp-2) 0; padding-bottom: var(--sp-2); border-bottom: 1px solid var(--c-border); }
+#ch-02 .ch02-gaprow select { font: inherit; font-size: var(--fs-sm); color: var(--c-text); background: var(--c-surface-2); border: 2px solid var(--c-border); border-radius: var(--r-sm); padding: var(--sp-1); }
+#ch-02 .ch02-pool, #ch-02 .ch02-zone-list { display: flex; flex-wrap: wrap; gap: var(--sp-2); min-height: var(--sp-5); }
+#ch-02 .ch02-zones { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: var(--sp-2); margin: var(--sp-3) 0; }
+#ch-02 .ch02-zone { border: 2px dashed var(--c-border); border-radius: var(--r-md); padding: var(--sp-2); background: var(--c-surface-2); }
+#ch-02 .ch02-zone h5 { margin: 0 0 var(--sp-2); font-size: var(--fs-sm); }
+#ch-02 .ch02-zone.ch02-over { border-color: var(--c-accent); }
+#ch-02 .ch02-gapcard { font: inherit; font-size: var(--fs-sm); color: var(--c-text); text-align: left; background: var(--c-surface); border: 2px solid var(--c-border); border-radius: var(--r-sm); padding: var(--sp-1) var(--sp-2); cursor: grab; }
+#ch-02 .ch02-gapcard[aria-pressed="true"] { border-color: var(--c-accent); box-shadow: var(--shadow-1); }
+#ch-02 .ch02-gapcard.ch02-hit { outline: 3px solid var(--c-ok); }
+#ch-02 .ch02-gapcard.ch02-miss { outline: 3px dashed var(--c-warn); }
+#ch-02 .ch02-gapcard small { display: block; color: var(--c-text-dim); }
+#ch-02 .ch02-atoms { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: var(--sp-3); margin: var(--sp-3) 0; }
+#ch-02 .ch02-atom { border: 2px solid var(--c-border); border-radius: var(--r-md); padding: var(--sp-3); }
+#ch-02 .ch02-table { width: 100%; border-collapse: collapse; margin: var(--sp-3) 0; }
+#ch-02 .ch02-table caption { text-align: left; color: var(--c-text-dim); font-size: var(--fs-sm); padding-bottom: var(--sp-1); }
+#ch-02 .ch02-table th, #ch-02 .ch02-table td { text-align: left; padding: var(--sp-1) var(--sp-2); border-bottom: 1px solid var(--c-border); }
+@media (max-width: 700px) {
+  #ch-02 svg .ch02-t { font-size: calc(var(--fs-sm) * 1.4); }
+  #ch-02 .ch02-btn { padding: var(--sp-2) var(--sp-3); }
+  #ch-02 .ch02-zones { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #ch-02 * { transition: none !important; }
+}
+</style>
+
+<script>
+(function () {
+  var root = document.getElementById('ch-02');
+  if (!root || root.getAttribute('data-ch02-init') === '1') return;
+  root.setAttribute('data-ch02-init', '1');
+  var timers = [], washReset = null;
+  var reduced = false;
+  try { reduced = (typeof FX !== 'undefined') && FX.reducedMotion(); } catch (e) { }
+  function q(s) { return root.querySelector(s); }
+  function qa(s) { return Array.prototype.slice.call(root.querySelectorAll(s)); }
+  function mk(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
+
+  /* ---- 1. the meter toggle ---- */
+  try {
+    var road = q('#ch02-road'), rb = q('#ch02-road-btn');
+    rb.addEventListener('click', function () {
+      var on = road.getAttribute('data-meter') !== '1';
+      road.setAttribute('data-meter', on ? '1' : '0');
+      q('#ch02-road-l1').textContent = on ? 'Old fridge' : 'The real cause';
+      q('#ch02-road-l2').textContent = on ? '+ night tariff' : '(not yet known)';
+      rb.setAttribute('aria-pressed', on ? 'true' : 'false');
+      rb.textContent = on ? 'Unread the meter' : 'Read the meter';
+    });
+  } catch (e) { }
+
+  /* ---- 2. request unpacker ---- */
+  try {
+    var NAME = { g: 'the goal', m: 'the measurement', c: 'the cause guess', f: 'the proposed fix', l: 'the limit' };
+    var REQS = [
+      { label: 'The bill', parts: [['Our energy bill is huge', 'm'], ['it must be the daytime use', 'c'], ['so we should buy solar panels', 'f'], ['to bring it down', 'g']],
+        limit: 'No phrase here carries a limit. Budget and timing are unstated, so you must ask.' },
+      { label: 'The tap', parts: [['The guest tap drips', 'm'], ['I think the pipes are old', 'c'], ['so replace the pipes', 'f'], ['so the home is ready for guests', 'g'], ['by Friday', 'l']], limit: null },
+      { label: 'The cold room', parts: [['The living room is always cold', 'm'], ['the windows must leak', 'c'], ['so buy new windows', 'f'], ['so we can sit there in winter', 'g'], ['within what we have saved', 'l']], limit: null }
+    ];
+    var cur = 0, sel = -1;
+    var assign = REQS.map(function (r) { return r.parts.map(function () { return null; }); });
+    var shown = REQS.map(function () { return false; });
+    var tabs = q('#ch02-unp-tabs'), sent = q('#ch02-unp-sentence'), out = q('#ch02-unp-out');
+    var binBtns = qa('#ch02-unp .ch02-row button[data-role]');
+
+    function missCounts() {
+      var c = {};
+      REQS.forEach(function (r, ri) {
+        if (!shown[ri]) return;
+        r.parts.forEach(function (p, pi) { if (assign[ri][pi] !== p[1]) c[p[1]] = (c[p[1]] || 0) + 1; });
+      });
+      return c;
+    }
+    function render() { keepU(render0); }
+    function keepU(fn) {
+      var ae = document.activeElement, key = ae && root.contains(ae) && ae.getAttribute ? ae.getAttribute('data-fk') : null;
+      fn();
+      if (key) { var el = root.querySelector('[data-fk="' + key + '"]'); if (el) { try { el.focus(); } catch (x) { } } }
+    }
+    function render0() {
+      tabs.textContent = '';
+      REQS.forEach(function (r, i) {
+        var b = mk('button', 'ch02-btn', 'Request ' + (i + 1) + ': ' + r.label);
+        b.type = 'button'; b.setAttribute('data-fk', 't' + i);
+        b.setAttribute('aria-pressed', i === cur ? 'true' : 'false');
+        b.addEventListener('click', function () { cur = i; sel = -1; render(); });
+        tabs.appendChild(b);
+      });
+      sent.textContent = '';
+      REQS[cur].parts.forEach(function (p, i) {
+        var a = assign[cur][i];
+        var b = mk('button', 'ch02-span');
+        b.type = 'button'; b.setAttribute('data-fk', 's' + i);
+        b.appendChild(document.createTextNode(p[0]));
+        if (a) { b.classList.add('ch02-r-' + a); b.appendChild(mk('small', null, NAME[a])); }
+        if (shown[cur]) {
+          if (a === p[1]) b.classList.add('ch02-hit'); else { b.classList.add('ch02-miss'); b.appendChild(mk('small', null, 'expert: ' + NAME[p[1]])); }
+        }
+        b.setAttribute('aria-pressed', sel === i ? 'true' : 'false');
+        b.addEventListener('click', function () { if (shown[cur]) return; sel = (sel === i) ? -1 : i; render(); });
+        sent.appendChild(b);
+      });
+      out.textContent = '';
+      if (shown[cur]) {
+        var ok = 0;
+        REQS[cur].parts.forEach(function (p, i) { if (assign[cur][i] === p[1]) ok++; });
+        out.appendChild(mk('p', null, 'You placed ' + ok + ' of ' + REQS[cur].parts.length + ' phrases as the expert did.'));
+        if (REQS[cur].limit) out.appendChild(mk('p', null, 'The limit: ' + REQS[cur].limit));
+        var mc = missCounts(), worst = null, n = 0;
+        Object.keys(mc).forEach(function (k) { if (mc[k] > n) { n = mc[k]; worst = k; } });
+        out.appendChild(mk('p', null, worst ? 'Across what you have revealed, the kind you mislabelled most is ' + NAME[worst] + ' (' + n + ' times).' : 'No mislabels so far across what you have revealed.'));
+      } else {
+        out.textContent = sel >= 0 ? 'Now click the bin for that phrase.' : 'Click a phrase to select it.';
+      }
+    }
+    binBtns.forEach(function (b) {
+      b.addEventListener('click', function () {
+        if (sel < 0 || shown[cur]) return;
+        assign[cur][sel] = b.getAttribute('data-role');
+        var nxt = -1;
+        for (var i = 0; i < assign[cur].length; i++) { if (!assign[cur][i]) { nxt = i; break; } }
+        sel = nxt; render();
+      });
+    });
+    q('#ch02-unp-reveal').addEventListener('click', function () { shown[cur] = true; sel = -1; render(); });
+    q('#ch02-unp-reset').addEventListener('click', function () {
+      assign = REQS.map(function (r) { return r.parts.map(function () { return null; }); });
+      shown = REQS.map(function () { return false; }); sel = -1; render();
+    });
+    render();
+  } catch (e) { }
+
+  /* ---- 3. hammer layers ---- */
+  try {
+    var layers = qa('#ch-02 .ch02-layer'), hstep = 0;
+    var notes = ['Start at the top: what was asked.', 'Under the ask sits a guess about why the nail fails.', 'Under the guess sits something you can actually observe.', 'At the bottom is the aim. A picture hook may be all it takes.'];
+    function hdraw() {
+      layers.forEach(function (g, i) { g.classList.toggle('ch02-off', i !== hstep); });
+      q('#ch02-ham-note').textContent = notes[hstep];
+    }
+    q('#ch02-ham-btn').addEventListener('click', function () { hstep = Math.min(3, hstep + 1); hdraw(); });
+    q('#ch02-ham-reset').addEventListener('click', function () { hstep = 0; hdraw(); });
+    hdraw();
+  } catch (e) { }
+
+  /* ---- 4. ceiling slider ---- */
+  try {
+    var rg = q('#ch02-ceil-range'), fill = q('#ch02-ceil-fill'), ln = q('#ch02-ceil-line'), lab = q('#ch02-ceil-lab'), rd = q('#ch02-ceil-read');
+    function cdraw() {
+      var v = +rg.value, y = 270 - (v / 100) * 240;
+      fill.setAttribute('y', y); fill.setAttribute('height', 270 - y);
+      ln.setAttribute('y1', y); ln.setAttribute('y2', y);
+      lab.setAttribute('y', Math.max(y - 10, 24));
+      rd.textContent = v < 33 ? ' Flawless work on a problem nobody has.' : v < 66 ? ' Partly the right problem. Partly polish.' : ' A well-chosen problem leaves room for execution to matter.';
+    }
+    rg.addEventListener('input', cdraw); cdraw();
+  } catch (e) { }
+
+  /* ---- 6. roles ---- */
+  try {
+    var R = {
+      h: ['A hypothesis, to you', 'A guess you are investigating. You owe it a test that could say no. Nobody else is relying on it yet.'],
+      a: ['An assumption, in someone\u2019s quote', 'Leaned on without proof, for a stated purpose. It needs an owner, a scope, what breaks if it is false, and a time to look again.'],
+      k: ['A conclusion, in a report', 'Produced by reasoning that can be traced. It needs the trace: the steps and the evidence, shown.']
+    };
+    var rbtn = qa('#ch02-roles button[data-role]');
+    function rdraw(k) {
+      rbtn.forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-role') === k ? 'true' : 'false'); });
+      var o = q('#ch02-roles-out'); o.textContent = '';
+      o.appendChild(mk('p', null, R[k][0] + '. The words did not change.'));
+      o.appendChild(mk('p', null, R[k][1]));
+    }
+    rbtn.forEach(function (b) { b.addEventListener('click', function () { rdraw(b.getAttribute('data-role')); }); });
+    rdraw('h');
+  } catch (e) { }
+
+  /* ---- 7. laundering ---- */
+  try {
+    var wash = q('#ch02-wash'), hedges = qa('#ch02-wash .ch02-hedge'), wb = q('#ch02-wash-btn'), wo = q('#ch02-wash-out');
+    function wset(state) {
+      wash.setAttribute('data-state', state);
+      hedges.forEach(function (h) { h.setAttribute('aria-hidden', state === 'laundered' && +h.getAttribute('data-lvl') >= 3 ? 'true' : 'false'); });
+      wb.textContent = state === 'restored' ? 'Launder it again' : 'Restore the hedge';
+      wo.textContent = state === 'restored' ? 'With the hedge back, the budget line is flagged: it rests on a guess nobody checked.' : 'As it travelled, every hedge was dropped. The budget line now reads like a fact.';
+    }
+    wb.addEventListener('click', function () { wset(wash.getAttribute('data-state') === 'restored' ? 'laundered' : 'restored'); });
+    q('#ch02-wash-replay').addEventListener('click', function () {
+      timers.forEach(clearTimeout); timers = [];
+      if (reduced) { wset('laundered'); return; }
+      wash.setAttribute('data-state', 'restored');
+      [1, 2, 3, 4].forEach(function (lvl, i) {
+        timers.push(setTimeout(function () { hedges[i].style.opacity = [0.85, 0.5, 0.2, 0][i]; }, 700 * (i + 1)));
+      });
+      timers.push(setTimeout(function () { hedges.forEach(function (h) { h.style.opacity = ''; }); wset('laundered'); }, 700 * 5));
+    });
+    wset('laundered');
+    washReset = function () { hedges.forEach(function (h) { h.style.opacity = ''; }); wset('laundered'); };
+  } catch (e) { }
+
+  /* ---- 7b. knock out a guess ---- */
+  try {
+    var ko = q('#ch02-ko'), kb = q('#ch02-ko-btn'), kout = q('#ch02-ko-out');
+    kb.addEventListener('click', function () {
+      var on = ko.getAttribute('data-state') !== 'out';
+      ko.setAttribute('data-state', on ? 'out' : 'in');
+      kb.setAttribute('aria-pressed', on ? 'true' : 'false');
+      kout.textContent = on ? 'The guess fails. The budget line leans on it alone, so it turns amber: reassess. The plumber visit has a second path, so it holds. Nothing is deleted.' : 'Both lines lean on the guess. Nothing has failed yet.';
+    });
+  } catch (e) { }
+
+  /* ---- 8. gap game ---- */
+  try {
+    var ZN = [['Would not change the decision', 'optional'], ['Could change the choice', 'material'], ['Could flip the whole decision', 'blocking']];
+    var G = [
+      { id: 0, t: 'Where the electricity really goes', c: 2 },
+      { id: 1, t: 'Whether we will sell the house within two years', c: 1 },
+      { id: 2, t: 'Which way the roof faces', c: 1 },
+      { id: 3, t: 'The brand of the panels', c: 0 },
+      { id: 4, t: 'Which weekday the installer can visit', c: 0 }
+    ];
+    var gp = {}, gsel = -1, gchk = false, gres = false, gsent = false, gown = {}, nextFocus = null;
+    var pool = q('#ch02-gap-pool'), zwrap = q('#ch02-gap-zones'), st = q('#ch02-gap-status');
+    var chk = q('#ch02-gap-check'), rsv = q('#ch02-gap-resolve'), nxt = q('#ch02-gap-next'), ownBox = q('#ch02-gap-own');
+    var OWN = ['no owner yet', 'you', 'a household member', 'the installer'];
+    var WAY = ['no way yet', 'read the meter data', 'ask the household', 'inspect the roof'];
+    function keepFocus(fn) {
+      var ae = document.activeElement, key = nextFocus || (ae && root.contains(ae) && ae.getAttribute ? ae.getAttribute('data-fk') : null);
+      nextFocus = null; fn();
+      if (key) { var el = root.querySelector('[data-fk="' + key + '"]'); if (el && !el.disabled) { try { el.focus(); } catch (x) { } } }
+    }
+    function place(id, z) {
+      if (gchk) return;
+      if (z === null) delete gp[id]; else gp[id] = z;
+      gsel = -1; nextFocus = 'c' + id; gdraw();
+    }
+    function card(g) {
+      var b = mk('button', 'ch02-gapcard', g.t); b.type = 'button'; b.setAttribute('data-fk', 'c' + g.id);
+      b.draggable = !gchk;
+      b.setAttribute('aria-pressed', gsel === g.id ? 'true' : 'false');
+      if (gchk) {
+        b.classList.add(gp[g.id] === g.c ? 'ch02-hit' : 'ch02-miss');
+        b.appendChild(mk('small', null, 'expert: ' + ZN[g.c][1]));
+      }
+      b.addEventListener('click', function () {
+        if (gchk) return;
+        if (g.id in gp) { place(g.id, null); } else { gsel = (gsel === g.id) ? -1 : g.id; gdraw(); }
+      });
+      b.addEventListener('dragstart', function (e) { try { e.dataTransfer.setData('text/plain', String(g.id)); } catch (x) { } });
+      return b;
+    }
+    function owned() { return G.filter(function (g) { return g.c > 0; }).every(function (g) { return gown[g.id] && gown[g.id][0] > 0 && gown[g.id][1] > 0; }); }
+    function gdraw() { keepFocus(gdraw0); }
+    function gdraw0() {
+      pool.textContent = '';
+      G.forEach(function (g) { if (!(g.id in gp)) pool.appendChild(card(g)); });
+      zwrap.textContent = '';
+      [2, 1, 0].forEach(function (z) {
+        var box = mk('div', 'ch02-zone'); box.setAttribute('role', 'group'); box.setAttribute('aria-label', ZN[z][0]);
+        box.appendChild(mk('h5', null, ZN[z][0]));
+        var pb = mk('button', 'ch02-btn', 'Place selected here'); pb.type = 'button'; pb.setAttribute('data-fk', 'z' + z);
+        pb.disabled = gsel < 0 || gchk;
+        pb.addEventListener('click', function () { if (gsel >= 0) place(gsel, z); });
+        box.appendChild(pb);
+        var lst = mk('div', 'ch02-zone-list');
+        G.forEach(function (g) { if (gp[g.id] === z) lst.appendChild(card(g)); });
+        box.appendChild(lst);
+        box.addEventListener('dragover', function (e) { e.preventDefault(); box.classList.add('ch02-over'); });
+        box.addEventListener('dragleave', function () { box.classList.remove('ch02-over'); });
+        box.addEventListener('drop', function (e) {
+          e.preventDefault(); box.classList.remove('ch02-over');
+          var id = -1; try { id = parseInt(e.dataTransfer.getData('text/plain'), 10); } catch (x) { }
+          if (id >= 0) place(id, z);
+        });
+        zwrap.appendChild(box);
+      });
+      var all = Object.keys(gp).length === G.length;
+      chk.disabled = gchk || !all;
+      ownBox.hidden = !(gchk && !gres);
+      if (gchk && !gres) {
+        ownBox.textContent = '';
+        ownBox.appendChild(mk('p', null, 'Each gap starts as "unknown", and that is an honest answer. It becomes a managed gap when it has an owner and a way to find out.'));
+        G.filter(function (g) { return g.c > 0; }).forEach(function (g) {
+          var row = mk('div', 'ch02-gaprow'); row.appendChild(mk('strong', null, g.t + ' (' + ZN[g.c][1] + ')'));
+          [['Owner', OWN, 0], ['Way to find out', WAY, 1]].forEach(function (d) {
+            var sid = 'ch02-own-' + g.id + '-' + d[2], lb = mk('label', null, d[0]); lb.setAttribute('for', sid);
+            var sl = mk('select'); sl.id = sid; sl.setAttribute('data-fk', sid);
+            d[1].forEach(function (t, k) { var op = mk('option', null, t); op.value = k; sl.appendChild(op); });
+            sl.value = (gown[g.id] || [0, 0])[d[2]];
+            sl.addEventListener('change', function () { var a = gown[g.id] || [0, 0]; a[d[2]] = +sl.value; gown[g.id] = a; gdraw(); });
+            row.appendChild(lb); row.appendChild(sl);
+          });
+          var a = gown[g.id] || [0, 0];
+          row.appendChild(mk('span', 'ch02-out', a[0] && a[1] ? 'Unknown for now. Owned by ' + OWN[a[0]] + ', found by: ' + WAY[a[1]] + '.' : 'Unknown, and nobody owns it yet.'));
+          ownBox.appendChild(row);
+        });
+      }
+      rsv.hidden = !(gchk && !gres);
+      rsv.disabled = !owned();
+      nxt.disabled = !(gchk && gres) || gsent;
+      var msg;
+      if (gsent) msg = 'Handed on as "cut the bill". The fridge and the tariff are the first two things to test. Two material risks travel with it, by name: the sale plans and the roof. Panels are one option, not the order.';
+      else if (gchk && gres) msg = 'Conditional. The meter says: an old fridge and a night tariff. The blocking gap is closed, so the request may move on. The two material gaps travel with it. The optional ones never stopped anything.';
+      else if (gchk) msg = owned() ? 'Blocked, but now with an owner and a way to find out. Close the blocking gap to move on.' : 'Blocked. The blocking gap is still open. Handing the work on is stopped however eager you are. Give each open gap an owner and a way to find out.';
+      else if (!all) msg = 'Place all five unknowns, then check.';
+      else msg = 'Ready to check.';
+      st.textContent = msg;
+    }
+    chk.addEventListener('click', function () { gchk = true; gsel = -1; gdraw(); });
+    rsv.addEventListener('click', function () { gres = true; gdraw(); });
+    nxt.addEventListener('click', function () { gsent = true; gdraw(); });
+    q('#ch02-gap-reset').addEventListener('click', function () { gp = {}; gown = {}; gsel = -1; gchk = gres = gsent = false; gdraw(); });
+    gdraw();
+  } catch (e) { }
+
+  if (typeof FX !== 'undefined') {
+    try { FX.onLeave('ch-02', function () { timers.forEach(clearTimeout); timers = []; if (washReset) washReset(); }); } catch (e) { }
+  }
+}());
+</script>

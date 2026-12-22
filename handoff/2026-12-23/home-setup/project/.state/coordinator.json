@@ -1,0 +1,13 @@
+{
+  "socket": "/home/snoorullah/.config/herdr/herdr.sock",
+  "session": "",
+  "workspace_id": "w2H",
+  "tab_id": "w2H:t1",
+  "pane_id": "w2H:p1",
+  "agent_name": "hpc-home-setup",
+  "cwd": "/home/snoorullah/.herdr-projects/home-setup",
+  "agent": "claude",
+  "profile": "opus5",
+  "agent_session": "5682a347-385f-4211-8108-a4a23896e3fc",
+  "updated": "2026-12-22T20:54:05Z"
+}

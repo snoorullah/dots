@@ -1,0 +1,13 @@
+{
+  "socket": "/home/snoorullah/.config/herdr/herdr.sock",
+  "session": "",
+  "workspace_id": "w1H",
+  "tab_id": "w1H:t1",
+  "pane_id": "w1H:p3",
+  "agent_name": "hpc-factory",
+  "cwd": "/home/snoorullah/.herdr-projects/factory",
+  "agent": "claude",
+  "profile": "claude",
+  "agent_session": "8fffb6db-9901-47e4-99a5-8e12c578f0b1",
+  "updated": "2026-12-21T19:25:25Z"
+}

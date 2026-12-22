@@ -1,0 +1,34 @@
+{
+  "claude-plugins-official": {
+    "source": {
+      "source": "github",
+      "repo": "anthropics/claude-plugins-official"
+    },
+    "installLocation": "/home/snoorullah/.claude/plugins/marketplaces/claude-plugins-official",
+    "lastUpdated": "2026-12-22T21:05:32.468Z"
+  },
+  "dak-marketplace": {
+    "source": {
+      "source": "github",
+      "repo": "GoogleCloudPlatform/data-agent-kit-plugin"
+    },
+    "installLocation": "/home/snoorullah/.claude/plugins/marketplaces/dak-marketplace",
+    "lastUpdated": "2026-10-15T14:29:49.074Z"
+  },
+  "grok-plugin": {
+    "source": {
+      "source": "github",
+      "repo": "DannyMac180/grok-plugin"
+    },
+    "installLocation": "/home/snoorullah/.claude/plugins/marketplaces/grok-plugin",
+    "lastUpdated": "2026-10-15T14:29:51.298Z"
+  },
+  "pstack-claude": {
+    "source": {
+      "source": "github",
+      "repo": "michael-denyer/pstack-claude"
+    },
+    "installLocation": "/home/snoorullah/.claude/plugins/marketplaces/pstack-claude",
+    "lastUpdated": "2026-11-20T13:20:09.375Z"
+  }
+}

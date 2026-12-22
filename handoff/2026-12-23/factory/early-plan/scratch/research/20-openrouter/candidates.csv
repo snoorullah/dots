@@ -1,0 +1,25 @@
+model_id,model_name,context,prompt_price_1m,completion_price_1m,cache_read_ratio,reasoning_mandatory,has_caching
+"nvidia/switchyard","NVIDIA: Switchyard",1000000,-1,-1,"null",false,false
+"openrouter/fusion","OpenRouter: Fusion",1000000,-1,-1,"null",false,false
+"openrouter/bodybuilder","Body Builder (beta)",128000,-1,-1,"null",false,false
+"stealth/tinsel-alpha","Tinsel Alpha",1048576,0,0,"null",true,false
+"~recursive/flint-latest:free","Recursive: Flint Latest (free)",262144,0,0,"null",true,false
+"recursive/flint-v1.1:free","Recursive: Flint 1.1 (free)",262144,0,0,"null",true,false
+"liquid/lfm-3-1.7b:free","LiquidAI: LFM3-1.7B (free)",262144,0,0,"null",true,false
+"particle-ai/particle-1:free","Particle AI: Particle-1 (free)",1048576,0,0,"null",false,false
+"nvidia/nemotron-3.5-lightning:free","NVIDIA: Nemotron 3.5 Lightning (free)",1000000,0,0,"null",false,false
+"nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free","NVIDIA: Nemotron 3 Nano Omni (free)",256000,0,0,"null",false,false
+"google/lyria-3-pro-preview","Google: Lyria 3 Pro Preview",1048576,0,0,"null",false,false
+"google/lyria-3-clip-preview","Google: Lyria 3 Clip Preview",1048576,0,0,"null",false,false
+"z-ai/glm-5.2","Z.ai: GLM 5.2",1048576,7E-9,0.0000058,"0.000000006",false,true
+"upstage/solar-mini-4-5","Upstage: Solar Mini 4.5",524288,1E-8,4E-8,"0.000000001",false,true
+"inclusionai/ling-3.0-flash","inclusionAI: Ling 3.0 Flash",262144,2.1E-8,6.3E-8,"0.0000000042",false,true
+"z-ai/glm-5.3-flash:batch","Z.ai: GLM 5.3 Flash (batch)",1048576,2.3E-8,6.8E-8,"0.000000009",true,true
+"thinkingmachines/inkling-2-mini","Thinking Machines: Inkling 2 Mini",1048576,2.475E-8,9.9E-8,"0.00000001176",false,true
+"thinkingmachines/inkling-2-mini:tee","Thinking Machines: Inkling 2 Mini (TEE)",262144,2.5E-8,1E-7,"0.0000000025",false,true
+"mistralai/mistral-nemo","Mistral: Mistral Nemo",131072,2.9E-8,3E-8,"null",false,false
+"amazon/nova-micro-v1","Amazon: Nova Micro 1.0",128000,3.5E-8,1.4E-7,"null",false,false
+"~z-ai/glm-flash-latest","Z.ai: GLM Flash Latest",1048576,3.99E-8,7.84E-8,"0.00000003",true,true
+"z-ai/glm-5.3-flash","Z.ai: GLM 5.3 Flash",1048576,3.99E-8,7.84E-8,"0.00000003",true,true
+"scaledown/summarize","ScaleDown: Summarize",1000000,4E-8,0,"null",false,false
+"sao10k/l3-lunaris-8b","Sao10K: Llama 3 8B Lunaris",8192,4E-8,5E-8,"null",false,false

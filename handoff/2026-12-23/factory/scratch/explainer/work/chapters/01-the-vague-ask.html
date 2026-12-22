@@ -1,0 +1,568 @@
+<section class="chapter" id="ch-01" data-title="Make It Nice for Friday">
+
+<div class="lamp-panel" id="ch01-lamps">
+  <div class="ch01-lamprow" role="group" aria-label="Three lamps for keeping score: what exactly, how will we know, how big">
+    <div class="lamp" data-lamp="what" data-state="red" tabindex="0" role="button" aria-pressed="false" aria-describedby="ch01-lamp-tip">
+      <span class="lamp-bulb" aria-hidden="true"></span>
+      <span class="lamp-text"><strong>What exactly</strong><span class="lamp-state">red</span></span>
+    </div>
+    <div class="lamp" data-lamp="know" data-state="red" tabindex="0" role="button" aria-pressed="false" aria-describedby="ch01-lamp-tip">
+      <span class="lamp-bulb" aria-hidden="true"></span>
+      <span class="lamp-text"><strong>How will we know</strong><span class="lamp-state">red</span></span>
+    </div>
+    <div class="lamp" data-lamp="big" data-state="red" tabindex="0" role="button" aria-pressed="false" aria-describedby="ch01-lamp-tip">
+      <span class="lamp-bulb" aria-hidden="true"></span>
+      <span class="lamp-text"><strong>How big</strong><span class="lamp-state">red</span></span>
+    </div>
+  </div>
+  <p class="lamp-tip" id="ch01-lamp-tip">We will use three lamps to keep score on this journey. Red: not answered. Amber: answered in words. Green: a machine can check it. Select a lamp to see what feeds it.</p>
+</div>
+
+<h2 class="chapter-title">Make It Nice for Friday</h2>
+
+<p>You tell three helpers: "Make the place nice for Friday." On Friday, three different houses stand in front of you, and every helper did exactly what you said.</p>
+<p>None of them helped. Reword the order below, then add clauses one at a time and count the houses.</p>
+
+<figure class="figure">
+  <div class="ch01-order">
+    <label for="ch01-order-input"><strong>Your order</strong> (reword it, or pick another wording)</label>
+    <input id="ch01-order-input" type="text" value="Make the place nice for Friday." autocomplete="off" />
+    <div class="ch01-presets" role="group" aria-label="Other ways to say it">
+      <button type="button" class="ch01-btn" data-preset="Get the place ready for guests.">Get ready for guests</button>
+      <button type="button" class="ch01-btn" data-preset="Sort the house out before Friday.">Sort it out</button>
+      <button type="button" class="ch01-btn" data-preset="Make the place nice for Friday.">Reset wording</button>
+    </div>
+  </div>
+
+  <p class="ch01-sub"><strong>Add one clause at a time</strong> and watch the helpers:</p>
+  <div class="ch01-clauses" role="group" aria-label="Clauses to add to the order">
+    <button type="button" class="ch01-clause" data-dim="goal" aria-pressed="false"><span class="ch01-cn">1 End state</span><span class="ch01-gl">What must be true when the work is over.</span><span class="ch01-ct">Done means: the guest basin tap releases no water when closed.</span></button>
+    <button type="button" class="ch01-clause" data-dim="start" aria-pressed="false"><span class="ch01-cn">2 Starting point</span><span class="ch01-gl">What is true before anyone touches anything.</span><span class="ch01-ct">Before anyone touches it, drips are counted over ten minutes and written down.</span></button>
+    <button type="button" class="ch01-clause" data-dim="fence" aria-pressed="false"><span class="ch01-cn">3 Fence</span><span class="ch01-gl">What you may and may not touch.</span><span class="ch01-ct">You may touch the tap and read the manual. Never touch the main water shut-off.</span></button>
+    <button type="button" class="ch01-clause" data-dim="check" aria-pressed="false"><span class="ch01-cn">4 Check</span><span class="ch01-gl">How anyone can tell it worked.</span><span class="ch01-ct">Count drips for ten minutes and look under the basin too, so a towel round the tap cannot fool it. It should show the problem today, before anyone fixes it.</span></button>
+    <button type="button" class="ch01-clause" data-dim="size" aria-pressed="false"><span class="ch01-cn">5 Size</span><span class="ch01-gl">How big the job is.</span><span class="ch01-ct">One job, one fixture, one visit.</span></button>
+  </div>
+
+  <svg class="ch01-sprite" viewBox="0 0 220 160" aria-hidden="true" focusable="false">
+    <title>Shared room drawing used by the three helper plans</title>
+    <defs>
+      <symbol id="ch01-room" viewBox="0 0 220 160">
+        <rect x="6" y="6" width="208" height="148" rx="6" fill="var(--c-surface-2)" stroke="var(--c-border)" stroke-width="2"/>
+        <rect x="6" y="6" width="12" height="148" fill="var(--c-accent-soft)" stroke="var(--c-accent)" stroke-width="1.5" style="opacity:var(--m-wall,0)"/>
+        <rect x="70" y="72" width="80" height="50" rx="6" fill="none" stroke="var(--c-border)" stroke-width="2"/>
+        <rect x="70" y="72" width="80" height="50" rx="6" fill="var(--c-accent-soft)" stroke="var(--c-accent)" stroke-width="2" style="opacity:var(--m-rug,0)"/>
+        <rect x="20" y="104" width="44" height="30" rx="4" fill="var(--c-surface)" stroke="var(--c-text-dim)" stroke-width="2" style="opacity:calc(1 - var(--m-sofa,0))"/>
+        <rect x="20" y="46" width="44" height="30" rx="4" fill="var(--c-surface)" stroke="var(--c-accent)" stroke-width="2" style="opacity:var(--m-sofa,0)"/>
+        <rect x="100" y="14" width="60" height="10" fill="var(--c-surface)" stroke="var(--c-text-dim)" stroke-width="2"/>
+        <g fill="var(--c-accent)" style="opacity:var(--m-shelf,0)"><rect x="106" y="16" width="8" height="6"/><rect x="122" y="16" width="8" height="6"/><rect x="138" y="16" width="8" height="6"/></g>
+        <g fill="var(--c-warn-soft)" stroke="var(--c-warn)" stroke-width="1.5" style="opacity:calc(1 - var(--m-clutter,0))"><rect x="24" y="22" width="14" height="10"/><rect x="38" y="30" width="12" height="12" transform="rotate(14 44 36)"/><rect x="52" y="22" width="10" height="9"/></g>
+        <g fill="var(--c-accent)" style="opacity:var(--m-flowers,0)"><circle cx="104" cy="94" r="6"/><circle cx="114" cy="90" r="6"/><circle cx="118" cy="100" r="6"/></g>
+        <circle cx="190" cy="34" r="8" fill="var(--c-info)" style="opacity:var(--m-lamp,0)"/>
+        <g fill="var(--c-muted)" stroke="var(--c-text-dim)" stroke-width="1.5" style="opacity:var(--m-boxes,0)"><rect x="78" y="140" width="18" height="12"/><rect x="98" y="140" width="18" height="12"/><rect x="88" y="128" width="18" height="12"/></g>
+        <rect x="160" y="98" width="48" height="52" fill="none" stroke="var(--c-border)" stroke-width="2"/>
+        <g stroke="var(--c-accent)" stroke-width="1.5" style="opacity:var(--m-tiles,0)"><line x1="172" y1="98" x2="172" y2="150"/><line x1="184" y1="98" x2="184" y2="150"/><line x1="196" y1="98" x2="196" y2="150"/><line x1="160" y1="112" x2="208" y2="112"/><line x1="160" y1="126" x2="208" y2="126"/><line x1="160" y1="140" x2="208" y2="140"/></g>
+        <ellipse cx="184" cy="130" rx="15" ry="8" fill="var(--c-surface)" stroke="var(--c-text)" stroke-width="2"/>
+        <rect x="182" y="112" width="4" height="12" fill="var(--c-text)"/>
+        <g fill="var(--c-warn)" style="opacity:calc(1 - var(--m-tap,0))"><circle cx="184" cy="126" r="2.5"/><circle cx="184" cy="133" r="2.5"/></g>
+        <path d="M176 130 L182 136 L193 124" fill="none" stroke="var(--c-ok)" stroke-width="3" style="opacity:var(--m-tap,0)"/>
+        <g stroke="var(--c-text-dim)" stroke-width="2" stroke-dasharray="4 3" style="opacity:var(--m-pipes,0)"><line x1="164" y1="146" x2="206" y2="146"/><line x1="164" y1="142" x2="206" y2="142"/></g>
+        <circle cx="202" cy="104" r="5" fill="var(--c-warn)" stroke="var(--c-text)" stroke-width="1.5" style="opacity:var(--m-valve,0)"/>
+      </symbol>
+    </defs>
+  </svg>
+
+  <div class="ch01-helpers">
+    <div class="ch01-helper" data-h="A">
+      <h3>Helper one</h3>
+      <svg viewBox="0 0 220 160" width="100%" role="img" aria-labelledby="ch01-ha-t ch01-ha-d" preserveAspectRatio="xMidYMid meet" style="--m-clutter:1;--m-shelf:1;--m-sofa:1;--m-boxes:1">
+        <title id="ch01-ha-t">Helper one's house: cleared the clutter, lined up the shelf, moved the sofa, boxed things away</title>
+        <desc id="ch01-ha-d">A top-down plan of a room with a guest basin in the corner. The list under the drawing says what this helper changed.</desc>
+        <use href="#ch01-room"/>
+      </svg>
+      <ul class="ch01-did"><li>cleared the clutter</li><li>lined up the shelf</li><li>moved the sofa</li><li>boxed things away</li></ul>
+      <p class="ch01-report">Reported: looks good to me. The basin still drips.</p>
+    </div>
+    <div class="ch01-helper" data-h="B">
+      <h3>Helper two</h3>
+      <svg viewBox="0 0 220 160" width="100%" role="img" aria-labelledby="ch01-hb-t ch01-hb-d" preserveAspectRatio="xMidYMid meet" style="--m-flowers:1;--m-rug:1;--m-wall:1;--m-lamp:1;--m-boxes:1">
+        <title id="ch01-hb-t">Helper two's house: added flowers, bought a new rug, repainted a wall, bought a new lamp, boxed things away</title>
+        <desc id="ch01-hb-d">A top-down plan of a room with a guest basin in the corner. The list under the drawing says what this helper changed.</desc>
+        <use href="#ch01-room"/>
+      </svg>
+      <ul class="ch01-did"><li>added flowers</li><li>bought a new rug</li><li>repainted a wall</li><li>bought a new lamp</li><li>boxed things away</li></ul>
+      <p class="ch01-report">Reported: looks good to me. The basin still drips.</p>
+    </div>
+    <div class="ch01-helper" data-h="C">
+      <h3>Helper three</h3>
+      <svg viewBox="0 0 220 160" width="100%" role="img" aria-labelledby="ch01-hc-t ch01-hc-d" preserveAspectRatio="xMidYMid meet" style="--m-tap:1;--m-pipes:1;--m-valve:1;--m-tiles:1">
+        <title id="ch01-hc-t">Helper three's house: fixed the guest basin tap, opened up the pipes under the basin, shut off the main water, re-tiled the floor by the basin</title>
+        <desc id="ch01-hc-d">A top-down plan of a room with a guest basin in the corner. The list under the drawing says what this helper changed.</desc>
+        <use href="#ch01-room"/>
+      </svg>
+      <ul class="ch01-did"><li>fixed the guest basin tap</li><li>opened up the pipes under the basin</li><li>shut off the main water</li><li>re-tiled the floor by the basin</li></ul>
+      <p class="ch01-report">Reported: tried the tap once, seemed fine.</p>
+    </div>
+  </div>
+
+  <div class="ch01-meter" aria-live="polite">
+    <div class="ch01-meter-num"><span id="ch01-count">3</span><span class="ch01-meter-lbl">different houses</span></div>
+    <div class="ch01-pips" id="ch01-pips">
+      <span class="ch01-pip" data-dim="goal">what</span>
+      <span class="ch01-pip" data-dim="start">start</span>
+      <span class="ch01-pip" data-dim="fence">fence</span>
+      <span class="ch01-pip" data-dim="check">check</span>
+      <span class="ch01-pip" data-dim="size">size</span>
+    </div>
+    <p class="ch01-meter-msg" id="ch01-msg">Five things are still being guessed. Rewording the order does not change that.</p>
+  </div>
+  <figcaption>The counter shows how many different houses come back. Each clause removes one guess; only when all five are written down do the three helpers agree. The helpers are scripted for illustration, not real models. Rewording changes who guesses what, not how many guesses there are.</figcaption>
+</figure>
+
+<aside class="callout callout-key">
+  <p>Nobody was careless. Each helper filled the gaps with a sensible guess, and the guesses did not match.</p>
+</aside>
+
+<h2>What went missing</h2>
+<p>Look at what your sentence left out. Step through the five answers that would have made it safe to hand over.</p>
+<ol class="step-reveal">
+  <li class="step"><strong>The end state.</strong> What should be true when the work is over? "Nice" is a mood, not a condition anyone can look at.</li>
+  <li class="step"><strong>The starting point.</strong> What is true now? Without a written "before", a helper cannot tell what has changed, or whether anything needed to.</li>
+  <li class="step"><strong>What may be touched.</strong> The fence. Which things may change, which may only be read, which are off limits? Helper three shut a valve nobody wanted shut.</li>
+  <li class="step"><strong>How done is judged.</strong> Who looks, and at what? "Looks good to me" cannot be disagreed with, so it cannot be trusted.</li>
+  <li class="step"><strong>How big the job is.</strong> One visit, or a month? Size decides who should take the job and what it should cost.</li>
+</ol>
+
+<p><strong>Check yourself.</strong> Each sentence below supplies one of the five answers. Pick which.</p>
+<div class="ch01-drill" id="ch01-quiz">
+  <p class="ch01-drill-q" id="ch01-quiz-q"></p>
+  <div class="ch01-drill-opts" role="group" aria-label="Choose which answer the sentence supplies">
+    <button type="button" class="ch01-btn" data-s="goal">End state</button>
+    <button type="button" class="ch01-btn" data-s="start">Starting point</button>
+    <button type="button" class="ch01-btn" data-s="fence">Fence</button>
+    <button type="button" class="ch01-btn" data-s="check">Check</button>
+    <button type="button" class="ch01-btn" data-s="size">Size</button>
+  </div>
+  <p class="ch01-drill-fb" id="ch01-quiz-fb" aria-live="polite"></p>
+  <button type="button" class="ch01-btn" id="ch01-quiz-next" disabled>Next</button>
+</div>
+
+<h2>Handing over intent</h2>
+<p>Handing work to someone else and trusting the outcome is <span class="key-term" data-term="delegation">delegation</span>. It means handing over an intended end state, not a list of actions.</p>
+<p class="analogy"><span class="analogy-label">Like this</span> A photo of the finished room travels well. A pile of verbs such as "tidy", "spruce", "sort" does not, because each head turns the verbs into a different room.</p>
+<p>Intent lives in your head. A sentence is a thin pipe, and whatever does not fit through it is rebuilt by the receiver from their own habits.</p>
+
+<h2>Why AI helpers sharpen this</h2>
+<p>A human helper might phone you with a question. An AI helper usually does not: it acts, confidently, on whatever it inferred.</p>
+<p>In the real project behind this journey, cheap AI helpers handed work came back with the budget spent, the clock run out, nothing changed at all, or something plainly wrong. One invented its own formula for a calculation nobody had spelled out, and kept debugging it until the clock ran out.</p>
+<p>Many of those failures traced to specs that were vague, and others to jobs that were too big. Later chapters take each in turn.</p>
+<p>The same sentence can also be read differently each time you ask. Press the button and watch one helper take your order several times.</p>
+
+<figure class="figure">
+  <div class="ch01-again">
+    <label class="ch01-toggle"><input type="checkbox" id="ch01-again-all"> Give it all five answers</label>
+    <button type="button" class="ch01-btn" id="ch01-again-btn">Ask again</button>
+    <button type="button" class="ch01-btn" id="ch01-again-clear">Clear</button>
+  </div>
+  <ol class="ch01-log" id="ch01-log" aria-live="polite"></ol>
+  <figcaption>Scripted for illustration. Without the five answers, the same helper wanders between readings. With them, the readings that remain are the ones you meant. Real runs can still fail for other reasons.</figcaption>
+</figure>
+
+<details class="deep-dive">
+  <summary>Why the same sentence can come back different</summary>
+  <p>Text-generating models usually pick each next word with a dash of chance, so two runs of the same order can diverge early and end somewhere else. A human also drifts, but slowly, and can be asked. Here the point is only that you cannot count on a repeat. The scripted helpers above use a seeded generator so the demo is reproducible; real runs are not.</p>
+</details>
+
+<h2>Three questions a machine can answer</h2>
+<p>The five answers group into three questions. The first three belong together because they answer one question: what is this job, exactly, and where does it start and stop?</p>
+<p>The aim is to make each question answerable by a machine, not just by a good conversation.</p>
+<figure class="figure">
+  <svg viewBox="0 0 640 300" width="100%" role="img" aria-labelledby="ch01-map-t ch01-map-d" preserveAspectRatio="xMidYMid meet" id="ch01-map">
+    <title id="ch01-map-t">Five answers feed three lamps</title>
+    <desc id="ch01-map-d">End state, starting point and fence feed the lamp what exactly. Check feeds how will we know. Size feeds how big.</desc>
+    <g class="ch01-edges" fill="none" stroke="var(--c-border)" stroke-width="2">
+      <path data-to="what" d="M210 40 C 330 40, 370 60, 430 60"/>
+      <path data-to="what" d="M210 92 C 330 92, 370 66, 430 62"/>
+      <path data-to="what" d="M210 144 C 330 144, 370 72, 430 66"/>
+      <path data-to="know" d="M210 196 C 330 196, 370 150, 430 150"/>
+      <path data-to="big" d="M210 248 C 330 248, 370 240, 430 240"/>
+    </g>
+    <g fill="var(--c-text)">
+      <g><rect x="10" y="22" width="200" height="36" rx="8" fill="var(--c-surface-2)" stroke="var(--c-border)" stroke-width="2"/><text x="24" y="45" style="font-size:var(--fs-sm)">1 End state</text></g>
+      <g><rect x="10" y="74" width="200" height="36" rx="8" fill="var(--c-surface-2)" stroke="var(--c-border)" stroke-width="2"/><text x="24" y="97" style="font-size:var(--fs-sm)">2 Starting point</text></g>
+      <g><rect x="10" y="126" width="200" height="36" rx="8" fill="var(--c-surface-2)" stroke="var(--c-border)" stroke-width="2"/><text x="24" y="149" style="font-size:var(--fs-sm)">3 What may be touched</text></g>
+      <g><rect x="10" y="178" width="200" height="36" rx="8" fill="var(--c-surface-2)" stroke="var(--c-border)" stroke-width="2"/><text x="24" y="201" style="font-size:var(--fs-sm)">4 How done is judged</text></g>
+      <g><rect x="10" y="230" width="200" height="36" rx="8" fill="var(--c-surface-2)" stroke="var(--c-border)" stroke-width="2"/><text x="24" y="253" style="font-size:var(--fs-sm)">5 How big the job is</text></g>
+    </g>
+    <g class="ch01-maplamp" data-lamp="what" data-state="red" tabindex="0" role="button" aria-pressed="false" aria-label="Lamp: what exactly. Fed by answers 1, 2 and 3. Currently red.">
+      <circle class="ch01-ring" cx="446" cy="62" r="24" fill="none" stroke-width="3"/>
+      <circle class="ch01-bulb" cx="446" cy="62" r="16" stroke-width="3"/>
+      <text x="480" y="67" style="font-size:var(--fs-sm)" fill="var(--c-text)">What exactly</text>
+    </g>
+    <g class="ch01-maplamp" data-lamp="know" data-state="red" tabindex="0" role="button" aria-pressed="false" aria-label="Lamp: how will we know. Fed by answer 4. Currently red.">
+      <circle class="ch01-ring" cx="446" cy="150" r="24" fill="none" stroke-width="3"/>
+      <circle class="ch01-bulb" cx="446" cy="150" r="16" stroke-width="3"/>
+      <text x="480" y="155" style="font-size:var(--fs-sm)" fill="var(--c-text)">How will we know</text>
+    </g>
+    <g class="ch01-maplamp" data-lamp="big" data-state="red" tabindex="0" role="button" aria-pressed="false" aria-label="Lamp: how big. Fed by answer 5. Currently red.">
+      <circle class="ch01-ring" cx="446" cy="240" r="24" fill="none" stroke-width="3"/>
+      <circle class="ch01-bulb" cx="446" cy="240" r="16" stroke-width="3"/>
+      <text x="480" y="245" style="font-size:var(--fs-sm)" fill="var(--c-text)">How big</text>
+    </g>
+  </svg>
+  <figcaption>Select a lamp to see which answers feed it. In this journey, a lamp counts as green only when a machine can check the answer, not when someone says it sounds fine. That scoring rule is this journey's own convention.</figcaption>
+</figure>
+<p id="ch01-map-note" class="ch01-note" aria-live="polite">Select a lamp above, or one in the bar at the top.</p>
+
+<p>Later chapters bring a few ideas that make these checkable, one at a time. For now, hold only the three questions.</p>
+<p>Sizing gets its own chapter, Renovate the Whole House, and the question of who holds the check comes in Who Says It Is Done?</p>
+
+<aside class="callout callout-open">
+  <p>The dripping basin is used here only as a ready-made sharp answer. Where it came from, and why the first guess about it is wrong, is the next chapter, Buy the Bigger Hammer.</p>
+</aside>
+
+<h2>A promise and a legend</h2>
+<p>This journey describes a real project, and parts of it exist at different stages. By the end you will be able to say which parts are running software, which are decided on paper, which are experiments, which are hope, and which are still open.</p>
+<p>Five chips carry that meaning everywhere. They keep their colours for the rest of the journey: green means running, blue means decided on paper, the accent colour means experimental, grey means hope, and red means open.</p>
+<p>The chips say how mature a claim is. The lamps from the top bar are separate: they say whether a question is answered.</p>
+
+<figure class="figure">
+  <div class="ch01-legend" role="list">
+    <div class="ch01-leg" role="listitem"><span class="chip status-built">built and in use</span><p>Running now, and people rely on it.</p></div>
+    <div class="ch01-leg" role="listitem"><span class="chip status-decided">decided, not built</span><p>Agreed on paper; nobody has built it yet.</p></div>
+    <div class="ch01-leg" role="listitem"><span class="chip status-experimental">experimental</span><p>Experimental, waiting on a fair test before anyone believes it.</p></div>
+    <div class="ch01-leg" role="listitem"><span class="chip status-aspirational">aspiration</span><p>A hope with no plan attached yet.</p></div>
+    <div class="ch01-leg" role="listitem"><span class="chip status-open">open question</span><p>Not settled, or two sources disagree.</p></div>
+  </div>
+  <figcaption>The status legend. Every claim in later chapters that needs calibrating wears one of these chips.</figcaption>
+</figure>
+
+<p><strong>Try the legend on a house.</strong> Pick the chip that fits each sentence. The next button unlocks when you get it right.</p>
+<div class="ch01-sort" id="ch01-sort">
+  <p class="ch01-sort-q" id="ch01-sort-q"></p>
+  <div class="ch01-sort-opts" role="group" aria-label="Choose a status chip">
+    <button type="button" class="chip status-built" data-s="built">built and in use</button>
+    <button type="button" class="chip status-decided" data-s="decided">decided, not built</button>
+    <button type="button" class="chip status-experimental" data-s="experimental">experimental</button>
+    <button type="button" class="chip status-aspirational" data-s="aspirational">aspiration</button>
+    <button type="button" class="chip status-open" data-s="open">open question</button>
+  </div>
+  <p class="ch01-sort-fb" id="ch01-sort-fb" aria-live="polite"></p>
+  <button type="button" class="ch01-btn" id="ch01-sort-next" disabled>Next sentence</button>
+</div>
+
+<p class="one-line"><strong>In one line.</strong> Handing over a vague wish gets you as many houses as you have helpers, so hand over an end state, a starting point, a fence, a check and a size.</p>
+<!-- provenance: delegation notes; core contract notes -->
+
+</section>
+
+<style>
+#ch-01 { --ch01-amber: var(--c-warn); --ch01-amber: color-mix(in oklch, var(--c-warn) 45%, var(--c-ok)); }
+#ch-01 .ch01-sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+#ch-01 .lamp-panel { position: sticky; top: 0; z-index: 5; display: grid; gap: var(--sp-1); padding: var(--sp-2) var(--sp-3); background: var(--c-bg); border-bottom: 1px solid var(--c-border); }
+#ch-01 .ch01-lamprow { display: flex; flex-wrap: wrap; gap: var(--sp-3); align-items: center; }
+#ch-01 .lamp { display: flex; gap: var(--sp-2); align-items: center; padding: var(--sp-1) var(--sp-2); border-radius: var(--r-md); border: 1px solid var(--c-border); background: var(--c-surface); cursor: pointer; }
+#ch-01 .lamp[aria-pressed="true"], #ch-01 .lamp:focus-visible { outline: 2px solid var(--c-accent); outline-offset: 2px; }
+#ch-01 .lamp-bulb { width: var(--sp-3); height: var(--sp-3); border-radius: 50%; background: var(--c-warn); box-shadow: 0 0 0 var(--sp-1) var(--c-warn-soft); flex: none; }
+#ch-01 .lamp[data-state="amber"] .lamp-bulb { background: var(--ch01-amber); box-shadow: 0 0 0 var(--sp-1) var(--c-warn-soft); }
+#ch-01 .lamp[data-state="green"] .lamp-bulb { background: var(--c-ok); box-shadow: 0 0 0 var(--sp-1) var(--c-ok-soft); }
+#ch-01 .lamp-text { display: flex; flex-direction: column; font-size: var(--fs-sm); line-height: 1.2; }
+#ch-01 .lamp-state { color: var(--c-warn); font-family: var(--font-mono); font-size: var(--fs-xs); }
+#ch-01 .lamp[data-state="amber"] .lamp-state { color: var(--ch01-amber); }
+#ch-01 .lamp[data-state="green"] .lamp-state { color: var(--c-ok); }
+#ch-01 .lamp-tip { margin: 0; font-size: var(--fs-xs); color: var(--c-text-dim); }
+#ch-01 .ch01-order { display: grid; gap: var(--sp-2); }
+#ch-01 .ch01-order input[type="text"] { padding: var(--sp-2); border: 1px solid var(--c-border); border-radius: var(--r-md); background: var(--c-surface); color: var(--c-text); font: inherit; width: 100%; box-sizing: border-box; }
+#ch-01 .ch01-presets, #ch-01 .ch01-again { display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: center; }
+#ch-01 .ch01-btn { padding: var(--sp-1) var(--sp-3); border: 1px solid var(--c-border); border-radius: var(--r-md); background: var(--c-surface); color: var(--c-text); font: inherit; font-size: var(--fs-sm); cursor: pointer; }
+#ch-01 .ch01-btn:hover { border-color: var(--c-accent); }
+#ch-01 .ch01-btn:disabled { opacity: 0.5; cursor: default; }
+#ch-01 .ch01-sub { margin: var(--sp-3) 0 var(--sp-2); }
+#ch-01 .ch01-clauses { display: grid; gap: var(--sp-2); grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+#ch-01 .ch01-clause { text-align: left; padding: var(--sp-2) var(--sp-3); border: 2px solid var(--c-border); border-radius: var(--r-md); background: var(--c-surface); color: var(--c-text); font: inherit; cursor: pointer; display: grid; gap: var(--sp-1); }
+#ch-01 .ch01-clause[aria-pressed="true"] { border-color: var(--c-accent); background: var(--c-accent-soft); }
+#ch-01 .ch01-cn { font-weight: 700; font-size: var(--fs-sm); }
+#ch-01 .ch01-gl { font-size: var(--fs-xs); font-style: italic; color: var(--c-text-dim); }
+#ch-01 .ch01-ct { font-size: var(--fs-sm); color: var(--c-text-dim); }
+#ch-01 .ch01-helpers { display: grid; gap: var(--sp-3); grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); margin-top: var(--sp-3); }
+#ch-01 .ch01-helper { border: 1px solid var(--c-border); border-radius: var(--r-md); padding: var(--sp-2); background: var(--c-surface); }
+#ch-01 .ch01-helper h3 { margin: 0 0 var(--sp-1); font-size: var(--fs-base); }
+#ch-01 .ch01-did { margin: var(--sp-2) 0; padding-left: var(--sp-3); font-size: var(--fs-sm); }
+#ch-01 .ch01-report { margin: 0; font-size: var(--fs-sm); color: var(--c-text-dim); }
+#ch-01 .ch01-meter { display: flex; flex-wrap: wrap; gap: var(--sp-3); align-items: center; margin-top: var(--sp-3); padding: var(--sp-3); border: 1px solid var(--c-border); border-radius: var(--r-md); background: var(--c-surface-2); }
+#ch-01 .ch01-meter-num { display: flex; align-items: baseline; gap: var(--sp-2); }
+#ch-01 #ch01-count { font-size: var(--fs-2xl); font-weight: 700; color: var(--c-text); }
+#ch-01 .ch01-meter-lbl { font-size: var(--fs-sm); color: var(--c-text-dim); }
+#ch-01 .ch01-pips { display: flex; gap: var(--sp-1); flex-wrap: wrap; }
+#ch-01 .ch01-pip { padding: var(--sp-1) var(--sp-2); border-radius: var(--r-sm); font-size: var(--fs-xs); font-family: var(--font-mono); border: 1px dashed var(--c-border); background: var(--c-surface); color: var(--c-text-dim); }
+#ch-01 .ch01-pip.is-set { border: 1px solid var(--c-accent); background: var(--c-accent-soft); color: var(--c-text); }
+#ch-01 .ch01-meter-msg { margin: 0; flex: 1 1 220px; font-size: var(--fs-sm); }
+#ch-01 .ch01-log { margin: var(--sp-3) 0 0; padding-left: var(--sp-4); font-size: var(--fs-sm); min-height: var(--sp-4); }
+#ch-01 .ch01-toggle { font-size: var(--fs-sm); }
+#ch-01 .ch01-maplamp { cursor: pointer; outline: none; }
+#ch-01 .ch01-bulb { fill: var(--c-warn-soft); stroke: var(--c-warn); }
+#ch-01 .ch01-maplamp[data-state="amber"] .ch01-bulb { fill: var(--ch01-amber); stroke: var(--c-border); }
+#ch-01 .ch01-maplamp[data-state="green"] .ch01-bulb { fill: var(--c-ok-soft); stroke: var(--c-ok); }
+#ch-01 .ch01-ring { stroke: var(--c-accent); opacity: 0; }
+#ch-01 .ch01-maplamp:focus .ch01-ring, #ch-01 .ch01-maplamp.is-on .ch01-ring { opacity: 1; }
+#ch-01 .ch01-edges path { transition: stroke 0.2s; }
+#ch-01 .ch01-edges path.is-on { stroke: var(--c-accent); stroke-width: 4; }
+#ch-01 .ch01-note { font-size: var(--fs-sm); color: var(--c-text-dim); }
+#ch-01 .ch01-legend { display: grid; gap: var(--sp-2); }
+#ch-01 .ch01-leg { display: grid; grid-template-columns: minmax(150px, 190px) 1fr; gap: var(--sp-3); align-items: center; padding: var(--sp-2) var(--sp-3); border: 1px solid var(--c-border); border-radius: var(--r-md); background: var(--c-surface); }
+#ch-01 .ch01-leg p { margin: 0; font-size: var(--fs-sm); }
+#ch-01 .ch01-sort, #ch-01 .ch01-drill { padding: var(--sp-3); border: 1px solid var(--c-border); border-radius: var(--r-md); background: var(--c-surface); display: grid; gap: var(--sp-2); }
+#ch-01 .ch01-sort-q, #ch-01 .ch01-drill-q { margin: 0; font-weight: 700; }
+#ch-01 .ch01-sort-opts, #ch-01 .ch01-drill-opts { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+#ch-01 .ch01-sort-opts .chip { cursor: pointer; font: inherit; font-size: var(--fs-sm); appearance: none; margin: 0; }
+#ch-01 .ch01-sort-fb, #ch-01 .ch01-drill-fb { margin: 0; font-size: var(--fs-sm); min-height: var(--sp-4); }
+@media (max-width: 700px) {
+  #ch-01 .ch01-leg { grid-template-columns: 1fr; gap: var(--sp-1); }
+  #ch-01 .ch01-lamprow { gap: var(--sp-2); }
+}
+</style>
+
+<script>
+(function () {
+  var root = document.getElementById('ch-01');
+  if (!root) return;
+  if (root.getAttribute('data-ch01-init')) return;
+  root.setAttribute('data-ch01-init', '1');
+  try {
+    var hasFX = (typeof FX !== 'undefined');
+    function $(s) { return root.querySelector(s); }
+    function $$(s) { return Array.prototype.slice.call(root.querySelectorAll(s)); }
+
+    /* ---------- sandbox ---------- */
+    var DIMS = ['goal', 'start', 'fence', 'check', 'size'];
+    var LABEL = {
+      clutter: 'cleared the clutter', shelf: 'lined up the shelf', sofa: 'moved the sofa', boxes: 'boxed things away',
+      flowers: 'added flowers', rug: 'bought a new rug', wall: 'repainted a wall', lamp: 'bought a new lamp',
+      tap: 'fixed the guest basin tap', pipes: 'opened up the pipes under the basin', valve: 'shut off the main water', tiles: 're-tiled the floor by the basin'
+    };
+    var ALL = Object.keys(LABEL);
+    var READ = [
+      'Reported: looks good to me.',
+      'Reported: tried the tap once, seemed fine.',
+      'Reported: ten minutes counted, towel test passed, zero drips.'
+    ];
+    var NAMES = ['Helper one', 'Helper two', 'Helper three'];
+    var PROF = ['A', 'B', 'C'];
+    /* per dimension: helper value id, slots it changes, report index (check only) */
+    var V = {
+      goal:  { A: ['a', ['clutter', 'shelf']], B: ['b', ['flowers', 'rug', 'wall']], C: ['c', ['tap']], K: ['k', ['tap']] },
+      start: { A: ['a', ['sofa']], B: ['b', ['lamp']], C: ['c', ['pipes']], K: ['k', []] },
+      fence: { A: ['x', ['boxes']], B: ['x', ['boxes']], C: ['y', ['valve']], K: ['k', []] },
+      check: { A: ['x', [], 0], B: ['x', [], 0], C: ['y', [], 1], K: ['k', [], 2] },
+      size:  { A: ['x', []], B: ['x', []], C: ['y', ['tiles']], K: ['k', []] }
+    };
+    var DEFAULT_ORDER = 'Make the place nice for Friday.';
+    var on = {};
+    if (hasFX) { try { on = FX.get('clauses', {}) || {}; } catch (e) { on = {}; } }
+    var rot = 0, wordNote = '';
+
+    function variantOf(t) { var n = 0, i; for (i = 0; i < t.length; i++) n += t.charCodeAt(i); return n % 3; }
+    var baseVariant = variantOf(DEFAULT_ORDER);
+
+    function state(prof) {
+      var slots = {}, rep = 0, key = [];
+      DIMS.forEach(function (d) {
+        var v = on[d] ? V[d].K : V[d][prof];
+        key.push(v[0]);
+        v[1].forEach(function (s) { slots[s] = 1; });
+        if (d === 'check') rep = v[2];
+      });
+      return { slots: slots, rep: rep, key: Object.keys(slots).sort().join(',') + '|' + rep };
+    }
+    function lampStates() {
+      return {
+        what: (on.goal && on.start && on.fence) ? 'amber' : 'red',
+        know: on.check ? 'amber' : 'red',
+        big: on.size ? 'amber' : 'red'
+      };
+    }
+    function paintLamps() {
+      var ls = lampStates();
+      $$('.lamp, .ch01-maplamp').forEach(function (el) {
+        var w = el.getAttribute('data-lamp');
+        el.setAttribute('data-state', ls[w]);
+        var st = el.querySelector('.lamp-state');
+        if (st) st.textContent = ls[w];
+        var al = el.getAttribute('aria-label');
+        if (al) el.setAttribute('aria-label', al.replace(/Currently \w+\./, 'Currently ' + ls[w] + '.'));
+      });
+      if (hasFX) { try { FX.set('lamps', ls); } catch (e) { } }
+    }
+    function render() {
+      var keys = {}, set = 0;
+      NAMES.forEach(function (nm, hi) {
+        var prof = PROF[(hi + rot) % 3];
+        var st = state(prof), card = $('.ch01-helper[data-h="' + PROF[hi] + '"]');
+        keys[st.key] = 1;
+        var svg = card.querySelector('svg'), css = '';
+        ALL.forEach(function (s) { css += '--m-' + s + ':' + (st.slots[s] ? 1 : 0) + ';'; });
+        svg.setAttribute('style', css);
+        var did = [];
+        ALL.forEach(function (s) { if (st.slots[s]) did.push(LABEL[s]); });
+        if (!did.length) did.push('nothing else');
+        card.querySelector('.ch01-did').innerHTML = did.map(function (x) { return '<li>' + x + '</li>'; }).join('');
+        card.querySelector('title').textContent = nm + "'s house: " + did.join(', ');
+        card.querySelector('.ch01-report').textContent = READ[st.rep] + (st.slots.tap ? '' : ' The basin still drips.');
+      });
+      var n = Object.keys(keys).length;
+      $('#ch01-count').textContent = n;
+      $$('.ch01-pip').forEach(function (p) {
+        var s = !!on[p.getAttribute('data-dim')];
+        p.className = 'ch01-pip' + (s ? ' is-set' : '');
+        if (s) set++;
+      });
+      $$('.ch01-clause').forEach(function (b) { b.setAttribute('aria-pressed', on[b.getAttribute('data-dim')] ? 'true' : 'false'); });
+      var m;
+      if (set === 5) m = 'One house, because this demo is scripted. The lamps are amber: answered in words, not yet checked by a machine.';
+      else if (set === 0) m = 'Five things are still being guessed. Rewording the order does not change that.';
+      else m = (5 - set) + ' still guessed. ' + (n === 1 ? 'Every guess left happens to agree.' : n + ' different houses remain.');
+      if (wordNote && set < 5) m += ' ' + wordNote;
+      $('#ch01-msg').textContent = m;
+      paintLamps();
+    }
+    function reword() {
+      var t = $('#ch01-order-input').value;
+      rot = (variantOf(t) - baseVariant + 3) % 3;
+      wordNote = 'Different words, the same three houses: the helpers read it differently and still guessed five things.';
+      render();
+    }
+    $$('.ch01-clause').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var d = b.getAttribute('data-dim');
+        on[d] = !on[d];
+        if (hasFX) { try { FX.set('clauses', on); } catch (e) { } }
+        render();
+      });
+    });
+    $$('.ch01-btn[data-preset]').forEach(function (b) {
+      b.addEventListener('click', function () { $('#ch01-order-input').value = b.getAttribute('data-preset'); reword(); });
+    });
+    $('#ch01-order-input').addEventListener('input', reword);
+    render();
+
+    /* ---------- ask again ---------- */
+    var log = $('#ch01-log'), runs = 0;
+    var rng = null;
+    try { if (hasFX) rng = FX.rng(11); } catch (e) { rng = null; }
+    var seqNo = 0;
+    function rnd() {
+      if (typeof rng === 'function') return rng();
+      seqNo += 1; return ((seqNo * 7919) % 100) / 100;
+    }
+    var READINGS = ['it tidied the room and cleared the clutter', 'it decorated: flowers, a new rug, fresh paint', 'it went after repairs and replaced fixtures'];
+    $('#ch01-again-btn').addEventListener('click', function () {
+      runs += 1;
+      var all = $('#ch01-again-all').checked, txt;
+      if (all) txt = 'the tap now holds when closed; nothing else was touched';
+      else txt = READINGS[Math.min(2, Math.floor(rnd() * 3))];
+      var order = $('#ch01-order-input').value || DEFAULT_ORDER;
+      var li = document.createElement('li');
+      li.textContent = 'Run ' + runs + ' (' + (all ? 'all five answers' : '"' + order + '"') + '): ' + txt + '.';
+      log.appendChild(li);
+      while (log.children.length > 6) log.removeChild(log.firstChild);
+    });
+    $('#ch01-again-clear').addEventListener('click', function () { log.innerHTML = ''; runs = 0; });
+
+    /* ---------- lamp map ---------- */
+    var MAPNOTE = {
+      what: 'What exactly is fed by three answers: the end state, the starting point and the fence. Together they say what the job is, where it starts and where it stops.',
+      know: 'How will we know is fed by one answer: the check. It should show the problem before the work and pass after it.',
+      big: 'How big is fed by the size answer. It decides who should take the job and what it should cost.'
+    };
+    var picked = null;
+    function pick(which) {
+      picked = which;
+      $$('#ch01-map .ch01-edges path').forEach(function (p) { p.setAttribute('class', p.getAttribute('data-to') === which ? 'is-on' : ''); });
+      $$('#ch01-map .ch01-maplamp').forEach(function (g) {
+        var is = g.getAttribute('data-lamp') === which;
+        g.setAttribute('class', 'ch01-maplamp' + (is ? ' is-on' : ''));
+        g.setAttribute('aria-pressed', is ? 'true' : 'false');
+      });
+      $$('.lamp').forEach(function (l) { l.setAttribute('aria-pressed', l.getAttribute('data-lamp') === which ? 'true' : 'false'); });
+      var ls = lampStates()[which];
+      var extra = ls === 'red' ? ' It is red now: nothing above has answered it yet.' : ' It is amber now: answered in words. Green would need a machine check, which this chapter cannot run.';
+      $('#ch01-map-note').textContent = MAPNOTE[which];
+      $('#ch01-lamp-tip').textContent = MAPNOTE[which] + extra;
+    }
+    function wire(el) {
+      var w = el.getAttribute('data-lamp');
+      el.addEventListener('click', function () { pick(w); });
+      el.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(w); } });
+    }
+    $$('#ch01-map .ch01-maplamp').forEach(wire);
+    $$('.lamp').forEach(wire);
+
+    /* ---------- drills ---------- */
+    function drill(o) {
+      var i = 0, locked = false, tried = false, first = 0, n = o.items.length;
+      function show() {
+        locked = false; tried = false;
+        o.q.textContent = o.items[i][0];
+        o.fb.textContent = '';
+        o.next.disabled = true;
+        o.next.textContent = i === n - 1 ? 'See score' : o.nextLabel;
+      }
+      o.opts.forEach(function (c) {
+        c.addEventListener('click', function () {
+          if (locked || i >= n) return;
+          if (c.getAttribute('data-s') === o.items[i][1]) {
+            locked = true;
+            if (!tried) first += 1;
+            o.fb.textContent = 'Yes. ' + o.items[i][2];
+            o.next.disabled = false;
+          } else {
+            tried = true;
+            o.fb.textContent = 'Not quite. ' + o.items[i][3] + ' Try another.';
+          }
+        });
+      });
+      o.next.addEventListener('click', function () {
+        if (i >= n) { i = 0; first = 0; show(); return; }
+        if (i === n - 1) {
+          i = n; locked = true;
+          o.q.textContent = 'Score: ' + first + ' of ' + n + ' right on the first try.';
+          o.fb.textContent = o.after;
+          o.next.textContent = 'Start again'; o.next.disabled = false;
+          return;
+        }
+        i += 1; show();
+      });
+      show();
+    }
+    drill({
+      q: $('#ch01-quiz-q'), fb: $('#ch01-quiz-fb'), next: $('#ch01-quiz-next'), nextLabel: 'Next',
+      opts: $$('#ch01-quiz .ch01-drill-opts .ch01-btn'),
+      after: 'If any slipped, reread the five steps above.',
+      items: [
+        ['"Done means: the guest basin tap releases no water when closed."', 'goal', 'It states what must be true at the end.', 'Ask whether it describes before, after, or the limits.'],
+        ['"Before anyone touches it, drips are counted over ten minutes and written down."', 'start', 'It records what is true before the work.', 'Ask whether it describes before, after, or the limits.'],
+        ['"You may touch the tap and read the manual. Never touch the main water shut-off."', 'fence', 'It says what may and may not be touched.', 'Ask what it permits and forbids.'],
+        ['"Someone other than the helper times the drips again afterwards and looks under the basin."', 'check', 'It says how anyone can tell the work succeeded.', 'Ask who looks, and at what.'],
+        ['"One job, one fixture, one visit."', 'size', 'It bounds how big the job is.', 'Ask how much work is being handed over.']
+      ]
+    });
+
+    /* ---------- legend sorter ---------- */
+    drill({
+      q: $('#ch01-sort-q'), fb: $('#ch01-sort-fb'), next: $('#ch01-sort-next'), nextLabel: 'Next sentence',
+      opts: $$('#ch01-sort .ch01-sort-opts .chip'),
+      after: 'Five chips, one vocabulary, used everywhere from here on.',
+      items: [
+        ['The tap you fitted last spring and use every day.', 'built', 'It exists and people rely on it.', 'Is it running and relied on today?'],
+        ['A signed plan for a new bathroom, with no tiles laid.', 'decided', 'It is agreed on paper and not yet built.', 'Is it agreed but not yet made?'],
+        ['Trying two tap brands for a month to see which drips less.', 'experimental', 'It waits on a fair test.', 'Is it waiting on a fair test?'],
+        ['A house that never needs repair.', 'aspirational', 'A hope with no plan attached.', 'Is there any plan at all, or only a wish?'],
+        ['Nobody knows yet whether the pipe behind the wall is old.', 'open', 'It is unsettled.', 'Is it simply not known or settled yet?']
+      ]
+    });
+
+    if (hasFX) {
+      FX.onLeave('ch-01', function () { /* no timers to stop */ });
+    }
+  } catch (e) { }
+}());
+</script>

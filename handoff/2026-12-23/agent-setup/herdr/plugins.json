@@ -1,0 +1,1373 @@
+[
+  {
+    "plugin_id": "chmarax.herdr-nvim",
+    "name": "herdr-nvim",
+    "version": "1.2.0",
+    "min_herdr_version": "0.7.5",
+    "description": "Full-height nvim sidebar with agent annotations: toggle with one key, comment code, send to any agent.",
+    "manifest_path": "/home/snoorullah/.config/herdr/plugins/github/chmarax.herdr-nvim-178624809c23/herdr-plugin.toml",
+    "plugin_root": "/home/snoorullah/.config/herdr/plugins/github/chmarax.herdr-nvim-178624809c23",
+    "enabled": true,
+    "platforms": [
+      "macos",
+      "linux",
+      "windows"
+    ],
+    "build": [
+      {
+        "platforms": [
+          "macos",
+          "linux"
+        ],
+        "command": [
+          "bash",
+          "herdr/install.sh"
+        ]
+      },
+      {
+        "platforms": [
+          "windows"
+        ],
+        "command": [
+          "powershell.exe",
+          "-NoProfile",
+          "-ExecutionPolicy",
+          "Bypass",
+          "-File",
+          "herdr/install.ps1"
+        ]
+      }
+    ],
+    "startup": [
+      {
+        "command": [
+          "bin/herdr-nvim",
+          "daemon-gc"
+        ]
+      }
+    ],
+    "actions": [
+      {
+        "id": "open-link",
+        "title": "nvim sidebar: open clicked file",
+        "command": [
+          "bin/herdr-nvim",
+          "open-link"
+        ]
+      },
+      {
+        "id": "pick-file",
+        "title": "nvim sidebar: open file from agent output",
+        "contexts": [
+          "pane"
+        ],
+        "command": [
+          "bin/herdr-nvim",
+          "pick-file"
+        ]
+      },
+      {
+        "id": "toggle",
+        "title": "nvim sidebar: toggle",
+        "contexts": [
+          "pane",
+          "workspace"
+        ],
+        "command": [
+          "bin/herdr-nvim",
+          "toggle"
+        ]
+      }
+    ],
+    "events": [
+      {
+        "on": "tab.closed",
+        "command": [
+          "bin/herdr-nvim",
+          "on-event"
+        ]
+      },
+      {
+        "on": "workspace.closed",
+        "command": [
+          "bin/herdr-nvim",
+          "on-event"
+        ]
+      }
+    ],
+    "panes": [
+      {
+        "id": "picker",
+        "title": "open file",
+        "placement": "popup",
+        "command": [
+          "bin/herdr-nvim",
+          "picker"
+        ]
+      },
+      {
+        "id": "sidebar",
+        "title": "nvim sidebar",
+        "placement": "split",
+        "command": [
+          "bin/herdr-nvim",
+          "sidebar"
+        ]
+      }
+    ],
+    "link_handlers": [
+      {
+        "id": "file-path",
+        "title": "Open in nvim sidebar",
+        "pattern": "^(?:~|[A-Za-z]:)?[\\w.@/()\\[\\]\\\\+-]+[\\\\/][\\w.@()\\[\\]\\\\+-]+\\.[A-Za-z]\\w*(?::\\d+){0,2}$",
+        "action": "open-link"
+      },
+      {
+        "id": "file-url",
+        "title": "Open in nvim sidebar",
+        "pattern": "^file://",
+        "action": "open-link"
+      }
+    ],
+    "source": {
+      "kind": "github",
+      "owner": "ChmaraX",
+      "repo": "herdr-nvim",
+      "resolved_commit": "e2ec32e7bbbb1eefd64363414b5806f84eedd6bc",
+      "managed_path": "/home/snoorullah/.config/herdr/plugins/github/chmarax.herdr-nvim-178624809c23",
+      "installed_unix_ms": 1792069557385
+    }
+  },
+  {
+    "plugin_id": "dnzzl.automations",
+    "name": "Automations",
+    "version": "0.8.2",
+    "min_herdr_version": "0.8.0",
+    "description": "Cron-scheduled agent prompts for Herdr — the trigger layer: prompt + cron, agent launched in a fresh worktree or the repo root.",
+    "manifest_path": "/home/snoorullah/.config/herdr/plugins/github/dnzzl.automations-c6e92c72ec60/herdr-plugin.toml",
+    "plugin_root": "/home/snoorullah/.config/herdr/plugins/github/dnzzl.automations-c6e92c72ec60",
+    "enabled": true,
+    "platforms": [
+      "linux",
+      "macos"
+    ],
+    "build": [
+      {
+        "command": [
+          "sh",
+          "scripts/install.sh"
+        ]
+      }
+    ],
+    "startup": [
+      {
+        "command": [
+          "./bin/herdr-automations",
+          "daemon"
+        ]
+      }
+    ],
+    "actions": [
+      {
+        "id": "run-now",
+        "title": "Automations: run now",
+        "contexts": [
+          "workspace"
+        ],
+        "command": [
+          "./bin/herdr-automations",
+          "run",
+          "--pick"
+        ]
+      }
+    ],
+    "panes": [
+      {
+        "id": "board",
+        "title": "Automations",
+        "placement": "overlay",
+        "command": [
+          "./bin/herdr-automations",
+          "pane"
+        ]
+      }
+    ],
+    "source": {
+      "kind": "github",
+      "owner": "DnzzL",
+      "repo": "herdr-automations",
+      "resolved_commit": "2bae3f9ad2c016bd694dcb39a95fb02578378c17",
+      "managed_path": "/home/snoorullah/.config/herdr/plugins/github/dnzzl.automations-c6e92c72ec60",
+      "installed_unix_ms": 1792069575463
+    }
+  },
+  {
+    "plugin_id": "herdr-bar",
+    "name": "Bar",
+    "version": "0.7.3",
+    "min_herdr_version": "0.9.0",
+    "description": "Cmd+K command bar with agent icons, fuzzy search, and optional automatic tab titles",
+    "manifest_path": "/home/snoorullah/.config/herdr/plugins/github/herdr-bar-96eebe452a9c/herdr-plugin.toml",
+    "plugin_root": "/home/snoorullah/.config/herdr/plugins/github/herdr-bar-96eebe452a9c",
+    "enabled": true,
+    "platforms": [
+      "linux",
+      "macos"
+    ],
+    "startup": [
+      {
+        "command": [
+          "python3",
+          "run.py",
+          "--start-titles"
+        ]
+      }
+    ],
+    "actions": [
+      {
+        "id": "open",
+        "title": "Open bar",
+        "description": "Fuzzy-jump to any tab, pane, or agent",
+        "contexts": [
+          "global"
+        ],
+        "command": [
+          "sh",
+          "-c",
+          "herdr_bin=\"${HERDR_BIN_PATH:-herdr}\"; [ -x \"$herdr_bin\" ] || herdr_bin=herdr; exec \"$herdr_bin\" plugin pane open --plugin herdr-bar --entrypoint bar --placement popup"
+        ]
+      },
+      {
+        "id": "start-titles",
+        "title": "Start tab watcher",
+        "description": "Start task title and tab status updates enabled in the plugin config",
+        "contexts": [
+          "global"
+        ],
+        "command": [
+          "python3",
+          "run.py",
+          "--start-titles",
+          "--resume"
+        ]
+      },
+      {
+        "id": "stop-titles",
+        "title": "Stop tab watcher",
+        "description": "Stop this server's title and status watcher, restoring bare tab names",
+        "contexts": [
+          "global"
+        ],
+        "command": [
+          "python3",
+          "run.py",
+          "--stop-titles"
+        ]
+      }
+    ],
+    "events": [
+      {
+        "on": "pane.agent_detected",
+        "command": [
+          "python3",
+          "run.py",
+          "--start-titles"
+        ]
+      }
+    ],
+    "panes": [
+      {
+        "id": "bar",
+        "title": "Bar",
+        "description": "Fuzzy-jump to any tab, pane, or agent",
+        "placement": "popup",
+        "width": "74%",
+        "height": "62%",
+        "command": [
+          "python3",
+          "run.py"
+        ]
+      }
+    ],
+    "source": {
+      "kind": "github",
+      "owner": "jeffarese",
+      "repo": "herdr-bar",
+      "resolved_commit": "e22455068e26340b6be02cec8a07707fc1f11ae1",
+      "managed_path": "/home/snoorullah/.config/herdr/plugins/github/herdr-bar-96eebe452a9c",
+      "installed_unix_ms": 1792068186888
+    }
+  },
+  {
+    "plugin_id": "herdr-dagr",
+    "name": "herdr-dagr",
+    "version": "0.3.1",
+    "min_herdr_version": "0.8.0",
+    "description": "Your agent swarm as a live DAG: an orchestration graph with attempts, review gates, and evidence, in a herdr split pane.",
+    "manifest_path": "/home/snoorullah/.config/herdr/plugins/github/herdr-dagr-bd0ed2fe5515/herdr-plugin.toml",
+    "plugin_root": "/home/snoorullah/.config/herdr/plugins/github/herdr-dagr-bd0ed2fe5515",
+    "enabled": true,
+    "platforms": [
+      "linux",
+      "macos",
+      "windows"
+    ],
+    "build": [
+      {
+        "platforms": [
+          "linux",
+          "macos"
+        ],
+        "command": [
+          "bash",
+          "scripts/install.sh"
+        ]
+      },
+      {
+        "platforms": [
+          "windows"
+        ],
+        "command": [
+          "powershell",
+          "-NoProfile",
+          "-ExecutionPolicy",
+          "Bypass",
+          "-File",
+          "scripts/install.ps1"
+        ]
+      }
+    ],
+    "actions": [
+      {
+        "id": "open-dagr",
+        "title": "Open dagr",
+        "description": "Open the live run DAG in a split pane beside the current work.",
+        "contexts": [
+          "workspace"
+        ],
+        "platforms": [
+          "linux",
+          "macos"
+        ],
+        "command": [
+          "bash",
+          "scripts/open-dagr.sh",
+          "right"
+        ]
+      },
+      {
+        "id": "open-dagr-down",
+        "title": "Open dagr (below)",
+        "description": "Open the live run DAG in a split pane below the current work.",
+        "contexts": [
+          "workspace"
+        ],
+        "platforms": [
+          "linux",
+          "macos"
+        ],
+        "command": [
+          "bash",
+          "scripts/open-dagr.sh",
+          "down"
+        ]
+      },
+      {
+        "id": "open-dagr-down-windows",
+        "title": "Open dagr (below)",
+        "description": "Open the live run DAG in a split pane below the current work.",
+        "contexts": [
+          "workspace"
+        ],
+        "platforms": [
+          "windows"
+        ],
+        "command": [
+          "powershell",
+          "-NoProfile",
+          "-ExecutionPolicy",
+          "Bypass",
+          "-Command",
+          "$u=New-Object System.Text.UTF8Encoding($false); [Console]::OutputEncoding=$u; $OutputEncoding=$u; $b=$env:HERDR_BIN_PATH; if(-not $b){$b='herdr'}; $p=(((& $b plugin list --json|ConvertFrom-Json).result.plugins|?{$_.plugin_id -eq 'herdr-dagr'}|Select-Object -First 1).plugin_root); if($p -and $p.StartsWith('\\\\?\\')){$p=$p.Substring(4)}; & (Join-Path (Join-Path $p 'scripts') 'open-dagr.ps1') down"
+        ]
+      },
+      {
+        "id": "open-dagr-left",
+        "title": "Open dagr (left)",
+        "description": "Open the live run DAG in a split pane left of the current work.",
+        "contexts": [
+          "workspace"
+        ],
+        "platforms": [
+          "linux",
+          "macos"
+        ],
+        "command": [
+          "bash",
+          "scripts/open-dagr.sh",
+          "left"
+        ]
+      },
+      {
+        "id": "open-dagr-left-windows",
+        "title": "Open dagr (left)",
+        "description": "Open the live run DAG in a split pane left of the current work.",
+        "contexts": [
+          "workspace"
+        ],
+        "platforms": [
+          "windows"
+        ],
+        "command": [
+          "powershell",
+          "-NoProfile",
+          "-ExecutionPolicy",
+          "Bypass",
+          "-Command",
+          "$u=New-Object System.Text.UTF8Encoding($false); [Console]::OutputEncoding=$u; $OutputEncoding=$u; $b=$env:HERDR_BIN_PATH; if(-not $b){$b='herdr'}; $p=(((& $b plugin list --json|ConvertFrom-Json).result.plugins|?{$_.plugin_id -eq 'herdr-dagr'}|Select-Object -First 1).plugin_root); if($p -and $p.StartsWith('\\\\?\\')){$p=$p.Substring(4)}; & (Join-Path (Join-Path $p 'scripts') 'open-dagr.ps1') left"
+        ]
+      },
+      {
+        "id": "open-dagr-right",
+        "title": "Open dagr (right)",
+        "description": "Open the live run DAG in a split pane right of the current work.",
+        "contexts": [
+          "workspace"
+        ],
+        "platforms": [
+          "linux",
+          "macos"
+        ],
+        "command": [
+          "bash",
+          "scripts/open-dagr.sh",
+          "right"
+        ]
+      },
+      {
+        "id": "open-dagr-right-windows",
+        "title": "Open dagr (right)",
+        "description": "Open the live run DAG in a split pane beside the current work.",
+        "contexts": [
+          "workspace"
+        ],
+        "platforms": [
+          "windows"
+        ],
+        "command": [
+          "powershell",
+          "-NoProfile",
+          "-ExecutionPolicy",
+          "Bypass",
+          "-Command",
+          "$u=New-Object System.Text.UTF8Encoding($false); [Console]::OutputEncoding=$u; $OutputEncoding=$u; $b=$env:HERDR_BIN_PATH; if(-not $b){$b='herdr'}; $p=(((& $b plugin list --json|ConvertFrom-Json).result.plugins|?{$_.plugin_id -eq 'herdr-dagr'}|Select-Object -First 1).plugin_root); if($p -and $p.StartsWith('\\\\?\\')){$p=$p.Substring(4)}; & (Join-Path (Join-Path $p 'scripts') 'open-dagr.ps1') right"
+        ]
+      },
+      {
+        "id": "open-dagr-up",
+        "title": "Open dagr (above)",
+        "description": "Open the live run DAG in a split pane above the current work.",
+        "contexts": [
+          "workspace"
+        ],
+        "platforms": [
+          "linux",
+          "macos"
+        ],
+        "command": [
+          "bash",
+          "scripts/open-dagr.sh",
+          "up"
+        ]
+      },
+      {
+        "id": "open-dagr-up-windows",
+        "title": "Open dagr (above)",
+        "description": "Open the live run DAG in a split pane above the current work.",
+        "contexts": [
+          "workspace"
+        ],
+        "platforms": [
+          "windows"
+        ],
+        "command": [
+          "powershell",
+          "-NoProfile",
+          "-ExecutionPolicy",
+          "Bypass",
+          "-Command",
+          "$u=New-Object System.Text.UTF8Encoding($false); [Console]::OutputEncoding=$u; $OutputEncoding=$u; $b=$env:HERDR_BIN_PATH; if(-not $b){$b='herdr'}; $p=(((& $b plugin list --json|ConvertFrom-Json).result.plugins|?{$_.plugin_id -eq 'herdr-dagr'}|Select-Object -First 1).plugin_root); if($p -and $p.StartsWith('\\\\?\\')){$p=$p.Substring(4)}; & (Join-Path (Join-Path $p 'scripts') 'open-dagr.ps1') up"
+        ]
+      },
+      {
+        "id": "open-dagr-windows",
+        "title": "Open dagr",
+        "description": "Open the live run DAG in a split pane beside the current work.",
+        "contexts": [
+          "workspace"
+        ],
+        "platforms": [
+          "windows"
+        ],
+        "command": [
+          "powershell",
+          "-NoProfile",
+          "-ExecutionPolicy",
+          "Bypass",
+          "-Command",
+          "$u=New-Object System.Text.UTF8Encoding($false); [Console]::OutputEncoding=$u; $OutputEncoding=$u; $b=$env:HERDR_BIN_PATH; if(-not $b){$b='herdr'}; $p=(((& $b plugin list --json|ConvertFrom-Json).result.plugins|?{$_.plugin_id -eq 'herdr-dagr'}|Select-Object -First 1).plugin_root); if($p -and $p.StartsWith('\\\\?\\')){$p=$p.Substring(4)}; & (Join-Path (Join-Path $p 'scripts') 'open-dagr.ps1') right"
+        ]
+      }
+    ],
+    "panes": [
+      {
+        "id": "dagr",
+        "title": "dagr",
+        "platforms": [
+          "linux",
+          "macos"
+        ],
+        "placement": "split",
+        "command": [
+          "/bin/sh",
+          "-c",
+          "exec \"${HERDR_PLUGIN_ROOT:?not launched by herdr}/bin/dagr\" view"
+        ]
+      }
+    ],
+    "source": {
+      "kind": "github",
+      "owner": "aemrebarut",
+      "repo": "herdr-dagr",
+      "resolved_commit": "52991f9a95a2b8c11518ed66f9530d938c1ba254",
+      "managed_path": "/home/snoorullah/.config/herdr/plugins/github/herdr-dagr-bd0ed2fe5515",
+      "installed_unix_ms": 1792069560130
+    }
+  },
+  {
+    "plugin_id": "herdr-lazygit",
+    "name": "herdr-lazygit",
+    "version": "0.4.0",
+    "min_herdr_version": "0.7.0",
+    "description": "lazygit in a herdr split pane, with AI-assisted commit messages via custom commands.",
+    "manifest_path": "/home/snoorullah/.config/herdr/plugins/github/herdr-lazygit-b11d62e75f78/herdr-plugin.toml",
+    "plugin_root": "/home/snoorullah/.config/herdr/plugins/github/herdr-lazygit-b11d62e75f78",
+    "enabled": true,
+    "platforms": [
+      "linux",
+      "macos"
+    ],
+    "build": [
+      {
+        "command": [
+          "/bin/sh",
+          "scripts/install-runtime.sh"
+        ]
+      }
+    ],
+    "actions": [
+      {
+        "id": "open",
+        "title": "Open lazygit",
+        "description": "Open lazygit in a split pane beside the current work (focus/toggle on repeat).",
+        "command": [
+          "bash",
+          "scripts/open-lazygit.sh"
+        ]
+      },
+      {
+        "id": "open-tab",
+        "title": "Open lazygit (tab)",
+        "description": "Open lazygit in its own tab (switch to it if already open, toggle off if focused).",
+        "command": [
+          "bash",
+          "scripts/open-lazygit-tab.sh"
+        ]
+      }
+    ],
+    "panes": [
+      {
+        "id": "lazygit",
+        "title": "Git",
+        "placement": "split",
+        "command": [
+          "bash",
+          "-c",
+          "exec bash \"$HERDR_PLUGIN_ROOT/scripts/run-lazygit.sh\""
+        ]
+      }
+    ],
+    "source": {
+      "kind": "github",
+      "owner": "Crokily",
+      "repo": "herdr-lazygit",
+      "resolved_commit": "ac955e59caae5cbc34b74ccf949e11f085269b4d",
+      "managed_path": "/home/snoorullah/.config/herdr/plugins/github/herdr-lazygit-b11d62e75f78",
+      "installed_unix_ms": 1792069571357
+    }
+  },
+  {
+    "plugin_id": "herdr-projects",
+    "name": "Projects",
+    "version": "0.2.34",
+    "min_herdr_version": "0.9.1",
+    "description": "A coordinator conversation, parallel worker threads, shared memory and an overview of what needs you.",
+    "manifest_path": "/home/snoorullah/.config/herdr/plugins/github/herdr-projects-b1278ffb803c/herdr-plugin.toml",
+    "plugin_root": "/home/snoorullah/.config/herdr/plugins/github/herdr-projects-b1278ffb803c",
+    "enabled": true,
+    "platforms": [
+      "macos",
+      "linux"
+    ],
+    "build": [
+      {
+        "command": [
+          "sh",
+          "scripts/install.sh"
+        ]
+      }
+    ],
+    "startup": [
+      {
+        "command": [
+          "target/release/herdr-projects",
+          "startup"
+        ]
+      }
+    ],
+    "actions": [
+      {
+        "id": "adopt-workspace",
+        "title": "Projects: continue this workspace as a project",
+        "contexts": [
+          "workspace"
+        ],
+        "command": [
+          "target/release/herdr-projects",
+          "action",
+          "adopt-workspace"
+        ]
+      },
+      {
+        "id": "configure",
+        "title": "Projects: set up the sidebar, popup key, progress hooks and skill",
+        "contexts": [
+          "workspace"
+        ],
+        "command": [
+          "target/release/herdr-projects",
+          "action",
+          "configure"
+        ]
+      },
+      {
+        "id": "doctor",
+        "title": "Projects: check setup",
+        "contexts": [
+          "workspace"
+        ],
+        "command": [
+          "target/release/herdr-projects",
+          "action",
+          "doctor"
+        ]
+      },
+      {
+        "id": "focus",
+        "title": "Projects: focus sidebar on this project",
+        "contexts": [
+          "workspace"
+        ],
+        "command": [
+          "target/release/herdr-projects",
+          "action",
+          "focus"
+        ]
+      },
+      {
+        "id": "new",
+        "title": "Projects: new project",
+        "contexts": [
+          "workspace"
+        ],
+        "command": [
+          "target/release/herdr-projects",
+          "action",
+          "new"
+        ]
+      },
+      {
+        "id": "open",
+        "title": "Projects: open project",
+        "contexts": [
+          "workspace"
+        ],
+        "command": [
+          "target/release/herdr-projects",
+          "action",
+          "open"
+        ]
+      },
+      {
+        "id": "open-popup",
+        "title": "Projects",
+        "contexts": [
+          "global",
+          "workspace"
+        ],
+        "command": [
+          "target/release/herdr-projects",
+          "action",
+          "open-popup"
+        ]
+      },
+      {
+        "id": "pause",
+        "title": "Projects: pause project",
+        "contexts": [
+          "workspace"
+        ],
+        "command": [
+          "target/release/herdr-projects",
+          "action",
+          "pause"
+        ]
+      },
+      {
+        "id": "resume",
+        "title": "Projects: resume project",
+        "contexts": [
+          "workspace"
+        ],
+        "command": [
+          "target/release/herdr-projects",
+          "action",
+          "resume"
+        ]
+      },
+      {
+        "id": "unfocus",
+        "title": "Projects: clear sidebar focus",
+        "contexts": [
+          "workspace"
+        ],
+        "command": [
+          "target/release/herdr-projects",
+          "action",
+          "unfocus"
+        ]
+      }
+    ],
+    "panes": [
+      {
+        "id": "adopt",
+        "title": "Continue as a project",
+        "placement": "popup",
+        "command": [
+          "target/release/herdr-projects",
+          "pane",
+          "adopt"
+        ]
+      },
+      {
+        "id": "new",
+        "title": "New project",
+        "placement": "popup",
+        "command": [
+          "target/release/herdr-projects",
+          "pane",
+          "new"
+        ]
+      },
+      {
+        "id": "pick",
+        "title": "Pick a project",
+        "placement": "popup",
+        "command": [
+          "target/release/herdr-projects",
+          "pane",
+          "pick"
+        ]
+      },
+      {
+        "id": "projects",
+        "title": "Projects",
+        "placement": "popup",
+        "width": "80%",
+        "height": "80%",
+        "command": [
+          "target/release/herdr-projects",
+          "pane",
+          "projects"
+        ]
+      }
+    ],
+    "source": {
+      "kind": "github",
+      "owner": "eliasstravik",
+      "repo": "herdr-projects",
+      "resolved_commit": "4e4548c3c43888e6be1c96906215998f07dc63f0",
+      "managed_path": "/home/snoorullah/.config/herdr/plugins/github/herdr-projects-b1278ffb803c",
+      "installed_unix_ms": 1792069549165
+    }
+  },
+  {
+    "plugin_id": "herdr-spreader",
+    "name": "Spreader",
+    "version": "0.1.0",
+    "min_herdr_version": "0.7.0",
+    "description": "Apply tmuxinator-style project layouts from YAML",
+    "manifest_path": "/home/snoorullah/.config/herdr/plugins/github/herdr-spreader-f248c87aa2e2/herdr-plugin.toml",
+    "plugin_root": "/home/snoorullah/.config/herdr/plugins/github/herdr-spreader-f248c87aa2e2",
+    "enabled": true,
+    "platforms": [
+      "linux",
+      "macos"
+    ],
+    "build": [
+      {
+        "command": [
+          "cargo",
+          "build",
+          "--release"
+        ]
+      }
+    ],
+    "actions": [
+      {
+        "id": "apply",
+        "title": "Apply layout",
+        "contexts": [
+          "workspace"
+        ],
+        "command": [
+          "./target/release/herdr-spreader",
+          "apply"
+        ]
+      }
+    ],
+    "source": {
+      "kind": "github",
+      "owner": "yuk1ty",
+      "repo": "herdr-spreader",
+      "resolved_commit": "206ae55aff2de0828623ea4e8fc9c6ab28519935",
+      "managed_path": "/home/snoorullah/.config/herdr/plugins/github/herdr-spreader-f248c87aa2e2",
+      "installed_unix_ms": 1792070086376
+    }
+  },
+  {
+    "plugin_id": "herdr-theme-picker",
+    "name": "Theme Picker",
+    "version": "0.9.0",
+    "min_herdr_version": "0.8.0",
+    "description": "Pick any terminalcolors.com theme and apply it to Herdr's UI via [theme.custom].",
+    "manifest_path": "/home/snoorullah/.config/herdr/plugins/github/herdr-theme-picker-1436a6565ad2/herdr-plugin.toml",
+    "plugin_root": "/home/snoorullah/.config/herdr/plugins/github/herdr-theme-picker-1436a6565ad2",
+    "enabled": true,
+    "platforms": [
+      "linux",
+      "macos",
+      "windows"
+    ],
+    "build": [
+      {
+        "platforms": [
+          "windows"
+        ],
+        "command": [
+          "go",
+          "build",
+          "-C",
+          "go",
+          "-trimpath",
+          "-ldflags=-s -w",
+          "-o",
+          "../herdr-theme-picker.exe",
+          "./cmd/herdr-theme-picker"
+        ]
+      }
+    ],
+    "actions": [
+      {
+        "id": "open",
+        "title": "Theme picker: open",
+        "contexts": [
+          "workspace"
+        ],
+        "command": [
+          "./herdr-theme-picker",
+          "open"
+        ]
+      },
+      {
+        "id": "sync",
+        "title": "Theme picker: sync terminal colors",
+        "contexts": [
+          "global"
+        ],
+        "platforms": [
+          "windows"
+        ],
+        "command": [
+          "./herdr-theme-picker",
+          "sync"
+        ]
+      }
+    ],
+    "panes": [
+      {
+        "id": "picker",
+        "title": "Theme Picker",
+        "platforms": [
+          "linux",
+          "macos"
+        ],
+        "placement": "popup",
+        "width": "80%",
+        "height": "70%",
+        "command": [
+          "bash",
+          "-c",
+          "exec bash \"$HERDR_PLUGIN_ROOT/bin/picker.sh\""
+        ]
+      },
+      {
+        "id": "picker-windows",
+        "title": "Theme Picker",
+        "platforms": [
+          "windows"
+        ],
+        "placement": "popup",
+        "width": "80%",
+        "height": "70%",
+        "command": [
+          "./herdr-theme-picker.exe",
+          "picker"
+        ]
+      }
+    ],
+    "source": {
+      "kind": "github",
+      "owner": "qintmb",
+      "repo": "herdr-theme-picker",
+      "resolved_commit": "c320385fd4119331abf65a39ac725457fc8ebb6e",
+      "managed_path": "/home/snoorullah/.config/herdr/plugins/github/herdr-theme-picker-1436a6565ad2",
+      "installed_unix_ms": 1792069904763
+    }
+  },
+  {
+    "plugin_id": "herdr-tsk",
+    "name": "herdr-tsk",
+    "version": "0.11.6",
+    "min_herdr_version": "0.9.0",
+    "description": "Queue board and quick capture inside herdr.",
+    "manifest_path": "/home/snoorullah/.config/herdr/plugins/github/herdr-tsk-f290f08320ef/herdr-plugin.toml",
+    "plugin_root": "/home/snoorullah/.config/herdr/plugins/github/herdr-tsk-f290f08320ef",
+    "enabled": true,
+    "platforms": [
+      "linux",
+      "macos",
+      "windows"
+    ],
+    "build": [
+      {
+        "platforms": [
+          "linux",
+          "macos",
+          "windows"
+        ],
+        "command": [
+          "cargo",
+          "build",
+          "--release"
+        ]
+      }
+    ],
+    "actions": [
+      {
+        "id": "open-board",
+        "title": "Open tsk board",
+        "description": "Open the tsk board in a split pane beside the current work.",
+        "platforms": [
+          "linux",
+          "macos"
+        ],
+        "command": [
+          "bash",
+          "scripts/open-board.sh"
+        ]
+      },
+      {
+        "id": "open-board-windows",
+        "title": "Open tsk board",
+        "description": "Open the tsk board in a split pane beside the current work.",
+        "platforms": [
+          "windows"
+        ],
+        "command": [
+          "powershell.exe",
+          "-NoLogo",
+          "-NoProfile",
+          "-ExecutionPolicy",
+          "Bypass",
+          "-File",
+          "scripts/open-board.ps1"
+        ]
+      },
+      {
+        "id": "quick-capture",
+        "title": "Quick capture",
+        "description": "Capture a new task with context without first opening the board.",
+        "platforms": [
+          "linux",
+          "macos"
+        ],
+        "command": [
+          "bash",
+          "scripts/open-capture.sh"
+        ]
+      },
+      {
+        "id": "quick-capture-windows",
+        "title": "Quick capture",
+        "description": "Capture a new task with context without first opening the board.",
+        "platforms": [
+          "windows"
+        ],
+        "command": [
+          "powershell.exe",
+          "-NoLogo",
+          "-NoProfile",
+          "-ExecutionPolicy",
+          "Bypass",
+          "-File",
+          "scripts/open-capture.ps1"
+        ]
+      }
+    ],
+    "panes": [
+      {
+        "id": "board",
+        "title": "tsk",
+        "placement": "split",
+        "command": [
+          "./target/release/tsk"
+        ]
+      }
+    ],
+    "source": {
+      "kind": "github",
+      "owner": "smarzban",
+      "repo": "tsk",
+      "resolved_commit": "ade0385fa49f28035c35dc846ce90158c4117207",
+      "managed_path": "/home/snoorullah/.config/herdr/plugins/github/herdr-tsk-f290f08320ef",
+      "installed_unix_ms": 1792070725391
+    }
+  },
+  {
+    "plugin_id": "pairfob",
+    "name": "Pairfob",
+    "version": "1.4.1",
+    "min_herdr_version": "0.8.2",
+    "description": "Your Herdr agents on your phone in one QR scan. No Tailscale or ports, no app or account, end-to-end encrypted.",
+    "manifest_path": "/home/snoorullah/.config/herdr/plugins/github/pairfob-7a1d15cc4266/herdr-plugin.toml",
+    "plugin_root": "/home/snoorullah/.config/herdr/plugins/github/pairfob-7a1d15cc4266",
+    "enabled": true,
+    "platforms": [
+      "linux",
+      "macos"
+    ],
+    "actions": [
+      {
+        "id": "doctor",
+        "title": "Pairfob: Check this computer",
+        "description": "Show Pairfob, Herdr, origin, and transport health",
+        "contexts": [
+          "global"
+        ],
+        "command": [
+          "sh",
+          "plugin/herdr/open-pane.sh",
+          "doctor"
+        ]
+      },
+      {
+        "id": "pair",
+        "title": "Pairfob: Pair a device",
+        "description": "Scan a QR code with your phone to open these Herdr sessions there (installs Pairfob on first use)",
+        "contexts": [
+          "global"
+        ],
+        "command": [
+          "sh",
+          "plugin/herdr/open-pane.sh",
+          "pair"
+        ]
+      },
+      {
+        "id": "start",
+        "title": "Pairfob: Start",
+        "description": "Start the installed Pairfob user service",
+        "contexts": [
+          "global"
+        ],
+        "command": [
+          "sh",
+          "plugin/herdr/pairfob.sh",
+          "start"
+        ]
+      },
+      {
+        "id": "stop",
+        "title": "Pairfob: Stop",
+        "description": "Stop the installed Pairfob user service",
+        "contexts": [
+          "global"
+        ],
+        "command": [
+          "sh",
+          "plugin/herdr/pairfob.sh",
+          "stop"
+        ]
+      },
+      {
+        "id": "update",
+        "title": "Pairfob: Update",
+        "description": "Download, verify, and install the latest Pairfob binary",
+        "contexts": [
+          "global"
+        ],
+        "command": [
+          "sh",
+          "plugin/herdr/pairfob.sh",
+          "update"
+        ]
+      }
+    ],
+    "panes": [
+      {
+        "id": "doctor",
+        "title": "Pairfob: Check this computer",
+        "description": "Inspect Pairfob and Herdr health",
+        "placement": "overlay",
+        "command": [
+          "sh",
+          "plugin/herdr/pairfob.sh",
+          "doctor"
+        ]
+      },
+      {
+        "id": "pair",
+        "title": "Pairfob: Pair a device",
+        "description": "Scan a QR code and approve this device",
+        "placement": "overlay",
+        "command": [
+          "sh",
+          "plugin/herdr/pairfob.sh",
+          "pair"
+        ]
+      }
+    ],
+    "source": {
+      "kind": "github",
+      "owner": "arronKler",
+      "repo": "pairfob",
+      "resolved_commit": "617f69116d4d96428e89acb872e69d0e9dc5e7cb",
+      "managed_path": "/home/snoorullah/.config/herdr/plugins/github/pairfob-7a1d15cc4266",
+      "installed_unix_ms": 1792070082952
+    }
+  },
+  {
+    "plugin_id": "structupath.browser",
+    "name": "Browser",
+    "version": "0.8.0",
+    "min_herdr_version": "0.7.0",
+    "description": "Driveable browser pane: live screenshots, console output, localhost links; drives agent-browser sessions, attaches to any CDP browser, or launches its own Chromium",
+    "manifest_path": "/home/snoorullah/.config/herdr/plugins/github/structupath.browser-2e6a6aa48295/herdr-plugin.toml",
+    "plugin_root": "/home/snoorullah/.config/herdr/plugins/github/structupath.browser-2e6a6aa48295",
+    "enabled": true,
+    "platforms": [
+      "macos",
+      "linux"
+    ],
+    "actions": [
+      {
+        "id": "browse",
+        "title": "Browse (interactive)",
+        "description": "Open an interactive carbonyl browser pane — prompts for a URL",
+        "command": [
+          "bash",
+          "scripts/browse.sh"
+        ]
+      },
+      {
+        "id": "close",
+        "title": "Close browser session and pane",
+        "command": [
+          "bash",
+          "scripts/close.sh"
+        ]
+      },
+      {
+        "id": "open",
+        "title": "Open browser pane",
+        "description": "Navigate the workspace browser session (or attach view-only with no URL)",
+        "command": [
+          "bash",
+          "scripts/open.sh"
+        ]
+      },
+      {
+        "id": "record-start",
+        "title": "Start session recording",
+        "description": "Record the workspace browser session to WebM (starts a fresh context: page reloads, cookies kept)",
+        "command": [
+          "bash",
+          "scripts/record.sh",
+          "start"
+        ]
+      },
+      {
+        "id": "record-stop",
+        "title": "Stop session recording",
+        "command": [
+          "bash",
+          "scripts/record.sh",
+          "stop"
+        ]
+      }
+    ],
+    "panes": [
+      {
+        "id": "browse",
+        "title": "Browse",
+        "placement": "zoomed",
+        "command": [
+          "bash",
+          "scripts/browse-pane.sh"
+        ]
+      },
+      {
+        "id": "view",
+        "title": "Browser",
+        "placement": "split",
+        "command": [
+          "bash",
+          "scripts/pane.sh"
+        ]
+      }
+    ],
+    "link_handlers": [
+      {
+        "id": "localhost",
+        "title": "Open localhost URL in browser pane",
+        "pattern": "^https?://(localhost|127\\.0\\.0\\.1|\\[::1\\])(:[0-9]+)?([/?#].*)?$",
+        "action": "open"
+      }
+    ],
+    "source": {
+      "kind": "github",
+      "owner": "StructuPath",
+      "repo": "herdr-browser",
+      "resolved_commit": "7cee8e981706a157b9b0a9f180ff981c9c04e790",
+      "managed_path": "/home/snoorullah/.config/herdr/plugins/github/structupath.browser-2e6a6aa48295",
+      "installed_unix_ms": 1792069885486
+    }
+  },
+  {
+    "plugin_id": "vedangp57.gitty",
+    "name": "gitty",
+    "version": "0.1.0",
+    "min_herdr_version": "0.9.3",
+    "description": "Open gitty, a terminal Git client in the style of GitHub Desktop, on the focused pane's repository.",
+    "manifest_path": "/home/snoorullah/.config/herdr/plugins/github/vedangp57.gitty-351db83f4223/herdr-plugin/herdr-plugin.toml",
+    "plugin_root": "/home/snoorullah/.config/herdr/plugins/github/vedangp57.gitty-351db83f4223/herdr-plugin",
+    "enabled": true,
+    "platforms": [
+      "linux",
+      "macos"
+    ],
+    "actions": [
+      {
+        "id": "open",
+        "title": "Open gitty",
+        "command": [
+          "sh",
+          "open.sh"
+        ]
+      }
+    ],
+    "panes": [
+      {
+        "id": "gitty",
+        "title": "gitty",
+        "placement": "popup",
+        "width": "90%",
+        "height": "90%",
+        "command": [
+          "sh",
+          "run.sh"
+        ]
+      }
+    ],
+    "source": {
+      "kind": "github",
+      "owner": "VedangP57",
+      "repo": "gitty",
+      "subdir": "herdr-plugin",
+      "resolved_commit": "6c158936e5f92646a272aaf0646fdd4216af7fb9",
+      "managed_path": "/home/snoorullah/.config/herdr/plugins/github/vedangp57.gitty-351db83f4223",
+      "installed_unix_ms": 1792069856899
+    }
+  },
+  {
+    "plugin_id": "zenbu-labs.terminal-browser",
+    "name": "Terminal Browser",
+    "version": "0.1.1",
+    "min_herdr_version": "0.8.2",
+    "description": "Open a browser inside herdr",
+    "manifest_path": "/home/snoorullah/.config/herdr/plugins/github/zenbu-labs.terminal-browser-af24e09053e7/herdr-plugin/herdr-plugin.toml",
+    "plugin_root": "/home/snoorullah/.config/herdr/plugins/github/zenbu-labs.terminal-browser-af24e09053e7/herdr-plugin",
+    "enabled": true,
+    "platforms": [
+      "linux",
+      "macos"
+    ],
+    "build": [
+      {
+        "platforms": [
+          "linux",
+          "macos"
+        ],
+        "command": [
+          "bash",
+          "-c",
+          "set -o pipefail; curl -fsSL https://terminal-browser.sh/install | bash"
+        ]
+      }
+    ],
+    "actions": [
+      {
+        "id": "open-split",
+        "title": "Open terminal-browser (right split)",
+        "description": "Split the focused pane and open terminal-browser in it",
+        "contexts": [
+          "global"
+        ],
+        "command": [
+          "bash",
+          "open-split.sh"
+        ]
+      }
+    ],
+    "source": {
+      "kind": "github",
+      "owner": "zenbu-labs",
+      "repo": "terminal-browser",
+      "subdir": "herdr-plugin",
+      "resolved_commit": "2165ae76c9639e3996829ab0e6d54ddbd4f06ad8",
+      "managed_path": "/home/snoorullah/.config/herdr/plugins/github/zenbu-labs.terminal-browser-af24e09053e7",
+      "installed_unix_ms": 1792070764928
+    }
+  }
+]

@@ -1,0 +1,675 @@
+<section class="chapter" id="ch-13" data-title="Formulate Before You Solve">
+
+<h2>Formulate Before You Solve</h2>
+
+<p>A team hears "replace the database, checkout is slow" and spends a month planning the move. Then a trace shows the delay sat in someone else's service, and every plan that rested on the database is still on the books.</p>
+
+<p>Nobody worked badly. They worked well on the wrong thing. The idea behind this chapter is to <em>formulate</em> the problem before solving it, and it comes with a verdict up front.</p>
+
+<h3>1. The verdict: two checks</h3>
+
+<div class="ch13-verdict"><p>The project built a large theory of how to formulate problems, then tested it against real failed runs. The evidence said a full formulation layer does not earn its cost. A thin one does, and it is two checks.</p>
+<ol>
+<li><strong>An open-items register</strong> that blocks work while anything is unresolved, such as a "see below" or an open question. This is new beyond the contract.</li>
+<li><strong>A machine check of preconditions</strong> against the exact copy the worker receives. It shares one mechanism with the contract's own before-state check, which already covers it.</li>
+</ol></div>
+
+<p>Most of the new vocabulary the theory proposed turned out to be existing ideas renamed. The theory series behind it is large and mostly unwritten, and the project cut it down on purpose.</p>
+
+<p class="ch13-status">Status: the thin layer is a decision, not shipped software. Nothing in the longer theory is built.</p>
+
+<p>The rest of the chapter is the reasoning, in the order a reader needs it. The full machinery that did not survive sits in a collapsed appendix at the end, titled "what we cut, and why".</p>
+
+<p>Two running examples from earlier chapters return: a dripping guest-basin tap, and a weekly report that should show how sure it is.</p>
+
+<h3>2. Why formulate at all: the frame is the ceiling</h3>
+
+<p>Picture five floors: the request as stated, the need behind it, a measurable outcome, a confirmed cause, and a fitting fix. The way the problem is framed (the <span class="key-term" data-term="frame">frame</span>) sets the highest floor anyone can reach.</p>
+
+<p>Drag the ceiling down, then turn the skill all the way up. The result does not move.</p>
+
+<figure class="figure">
+<svg id="ch13-ceil" viewBox="0 0 720 330" width="100%" preserveAspectRatio="xMidYMid meet" role="img" aria-labelledby="ch13-ceil-t ch13-ceil-d">
+  <title id="ch13-ceil-t">Five floors under a movable ceiling</title>
+  <desc id="ch13-ceil-d">Floors from the stated request at the bottom to a fitting fix at the top. A bar marks the ceiling set by the frame. Floors above the bar are out of reach. A tag marks the best result, which is the lower of the ceiling and the skill.</desc>
+  <g class="ch13-floor" data-i="1"><rect x="130" y="270" width="300" height="44" rx="6"/><text x="142" y="297">1  The request as stated</text></g>
+  <g class="ch13-floor" data-i="2"><rect x="130" y="218" width="300" height="44" rx="6"/><text x="142" y="245">2  The need behind it</text></g>
+  <g class="ch13-floor ch13-dead" data-i="3"><rect x="130" y="166" width="300" height="44" rx="6"/><text x="142" y="193">3  A measurable outcome</text></g>
+  <g class="ch13-floor ch13-dead" data-i="4"><rect x="130" y="114" width="300" height="44" rx="6"/><text x="142" y="141">4  A confirmed cause</text></g>
+  <g class="ch13-floor ch13-dead" data-i="5"><rect x="130" y="62" width="300" height="44" rx="6"/><text x="142" y="89">5  A fix that fits the cause</text></g>
+  <rect id="ch13-bar" x="110" y="210" width="340" height="6" rx="3"/>
+  <circle id="ch13-handle" cx="450" cy="213" r="11" tabindex="0" role="slider" aria-label="Ceiling set by the frame, floor 1 to 5" aria-valuemin="1" aria-valuemax="5" aria-valuenow="2"/>
+  <text id="ch13-bartext" x="470" y="216" class="ch13-dim">the frame</text>
+  <circle id="ch13-skill" cx="105" cy="84" r="7"/>
+  <text id="ch13-skilllbl" x="94" y="89" text-anchor="end" class="ch13-dim">skill</text>
+  <rect id="ch13-tag" x="480" y="225" width="200" height="30" rx="6"/>
+  <text id="ch13-tagtext" x="492" y="245">best result: floor 2</text>
+</svg>
+<div class="ch13-controls">
+  <label>The frame allows up to floor <output id="ch13-frame-o">2</output>
+  <input id="ch13-frame" type="range" min="1" max="5" step="1" value="2"></label>
+  <label>The work reaches floor <output id="ch13-work-o">5</output>
+  <input id="ch13-work" type="range" min="1" max="5" step="1" value="5"></label>
+</div>
+<p id="ch13-ceil-msg" class="ch13-readout" aria-live="polite">You deliver exactly what was asked, perfectly, and checkout is as slow as before. Skill above the ceiling is wasted.</p>
+<figcaption>A teaching model, not a measured effect: a formulation is a hypothesis. The result is the lower of the frame and the skill.</figcaption>
+</figure>
+
+
+<h3>3. Why only two checks: where blame went</h3>
+
+<p>The project tested its theory on its own failures. One rater re-read seven failed delegated runs and spread 100 points of blame over each, 700 in all. Framing took about a quarter, mostly false assumptions and unresolved unknowns.</p>
+
+<p>Two of the seven (the fifth and seventh) were mainly framing failures, at 55 points each: definitions left open, and a precondition true only in the author's unsaved copy. Those two failures are exactly what the two checks catch. The existing contract already prevents three of the seven and part of a fourth.</p>
+
+<figure class="figure">
+<svg viewBox="0 0 720 230" width="100%" preserveAspectRatio="xMidYMid meet" role="img" aria-labelledby="ch13-attr-t ch13-attr-d">
+  <title id="ch13-attr-t">Where 700 points of blame went</title>
+  <desc id="ch13-attr-d">A bar split into mechanics 280, formulation 185, environment 125 and executor 110 points. A second bar splits the 185 formulation points into false assumption 65, unresolved unknown 45, missing constraint 40 and wrong boundary 30; five more points were a fix stated as the goal and none was a wrong problem.</desc>
+  <g class="ch13-seg"><rect x="20" y="30" width="272" height="44"/><text x="30" y="56">Mechanics</text><text x="30" y="96" class="ch13-dim">280  (40%)</text></g>
+  <g class="ch13-seg ch13-hot"><rect x="292" y="30" width="180" height="44"/><text x="302" y="56">Formulation</text><text x="302" y="96" class="ch13-dim">185  (26%)</text></g>
+  <g class="ch13-seg"><rect x="472" y="30" width="121" height="44"/><text x="482" y="56">Environment</text><text x="482" y="96" class="ch13-dim">125  (18%)</text></g>
+  <g class="ch13-seg"><rect x="593" y="30" width="107" height="44"/><text x="603" y="56">Executor</text><text x="603" y="96" class="ch13-dim">110  (16%)</text></g>
+  <path d="M292 76 L20 128 M472 76 L700 128" class="ch13-zoom"/>
+  <g class="ch13-seg ch13-hot"><rect x="20" y="130" width="239" height="44"/><text x="30" y="156">False assumption</text><text x="30" y="196" class="ch13-dim">65</text></g>
+  <g class="ch13-seg ch13-hot"><rect x="259" y="130" width="165" height="44"/><text x="269" y="156">Unknown left open</text><text x="269" y="196" class="ch13-dim">45</text></g>
+  <g class="ch13-seg ch13-hot"><rect x="424" y="130" width="147" height="44"/><text x="434" y="156">Missing limit</text><text x="434" y="196" class="ch13-dim">40</text></g>
+  <g class="ch13-seg ch13-hot"><rect x="571" y="130" width="110" height="44"/><text x="581" y="156">Boundary</text><text x="581" y="196" class="ch13-dim">30</text></g>
+</svg>
+<figcaption>Of the formulation slice, 5 points were a fix stated as the goal and none was a wrong problem.</figcaption>
+</figure>
+
+
+<aside class="callout callout-open"><p>Seven runs, one rater, one day, one kind of worker. Every run came after someone had framed it, so "wrong problem" could not show up. Whether checks for fix-versus-outcome or wrong problem would pay off is untested.</p></aside>
+
+<h3>4. A check can be right and aimed wrong</h3>
+
+<p>Two checks guard the front door. A different risk sits at the back. A check can be flawless, impossible to fool, and still encode the wrong requirement, so everything passes and nothing useful was done.</p>
+
+<p>That is why the end of the work asks three separate questions. Did we build it right? Is it the right thing? Has an authorised person accepted it? Passing one says nothing about the others. The third lock will not turn for the wrong person.</p>
+
+<figure class="figure">
+<div class="ch13-controls"><label>Who tries the third lock
+<select id="ch13-who"><option value="builder">The person who built it</option><option value="checker">The person who ran the check</option><option value="owner">The household owner</option></select></label></div>
+<svg id="ch13-door" viewBox="0 0 720 300" width="100%" preserveAspectRatio="xMidYMid meet" role="img" aria-labelledby="ch13-door-t ch13-door-d">
+  <title id="ch13-door-t">A door with three locks</title>
+  <desc id="ch13-door-d">The door opens only when all three locks are turned: built right, right thing, accepted.</desc>
+  <rect x="20" y="20" width="230" height="260" rx="8" class="ch13-frame"/>
+  <g id="ch13-leaf"><rect x="30" y="30" width="210" height="240" rx="6"/><circle cx="215" cy="150" r="8"/></g>
+  <g class="ch13-lock" data-k="0" tabindex="0" role="button" aria-pressed="false"><rect class="ch13-body" x="300" y="34" width="34" height="30" rx="5"/><path class="ch13-shackle" d="M306 34 v-10 a11 11 0 0 1 22 0 v10"/><text x="350" y="52">Built right</text><text x="350" y="72" class="ch13-dim">did we match the spec? locked</text></g>
+  <g class="ch13-lock" data-k="1" tabindex="0" role="button" aria-pressed="false"><rect class="ch13-body" x="300" y="124" width="34" height="30" rx="5"/><path class="ch13-shackle" d="M306 124 v-10 a11 11 0 0 1 22 0 v10"/><text x="350" y="142">The right thing</text><text x="350" y="162" class="ch13-dim">does it meet the real need? locked</text></g>
+  <g class="ch13-lock" data-k="2" tabindex="0" role="button" aria-pressed="false"><rect class="ch13-body" x="300" y="214" width="34" height="30" rx="5"/><path class="ch13-shackle" d="M306 214 v-10 a11 11 0 0 1 22 0 v10"/><text x="350" y="232">Accepted</text><text x="350" y="252" class="ch13-dim">did the authorised person decide? locked</text></g>
+</svg>
+<p id="ch13-door-msg" class="ch13-readout" aria-live="polite">All three locks are on. Click a lock to try it.</p>
+<figcaption>Verification, validation and acceptance are three statuses, not one "done" flag.</figcaption>
+</figure>
+
+<table class="ch13-table">
+<caption>The same three questions in both running examples.</caption>
+<thead><tr><th>Lock</th><th>Guest basin</th><th>Weekly report</th></tr></thead>
+<tbody>
+<tr><td>Built right</td><td>Counted drips fall to zero; the towel trick is rejected</td><td>Green with the known-good version, red against a do-nothing placeholder</td></tr>
+<tr><td>Right thing</td><td>Guests can use the basin</td><td>Readers can act on the interval</td></tr>
+<tr><td>Accepted</td><td>The owner says so</td><td>A human reads and applies the diff</td></tr>
+</tbody></table>
+
+
+<p>The table shows the same three questions in both running examples. The second and third rows are judgement, not machine checks. The source does not claim to remove the regress of who checks the person who wrote the check. It only refuses to let the same hand sign all three.</p>
+
+<aside class="callout callout-open"><p>Whether a human-written check, a model-written check or a reviewed one aims best is not measured. This chapter reports a design stance, not a result.</p></aside>
+
+<h3>5. What formulation hands on</h3>
+
+<p>When formulation is done, what should cross into a contract? A sketch, not the source's list:</p>
+
+<ol>
+<li><strong>The outcome</strong>, as a condition anyone can observe.</li>
+<li><strong>The constraints</strong> that bound the work.</li>
+<li><strong>What is still open</strong>: assumptions and unknowns. This is where the open-items register bites.</li>
+<li><strong>Who may say go</strong>: the authority to proceed.</li>
+</ol>
+
+<p>The theory series plans a readable, versioned view of one problem for this handoff (a problem dossier) and a way to relate many live problems at once (portfolios). Both are chapters on a plan, not built.</p>
+
+<aside class="callout callout-open"><p>The handoff ticket, which decides what really crosses into a contract, is still open. The series' destination is not yet specified.</p></aside>
+
+<p>If upstream gets something wrong, the contract's own before-state check already stops most false preconditions at dispatch.</p>
+
+<p class="one-line"><strong>In one line.</strong> Decide whether the contract is about the right thing before writing it, and keep only the thin layer, an open-items register plus one assumption check, that the evidence says earns its cost.</p>
+
+<details class="deep-dive ch13-appendix">
+<summary>Appendix: what we cut, and why</summary>
+
+<p>This is the machinery the theory proposed and the evidence did not justify. Read it to see what a full formulation layer would have looked like. None of it is built, and none of it is needed to follow the rest of the book.</p>
+
+<h4>A. Split first, then solve</h4>
+
+<p>The upstream layer (<span class="key-term" data-term="formulation">formulation</span>) refused to solve until a request was split into typed statements. Open each piece of our request.</p>
+
+<div class="ch13-cards">
+<details class="ch13-card"><summary>"Replace the database" <span class="ch13-tag">proposed fix</span></summary>
+<dl class="ch13-five"><dt>Kind</dt><dd>A fix, not a need.</dd><dt>How established</dt><dd>Untested.</dd><dt>Source</dt><dd>The asker.</dd><dt>Time</dt><dd>Until the plan changes.</dd><dt>Authority</dt><dd>Nobody has approved it.</dd></dl></details>
+<details class="ch13-card"><summary>"Checkout is slow" <span class="ch13-tag">observation</span></summary>
+<dl class="ch13-five"><dt>Kind</dt><dd>Observation.</dd><dt>How established</dt><dd>Reported, not measured.</dd><dt>Source</dt><dd>One person.</dd><dt>Time</dt><dd>Since when? Unknown.</dd><dt>Authority</dt><dd>A measurement decides.</dd></dl></details>
+<details class="ch13-card"><summary>Unspoken: "the database is the cause" <span class="ch13-tag">cause guess</span></summary>
+<dl class="ch13-five"><dt>Kind</dt><dd>A hidden cause claim.</dd><dt>How established</dt><dd>Untested.</dd><dt>Source</dt><dd>Assumed, never recorded.</dd><dt>Time</dt><dd>Unknown.</dd><dt>Authority</dt><dd>No one yet.</dd></dl></details>
+<details class="ch13-card"><summary>Missing: "fast enough, for whom, measured how" <span class="ch13-tag">unknown</span></summary>
+<dl class="ch13-five"><dt>Kind</dt><dd>A gap.</dd><dt>How established</dt><dd>Known unknown.</dd><dt>Source</dt><dd>The split itself.</dd><dt>Time</dt><dd>Until answered.</dd><dt>Authority</dt><dd>The outcome's owner.</dd></dl></details>
+</div>
+
+
+<p>Every statement carried the same five labels as in <em>Buy the Bigger Hammer</em>: kind, how established, source, time, authority. Two more rules: keep rival readings alive side by side, and rank unknowns by how much each answer could change the decision, not by how easy it is to find out.</p>
+
+<p>For our example the order would be: where the time goes (could overturn the plan), how far traffic will grow (could resize the fix), which server brand (changes nothing). A ranking aid, impact times uncertainty times dependency over the cost of looking, was proposed. It conflicts with the contract series' ban on multiplying ordinal ratings, and the conflict is unresolved.</p>
+
+<h4>B. Five ways to reframe</h4>
+
+<p>A reframing is a new hypothesis about what the problem is. The original request stays on record beside it, untouched.</p>
+
+<table class="ch13-table">
+<caption>Five reframings, compared without a total.</caption>
+<thead><tr><th>Move</th><th>Reads as</th><th>Strong on</th><th>Weak on</th></tr></thead>
+<tbody>
+<tr><td>Root cause</td><td>Find where the time goes</td><td>Explains the symptom</td><td>Needs a trace</td></tr>
+<tr><td>Objective</td><td>Shoppers buy quickly</td><td>Keeps every fix open</td><td>Vague until measured</td></tr>
+<tr><td>Mechanism</td><td>Something in the path adds delay</td><td>Testable chain</td><td>Hides human causes</td></tr>
+<tr><td>Boundary</td><td>Include partners and network</td><td>Finds blame elsewhere</td><td>More owners</td></tr>
+<tr><td>Opportunity</td><td>Is this the best use of effort?</td><td>May drop the problem</td><td>Hardest to evidence</td></tr>
+</tbody></table>
+
+
+<p>No row wins. Averaging would let a cheap-to-check reading beat a more truthful one. The source compared formulations on ten criteria, deliberately never collapsed into one score.</p>
+
+<h4>C. History is never erased</h4>
+
+<p>The record is a log where old entries are never deleted (<span class="key-term" data-term="append-only">append-only</span>). Each carries two clocks: when it was true in the world and when we learned it. When a premise fails, everything resting on it turns amber, meaning reassess. Add evidence and watch.</p>
+
+<p class="ch13-status">Status: specified in prose, no ripple engine exists.</p>
+
+<figure class="figure">
+<svg id="ch13-board" viewBox="0 0 720 350" width="100%" preserveAspectRatio="xMidYMid meet" role="img" aria-labelledby="ch13-board-t ch13-board-d">
+  <title id="ch13-board-t">Rival readings and the plans that rest on them</title>
+  <desc id="ch13-board-d">Three readings of the slow checkout on the left, five plans on the right, and lines showing which reading supports which plan. Evidence weakens a reading; plans with no remaining support turn amber; a plan with a second support path stays green.</desc>
+  <line data-from="r1" data-to="p1" x1="240" y1="62" x2="470" y2="40"/>
+  <line data-from="r1" data-to="p2" x1="240" y1="62" x2="470" y2="108"/>
+  <line data-from="r1" data-to="p3" x1="240" y1="62" x2="470" y2="176"/>
+  <line data-from="r2" data-to="p3" x1="240" y1="162" x2="470" y2="176"/>
+  <line data-from="r2" data-to="p4" x1="240" y1="162" x2="470" y2="244"/>
+  <line data-from="r3" data-to="p5" x1="240" y1="262" x2="470" y2="312"/>
+  <g class="ch13-read" data-id="r1"><rect x="10" y="20" width="230" height="84" rx="8"/><text x="22" y="46">The database is</text><text x="22" y="64">the slow part</text><text x="22" y="90" class="ch13-st">still possible</text></g>
+  <g class="ch13-read" data-id="r2"><rect x="10" y="120" width="230" height="84" rx="8"/><text x="22" y="146">A partner service</text><text x="22" y="164">is the slow part</text><text x="22" y="190" class="ch13-st">still possible</text></g>
+  <g class="ch13-read" data-id="r3"><rect x="10" y="220" width="230" height="84" rx="8"/><text x="22" y="246">The page does too</text><text x="22" y="264">much work itself</text><text x="22" y="290" class="ch13-st">still possible</text></g>
+  <g class="ch13-plan" data-id="p1" data-needs="r1"><rect x="470" y="14" width="240" height="52" rx="8"/><text x="482" y="36">Replace the database</text><text x="482" y="56" class="ch13-st">holds</text></g>
+  <g class="ch13-plan" data-id="p2" data-needs="r1"><rect x="470" y="82" width="240" height="52" rx="8"/><text x="482" y="104">Buy a bigger server</text><text x="482" y="124" class="ch13-st">holds</text></g>
+  <g class="ch13-plan" data-id="p3" data-needs="r1 r2"><rect x="470" y="150" width="240" height="52" rx="8"/><text x="482" y="172">Add a cache</text><text x="482" y="192" class="ch13-st">holds</text></g>
+  <g class="ch13-plan" data-id="p4" data-needs="r2"><rect x="470" y="218" width="240" height="52" rx="8"/><text x="482" y="240">Renegotiate with partner</text><text x="482" y="260" class="ch13-st">holds</text></g>
+  <g class="ch13-plan" data-id="p5" data-needs="r3"><rect x="470" y="286" width="240" height="52" rx="8"/><text x="482" y="308">Slim down the page</text><text x="482" y="328" class="ch13-st">holds</text></g>
+</svg>
+<div class="ch13-controls">
+  <button type="button" class="ch13-btn" data-ev="e1">Trace: database queries finish fast</button>
+  <button type="button" class="ch13-btn" data-ev="e2">Trace: most of the wait is one partner call</button>
+  <button type="button" class="ch13-btn" data-ev="e3">Timeline: the page does little work</button>
+  <button type="button" class="ch13-btn ch13-quiet" id="ch13-replay">Reset this demo (the real record never resets)</button>
+</div>
+<table class="ch13-table">
+<caption>The log only grows.</caption>
+<thead><tr><th>Entry</th><th>What was learned</th><th>True in the world since</th><th>Learned at</th></tr></thead>
+<tbody id="ch13-log"><tr><td colspan="4">Nothing learned yet.</td></tr></tbody></table>
+<figcaption>There is no delete control. "Add a cache" stays green because it has a second support path.</figcaption>
+</figure>
+
+
+<p>Dependencies are typed, a justification is a set of supports (all of a set must hold, any one of several sets is enough), and a failed premise starts a walk that follows only declared dependencies. Each reached item gets one of six states, such as review required, stale or revalidated.</p>
+
+<h4>D. Ready for which next step?</h4>
+
+<p>The guest basin drips and the cause is not yet confirmed. Is that ready to act on? It depends on the next step. Readiness was to be a checklist for a named next step, never a score. Choose a step, then click lamps to see what each fact would unblock.</p>
+
+<p class="ch13-status">Status: specified in prose, no readiness checker exists.</p>
+
+<figure class="figure">
+<div class="ch13-controls"><label>Next step
+<select id="ch13-step">
+<option value="quote">Ask plumbers for quotes</option>
+<option value="cheap">Swap one cheap part and watch</option>
+<option value="cut">Cut the pipe (cannot be undone)</option>
+</select></label></div>
+<svg id="ch13-lamps" viewBox="0 0 720 330" width="100%" preserveAspectRatio="xMidYMid meet" role="img" aria-labelledby="ch13-lamps-t ch13-lamps-d">
+  <title id="ch13-lamps-t">Ten readiness lamps</title>
+  <desc id="ch13-lamps-d">Ten conditions, each lit or unlit. The chosen next step decides which ones are required.</desc>
+</svg>
+<p id="ch13-verdict" class="ch13-readout" aria-live="polite">Choose a step to see which conditions it needs.</p>
+<figcaption>No number is computed. A hollow ring means the lamp does not matter for this step.</figcaption>
+</figure>
+
+
+<aside class="callout callout-open"><p>Illustrative. The ten conditions and which step needs which are a teaching sketch. The source records readiness as conditions per named next step (blocked, conditional, ready) but has no checker, and what a checker can test is unsettled.</p></aside>
+
+<h4>E. A model may propose; a plain layer gates</h4>
+
+<p>A model can read a messy request and suggest a split. It may not certify its own suggestion. A plain layer registers each proposal, checks its shape, and gates what happens next.</p>
+
+<figure class="figure">
+<svg viewBox="0 0 720 170" width="100%" preserveAspectRatio="xMidYMid meet" role="img" aria-labelledby="ch13-flow-t ch13-flow-d">
+  <title id="ch13-flow-t">Propose, register, gate, confirm</title>
+  <desc id="ch13-flow-d">A model's proposal enters a plain register as provisional, passes a gate, and becomes settled only after a person or an investigation confirms it.</desc>
+  <defs><marker id="ch13-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="ch13-arrowhead"/></marker></defs>
+  <g class="ch13-flowbox ch13-prob"><rect x="10" y="40" width="150" height="80" rx="8"/><text x="22" y="72">A model</text><text x="22" y="92">proposes a split</text></g>
+  <g class="ch13-flowbox"><rect x="200" y="40" width="150" height="80" rx="8"/><text x="212" y="72">Plain register</text><text x="212" y="92">marks it provisional</text></g>
+  <g class="ch13-flowbox"><rect x="390" y="40" width="150" height="80" rx="8"/><text x="402" y="72">Gate</text><text x="402" y="92">same input, same call</text></g>
+  <g class="ch13-flowbox ch13-conf"><rect x="580" y="40" width="130" height="80" rx="8"/><text x="592" y="72">A person or</text><text x="592" y="92">a test confirms</text></g>
+  <path d="M160 80 H198" marker-end="url(#ch13-arr)" class="ch13-flowline"/>
+  <path d="M350 80 H388" marker-end="url(#ch13-arr)" class="ch13-flowline"/>
+  <path d="M540 80 H578" marker-end="url(#ch13-arr)" class="ch13-flowline"/>
+  <text x="10" y="20" class="ch13-dim">probabilistic</text>
+  <text x="370" y="20" text-anchor="middle" class="ch13-dim">repeatable process</text>
+  <path d="M200 38 V30 H540 V38" class="ch13-flowline"/>
+  <text x="580" y="20" class="ch13-dim">judgement</text>
+</svg>
+<figcaption>Only the first box is allowed to be uncertain, and its output stays provisional until the last box says otherwise.</figcaption>
+</figure>
+
+
+<aside class="callout callout-key"><p>Deterministic here means a repeatable process: the same recorded input, state and rules give the same gate decision. It does not mean the answer is true.</p></aside>
+
+<h4>F. Methods that were only names</h4>
+
+<p>After formulation come methods for finding solutions. The source names six: contradiction patterns, concept expansion, an option grid, diverse-archive search, a trade-off frontier, and value of information. It says what each is for and specifies none.</p>
+
+<h4>G. The evidence behind the cut</h4>
+
+<p>Most of the proposed type list turned out to be older ideas under new names. An estimate from reading catalogues put it at about 70 percent of roughly 48 proposed entity types dissolving into about 13 core types and 8 relations.</p>
+
+<p>A small pilot also asked whether a model splits a request the same way twice. Twelve synthetic requests went through local models. Agreement is scored so that 1.00 means every label matches and 0 means no better than guessing.</p>
+
+<figure class="figure">
+<svg id="ch13-pilot" viewBox="0 0 720 250" width="100%" preserveAspectRatio="xMidYMid meet" role="img" aria-labelledby="ch13-pilot-t ch13-pilot-d">
+  <title id="ch13-pilot-t">Agreement on typed splits, from a small pilot</title>
+  <desc id="ch13-pilot-d">Ranges of chance-corrected agreement: 0.95 to 0.99 for the same model rerun, 0.81 to 0.92 across different models. A third row shows a model that never used one statement type, perfectly consistently.</desc>
+  <line x1="170" y1="170" x2="700" y2="170" class="ch13-axis"/>
+  <text x="170" y="196" text-anchor="middle">0.70</text><text x="347" y="196" text-anchor="middle">0.80</text><text x="523" y="196" text-anchor="middle">0.90</text><text x="700" y="196" text-anchor="middle">1.00</text>
+  <text x="170" y="228" class="ch13-dim">agreement: 1.00 = every label matches, 0 = no better than guessing</text>
+  <text x="10" y="45">Same model, rerun</text>
+  <rect class="ch13-rng ch13-rng-ok" x="612" y="28" width="70" height="24" rx="4"/>
+  <text x="602" y="46" text-anchor="end">0.95 to 0.99</text>
+  <text x="10" y="105">Different models</text>
+  <rect class="ch13-rng" x="364" y="88" width="195" height="24" rx="4"/>
+  <text x="570" y="106">0.81 to 0.92</text>
+  <g id="ch13-stable"><text x="10" y="150">One small model</text>
+  <circle cx="682" cy="144" r="9" class="ch13-wrong"/>
+  <text x="170" y="150" class="ch13-dim">never produced one type, same answer every time</text></g>
+</svg>
+<div class="ch13-controls"><button type="button" class="ch13-btn" id="ch13-stable-btn" aria-pressed="true">Show the stable but wrong case</button></div>
+<figcaption>Different-model bar: pairs compared with one reference model. Agreement is not correctness: a model that never uses a type is perfectly consistent about it.</figcaption>
+</figure>
+
+
+<aside class="callout callout-open"><p>Twelve synthetic requests, one writer, one model family, no human reference labels. The study calls itself provisional. Goals, constraints and observations were reliable; unknowns were unstable, often confused with observations.</p></aside>
+
+<aside class="callout callout-warn"><p>The project's own critique: strong ideas with no mechanism for the hard checks, too many entity types, no readiness checker, and direct conflicts with settled contract rules on arithmetic, soft verbs and money. Typed splitting turned out redundant with the contract's size rules.</p></aside>
+
+<p>The discipline was turned on itself: it split its own claims, kept the rivals, and let the evidence shrink it.</p>
+
+</details>
+
+<p class="source-note">Sources: .scratch/explainer/work/knowledge-dpse-theory.md, .scratch/explainer/work/knowledge-dpse-public.md, .scratch/explainer/work/knowledge-taskspec-core.md</p>
+
+</section>
+
+<style>
+#ch-13 .ch13-controls { display: flex; flex-wrap: wrap; gap: var(--sp-3); align-items: center; margin: var(--sp-2) 0; }
+#ch-13 .ch13-controls label { display: flex; flex-direction: column; gap: var(--sp-1); font-size: var(--fs-sm); color: var(--c-text-dim); }
+#ch-13 .ch13-controls input[type="range"] { width: 14rem; max-width: 100%; }
+#ch-13 .ch13-controls select { font: inherit; font-size: var(--fs-sm); padding: var(--sp-1) var(--sp-2); background: var(--c-surface); color: var(--c-text); border: 1px solid var(--c-border); border-radius: var(--r-sm); }
+#ch-13 .ch13-btn { font: inherit; font-size: var(--fs-sm); padding: var(--sp-1) var(--sp-2); background: var(--c-surface); color: var(--c-text); border: 1px solid var(--c-border); border-radius: var(--r-sm); cursor: pointer; }
+#ch-13 .ch13-btn:hover:not(:disabled) { border-color: var(--c-accent); }
+#ch-13 .ch13-btn:disabled { opacity: 0.45; cursor: default; }
+#ch-13 .ch13-btn[aria-pressed="true"] { background: var(--c-accent-soft); border-color: var(--c-accent); }
+#ch-13 .ch13-quiet { color: var(--c-text-dim); }
+#ch-13 .ch13-readout { font-size: var(--fs-sm); color: var(--c-text); background: var(--c-surface); border: 1px solid var(--c-border); border-radius: var(--r-md); padding: var(--sp-2) var(--sp-3); margin: var(--sp-2) 0; }
+#ch-13 .ch13-status { font-size: var(--fs-sm); color: var(--c-text-dim); }
+#ch-13 .ch13-tag { display: inline-block; font-size: var(--fs-xs); padding: 0 var(--sp-2); border: 1px solid var(--c-border); border-radius: var(--r-sm); background: var(--c-surface-2); color: var(--c-text-dim); }
+#ch-13 svg text { font-family: var(--font-sans); font-size: var(--fs-sm); fill: var(--c-text); }
+#ch-13 svg text.ch13-dim, #ch-13 svg .ch13-dim { fill: var(--c-text-dim); }
+#ch-13 .ch13-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: var(--sp-2); margin: var(--sp-3) 0; }
+#ch-13 .ch13-card { background: var(--c-surface); border: 1px solid var(--c-border); border-radius: var(--r-md); padding: var(--sp-2) var(--sp-3); }
+#ch-13 .ch13-card summary { cursor: pointer; font-size: var(--fs-sm); }
+#ch-13 .ch13-five { display: grid; grid-template-columns: max-content 1fr; gap: var(--sp-1) var(--sp-3); font-size: var(--fs-sm); margin: var(--sp-2) 0 0; }
+#ch-13 .ch13-five dt { color: var(--c-text-dim); }
+#ch-13 .ch13-five dd { margin: 0; }
+#ch-13 .ch13-table { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); margin: var(--sp-3) 0; }
+#ch-13 .ch13-table caption { text-align: left; color: var(--c-text-dim); padding-bottom: var(--sp-1); }
+#ch-13 .ch13-table th, #ch-13 .ch13-table td { text-align: left; vertical-align: top; padding: var(--sp-1) var(--sp-2); border-bottom: 1px solid var(--c-border); }
+#ch-13 .ch13-table tbody tr:nth-child(even) { background: var(--c-surface-2); }
+
+/* frame ceiling */
+#ch-13 .ch13-floor rect { fill: var(--c-accent-soft); stroke: var(--c-accent); stroke-width: 1.5; }
+#ch-13 .ch13-floor.ch13-dead rect { fill: var(--c-surface-2); stroke: var(--c-border); stroke-dasharray: 4 4; }
+#ch-13 .ch13-floor.ch13-dead text { fill: var(--c-text-dim); }
+#ch-13 .ch13-floor.ch13-hit rect { stroke-width: 4; }
+#ch-13 #ch13-bar { fill: var(--c-warn); }
+#ch-13 #ch13-handle { fill: var(--c-warn); stroke: var(--c-bg); stroke-width: 2; cursor: ns-resize; touch-action: none; }
+#ch-13 #ch13-handle:focus { outline: 3px solid var(--c-accent); outline-offset: 2px; }
+#ch-13 #ch13-skill { fill: none; stroke: var(--c-accent); stroke-width: 2; }
+#ch-13 #ch13-tag { fill: var(--c-ok-soft); stroke: var(--c-ok); stroke-width: 1.5; }
+
+/* rival board */
+#ch-13 .ch13-read rect { fill: var(--c-surface); stroke: var(--c-info); stroke-width: 1.5; }
+#ch-13 .ch13-read.ch13-supp rect { fill: var(--c-info-soft); stroke-width: 3; }
+#ch-13 .ch13-read.ch13-weak rect { fill: var(--c-surface-2); stroke: var(--c-muted); stroke-dasharray: 5 4; }
+#ch-13 .ch13-read.ch13-weak text { fill: var(--c-text-dim); }
+#ch-13 .ch13-st { fill: var(--c-text-dim); }
+#ch-13 .ch13-plan rect { fill: var(--c-ok-soft); stroke: var(--c-ok); stroke-width: 1.5; }
+#ch-13 .ch13-plan.ch13-amber rect { fill: var(--c-warn-soft); stroke: var(--c-warn); stroke-dasharray: 6 3; stroke-width: 2.5; }
+#ch-13 #ch13-board line { stroke: var(--c-border); stroke-width: 2; }
+#ch-13 #ch13-board line.ch13-edge-weak { stroke-dasharray: 3 5; opacity: 0.5; }
+
+/* lamps */
+#ch-13 .ch13-lamp { cursor: pointer; }
+#ch-13 .ch13-lamp:focus { outline: none; }
+#ch-13 .ch13-lamp:focus circle { stroke-width: 4; stroke: var(--c-accent); }
+#ch-13 .ch13-lamp circle { stroke-width: 2; }
+#ch-13 .ch13-lamp.ch13-met circle { fill: var(--c-ok); stroke: var(--c-ok); }
+#ch-13 .ch13-lamp.ch13-miss circle { fill: var(--c-warn); stroke: var(--c-warn); }
+#ch-13 .ch13-lamp.ch13-na circle { fill: none; stroke: var(--c-muted); stroke-dasharray: 3 3; }
+#ch-13 .ch13-lamp.ch13-na text { fill: var(--c-text-dim); }
+
+/* door */
+#ch-13 .ch13-frame { fill: var(--c-surface-2); stroke: var(--c-border); stroke-width: 2; }
+#ch-13 #ch13-leaf rect { fill: var(--c-accent-soft); stroke: var(--c-accent); stroke-width: 2; }
+#ch-13 #ch13-leaf circle { fill: var(--c-accent); }
+#ch-13 #ch13-leaf { transform-box: fill-box; transform-origin: left center; transition: transform 0.5s ease; }
+#ch-13 #ch13-leaf.ch13-open { transform: scaleX(0.28); }
+#ch-13 .ch13-lock { cursor: pointer; }
+#ch-13 .ch13-lock:focus { outline: none; }
+#ch-13 .ch13-lock:focus .ch13-body { stroke: var(--c-accent); stroke-width: 4; }
+#ch-13 .ch13-lock .ch13-body { fill: var(--c-warn-soft); stroke: var(--c-warn); stroke-width: 2; }
+#ch-13 .ch13-lock .ch13-shackle { fill: none; stroke: var(--c-warn); stroke-width: 4; }
+#ch-13 .ch13-lock.ch13-on .ch13-body { fill: var(--c-ok-soft); stroke: var(--c-ok); }
+#ch-13 .ch13-lock.ch13-on .ch13-shackle { stroke: var(--c-ok); transform: translateY(-8px); }
+
+/* flow */
+#ch-13 .ch13-flowbox rect { fill: var(--c-surface); stroke: var(--c-border); stroke-width: 1.5; }
+#ch-13 .ch13-flowbox.ch13-prob rect { stroke: var(--c-warn); stroke-dasharray: 5 4; }
+#ch-13 .ch13-flowbox.ch13-conf rect { stroke: var(--c-ok); }
+#ch-13 .ch13-flowline { fill: none; stroke: var(--c-text-dim); stroke-width: 2; }
+#ch-13 .ch13-arrowhead { fill: var(--c-text-dim); }
+
+/* pilot, attribution */
+#ch-13 .ch13-axis { stroke: var(--c-border); stroke-width: 2; }
+#ch-13 .ch13-rng { fill: var(--c-info-soft); stroke: var(--c-info); stroke-width: 1.5; }
+#ch-13 .ch13-rng-ok { fill: var(--c-ok-soft); stroke: var(--c-ok); }
+#ch-13 .ch13-wrong { fill: var(--c-warn); stroke: var(--c-bg); stroke-width: 2; }
+#ch-13 .ch13-seg rect { fill: var(--c-surface-2); stroke: var(--c-border); stroke-width: 1.5; }
+#ch-13 .ch13-seg.ch13-hot rect { fill: var(--c-accent-soft); stroke: var(--c-accent); }
+#ch-13 .ch13-zoom { fill: none; stroke: var(--c-muted); stroke-width: 1.5; stroke-dasharray: 4 4; }
+
+@media (max-width: 700px) {
+  #ch-13 .ch13-controls input[type="range"] { width: 100%; }
+  #ch-13 .ch13-five { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #ch-13 #ch13-leaf { transition: none; }
+}
+#ch-13 .ch13-verdict { background: var(--c-accent-soft); border: 1px solid var(--c-accent); border-radius: var(--r-md); padding: var(--sp-2) var(--sp-3); margin: var(--sp-3) 0; }
+#ch-13 .ch13-appendix > summary { font-weight: 600; cursor: pointer; }
+</style>
+
+<script>
+(function () {
+  var root = document.getElementById('ch-13');
+  if (!root || root.getAttribute('data-ch13-init') === '1') return;
+  root.setAttribute('data-ch13-init', '1');
+  var reduced = false;
+  try { reduced = (typeof FX !== 'undefined') && !!FX.reducedMotion(); } catch (e) { reduced = false; }
+  function q(s) { return root.querySelector(s); }
+  function qa(s) { return Array.prototype.slice.call(root.querySelectorAll(s)); }
+  var NS = (q('svg') || {}).namespaceURI;
+  function svgEl(name, attrs) {
+    var el = document.createElementNS(NS, name);
+    for (var k in attrs) { if (Object.prototype.hasOwnProperty.call(attrs, k)) el.setAttribute(k, attrs[k]); }
+    return el;
+  }
+  function onActivate(el, fn) {
+    el.addEventListener('click', fn);
+    el.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fn(e); }
+    });
+  }
+
+  /* 1. frame ceiling */
+  try {
+    (function () {
+      var frame = q('#ch13-frame'), work = q('#ch13-work'), svg = q('#ch13-ceil');
+      var bar = q('#ch13-bar'), handle = q('#ch13-handle'), btxt = q('#ch13-bartext');
+      var skill = q('#ch13-skill'), skl = q('#ch13-skilllbl'), tag = q('#ch13-tag'), ttxt = q('#ch13-tagtext');
+      var fo = q('#ch13-frame-o'), wo = q('#ch13-work-o'), msg = q('#ch13-ceil-msg');
+      var floors = qa('.ch13-floor');
+      if (!frame || !work || !svg || !bar || !handle) return;
+      var msgs = [
+        'You deliver exactly what was asked, perfectly, and checkout is as slow as before.',
+        'You know what the asker wants, but you are still guessing how to get it.',
+        'You can tell whether it worked, but not why it was slow.',
+        'You know where the delay lives, but the fix may still not fit it.',
+        'The fix fits a confirmed cause. This is the most any work can deliver.'
+      ];
+      function yf(i) { return 270 - (i - 1) * 52; }
+      function render() {
+        var L = +frame.value, W = +work.value, R = Math.min(L, W);
+        fo.textContent = L; wo.textContent = W;
+        floors.forEach(function (f) {
+          var i = +f.getAttribute('data-i');
+          f.classList.toggle('ch13-dead', i > L);
+          f.classList.toggle('ch13-hit', i === R);
+        });
+        var by = yf(L) - 8;
+        bar.setAttribute('y', by);
+        handle.setAttribute('cy', by + 3);
+        handle.setAttribute('aria-valuenow', L);
+        btxt.setAttribute('y', by + 9);
+        skill.setAttribute('cy', yf(W) + 22);
+        if (skl) skl.setAttribute('y', yf(W) + 27);
+        tag.setAttribute('y', yf(R) + 7);
+        ttxt.setAttribute('y', yf(R) + 27);
+        ttxt.textContent = 'best result: floor ' + R;
+        msg.textContent = msgs[R - 1] + (W > L ? ' Skill above the ceiling is wasted.' : (W < L ? ' The frame allows more than the work reaches.' : ''));
+      }
+      frame.addEventListener('input', render);
+      work.addEventListener('input', render);
+      function setFromY(clientY) {
+        var r = svg.getBoundingClientRect();
+        if (!r.width) return;
+        var y = (clientY - r.top) / (r.width / 720);
+        var L = Math.round((262 - y) / 52 + 1);
+        L = Math.max(1, Math.min(5, L));
+        frame.value = L; render();
+      }
+      var dragging = false;
+      handle.addEventListener('pointerdown', function (e) {
+        dragging = true;
+        try { handle.setPointerCapture(e.pointerId); } catch (x) { }
+        e.preventDefault();
+      });
+      handle.addEventListener('pointermove', function (e) { if (dragging) setFromY(e.clientY); });
+      handle.addEventListener('pointerup', function () { dragging = false; });
+      handle.addEventListener('pointercancel', function () { dragging = false; });
+      handle.addEventListener('keydown', function (e) {
+        var L = +frame.value;
+        if (e.key === 'ArrowUp' || e.key === 'ArrowRight') { frame.value = Math.min(5, L + 1); render(); e.preventDefault(); }
+        if (e.key === 'ArrowDown' || e.key === 'ArrowLeft') { frame.value = Math.max(1, L - 1); render(); e.preventDefault(); }
+      });
+      render();
+    }());
+  } catch (e) { }
+
+  /* 2. rival board with ripple */
+  try {
+    (function () {
+      var evs = {
+        e1: { text: 'Trace: database queries finish fast', since: 'always (it was never the slow part)', at: 'week 2', weak: ['r1'], supp: [] },
+        e2: { text: 'Trace: most of the wait is one partner call', since: 'the partner\u2019s last release', at: 'week 3', weak: ['r1', 'r3'], supp: ['r2'] },
+        e3: { text: 'Timeline: the page does little work', since: 'always', at: 'week 4', weak: ['r3'], supp: [] }
+      };
+      var order = [];
+      var reads = qa('.ch13-read'), plans = qa('.ch13-plan'), edges = qa('#ch13-board line');
+      var btns = qa('[data-ev]'), log = q('#ch13-log'), replay = q('#ch13-replay');
+      if (!log || !reads.length) return;
+      function render() {
+        var weak = {}, supp = {};
+        order.forEach(function (k) {
+          evs[k].weak.forEach(function (r) { weak[r] = 1; });
+          evs[k].supp.forEach(function (r) { supp[r] = 1; });
+        });
+        reads.forEach(function (g) {
+          var id = g.getAttribute('data-id');
+          g.classList.toggle('ch13-weak', !!weak[id]);
+          g.classList.toggle('ch13-supp', !!supp[id] && !weak[id]);
+          var st = g.querySelector('.ch13-st');
+          st.textContent = weak[id] ? 'weakened, still on record' : (supp[id] ? 'supported by evidence' : 'still possible');
+        });
+        plans.forEach(function (g) {
+          var needs = g.getAttribute('data-needs').split(' ');
+          var alive = needs.some(function (r) { return !weak[r]; });
+          g.classList.toggle('ch13-amber', !alive);
+          g.querySelector('.ch13-st').textContent = alive ? 'holds' : 'amber: reassess';
+        });
+        edges.forEach(function (l) { l.classList.toggle('ch13-edge-weak', !!weak[l.getAttribute('data-from')]); });
+        btns.forEach(function (b) { b.disabled = order.indexOf(b.getAttribute('data-ev')) >= 0; });
+        while (log.firstChild) log.removeChild(log.firstChild);
+        if (!order.length) {
+          var tr0 = document.createElement('tr'), td0 = document.createElement('td');
+          td0.colSpan = 4; td0.textContent = 'Nothing learned yet.'; tr0.appendChild(td0); log.appendChild(tr0);
+        }
+        order.forEach(function (k, i) {
+          var tr = document.createElement('tr');
+          [String(i + 1), evs[k].text, evs[k].since, evs[k].at].forEach(function (t) {
+            var td = document.createElement('td'); td.textContent = t; tr.appendChild(td);
+          });
+          log.appendChild(tr);
+        });
+      }
+      btns.forEach(function (b) {
+        b.addEventListener('click', function () {
+          var k = b.getAttribute('data-ev');
+          if (order.indexOf(k) < 0) { order.push(k); render(); }
+        });
+      });
+      if (replay) replay.addEventListener('click', function () { order = []; render(); });
+      render();
+    }());
+  } catch (e) { }
+
+  /* 3. readiness lamps */
+  try {
+    (function () {
+      var svg = q('#ch13-lamps'), sel = q('#ch13-step'), out = q('#ch13-verdict');
+      if (!svg || !sel || !out) return;
+      var lamps = [
+        ['intent', 'The wish is stated as an outcome', true],
+        ['scope', 'What may be touched is fenced', true],
+        ['rivals', 'Rival readings are kept', true],
+        ['assume', 'Assumptions are written down', true],
+        ['gaps', 'Unknowns are ranked', true],
+        ['limits', 'Limits are listed', true],
+        ['contra', 'No live contradiction', true],
+        ['check', 'A check for success is named', true],
+        ['cause', 'The cause is confirmed', false],
+        ['auth', 'Someone with authority agrees', false]
+      ];
+      var base = ['intent', 'scope', 'rivals', 'assume', 'gaps'];
+      var need = {
+        quote: base,
+        cheap: base.concat(['limits', 'contra', 'check']),
+        cut: base.concat(['limits', 'contra', 'check', 'cause', 'auth'])
+      };
+      var state = {}, nodes = {};
+      lamps.forEach(function (l) { state[l[0]] = l[2]; });
+      lamps.forEach(function (l, i) {
+        var col = i < 5 ? 0 : 1, row = i % 5;
+        var x = 20 + col * 360, y = 40 + row * 58;
+        var g = svgEl('g', { 'class': 'ch13-lamp', tabindex: '0', role: 'button', 'aria-pressed': 'false', 'data-k': l[0] });
+        g.appendChild(svgEl('circle', { cx: x + 14, cy: y, r: 14 }));
+        var t1 = svgEl('text', { x: x + 40, y: y - 2 }); t1.textContent = l[1];
+        var t2 = svgEl('text', { x: x + 40, y: y + 16, 'class': 'ch13-dim' });
+        g.appendChild(t1); g.appendChild(t2);
+        svg.appendChild(g);
+        nodes[l[0]] = { g: g, sub: t2 };
+        onActivate(g, function () { state[l[0]] = !state[l[0]]; render(); });
+      });
+      function render() {
+        var req = need[sel.value] || base;
+        var missing = [];
+        lamps.forEach(function (l) {
+          var k = l[0], n = nodes[k], needed = req.indexOf(k) >= 0, on = state[k];
+          n.g.classList.toggle('ch13-met', needed && on);
+          n.g.classList.toggle('ch13-miss', needed && !on);
+          n.g.classList.toggle('ch13-na', !needed);
+          n.g.setAttribute('aria-pressed', on ? 'true' : 'false');
+          n.sub.textContent = (on ? 'true now' : 'not yet') + ' \u00b7 ' + (needed ? (on ? 'needed, met' : 'needed, missing') : 'not needed for this step');
+          if (needed && !on) missing.push(l[1].charAt(0).toLowerCase() + l[1].slice(1));
+        });
+        out.textContent = missing.length
+          ? 'Blocked for this step. Missing: ' + missing.join('; ') + '.'
+          : 'Ready for this step, and only this step.';
+      }
+      sel.addEventListener('change', render);
+      render();
+    }());
+  } catch (e) { }
+
+  /* 4. three-lock door */
+  try {
+    (function () {
+      var locks = qa('.ch13-lock'), leaf = q('#ch13-leaf'), msg = q('#ch13-door-msg'), who = q('#ch13-who');
+      if (!locks.length || !leaf || !msg || !who) return;
+      var on = [false, false, false];
+      var subs = [
+        ['did we match the spec? locked', 'did we match the spec? passed'],
+        ['does it meet the real need? locked', 'does it meet the real need? passed'],
+        ['did the authorised person decide? locked', 'did the authorised person decide? signed']
+      ];
+      var note = 'Click a lock to try it.';
+      function render() {
+        locks.forEach(function (g, i) {
+          g.classList.toggle('ch13-on', on[i]);
+          g.setAttribute('aria-pressed', on[i] ? 'true' : 'false');
+          var tx = g.querySelectorAll('text')[1];
+          if (tx) tx.textContent = subs[i][on[i] ? 1 : 0];
+        });
+        var all = on[0] && on[1] && on[2];
+        leaf.classList.toggle('ch13-open', all);
+        var left = on.filter(function (v) { return !v; }).length;
+        msg.textContent = (all ? 'All three locks are open, so the door opens. ' : (left + ' of 3 locks still on, so the door stays shut. ')) + note;
+      }
+      locks.forEach(function (g, i) {
+        onActivate(g, function () {
+          if (i === 2 && !on[2] && who.value !== 'owner') {
+            note = 'The third lock refused: only the authorised person can accept, and evidence is not a decision.';
+          } else {
+            on[i] = !on[i];
+            note = i === 0 ? 'A check can turn the first lock.' : (i === 1 ? 'Looking at the real outcome turns the second.' : 'The owner decided.');
+          }
+          render();
+        });
+      });
+      who.addEventListener('change', function () { note = 'Click a lock to try it.'; render(); });
+      render();
+    }());
+  } catch (e) { }
+
+  /* 6. pilot toggle */
+  try {
+    (function () {
+      var b = q('#ch13-stable-btn'), g = q('#ch13-stable');
+      if (!b || !g) return;
+      var shown = false;
+      function render() {
+        g.style.display = shown ? '' : 'none';
+        b.setAttribute('aria-pressed', shown ? 'true' : 'false');
+      }
+      b.addEventListener('click', function () { shown = !shown; render(); });
+      render();
+    }());
+  } catch (e) { }
+}());
+</script>

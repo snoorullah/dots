@@ -1,0 +1,607 @@
+<section class="chapter" id="ch-17" data-title="The Honest Ledger">
+
+<p>A polished explainer says the factory routes every job to the cheapest worker that can pass its check, ranks the queue by importance, and flags any two records that disagree. Three confident clauses in one voice, and each reads like a product tour. They are not equally true, and nothing in the grammar tells you which is which.</p>
+
+<p>This chapter is the ledger for the whole journey: every claim gets a colour, an evidence line, and a way back to its chapter.</p>
+
+<h2>1. Five colours, then a guess</h2>
+
+<p>Every claim in this journey wears one of five colours.</p>
+
+<ul class="ch17-legend">
+  <li><span class="chip status-built">built and in use</span> You can run it today; it leaves recorded runs.</li>
+  <li><span class="chip status-decided">decided, not built</span> Approved or designed in writing. Nothing enforces it yet.</li>
+  <li><span class="chip status-experimental">waiting on a fair test</span> An experiment is attached, so opinion will not settle it.</li>
+  <li><span class="chip status-aspirational">aspiration</span> A hope with a sketch and no code.</li>
+  <li><span class="chip status-open">open</span> Nobody has picked the value or the owner.</li>
+</ul>
+
+<p>Two words recur. The program that would reject vague task records is the <span class="key-term" data-term="checker">checker</span>. The part that guesses job size from past runs is the <span class="key-term" data-term="estimator">estimator</span>. Neither is built.</p>
+
+<p>Now guess. Ten brochure-worded claims; tag each with its status.</p>
+
+<figure class="figure">
+  <div class="ch17-game" id="ch17-game" aria-live="polite">
+    <p class="ch17-nojs">This game needs scripts. The ledger further down holds the same facts, one row per claim.</p>
+  </div>
+  <figcaption>Ten claims, one at a time. The evidence appears after each answer.</figcaption>
+</figure>
+
+<h2>2. Built and in daily use</h2>
+
+<ol>
+  <li><strong>The orchestration layer.</strong> One coordinator, one agent per task. A third-party tool used daily (<a href="#ch-15">Many Hands, One Truth</a>).</li>
+  <li><strong>The written routing policy.</strong> Cheapest tier first, escalate after one failure (<a href="#ch-06">Cheap Hands, Scarce Brains, One Owner</a>).</li>
+  <li><strong>The measuring bench.</strong> Fourteen coding tasks, a sealed delegation command, a spend ledger, and a validator that makes a check fail before the work and pass after (<a href="#ch-06">Cheap Hands, Scarce Brains, One Owner</a>).</li>
+</ol>
+
+<aside class="callout callout-open">
+  <strong>Built is not proven.</strong> The bench result is one bench, fourteen tasks, one stretch of late 2026. It tells you what passed, not what will pass. The experiment task suite, also built, has not yet been used in any experiment.
+</aside>
+
+<p><button type="button" class="ch17-btn" data-show="built">Show these in the ledger</button></p>
+
+<h2>3. Decided on paper</h2>
+
+<p><span class="chip status-decided">decided, not built</span> A rule here is <span class="key-term" data-term="ratified">ratified</span> when the owner approves it in a written ticket, or it is designed in writing. Nothing enforces it, because the checker is not built.</p>
+
+<aside class="callout callout-open">
+  <strong>Not all equally firm.</strong> The eight-field record is a starting point, to be confirmed by experiment. The experiment harness is design only. The ticket for who writes the checks is still open, as are several related ones.
+</aside>
+
+<p><button type="button" class="ch17-btn" data-show="decided">Show these in the ledger</button></p>
+
+<h2>4. Open because a number was never chosen</h2>
+
+<p><span class="chip status-open">open</span> Open means nobody has picked a value or an owner. Eight ledger rows are open. Five stand in front of the checker's build: thresholds, size limits, estimator cutoffs, missing record fields and the source of truth. The other three are the build itself, the readiness checker and the handoff.</p>
+
+<p>The threshold table was left empty on purpose. Until it exists, "ranked by importance" is true of no task.</p>
+
+<figure class="figure">
+  <svg viewBox="0 0 640 250" width="100%" role="img" preserveAspectRatio="xMidYMid meet" aria-labelledby="ch17-m1-t ch17-m1-d" class="ch17-pic">
+    <title id="ch17-m1-t">Five open items in front of the checker</title>
+    <desc id="ch17-m1-d">Left to right: missing record fields, then estimator cutoffs, then size limits, along the top. Threshold numbers and a source of truth per kind of job below. All five arrows end at the checker's build on the right.</desc>
+    <defs><marker id="ch17-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs>
+    <g class="ch17-box "><rect x="10" y="20" width="130" height="48" rx="8"/><text x="75.0" y="41.0" text-anchor="middle">Missing record</text><text x="75.0" y="58.0" text-anchor="middle">fields</text></g>
+    <g class="ch17-box "><rect x="180" y="20" width="130" height="48" rx="8"/><text x="245.0" y="41.0" text-anchor="middle">Estimator</text><text x="245.0" y="58.0" text-anchor="middle">cutoffs</text></g>
+    <g class="ch17-box "><rect x="350" y="20" width="130" height="48" rx="8"/><text x="415.0" y="49.0" text-anchor="middle">Size limits</text></g>
+    <g class="ch17-box "><rect x="350" y="100" width="130" height="48" rx="8"/><text x="415.0" y="121.0" text-anchor="middle">Threshold</text><text x="415.0" y="138.0" text-anchor="middle">numbers</text></g>
+    <g class="ch17-box "><rect x="350" y="180" width="130" height="48" rx="8"/><text x="415.0" y="201.0" text-anchor="middle">Source of truth</text><text x="415.0" y="218.0" text-anchor="middle">per kind of job</text></g>
+    <g class="ch17-box ch17-goal"><rect x="520" y="95" width="110" height="58" rx="8"/><text x="575.0" y="121.0" text-anchor="middle">The checker</text><text x="575.0" y="138.0" text-anchor="middle">(its build)</text></g>
+    <path class="ch17-arr " d="M140,44 L180,44" marker-end="url(#ch17-arrow)"/><path class="ch17-arr " d="M310,44 L350,44" marker-end="url(#ch17-arrow)"/>
+    <path class="ch17-arr " d="M480,50 L526,95" marker-end="url(#ch17-arrow)"/><path class="ch17-arr " d="M480,124 L520,124" marker-end="url(#ch17-arrow)"/><path class="ch17-arr " d="M480,204 L526,153" marker-end="url(#ch17-arrow)"/>
+  </svg>
+  <figcaption>Picture one. Five open items stand in front of the checker's build. Along the top, each step waits on the one before; the other two stand alone.</figcaption>
+</figure>
+
+<ol class="ch17-maplist">
+  <li><strong>Missing record fields.</strong> Records do not yet carry order features, typed stop reasons, per-request series, the cost of writing the check, or repeats. An estimator cannot be fitted without them.</li>
+  <li><strong>Estimator cutoffs.</strong> How many similar past runs make an estimate calibrated, thin or absent. Two starting labels exist, never argued, waiting on a hold-out check.</li>
+  <li><strong>Size limits.</strong> The most work one task may carry, perhaps per tier. Its own question text still speaks of money, though planning moved to tokens.</li>
+  <li><strong>Threshold numbers.</strong> Which readings of five measures give which of four impact levels. Left unset on purpose.</li>
+  <li><strong>Source of truth per kind of job.</strong> For each kind of work, which record is the owner. The ticket is open.</li>
+</ol>
+
+<p>The checker's build itself is open too: language, where it runs and how it is invoked are not specified.</p>
+
+<h3>One deadlock that looks like a loop</h3>
+
+<p>Separately, two of the fair tests lock each other. The experiments need a way to score runs, and the scoring rule is one of the things the experiments are meant to settle.</p>
+
+<figure class="figure">
+  <svg viewBox="0 0 640 150" width="100%" role="img" preserveAspectRatio="xMidYMid meet" aria-labelledby="ch17-m2-t ch17-m2-d" class="ch17-pic">
+    <title id="ch17-m2-t">The deadlock loop</title>
+    <desc id="ch17-m2-d">Two boxes with an arrow each way. The experiment harness needs a meaning of the same result; the meaning of the same result waits on experiments run by the harness.</desc>
+    <defs><marker id="ch17-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs>
+    <g class="ch17-box "><rect x="40" y="40" width="220" height="60" rx="8"/><text x="150.0" y="67.0" text-anchor="middle">Experiment harness</text><text x="150.0" y="84.0" text-anchor="middle">needs a meaning of "same result"</text></g>
+    <g class="ch17-box "><rect x="380" y="40" width="220" height="60" rx="8"/><text x="490.0" y="67.0" text-anchor="middle">What "same result" means</text><text x="490.0" y="84.0" text-anchor="middle">waits on the experiments</text></g>
+    <path class="ch17-arr ch17-loop" d="M260,56 L380,56" marker-end="url(#ch17-arrow)"/><path class="ch17-arr ch17-loop" d="M380,86 L260,86" marker-end="url(#ch17-arrow)"/>
+  </svg>
+  <figcaption>Picture two. Each box waits on the other. The way out is our inference, not one the documents state: score by check verdicts first, and treat identical output as a later arm.</figcaption>
+</figure>
+
+<aside class="callout callout-open">
+  <strong>A sketch, not a schedule.</strong> The order along the top is inferred. Some ticket blocker lines are stale; one still lists a decision since made.
+</aside>
+
+<p><button type="button" class="ch17-btn" data-show="open">Show these in the ledger</button></p>
+
+<h2>5. Deliberately left to the lab</h2>
+
+<p><span class="chip status-experimental">waiting on a fair test</span> Four questions are not open by neglect. The owner asked for an experiment: what "the same result" means, how much variation the worker adds, what a non-code unit of work is, and whether ordering steps helps. A procedure is attached to each, in <a href="#ch-14">The Lab: How the Project Distrusts Itself</a>.</p>
+
+<aside class="callout callout-open">
+  <strong>No test has run yet.</strong> The method and 53 tasks are written, but none has been used, and the code to run them is not written.
+</aside>
+
+<h2>6. Hope</h2>
+
+<p><span class="chip status-aspirational">aspiration</span> Four hopes sit here. They are design only, with no code: a concierge that gathers every decision for the owner, earned autonomy across trust levels, a nightly self-improvement ratchet, and an enterprise factory for every department.</p>
+
+<p>No ticket ratifies them, and the later map treats earlier designs as evidence only. They show where the project is headed, not where it stands (<a href="#ch-16">The Long Horizon and the Philosophy Underneath</a>).</p>
+
+<p><button type="button" class="ch17-btn" data-show="aspirational">Show these in the ledger</button></p>
+
+<h2>7. The whole ledger</h2>
+
+<p>Every claim, one row each. Filter by colour or word.</p>
+
+<div class="ch17-ledgerctl" role="group" aria-label="Filter the ledger">
+  <button type="button" class="ch17-fbtn" data-f="all" aria-pressed="true">All</button>
+  <button type="button" class="ch17-fbtn chip status-built" data-f="built" aria-pressed="false">built</button>
+  <button type="button" class="ch17-fbtn chip status-decided" data-f="decided" aria-pressed="false">decided</button>
+  <button type="button" class="ch17-fbtn chip status-experimental" data-f="experimental" aria-pressed="false">fair test</button>
+  <button type="button" class="ch17-fbtn chip status-aspirational" data-f="aspirational" aria-pressed="false">aspiration</button>
+  <button type="button" class="ch17-fbtn chip status-open" data-f="open" aria-pressed="false">open</button>
+  <label class="ch17-search">Search <input type="search" id="ch17-q" placeholder="a word" /></label>
+  <span class="ch17-count" id="ch17-count" aria-live="polite"></span>
+</div>
+
+<div class="ch17-tablewrap" id="ch17-ledger">
+<table class="ch17-table">
+  <caption>The ledger: every claim, its status, its evidence, and the chapter that discusses it.</caption>
+  <thead><tr><th>Status</th><th>Claim</th><th>Evidence</th><th>Chapter</th></tr></thead>
+  <tbody>
+<tr data-status="built"><td><span class="chip status-built">built</span></td><td>One agent per task, each on its own branch</td><td>daily use</td><td><a href="#ch-15" title="Many Hands, One Truth">Ch 15</a></td></tr>
+<tr data-status="built"><td><span class="chip status-built">built</span></td><td>A written routing policy: cheapest tier first</td><td>in force</td><td><a href="#ch-06" title="Cheap Hands, Scarce Brains, One Owner">Ch 6</a></td></tr>
+<tr data-status="built"><td><span class="chip status-built">built</span></td><td>A bench of 14 coding tasks with deterministic checks</td><td>recorded runs: 14 and 6, late 2026</td><td><a href="#ch-14" title="The Lab: How the Project Distrusts Itself">Ch 14</a></td></tr>
+<tr data-status="built"><td><span class="chip status-built">built</span></td><td>Sandboxed delegation; a diff returns for a person</td><td>never applies</td><td><a href="#ch-12" title="The Delegation Line">Ch 12</a></td></tr>
+<tr data-status="built"><td><span class="chip status-built">built</span></td><td>The check reruns on a second clean copy, offline</td><td>built</td><td><a href="#ch-12" title="The Delegation Line">Ch 12</a></td></tr>
+<tr data-status="built"><td><span class="chip status-built">built</span></td><td>An append-only spend ledger that refuses runs past a cap</td><td>caps per run, session, week; a provider limit halts the bench</td><td><a href="#ch-12" title="The Delegation Line">Ch 12</a></td></tr>
+<tr data-status="built"><td><span class="chip status-built">built</span></td><td>A task is admitted only if its check fails, then passes</td><td>run before use</td><td><a href="#ch-09" title="Proving Done: One Meaning Per Word">Ch 9</a></td></tr>
+<tr data-status="built"><td><span class="chip status-built">built</span></td><td>53 of 60 planned experiment tasks written and validated</td><td>not yet used in any experiment</td><td><a href="#ch-14" title="The Lab: How the Project Distrusts Itself">Ch 14</a></td></tr>
+<tr data-status="decided"><td><span class="chip status-decided">decided</span></td><td>MUST and MUST NOT are the only obligation verbs</td><td>ratified</td><td><a href="#ch-09" title="Proving Done: One Meaning Per Word">Ch 9</a></td></tr>
+<tr data-status="decided"><td><span class="chip status-decided">decided</span></td><td>No arithmetic over ratings: a tier and a queue position</td><td>ratified; numbers unset</td><td><a href="#ch-11" title="Everything Is Priority One">Ch 11</a></td></tr>
+<tr data-status="decided"><td><span class="chip status-decided">decided</span></td><td>Planned size is counted in tokens, never money</td><td>one ticket still says money</td><td><a href="#ch-11" title="Everything Is Priority One">Ch 11</a></td></tr>
+<tr data-status="decided"><td><span class="chip status-decided">decided</span></td><td>Estimates are derived by the checker, never authored</td><td>ratified</td><td><a href="#ch-08" title="Anatomy of a Work Contract">Ch 8</a></td></tr>
+<tr data-status="decided"><td><span class="chip status-decided">decided</span></td><td>The author writes the check, never the doer</td><td>ticket still open</td><td><a href="#ch-03" title="Who Says It Is Done?">Ch 3</a></td></tr>
+<tr data-status="decided"><td><span class="chip status-decided">decided</span></td><td>One recursive tree of work, depth cap of six</td><td>ratified</td><td><a href="#ch-10" title="Where Work Sits, and Why Effort Is Not Progress">Ch 10</a></td></tr>
+<tr data-status="decided"><td><span class="chip status-decided">decided</span></td><td>Six relationship types between items</td><td>one summary says four</td><td><a href="#ch-10" title="Where Work Sits, and Why Effort Is Not Progress">Ch 10</a></td></tr>
+<tr data-status="decided"><td><span class="chip status-decided">decided</span></td><td>One owner per task; copies read-only</td><td>source-of-truth ticket open</td><td><a href="#ch-15" title="Many Hands, One Truth">Ch 15</a></td></tr>
+<tr data-status="decided"><td><span class="chip status-decided">decided</span></td><td>A closed record of eight required fields</td><td>starting point, to be confirmed by experiment</td><td><a href="#ch-08" title="Anatomy of a Work Contract">Ch 8</a></td></tr>
+<tr data-status="decided"><td><span class="chip status-decided">decided</span></td><td>Impact is the maximum of six observable grounds</td><td>ratified</td><td><a href="#ch-11" title="Everything Is Priority One">Ch 11</a></td></tr>
+<tr data-status="decided"><td><span class="chip status-decided">decided</span></td><td>The experiment harness and nightly loop</td><td>design only; code not started</td><td><a href="#ch-14" title="The Lab: How the Project Distrusts Itself">Ch 14</a></td></tr>
+<tr data-status="decided"><td><span class="chip status-decided">decided</span></td><td>A native app with no embedded browser</td><td>toolkit not chosen</td><td><a href="#ch-16" title="The Long Horizon and the Philosophy Underneath">Ch 16</a></td></tr>
+<tr data-status="experimental"><td><span class="chip status-experimental">fair test</span></td><td>Closed verbs raise the held-out pass rate</td><td>arm not run</td><td><a href="#ch-14" title="The Lab: How the Project Distrusts Itself">Ch 14</a></td></tr>
+<tr data-status="experimental"><td><span class="chip status-experimental">fair test</span></td><td>One failed spec passed every size ceiling, so specification weight may matter too</td><td>one rater, one day, one case</td><td><a href="#ch-04" title="Renovate the Whole House">Ch 4</a></td></tr>
+<tr data-status="experimental"><td><span class="chip status-experimental">fair test</span></td><td>A definitions slot stops runs from looping</td><td>proposed ninth field; untested</td><td><a href="#ch-05" title="The Problem Day">Ch 5</a></td></tr>
+<tr data-status="experimental"><td><span class="chip status-experimental">fair test</span></td><td>A model splits a request the same way twice</td><td>twelve requests, one model family</td><td><a href="#ch-13" title="Formulate Before You Solve">Ch 13</a></td></tr>
+<tr data-status="experimental"><td><span class="chip status-experimental">fair test</span></td><td>Putting steps in order helps, or hurts</td><td>an arm, not run</td><td><a href="#ch-14" title="The Lab: How the Project Distrusts Itself">Ch 14</a></td></tr>
+<tr data-status="experimental"><td><span class="chip status-experimental">fair test</span></td><td>What counts as the same result: one verdict or one output</td><td>ticket open</td><td><a href="#ch-09" title="Proving Done: One Meaning Per Word">Ch 9</a></td></tr>
+<tr data-status="experimental"><td><span class="chip status-experimental">fair test</span></td><td>How much the worker adds to run-to-run variation</td><td>ticket open</td><td><a href="#ch-14" title="The Lab: How the Project Distrusts Itself">Ch 14</a></td></tr>
+<tr data-status="experimental"><td><span class="chip status-experimental">fair test</span></td><td>What one unit of non-code work is</td><td>ticket open</td><td><a href="#ch-08" title="Anatomy of a Work Contract">Ch 8</a></td></tr>
+<tr data-status="open"><td><span class="chip status-open">open</span></td><td>The threshold table that turns measures into impact levels</td><td>numbers deliberately unset</td><td><a href="#ch-11" title="Everything Is Priority One">Ch 11</a></td></tr>
+<tr data-status="open"><td><span class="chip status-open">open</span></td><td>Size limits for one task, maybe per tier</td><td>ticket open</td><td><a href="#ch-04" title="Renovate the Whole House">Ch 4</a></td></tr>
+<tr data-status="open"><td><span class="chip status-open">open</span></td><td>The estimator&#x27;s support cutoffs (calibrated, thin, none)</td><td>starting values, never argued</td><td><a href="#ch-12" title="The Delegation Line">Ch 12</a></td></tr>
+<tr data-status="open"><td><span class="chip status-open">open</span></td><td>Records that carry what the estimator needs</td><td>fields missing</td><td><a href="#ch-12" title="The Delegation Line">Ch 12</a></td></tr>
+<tr data-status="open"><td><span class="chip status-open">open</span></td><td>The build of the checker itself</td><td>unspecified</td><td><a href="#ch-09" title="Proving Done: One Meaning Per Word">Ch 9</a></td></tr>
+<tr data-status="open"><td><span class="chip status-open">open</span></td><td>A readiness checker: is the problem understood enough?</td><td>no mechanism</td><td><a href="#ch-13" title="Formulate Before You Solve">Ch 13</a></td></tr>
+<tr data-status="open"><td><span class="chip status-open">open</span></td><td>Source of truth per kind of job</td><td>ticket open</td><td><a href="#ch-15" title="Many Hands, One Truth">Ch 15</a></td></tr>
+<tr data-status="open"><td><span class="chip status-open">open</span></td><td>The handoff from a framed problem to a contract</td><td>ticket open</td><td><a href="#ch-13" title="Formulate Before You Solve">Ch 13</a></td></tr>
+<tr data-status="aspirational"><td><span class="chip status-aspirational">hope</span></td><td>A concierge, advisory board, approval broker</td><td>planned; no code</td><td><a href="#ch-16" title="The Long Horizon and the Philosophy Underneath">Ch 16</a></td></tr>
+<tr data-status="aspirational"><td><span class="chip status-aspirational">hope</span></td><td>Earned autonomy across four trust levels</td><td>design only</td><td><a href="#ch-16" title="The Long Horizon and the Philosophy Underneath">Ch 16</a></td></tr>
+<tr data-status="aspirational"><td><span class="chip status-aspirational">hope</span></td><td>A nightly self-improvement ratchet</td><td>design only</td><td><a href="#ch-16" title="The Long Horizon and the Philosophy Underneath">Ch 16</a></td></tr>
+<tr data-status="aspirational"><td><span class="chip status-aspirational">hope</span></td><td>An enterprise factory for every department</td><td>design talk</td><td><a href="#ch-16" title="The Long Horizon and the Philosophy Underneath">Ch 16</a></td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2>8. Run the ledger on the capstone</h2>
+
+<p>Take the weekly-report story and ask of each step: could you run this today?</p>
+
+<ol class="step-reveal">
+  <li class="step"><span class="chip status-built">built</span> Pin a commit, change one function, hand over a read-only test.</li>
+  <li class="step"><span class="chip status-built">built</span> The check is red at the start and green with the reference. <span class="chip status-decided">decided</span> Staying red against a constants stub is pending.</li>
+  <li class="step"><span class="chip status-open">open</span> The cheap worker ends on a length stop. Typed stop reasons are decided; today's records lump them together.</li>
+  <li class="step"><span class="chip status-built">built</span> A stronger tier passes. The check reruns on a clean offline copy; a diff returns for a person.</li>
+  <li class="step"><span class="chip status-decided">decided</span> The local "done" sits amber as drift until the owning record agrees. Designed, not shipped.</li>
+  <li class="step"><span class="chip status-experimental">fair test</span> The definitions slot holds the formula; the spec becomes one arm of an experiment. Both untested.</li>
+</ol>
+
+<aside class="callout callout-key">
+  The basin and weekly-report stories are teaching examples, not logged cases. Ask the same question of each.
+</aside>
+
+<h2>9. Where the documents disagree</h2>
+
+<p>Documents written over weeks contradict each other. The method: a later dated decision beats an earlier summary; if neither is later, the open ticket governs. Each card is tagged <em>written ruling</em> or <em>our reading</em>.</p>
+
+<details class="deep-dive">
+  <summary>The nine clashes, one card each</summary>
+
+<div class="ch17-cards">
+<div class="ch17-card" id="ch17-card-1">
+  <h3>Four types or six</h3>
+  <div class="ch17-face ch17-front">
+    <p><span class="ch17-side">Side A</span> The map summary line lists four relationship types.</p>
+    <p><span class="ch17-side">Side B</span> The ticket itself, after an approved amendment, lists six.</p>
+  </div>
+  <div class="ch17-face ch17-back">
+    <p><span class="ch17-rtag">written ruling</span></p>
+    <p><strong>Governs today.</strong> The ticket: later, and approved.</p>
+    <p><strong>Would settle it.</strong> Edit the summary line. No experiment needed.</p>
+  </div>
+  <div class="ch17-cardfoot"><a href="#ch-10" title="Where Work Sits, and Why Effort Is Not Progress">Ch 10</a><button type="button" class="ch17-btn ch17-flip" aria-pressed="false">Show the ruling</button></div>
+</div>
+<div class="ch17-card" id="ch17-card-2">
+  <h3>Money or tokens</h3>
+  <div class="ch17-face ch17-front">
+    <p><span class="ch17-side">Side A</span> Planned size is counted in tokens, never money.</p>
+    <p><span class="ch17-side">Side B</span> The bench has dollar caps, and one open ticket still words its question in money.</p>
+  </div>
+  <div class="ch17-face ch17-back">
+    <p><span class="ch17-rtag">our reading</span></p>
+    <p><strong>Governs today.</strong> Tokens for any planned size. Dollar caps govern real spend, outside the planning rule.</p>
+    <p><strong>Would settle it.</strong> A decision stating which unit applies where, and rewording that ticket.</p>
+  </div>
+  <div class="ch17-cardfoot"><a href="#ch-11" title="Everything Is Priority One">Ch 11</a><button type="button" class="ch17-btn ch17-flip" aria-pressed="false">Show the ruling</button></div>
+</div>
+<div class="ch17-card" id="ch17-card-3">
+  <h3>Ratified or only evidence</h3>
+  <div class="ch17-face ch17-front">
+    <p><span class="ch17-side">Side A</span> The earlier factory overview says its design is ratified.</p>
+    <p><span class="ch17-side">Side B</span> The later map treats that design as evidence only, open to re-derivation.</p>
+  </div>
+  <div class="ch17-face ch17-back">
+    <p><span class="ch17-rtag">written ruling</span></p>
+    <p><strong>Governs today.</strong> The later map.</p>
+    <p><strong>Would settle it.</strong> Mark each earlier decision as standing or re-derived, in one place.</p>
+  </div>
+  <div class="ch17-cardfoot"><a href="#ch-16" title="The Long Horizon and the Philosophy Underneath">Ch 16</a><button type="button" class="ch17-btn ch17-flip" aria-pressed="false">Show the ruling</button></div>
+</div>
+<div class="ch17-card" id="ch17-card-4">
+  <h3>Which tests the experiments use</h3>
+  <div class="ch17-face ch17-front">
+    <p><span class="ch17-side">Side A</span> The plan names two statistical methods.</p>
+    <p><span class="ch17-side">Side B</span> The harness document says one is not used and the other is not the main test.</p>
+  </div>
+  <div class="ch17-face ch17-back">
+    <p><span class="ch17-rtag">our reading</span></p>
+    <p><strong>Governs today.</strong> The harness document: newer, and built to run.</p>
+    <p><strong>Would settle it.</strong> Edit the plan section so it matches.</p>
+  </div>
+  <div class="ch17-cardfoot"><a href="#ch-14" title="The Lab: How the Project Distrusts Itself">Ch 14</a><button type="button" class="ch17-btn ch17-flip" aria-pressed="false">Show the ruling</button></div>
+</div>
+<div class="ch17-card" id="ch17-card-5">
+  <h3>Who decides: held-out or pooled</h3>
+  <div class="ch17-face ch17-front">
+    <p><span class="ch17-side">Side A</span> The suite and plan let a <span class="key-term" data-term="held-out">held-out</span> half decide: a hidden half of the tasks, used only to judge a win.</p>
+    <p><span class="ch17-side">Side B</span> A prior-art note recommends deciding on all tasks pooled.</p>
+  </div>
+  <div class="ch17-face ch17-back">
+    <p><span class="ch17-rtag">written ruling</span></p>
+    <p><strong>Governs today.</strong> The held-out rule, which is ratified.</p>
+    <p><strong>Would settle it.</strong> Measure the repeat-noise floor (how much one task's result wobbles on reruns). Then recompute the <span class="key-term" data-term="power">power</span>, meaning how many tasks are needed to see a real gain through that noise, using the true public count, which is below 23.</p>
+  </div>
+  <div class="ch17-cardfoot"><a href="#ch-14" title="The Lab: How the Project Distrusts Itself">Ch 14</a><button type="button" class="ch17-btn ch17-flip" aria-pressed="false">Show the ruling</button></div>
+</div>
+<div class="ch17-card" id="ch17-card-6">
+  <h3>Five verbs or two</h3>
+  <div class="ch17-face ch17-front">
+    <p><span class="ch17-side">Side A</span> The work contract allows only MUST and MUST NOT.</p>
+    <p><span class="ch17-side">Side B</span> The long enterprise draft uses the whole set of five.</p>
+  </div>
+  <div class="ch17-face ch17-back">
+    <p><span class="ch17-rtag">written ruling</span></p>
+    <p><strong>Governs today.</strong> The contract rule. The draft is aspiration.</p>
+    <p><strong>Would settle it.</strong> Rewrite the draft, or give it its own register by decision.</p>
+  </div>
+  <div class="ch17-cardfoot"><a href="#ch-09" title="Proving Done: One Meaning Per Word">Ch 9</a><button type="button" class="ch17-btn ch17-flip" aria-pressed="false">Show the ruling</button></div>
+</div>
+<div class="ch17-card" id="ch17-card-7">
+  <h3>Two trust ladders</h3>
+  <div class="ch17-face ch17-front">
+    <p><span class="ch17-side">Side A</span> The personal design has four levels with concrete numbers.</p>
+    <p><span class="ch17-side">Side B</span> The enterprise design has six tiers with none, numbered one to six in one place and zero to five in another.</p>
+  </div>
+  <div class="ch17-face ch17-back">
+    <p><span class="ch17-rtag">our reading</span></p>
+    <p><strong>Governs today.</strong> Neither runs. Only the four-level ladder has thresholds.</p>
+    <p><strong>Would settle it.</strong> Choose one, or reconcile them, when the enterprise map exists.</p>
+  </div>
+  <div class="ch17-cardfoot"><a href="#ch-16" title="The Long Horizon and the Philosophy Underneath">Ch 16</a><button type="button" class="ch17-btn ch17-flip" aria-pressed="false">Show the ruling</button></div>
+</div>
+<div class="ch17-card" id="ch17-card-8">
+  <h3>One size or one per tier</h3>
+  <div class="ch17-face ch17-front">
+    <p><span class="ch17-side">Side A</span> Size is meant to be the same for every worker.</p>
+    <p><span class="ch17-side">Side B</span> Two timeouts hit the local lane on work the cloud lane finished.</p>
+  </div>
+  <div class="ch17-face ch17-back">
+    <p><span class="ch17-rtag">our reading</span></p>
+    <p><strong>No clear winner.</strong> Two timeouts are a hint, not a result. The rule as written stands: size in the contract, ceiling on the run.</p>
+    <p><strong>Would settle it.</strong> The worker-variance experiment.</p>
+  </div>
+  <div class="ch17-cardfoot"><a href="#ch-12" title="The Delegation Line">Ch 12</a><button type="button" class="ch17-btn ch17-flip" aria-pressed="false">Show the ruling</button></div>
+</div>
+<div class="ch17-card" id="ch17-card-9">
+  <h3>Open or closed</h3>
+  <div class="ch17-face ch17-front">
+    <p><span class="ch17-side">Side A</span> An early priority research file lists two questions as open.</p>
+    <p><span class="ch17-side">Side B</span> A later ticket answered both.</p>
+  </div>
+  <div class="ch17-face ch17-back">
+    <p><span class="ch17-rtag">written ruling</span></p>
+    <p><strong>Governs today.</strong> The later ticket.</p>
+    <p><strong>Would settle it.</strong> Nothing. Read the dates, and prefer the decision.</p>
+  </div>
+  <div class="ch17-cardfoot"><a href="#ch-11" title="Everything Is Priority One">Ch 11</a><button type="button" class="ch17-btn ch17-flip" aria-pressed="false">Show the ruling</button></div>
+</div>
+</div>
+
+<p class="ch17-dim">Where a document names no winner, the card says so and gives the likelier one.</p>
+</details>
+
+<details class="deep-dive">
+  <summary>More small clashes</summary>
+  <p>The word "tier" means a model tier in the win bar and a task split in the suite. "Confidence interval above zero" was left undefined in the ratified decision, and the harness later fixed it as a two-sided 95 percent interval. The held-out count in the power calculation assumed 15 tasks, and the built suite differs. One ticket is marked resolved while its blocker line still names two tickets that no longer gate it.</p>
+</details>
+
+<h2>10. The evidence ladder</h2>
+
+<p>A conclusion is only as strong as its rung. Pick one.</p>
+
+<figure class="figure">
+  <svg viewBox="0 0 640 330" width="100%" role="img" preserveAspectRatio="xMidYMid meet" aria-labelledby="ch17-lad-t ch17-lad-d" id="ch17-ladder">
+    <title id="ch17-lad-t">Six rungs of evidence</title>
+    <desc id="ch17-lad-d">From strongest to weakest: measured here, one rater over one day, a twelve-request pilot, a simulation, an outside study, a claim recalled from memory. The first four are the project's own. The last two are borrowed.</desc>
+    <g class="ch17-rung" data-r="0" tabindex="0" role="button" aria-label="Rung 1, measured here"><rect x="10" y="8" width="580" height="44" rx="8"/><text x="24" y="36">1  Measured here</text><text class="ch17-tagt" x="576" y="36" text-anchor="end">ours</text></g>
+    <g class="ch17-rung" data-r="1" tabindex="0" role="button" aria-label="Rung 2, one rater over one day"><rect x="10" y="62" width="520" height="44" rx="8"/><text x="24" y="90">2  One rater, one day</text><text class="ch17-tagt" x="516" y="90" text-anchor="end">ours</text></g>
+    <g class="ch17-rung" data-r="2" tabindex="0" role="button" aria-label="Rung 3, a twelve-request pilot"><rect x="10" y="116" width="460" height="44" rx="8"/><text x="24" y="144">3  A twelve-request pilot</text><text class="ch17-tagt" x="456" y="144" text-anchor="end">ours</text></g>
+    <g class="ch17-rung" data-r="3" tabindex="0" role="button" aria-label="Rung 4, a simulation"><rect x="10" y="170" width="400" height="44" rx="8"/><text x="24" y="198">4  A simulation</text><text class="ch17-tagt" x="396" y="198" text-anchor="end">ours</text></g>
+    <g class="ch17-rung ch17-borrowed" data-r="4" tabindex="0" role="button" aria-label="Rung 5, an outside study"><rect x="10" y="224" width="340" height="44" rx="8"/><text x="24" y="252">5  An outside study</text><text class="ch17-tagt" x="336" y="252" text-anchor="end">borrowed</text></g>
+    <g class="ch17-rung ch17-borrowed" data-r="5" tabindex="0" role="button" aria-label="Rung 6, recalled from memory"><rect x="10" y="278" width="280" height="44" rx="8"/><text x="24" y="306">6  Recalled from memory</text><text class="ch17-tagt" x="276" y="306" text-anchor="end">borrowed</text></g>
+  </svg>
+  <div class="ch17-detail" id="ch17-ladtxt" aria-live="polite"></div>
+  <figcaption>Strongest at the top. Bar width is illustrative, not data: it only suggests how much conclusion each rung can carry.</figcaption>
+</figure>
+
+<aside class="callout callout-open">
+  <strong>Keep the columns apart.</strong> The two borrowed rungs never add to the project's own measurements. An outside figure is a reason to run a test, never a result.
+</aside>
+
+<details class="deep-dive">
+  <summary>The figures behind each rung, and where each came from</summary>
+  <p>Rung 1: a local coding model passed all 14 bench tasks while another passed 6, measured by the bench in late 2026. Rung 2: seven failed handoffs read by one person on one day. Also on rung 2, a separate sample of 60 work items sorted by one reviewer, where 21 belonged to two groupings at once. Rung 3: twelve invented requests, one writer, one model family; rerunning one model gave near-identical splits (type agreement about 0.95 to 0.99), while different models agreed less (about 0.81 to 0.92). Rung 4: the project's own calculation under an assumed spread of 0.30 in paired differences, to be replaced by a measured one. Rungs 5 and 6: outside studies read mostly as abstracts, and sources named from recollection and not reopened.</p>
+</details>
+
+<h2>11. What to conclude</h2>
+
+<p>The machinery for measuring the idea exists, and the idea is mostly hypothesis, with a plan attached: a written method, 53 tasks, a bench that runs. The harness code is not written, and the first honest result is ahead.</p>
+
+<p>Honest labelling is the product's philosophy in miniature: no worker marks its own homework, and a check is red before the work. The five colours apply that to the project itself.</p>
+
+<aside class="callout callout-key">
+  <strong>A plan is not a product, and a product is not proven.</strong> Check yourself in <a href="#ch-18">Glossary, and Check Your Understanding</a>.
+</aside>
+
+<p class="one-line"><strong>In one line.</strong> The project labels every claim built, decided, waiting for a test, hoped for, or open, because the same honesty that keeps a worker from marking its own homework must apply to the plan itself.</p>
+<p class="source-note">Sources: work/knowledge-orchestration-vision.md, work/knowledge-taskspec-core.md, work/knowledge-taskspec-value.md, work/knowledge-taskspec-systems.md, work/knowledge-taskspec-experiments.md, work/knowledge-delegation.md, work/knowledge-dpse-public.md, work/knowledge-dpse-theory.md, nix/pkgs/model-bench/README.md, docs/taskspec/map.md, docs/taskspec/issues/02-what-a-taskspec-states.md, docs/taskspec/issues/13-validator.md, docs/taskspec/issues/26-executor-variance.md, docs/taskspec/research/14-why-delegates-failed.md, docs/taskspec/experiments/SUITE.md, docs/taskspec/experiments/HARNESS.md</p>
+
+</section>
+
+<style>
+#ch-17 .ch17-btn, #ch-17 .ch17-fbtn { font: inherit; font-size: var(--fs-sm); padding: var(--sp-1) var(--sp-2); border: 1px solid var(--c-border); border-radius: var(--r-md); background: var(--c-surface); color: var(--c-text); cursor: pointer; }
+#ch-17 .ch17-btn:hover, #ch-17 .ch17-fbtn:hover { border-color: var(--c-accent); }
+#ch-17 .ch17-btn:focus-visible, #ch-17 .ch17-fbtn:focus-visible, #ch-17 .ch17-node:focus-visible, #ch-17 .ch17-rung:focus-visible { outline: medium solid var(--c-accent); outline-offset: var(--sp-1); }
+#ch-17 .ch17-fbtn[aria-pressed="true"] { outline: medium solid var(--c-accent); outline-offset: 1px; font-weight: bold; }
+#ch-17 .ch17-btn[aria-pressed="true"] { border-color: var(--c-accent); background: var(--c-accent-soft); }
+#ch-17 .ch17-legend { list-style: none; padding-left: 0; display: grid; gap: var(--sp-2); margin: var(--sp-2) 0; }
+#ch-17 .ch17-legend li { display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: center; }
+#ch-17 .ch17-game { background: var(--c-surface); border: 1px solid var(--c-border); border-radius: var(--r-lg); padding: var(--sp-3); }
+#ch-17 .ch17-game .ch17-claim { font-size: var(--fs-lg); margin: var(--sp-2) 0; }
+#ch-17 .ch17-game .ch17-tags { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+#ch-17 .ch17-game .ch17-fb { margin-top: var(--sp-2); padding: var(--sp-2); border-left: medium solid var(--c-border); background: var(--c-surface-2); border-radius: var(--r-sm); }
+#ch-17 .ch17-game .ch17-fb[data-ok="yes"] { border-left-color: var(--c-ok); }
+#ch-17 .ch17-game .ch17-fb[data-ok="no"] { border-left-color: var(--c-warn); }
+#ch-17 .ch17-game .ch17-meta, #ch-17 .ch17-dim { color: var(--c-text-dim); font-size: var(--fs-sm); }
+#ch-17 .ch17-game button[disabled] { cursor: default; opacity: 0.6; }
+#ch-17 .ch17-game button[data-chosen="1"] { opacity: 1; outline: medium solid var(--c-text); }
+#ch-17 .ch17-game button[data-right="1"] { opacity: 1; outline: medium solid var(--c-ok); }
+#ch-17 .ch17-detail { margin-top: var(--sp-2); padding: var(--sp-2); background: var(--c-surface); border: 1px solid var(--c-border); border-radius: var(--r-md); min-height: var(--sp-5); }
+#ch-17 .ch17-detail p { margin: 0 0 var(--sp-1); }
+#ch-17 .ch17-ledgerctl { display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: center; margin-bottom: var(--sp-2); }
+#ch-17 .ch17-search { font-size: var(--fs-sm); color: var(--c-text-dim); display: inline-flex; gap: var(--sp-1); align-items: center; }
+#ch-17 .ch17-search input { font: inherit; padding: var(--sp-1); border: 1px solid var(--c-border); border-radius: var(--r-sm); background: var(--c-surface); color: var(--c-text); width: calc(var(--sp-5) * 3); }
+#ch-17 .ch17-count { font-size: var(--fs-sm); color: var(--c-text-dim); }
+#ch-17 .ch17-tablewrap { overflow-x: auto; }
+#ch-17 .ch17-table { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
+#ch-17 .ch17-table th, #ch-17 .ch17-table td { text-align: left; vertical-align: top; padding: var(--sp-1) var(--sp-2); border-bottom: 1px solid var(--c-border); }
+#ch-17 .ch17-table tbody tr:nth-child(even) { background: var(--c-surface-2); }
+#ch-17 .ch17-table caption { text-align: left; color: var(--c-text-dim); padding-bottom: var(--sp-1); }
+#ch-17 .ch17-table tr[hidden] { display: none; }
+#ch-17 .ch17-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(calc(var(--sp-6) * 4), 1fr)); gap: var(--sp-3); margin: var(--sp-3) 0; }
+#ch-17 .ch17-card { background: var(--c-surface); border: 1px solid var(--c-border); border-radius: var(--r-lg); padding: var(--sp-3); display: flex; flex-direction: column; gap: var(--sp-2); }
+#ch-17 .ch17-card h3 { margin: 0; font-size: var(--fs-base); }
+#ch-17 .ch17-card p { margin: 0 0 var(--sp-1); font-size: var(--fs-sm); }
+#ch-17 .ch17-side, #ch-17 .ch17-rtag { display: inline-block; font-size: var(--fs-xs); text-transform: uppercase; color: var(--c-text-dim); margin-right: var(--sp-1); }
+#ch-17 .ch17-rtag { border: 1px solid var(--c-border); border-radius: var(--r-sm); padding: 0 var(--sp-1); }
+#ch-17 .ch17-back { border-top: 1px dashed var(--c-border); padding-top: var(--sp-2); }
+#ch-17.ch17-js .ch17-card .ch17-back { display: none; }
+#ch-17.ch17-js .ch17-card.is-flipped .ch17-back { display: block; }
+#ch-17.ch17-js .ch17-card.is-flipped .ch17-front { display: none; }
+#ch-17.ch17-js .ch17-card.is-flipped { background: var(--c-accent-soft); }
+#ch-17 .ch17-cardfoot { display: flex; justify-content: space-between; align-items: center; margin-top: auto; font-size: var(--fs-sm); }
+#ch-17 .ch17-flip { display: none; }
+#ch-17.ch17-js .ch17-flip { display: inline-block; }
+#ch-17 .ch17-rung { cursor: pointer; }
+#ch-17 .ch17-rung rect { fill: var(--c-accent-soft); stroke: var(--c-border); stroke-width: 1.5; }
+#ch-17 .ch17-rung.ch17-borrowed rect { fill: var(--c-surface-2); stroke-dasharray: 5 4; }
+#ch-17 .ch17-rung.is-sel rect { stroke: var(--c-accent); stroke-width: 3; }
+#ch-17 .ch17-rung text { fill: var(--c-text); font-family: var(--font-sans); font-size: var(--fs-sm); pointer-events: none; }
+#ch-17 .ch17-rung text.ch17-tagt { fill: var(--c-text-dim); }
+#ch-17 .ch17-detail h3 { margin: 0 0 var(--sp-1); font-size: var(--fs-base); }
+#ch-17 .ch17-nojs { color: var(--c-text-dim); }
+#ch-17.ch17-hasjs .ch17-nojs { display: none; }
+@media (max-width: 700px) {
+  #ch-17 .ch17-table th:nth-child(3), #ch-17 .ch17-table td:nth-child(3) { display: none; }
+  #ch-17 .ch17-game .ch17-claim { font-size: var(--fs-base); }
+}
+#ch-17 .ch17-pic { color: var(--c-text-dim); max-width: calc(var(--sp-6) * 14); }
+#ch-17 .ch17-box rect { fill: var(--c-surface-2); stroke: var(--c-border); stroke-width: 1.5; }
+#ch-17 .ch17-box.ch17-goal rect { fill: var(--c-warn-soft); stroke: var(--c-warn); }
+#ch-17 .ch17-box text { fill: var(--c-text); font-family: var(--font-sans); font-size: var(--fs-sm); }
+#ch-17 .ch17-arr { fill: none; stroke: currentColor; stroke-width: 1.5; }
+#ch-17 .ch17-arr.ch17-loop { stroke: var(--c-warn); stroke-width: 2.5; color: var(--c-warn); }
+#ch-17 .ch17-maplist li { margin-bottom: var(--sp-1); }
+</style>
+
+<script>
+(function () {
+  var root = document.getElementById('ch-17');
+  if (!root) return;
+  if (root.getAttribute('data-ch17-init')) return;
+  root.setAttribute('data-ch17-init', '1');
+  var reduced = false;
+  try { reduced = (typeof FX !== 'undefined') && FX.reducedMotion(); } catch (e) {}
+  root.classList.add('ch17-js');
+  root.classList.add('ch17-hasjs');
+
+  /* ---------- guess-the-status game ---------- */
+  try {
+    var NAMES = { b: 'built and in use', d: 'decided, not built', x: 'waiting on a fair test', a: 'aspiration', o: 'open' };
+    var CLS = { b: 'status-built', d: 'status-decided', x: 'status-experimental', a: 'status-aspirational', o: 'status-open' };
+    var Q = [
+      ["A written policy decides which kind of model may take which job, cheapest first.", "b", "In force as a written rule. It names the tiers, escalation after one failure, and what a local model may never do unchecked."],
+      ["Every unit of work is a closed record of eight required fields, and a checker rejects the vague ones before any worker starts.", "d", "The record and its fields are ratified as a starting point, to be confirmed by experiment. The checker that would reject anything is not yet specified."],
+      ["A delegated job's check runs on a second clean copy with no network, and the result comes back as a diff for a person to read.", "b", "This is how the delegation command works today. It never applies, merges or pushes the diff itself."],
+      ["The system ranks every task by importance and gives it a queue position.", "o", "The scoring rules are settled, but the threshold numbers were never chosen, so the checker cannot score anything."],
+      ["Writing obligations in a closed set of verbs makes cheap workers pass more often.", "x", "An idea queued as one variant (an arm) of an experiment. The method and a task suite exist, but the harness code is not written and no round has run."],
+      ["Planned work is sized in tokens, never in money.", "d", "A settled rule. Price belongs to the worker tier, and money is recorded only after an attempt has run."],
+      ["A concierge agent is the single voice that gathers everything the owner must decide.", "a", "Planned, with no code. The earlier overview lists it with the advisory board and the approval broker as not built."],
+      ["One cheap local model passed all fourteen tasks on the measuring bench.", "b", "A recorded measurement from software that runs, on one bench at one date in late 2026. Another local model passed six. It says nothing about other tasks."],
+      ["The desktop and phone app will be native on five operating systems, with no embedded browser.", "d", "The owner ruled the direction. The toolkit is not chosen, and the speed test that would choose it has not run."],
+      ["Each model tier has its own size limit for a task.", "o", "Open. Whether size is one number for every worker or one per tier is undecided, and no limit value exists yet."]
+    ];
+    var box = root.querySelector('#ch17-game');
+    var i = 0, score = 0, answered = false;
+    function el(tag, cls, txt) { var n = document.createElement(tag); if (cls) n.className = cls; if (txt) n.textContent = txt; return n; }
+    function render() {
+      box.textContent = '';
+      if (i >= Q.length) {
+        var best = 0;
+        try { if (typeof FX !== 'undefined') { best = FX.get('best', 0) || 0; if (score > best) { best = score; FX.set('best', best); } } else { best = score; } } catch (e) {}
+        box.appendChild(el('p', 'ch17-claim', 'You scored ' + score + ' of ' + Q.length + '.'));
+        var msg = score >= 9 ? 'Well calibrated. You read past the wording.' : (score >= 6 ? 'Reasonable. The misses are the instructive ones.' : 'That is the point of the chapter. The wording of a plan sounds like a product.');
+        box.appendChild(el('p', '', msg));
+        box.appendChild(el('p', 'ch17-meta', 'Best on this device: ' + best + ' of ' + Q.length + '.'));
+        var again = el('button', 'ch17-btn', 'Play again');
+        again.type = 'button';
+        again.addEventListener('click', function () { i = 0; score = 0; render(); });
+        box.appendChild(again);
+        return;
+      }
+      answered = false;
+      box.appendChild(el('p', 'ch17-meta', 'Claim ' + (i + 1) + ' of ' + Q.length + '. Score ' + score + '.'));
+      box.appendChild(el('p', 'ch17-claim', Q[i][0]));
+      var tags = el('div', 'ch17-tags');
+      Object.keys(NAMES).forEach(function (k) {
+        var b = el('button', 'chip ' + CLS[k], NAMES[k]);
+        b.type = 'button'; b.setAttribute('data-k', k);
+        b.addEventListener('click', function () { choose(k, tags, fb); });
+        tags.appendChild(b);
+      });
+      box.appendChild(tags);
+      var fb = el('div', 'ch17-fb'); fb.hidden = true;
+      box.appendChild(fb);
+    }
+    function choose(k, tags, fb) {
+      if (answered) return;
+      answered = true;
+      var ok = (k === Q[i][1]);
+      if (ok) score++;
+      Array.prototype.forEach.call(tags.children, function (b) {
+        b.disabled = true;
+        if (b.getAttribute('data-k') === k) b.setAttribute('data-chosen', '1');
+        if (b.getAttribute('data-k') === Q[i][1]) b.setAttribute('data-right', '1');
+      });
+      fb.setAttribute('data-ok', ok ? 'yes' : 'no');
+      fb.hidden = false;
+      fb.appendChild(el('p', '', (ok ? 'Right. ' : 'Not quite. It is ' + NAMES[Q[i][1]] + '. ') ));
+      fb.appendChild(el('p', '', Q[i][2]));
+      var nx = el('button', 'ch17-btn', i + 1 < Q.length ? 'Next claim' : 'See your score');
+      nx.type = 'button';
+      nx.addEventListener('click', function () { i++; render(); });
+      fb.appendChild(nx);
+      nx.focus();
+    }
+    render();
+  } catch (e) {}
+
+  /* ---------- ledger filter ---------- */
+  var applyFilter = function () {};
+  try {
+    var rows = root.querySelectorAll('.ch17-table tbody tr');
+    var fbtns = root.querySelectorAll('.ch17-fbtn');
+    var q = root.querySelector('#ch17-q');
+    var count = root.querySelector('#ch17-count');
+    var cur = 'all';
+    applyFilter = function (f) {
+      if (f) cur = f;
+      var needle = (q.value || '').toLowerCase().trim();
+      var shown = 0;
+      Array.prototype.forEach.call(rows, function (r) {
+        var ok = (cur === 'all' || r.getAttribute('data-status') === cur) &&
+                 (!needle || r.textContent.toLowerCase().indexOf(needle) !== -1);
+        r.hidden = !ok;
+        if (ok) shown++;
+      });
+      Array.prototype.forEach.call(fbtns, function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-f') === cur ? 'true' : 'false'); });
+      count.textContent = 'Showing ' + shown + ' of ' + rows.length;
+    };
+    Array.prototype.forEach.call(fbtns, function (b) { b.addEventListener('click', function () { applyFilter(b.getAttribute('data-f')); }); });
+    q.addEventListener('input', function () { applyFilter(); });
+    root.querySelectorAll('[data-show]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        applyFilter(b.getAttribute('data-show'));
+        var t = root.querySelector('#ch17-ledger');
+        if (t && t.scrollIntoView) t.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
+      });
+    });
+    applyFilter('all');
+  } catch (e) {}
+
+  /* ---------- contradiction cards ---------- */
+  try {
+    root.querySelectorAll('.ch17-card').forEach(function (c) {
+      var b = c.querySelector('.ch17-flip');
+      b.addEventListener('click', function () {
+        var on = c.classList.toggle('is-flipped');
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+        b.textContent = on ? 'Show both sides' : 'Show the ruling';
+      });
+    });
+  } catch (e) {}
+
+  /* ---------- evidence ladder ---------- */
+  try {
+    var R = [
+      ["Measured here", "A recorded run of software in this project, such as the measuring bench with its deterministic checks.", "This model passed these tasks on this date, at a recorded cost.", "Anything about other tasks, other months, or models in general."],
+      ["One rater, one day", "Seven failed handoffs read by one person on one day.", "A pattern worth designing against. Output size looked like the strongest predictor of failure, though one small-output spec with many rules still failed.", "A law, a rate, or any claim that it would repeat.", "A separate sample of sixty work items, sorted by one reviewer, sits on this same rung."],
+      ["A twelve-request pilot", "Twelve invented requests, one writer who also wrote the type definitions, one model family, no human labels.", "Rerunning one model gives near-identical splits. Different models agree less.", "That agreement means correctness, or that it holds beyond twelve requests."],
+      ["A simulation", "The project's own calculation, under an assumed spread of results.", "The shape: a small suite is too noisy to see a gain as large as the one the project demands.", "Any exact figure. It rests on an assumption until a measurement replaces it."],
+      ["An outside study", "Published work by others, mostly read as abstracts.", "An idea worth putting through our own test.", "Proof that it works here. No outside figure is a result of this project."],
+      ["Recalled from memory", "Sources named from recollection and never reopened.", "A pointer to go and read.", "Anything you could quote."]
+    ];
+    var rungs = root.querySelectorAll('.ch17-rung');
+    var box2 = root.querySelector('#ch17-ladtxt');
+    function pick(n) {
+      Array.prototype.forEach.call(rungs, function (g, k) { g.classList.toggle('is-sel', k === n); });
+      var r = R[n];
+      box2.textContent = '';
+      var h = document.createElement('h3'); h.textContent = (n + 1) + '. ' + r[0] + (n >= 4 ? ' (borrowed)' : ' (ours)'); box2.appendChild(h);
+      [['What it is. ', r[1]], ['Also. ', r[4]], ['What survives. ', r[2]], ['What does not. ', r[3]]].forEach(function (pair) {
+        if (!pair[1]) return;
+        var p = document.createElement('p'); var s = document.createElement('strong'); s.textContent = pair[0];
+        p.appendChild(s); p.appendChild(document.createTextNode(pair[1])); box2.appendChild(p);
+      });
+    }
+    Array.prototype.forEach.call(rungs, function (g, k) {
+      g.addEventListener('click', function () { pick(k); });
+      g.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); pick(k); } });
+    });
+    pick(0);
+  } catch (e) {}
+}());
+</script>
