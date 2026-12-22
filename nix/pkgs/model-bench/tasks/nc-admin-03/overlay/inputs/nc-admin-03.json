@@ -1,0 +1,49 @@
+{
+  "mode": "bills",
+  "today": "2026-12-22",
+  "window_days": 21,
+  "items": [
+    {
+      "name": "gym",
+      "due": "2026-12-25",
+      "amount": 171.82,
+      "status": "open"
+    },
+    {
+      "name": "car tax",
+      "due": "2027-01-29",
+      "amount": 281.56,
+      "status": "open"
+    },
+    {
+      "name": "storage unit",
+      "due": "2027-01-06",
+      "amount": 295.71,
+      "status": "open"
+    },
+    {
+      "name": "streaming",
+      "due": "2027-01-27",
+      "amount": 339.83,
+      "status": "open"
+    },
+    {
+      "name": "council tax",
+      "due": "2027-01-18",
+      "amount": 168.75,
+      "status": "open"
+    },
+    {
+      "name": "electricity",
+      "due": "2027-01-24",
+      "amount": 156.02,
+      "status": "open"
+    },
+    {
+      "name": "internet",
+      "due": "2027-01-18",
+      "amount": 378.75,
+      "status": "open"
+    }
+  ]
+}

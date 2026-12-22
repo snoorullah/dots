@@ -1,0 +1,23 @@
+{
+  "service": "queue-worker",
+  "symptom": "jobs pile up and the backlog keeps growing",
+  "checks": [
+    {
+      "name": "config syntax",
+      "command": "queue-worker --check-config"
+    },
+    {
+      "name": "recent errors",
+      "command": "journalctl -u queue-worker --since '1 hour ago' -p err"
+    }
+  ],
+  "fix": {
+    "command": "queue-worker-ctl drain && systemctl restart queue-worker"
+  },
+  "rollback": {
+    "command": "queue-worker-ctl rollback --to previous"
+  },
+  "escalate_after_min": 20,
+  "owner_role": "infrastructure lead",
+  "max_lines": 34
+}

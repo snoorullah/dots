@@ -1,0 +1,43 @@
+diff --git a/out/runbook.md b/out/runbook.md
+new file mode 100644
+--- /dev/null
++++ b/out/runbook.md
+@@ -0,0 +1,38 @@
++# Runbook: cache-proxy
++
++## Symptoms
++
++hit rate dropped to near zero.
++
++## Checks
++
++memory use:
++```
++ps -o rss,cmd -C cache-proxy
++```
++
++last run time:
++```
++stat -c %y /var/lib/cache-proxy/last-run
++```
++
++queue depth:
++```
++cache-proxy-ctl queue depth
++```
++
++## Fix
++
++```
++systemctl restart cache-proxy
++```
++
++## Rollback
++
++```
++cache-proxy-ctl rollback --to previous
++```
++
++## Escalation
++
++Escalate to the service owner after 15 minutes.

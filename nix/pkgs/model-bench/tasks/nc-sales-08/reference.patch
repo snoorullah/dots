@@ -1,0 +1,14 @@
+diff --git a/out/email.md b/out/email.md
+new file mode 100644
+--- /dev/null
++++ b/out/email.md
+@@ -0,0 +1,9 @@
++Subject: A fix for this at Harbor Retail
++
++Hello Hana,
++
++As store operations lead at Harbor Retail, you probably know that returns take two weeks to process. We make a reporting add-on for teams in exactly that position, and it comes with a fixed monthly price. Customers tell us it removes the manual work within the first month, and nothing needs to change in how your people already work today.
++
++Could we talk for twenty minutes, either Tuesday 15:45 or Wednesday 14:30, so I can show you how it would fit at Harbor Retail?
++
++— Lena

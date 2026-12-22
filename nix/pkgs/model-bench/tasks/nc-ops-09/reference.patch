@@ -1,0 +1,48 @@
+diff --git a/out/runbook.md b/out/runbook.md
+new file mode 100644
+--- /dev/null
++++ b/out/runbook.md
+@@ -0,0 +1,43 @@
++# Runbook: webhook-gateway
++
++## Symptoms
++
++callers receive 502 responses.
++
++## Checks
++
++recent errors:
++```
++journalctl -u webhook-gateway --since '1 hour ago' -p err
++```
++
++memory use:
++```
++ps -o rss,cmd -C webhook-gateway
++```
++
++queue depth:
++```
++webhook-gateway-ctl queue depth
++```
++
++config syntax:
++```
++webhook-gateway --check-config
++```
++
++## Fix
++
++```
++systemctl restart webhook-gateway
++```
++
++## Rollback
++
++```
++webhook-gateway-ctl rollback --to previous
++```
++
++## Escalation
++
++Escalate to the platform on-call after 15 minutes.

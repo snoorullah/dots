@@ -1,0 +1,27 @@
+{
+  "first": "Jun",
+  "last": "Lind",
+  "company": "Juniper Travel",
+  "role": "booking manager",
+  "pain": "cancellations leave empty seats",
+  "product": "a document workflow tool",
+  "slots": [
+    "Monday 16:00",
+    "Wednesday 14:30",
+    "Tuesday 10:00"
+  ],
+  "banned": [
+    "synergy",
+    "cutting-edge",
+    "circle back"
+  ],
+  "sender": "Lena",
+  "must_mention": [
+    "no setup fee"
+  ],
+  "words": [
+    60,
+    130
+  ],
+  "subject_max": 58
+}

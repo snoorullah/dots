@@ -1,0 +1,43 @@
+diff --git a/out/runbook.md b/out/runbook.md
+new file mode 100644
+--- /dev/null
++++ b/out/runbook.md
+@@ -0,0 +1,38 @@
++# Runbook: search-indexer
++
++## Symptoms
++
++results are stale by several hours.
++
++## Checks
++
++service state:
++```
++systemctl status search-indexer
++```
++
++memory use:
++```
++ps -o rss,cmd -C search-indexer
++```
++
++open sockets:
++```
++ss -tnp | grep search-indexer
++```
++
++## Fix
++
++```
++systemctl restart search-indexer
++```
++
++## Rollback
++
++```
++search-indexer-ctl rollback --to previous
++```
++
++## Escalation
++
++Escalate to the service owner after 15 minutes.

@@ -1,0 +1,14 @@
+diff --git a/out/email.md b/out/email.md
+new file mode 100644
+--- /dev/null
++++ b/out/email.md
+@@ -0,0 +1,9 @@
++Subject: A fix for this at Cedar Health
++
++Hello Chen,
++
++As clinic manager at Cedar Health, you probably know that appointments are double booked. We make an inventory tool for teams in exactly that position, and it comes with export to CSV. Customers tell us it removes the manual work within the first month, and nothing needs to change in how your people already work today.
++
++Could we talk for twenty minutes, either Monday 16:00 or Tuesday 15:45, so I can show you how it would fit at Cedar Health?
++
++— Lena

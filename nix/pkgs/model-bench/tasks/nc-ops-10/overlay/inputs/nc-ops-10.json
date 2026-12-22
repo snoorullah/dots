@@ -1,0 +1,23 @@
+{
+  "service": "export-job",
+  "symptom": "the output file is empty",
+  "checks": [
+    {
+      "name": "queue depth",
+      "command": "export-job-ctl queue depth"
+    },
+    {
+      "name": "disk space",
+      "command": "df -h /var/lib/export-job"
+    }
+  ],
+  "fix": {
+    "command": "export-job-ctl drain && systemctl restart export-job"
+  },
+  "rollback": {
+    "command": "export-job-ctl rollback --to previous"
+  },
+  "escalate_after_min": 20,
+  "owner_role": "data on-call",
+  "max_lines": 34
+}

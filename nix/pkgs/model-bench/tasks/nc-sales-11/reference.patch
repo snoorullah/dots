@@ -1,0 +1,14 @@
+diff --git a/out/email.md b/out/email.md
+new file mode 100644
+--- /dev/null
++++ b/out/email.md
+@@ -0,0 +1,9 @@
++Subject: A fix for this at Keystone Dental
++
++Hello Kai,
++
++As practice manager at Keystone Dental, you probably know that reminders are sent by hand. We make a reporting add-on for teams in exactly that position, and it comes with a fixed monthly price. Customers tell us it removes the manual work within the first month, and nothing needs to change in how your people already work today.
++
++Could we talk for twenty minutes, either Friday 11:00 or Tuesday 10:00, so I can show you how it would fit at Keystone Dental?
++
++— Marcus

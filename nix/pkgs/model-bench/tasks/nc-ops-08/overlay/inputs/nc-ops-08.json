@@ -1,0 +1,23 @@
+{
+  "service": "metrics-collector",
+  "symptom": "graphs show gaps",
+  "checks": [
+    {
+      "name": "memory use",
+      "command": "ps -o rss,cmd -C metrics-collector"
+    },
+    {
+      "name": "queue depth",
+      "command": "metrics-collector-ctl queue depth"
+    }
+  ],
+  "fix": {
+    "command": "systemctl restart metrics-collector"
+  },
+  "rollback": {
+    "command": "metrics-collector-ctl rollback --to previous"
+  },
+  "escalate_after_min": 15,
+  "owner_role": "platform on-call",
+  "max_lines": 34
+}

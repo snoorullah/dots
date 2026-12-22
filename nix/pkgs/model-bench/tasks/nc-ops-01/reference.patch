@@ -1,0 +1,38 @@
+diff --git a/out/runbook.md b/out/runbook.md
+new file mode 100644
+--- /dev/null
++++ b/out/runbook.md
+@@ -0,0 +1,33 @@
++# Runbook: queue-worker
++
++## Symptoms
++
++jobs pile up and the backlog keeps growing.
++
++## Checks
++
++config syntax:
++```
++queue-worker --check-config
++```
++
++recent errors:
++```
++journalctl -u queue-worker --since '1 hour ago' -p err
++```
++
++## Fix
++
++```
++queue-worker-ctl drain && systemctl restart queue-worker
++```
++
++## Rollback
++
++```
++queue-worker-ctl rollback --to previous
++```
++
++## Escalation
++
++Escalate to the infrastructure lead after 20 minutes.

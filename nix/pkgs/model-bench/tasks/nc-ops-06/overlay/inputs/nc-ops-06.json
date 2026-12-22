@@ -1,0 +1,27 @@
+{
+  "service": "cache-proxy",
+  "symptom": "hit rate dropped to near zero",
+  "checks": [
+    {
+      "name": "memory use",
+      "command": "ps -o rss,cmd -C cache-proxy"
+    },
+    {
+      "name": "last run time",
+      "command": "stat -c %y /var/lib/cache-proxy/last-run"
+    },
+    {
+      "name": "queue depth",
+      "command": "cache-proxy-ctl queue depth"
+    }
+  ],
+  "fix": {
+    "command": "systemctl restart cache-proxy"
+  },
+  "rollback": {
+    "command": "cache-proxy-ctl rollback --to previous"
+  },
+  "escalate_after_min": 15,
+  "owner_role": "service owner",
+  "max_lines": 40
+}
